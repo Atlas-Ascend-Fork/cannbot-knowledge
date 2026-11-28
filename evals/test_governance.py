@@ -86,6 +86,23 @@ class RouteContractTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.contract = Contract(ROOT)
 
+    def test_cannbotdsl_routes_are_scoped_to_ops(self) -> None:
+        for value in (
+            "knowledge/ops/cannbotdsl/runbooks/performance/register_reuse.md",
+            "knowledge/ops/cannbotdsl/optimizations/data_movement/paired_gather.md",
+        ):
+            with self.subTest(path=value):
+                info = self.contract.derive_card_path(Path(value))
+                self.assertEqual((info.domain, info.route), ("ops", "cannbotdsl"))
+        for value in (
+            "knowledge/graph/cannbotdsl/runbooks/performance/register_reuse.md",
+            "knowledge/ops/cannbot_dsl/runbooks/performance/register_reuse.md",
+            "knowledge/ops/cannbotdsl/runbooks/register_reuse.md",
+            "knowledge/ops/cannbotdsl/runbooks/performance/buffers/register_reuse.md",
+        ):
+            with self.subTest(path=value), self.assertRaises(ValueError):
+                self.contract.derive_card_path(Path(value))
+
     def test_planned_routes_are_accepted(self) -> None:
         cases = {
             "knowledge/common/platforms/concepts/architecture.md": ("common", "platforms"),
@@ -380,6 +397,7 @@ class RouteContractTests(unittest.TestCase):
             "knowledge/ops/tilelang",
             "knowledge/ops/pypto",
             "knowledge/ops/triton",
+            "knowledge/ops/cannbotdsl",
             "knowledge/ops/catlass",
             "knowledge/ops/catlass-dsl",
             "knowledge/runtime",

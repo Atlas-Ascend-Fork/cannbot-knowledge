@@ -27,12 +27,16 @@ route 是 technology 或 scope 的统称。当前允许的组合如下：
 | `common` | `platforms`, `toolchains`, `observability` | `glossaries` |
 | `contrib` | `ascendc` | 无 |
 | `tools` | 无 | `concepts` |
-| `ops` | `ascendc`, `catlass`, `catlass-dsl`, `triton`, `tilelang`, `pypto`, `shared` | 无 |
+| `ops` | `ascendc`, `cannbotdsl`, `catlass`, `catlass-dsl`, `triton`, `tilelang`, `pypto`, `shared` | 无 |
 | `graph` | `torch_compile`, `ge`, `shared` | 无 |
 | `model` | `inference`, `training`, `spatial`, `embodied` | 无 |
 | `runtime` | 无 | `concepts`, `apis`, `runbooks` |
 
 route 后必须出现路径 Profile，例如 `knowledge/common/platforms/concepts/`。`interoperability` 只能放在同一 domain 的 `shared/` 下。
+
+CANNBot-DSL 的规范技术 ID 为 `cannbotdsl`，例如
+`knowledge/ops/cannbotdsl/runbooks/performance/register_reuse.md`。
+工作流后端标识 `cannbot_dsl` 不作为知识路径或 Query technology 的别名。
 
 Registry 允许某种组合，只表示工具能够识别它，不表示仓库已有相应知识。Contract 要求 Registry 中注册的所有 domain 根目录始终存在；设置 `precreate_routes: true` 的 `ops` 和 `model` 还预建各自注册 route。
 

@@ -223,6 +223,37 @@ class RetrievalCaseTests(unittest.TestCase):
 
 
 class RetrievalIndexTests(unittest.TestCase):
+    def test_cannbotdsl_filter_keeps_ascendc_separate(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            make_root(root)
+            for technology in ("ascendc", "cannbotdsl"):
+                directory = root / f"knowledge/ops/{technology}/runbooks/performance"
+                directory.mkdir(parents=True)
+                (directory / "register_reuse.md").write_text(
+                    SYNTHETIC_CARD.replace("type: API", "type: Runbook")
+                    .replace("platforms: [a2]", "platforms: ['950']"),
+                    encoding="utf-8",
+                )
+            built = run_index(root, "build")
+            self.assertEqual(0, built.returncode, built.stderr)
+            command = [sys.executable, str(QUERY), "--knowledge-root", str(root), "search",
+                       "--query", "Synthetic API", "--domain", "ops", "--type", "runbooks",
+                       "--platform", "950", "--match", "literal"]
+            for technology in ("ascendc", "cannbotdsl"):
+                result = subprocess.run(
+                    [*command, "--technology", technology], capture_output=True, text=True,
+                )
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertEqual(
+                    [f"ops/{technology}/runbooks/performance/register_reuse"],
+                    [hit["path"] for hit in json.loads(result.stdout)["results"]],
+                )
+            invalid = subprocess.run(
+                [*command, "--technology", "cannbot_dsl"], capture_output=True, text=True,
+            )
+            self.assertEqual(2, invalid.returncode)
+
     def test_execution_topic_filters_are_exact_and_conjunctive(self) -> None:
         topics = (
             "topic.implementation.resource_lifecycle",

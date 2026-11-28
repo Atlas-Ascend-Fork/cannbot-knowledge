@@ -38,6 +38,10 @@ technologies:
     type: language
     description: Ascend C 算子编程语言与 API
     domains: [ops, contrib]
+  cannbotdsl:
+    type: dsl
+    description: CANNBot-DSL 算子编程与性能优化
+    domains: [ops]
   triton:
     type: dsl
     description: Triton 算子编程 DSL
