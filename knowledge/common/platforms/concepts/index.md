@@ -2,7 +2,7 @@
 
 Ascend 910B/910_95/950PR/910C 硬件规格与强制约束速查。生成任何 Triton Ascend kernel 之前必须过一遍约束检查清单。
 
-- [ascend_910b](ascend_910b.md)：910B2/910B3 核心架构、Grid 语义、内存层次、编译选项
+- [Ascend 910B2/910B3 硬件规格](ascend_910b.md)：Ascend 910B2/910B3 的核架构、Grid 和编译选项；910B2 的 UB/L1 接口预算、L2 容量及命中率、标量 DCache 和 HBM 读写带宽实测。
 - [ascend_910_95](ascend_910_95.md)：910_95/950PR/950DT（dav-c310，Reg-based A5 架构）核数、UB/L1/L0C 容量、专有数据通路与 910B 差异
 - [NPU 内存层次与数据通路模型](npu_memory_model.md)：Ascend NPU 的 GM/L1/UB/L0A/L0B/L0C 存储层次、容量与对齐约束、MTE/FIX 数据通路及 tl.load/tl.store/tl.dot 的硬件映射。
 - [constraints_cheatsheet](constraints_cheatsheet.md)：强制约束速查（UB/Gird/对齐） + 性能约束 + autotune 搜索空间
@@ -13,7 +13,7 @@ Ascend 910B/910_95/950PR/910C 硬件规格与强制约束速查。生成任何 T
 - [Ascend910B (DaVinci V220) — Target Platform](target_ascend910b.md)：910B（A2）平台规格：SIMD-only、B1–B4 SOC 型号、UB 192KB/AIV、L0C 128KB、构建参数与待上机验证项。
 
 - [Ascend950 微架构（Cube/Vector/CV 通道/NDDMA/BufferID）](ascend950_microarchitecture.md)：950 系列共架构微架构：芯片组成（2 AI Die + 2 IO Die）、Cube Core 脉动阵列与数值行为、Vector Core 双发射 SIMD、SIMD/SIMT 混合编程、Cube↔Vector 直通通道、NDDMA 五维重排、BufferID 同步原语、L2 特性。
-- [Ascend950 每核存储层次与 UB 双口径](ascend950_per_core_memory.md)：950 系列（PR/DT 共架构）每 AI Core 的 L1/L0A/L0B/L0C/UB 容量；UB 512KB 物理（白皮书口径）vs 248KB 可用（CANN 平台配置口径）的双口径澄清——kernel authoring 和 tiling 预算以 248KB 为安全天花板，代码必须 GetCoreMemSize(UB) 不得硬编码。
+- [Ascend950 每核存储容量与 UB 分配边界](ascend950_per_core_memory.md)：每个 Vector 核的物理 UB 为 256 KiB。区分 GetCoreMemSize(UB) 的可用预算和 InitBuffer 分配边界，附 Bias Table（BT）、L1、L0A/L0B 及 SIMT 动态 UB 实测。
 - [Ascend950 调度器 / 互连 / DVPP](ascend950_scheduler_interconnect.md)：950 系列共架构：STARS2.0 硬件调度器（任务流/资源池/同步标志）；UB 2.0 互连（HiLink SerDes、UBoE、URMA、CCU 集合通信、片上交换）；PCIe 5.0；DVPP 编解码配置。
 - [Ascend950DT 实测观测与方法学警告](ascend950dt_measured_observations.md)：一台 950DT 主机的实测值（CANN 9.1.0, 2026-09-05）：matmul fp16/bf16 430.4 TFLOP/s、HBM 大缓冲平台期 2.7–3.1 TB/s、conv fp16 353–364、conv fp32 HF32 开 176–183/关 26.9；测量陷阱：小缓冲带宽假象、matmul 不能当 conv 上限、SKU 未定。
 - [Ascend950DT vs 950PR 差异与 SKU 表](ascend950dt_vs_pr_overrides.md)：950DT 相对 950PR 的全部差异字段：片上高速内存容量/带宽（headline）、AI 子系统 SKU 核数、分格式算力（MXFP4/FP8/BF16/TF32/INT）、L2、AI CPU；SKU 必须按设备实证不可按型号推。

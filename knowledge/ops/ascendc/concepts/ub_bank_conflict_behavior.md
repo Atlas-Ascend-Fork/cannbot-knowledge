@@ -1,23 +1,23 @@
 ---
 type: Concept
-title: "PROBE REPORT — Q2 UB bank count / width / conflict behavior"
-description: "Ascend950PR UB stride 扫描实测（CANN 9.0.0 / bisheng 2026-03-21）：dense-sequential 比任意 strided 访问快 ~22%，mod-4 plateau 仅 ~6%，排除单端口 K=8/16×32B 交织假设；bank 数量与每 bank 宽度无法从 timing 反推（Verdict INCONCLUSIVE_PARTIAL）。"
+title: "Ascend950PR UB 步幅与 bank 冲突：Mul 和 VGather 实测"
+description: "950PR 的 Mul 步幅扫描与 VGather 字节步幅实验分别对照耗时和冲突计数。VGather 在大步幅下可显著变慢，实测 bank 冲突计数仍接近零。"
 tags: [task.optimization, topic.memory, topic.performance.analysis]
 status: stable
 sources:
   - resource: https://gitcode.com/cann/cannbot-skills/blob/bb96c9c595c7a8e96745d365291769dc48319c22/plugins-community/ascendc-port-orchestrator/kb/okf/runbooks/hardware/probe-2026-04-21-q-ub-bank-count.md
     role: primary
 created_at: "2026-07-12T16:00:00Z"
-updated_at: "2026-07-12T16:00:00Z"
+updated_at: "2026-11-30T02:33:56Z"
 platforms: ["950"]
 aliases: [hw/2026-04-21_Q_ub_bank_count]
 ---
 
-# PROBE REPORT — Q2 UB bank count / width / conflict behavior
+# Ascend950PR UB 步幅与 bank 冲突实测
 
 > 原 OKF v1 卡号：**hw/2026-04-21_Q_ub_bank_count**（原 OKF v1 kind: guide；confidence: single_run）。
 
-## Verdict
+## Mul 步幅扫描的结论
 INCONCLUSIVE_PARTIAL
 
 **One-line summary**: The stride-sweep methodology successfully revealed a
@@ -184,6 +184,19 @@ methodology from [Q5](sort_reduce_instruction_cycles.md) carried over cleanly.
    see if `bank_conflict` or similar hardware counters are exposed; if so,
    re-run the existing stride sweep while counting — that would produce a
    definitive K,W answer.
+
+## VGather 字节步幅与冲突计数
+
+另一组 Ascend950PR、CANN 9.1.0 实验测 `Reg::DataCopyGather`。固定 32 次 gather、1024 轮，使用完整寄存器的 128 个 half 或 64 个 float lane，改变相邻 lane 的字节步幅。以下为 `msprof` 的 AIV 耗时相对各自对照组的倍率。
+
+| 数据与 lane 数 | 16 × 奇数 B | 32 × 奇数 B | 64 × 奇数 B | 128 B 的倍数 |
+|---|---:|---:|---:|---:|
+| half，128 lane | 1.35× | 2.69× | 5.37× | 10.74× |
+| float，64 lane | 1.14× | 1.50× | 2.99× | 5.98× |
+
+各组 `aiv_vec_bank_cflt_ratio` 均 ≤ 0.00063；例如 64 B 与 192 B 同属一档。诊断这类慢点时分别查看字节步幅、有效 lane 数与冲突计数。该实验只覆盖满 lane 的 gather，具体硬件成因仍待验证。
+
+原始计时（µs，msprof `aiv_total_time`，每点 5 次）：half 的对照中位数为 236.96，步幅 48 / 32 / 64 / 128 B 时为 319.0 / 636.9 / 1272.6 / 2544.0；float 的对照为 212.88，相同步幅为 242.4 / 320.0 / 636.8 / 1272.6。各档倍率由对应 dtype 的耗时除以其对照得到。
 
 ## 相关卡片
 

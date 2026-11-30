@@ -4,9 +4,11 @@ title: "多块 DataCopyPad dst 基址非 32B 对齐崩溃"
 description: "多块 DataCopyPad(DataCopyExtParams) 把跨 slice 的 x0/x1 分段搬进 UB 时，若 head 块拷贝写入非 32B 整数倍字节长度，后续 middle/tail 块的 dst 基址随拷贝累积到非 32B 对齐地址，触发 MTE 地址未对齐 → vector core exception (EE9999 / 507035 rtDeviceSynchronizeWithTimeout)。判别方法：多块搬运上板即 EE9999，且 middle dst 基址字节偏移 firstLen*sizeof(T) 对 32 取余非零即命中；修复方向是按 alignUpS 步长重排 UB 为补齐布局，让每块 dst 基址 32B 对齐。"
 tags: ["task.debugging", "topic.data_movement.data_copy", "topic.alignment"]
 status: stable
-sources: []
+sources:
+- resource: cann-docs-raw/asc-devkit/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/data_move/DataCopyPad_GMToUB.md
+  role: constraint
 created_at: "2026-08-18T16:53:02Z"
-updated_at: "2026-09-17T01:47:15Z"
+updated_at: "2026-11-30T02:33:56Z"
 platforms: ["a2", "950"]
 ---
 
@@ -66,6 +68,12 @@ fp32 case15（slice=2048，firstLen=819）：`819 * 4 = 3276`，`3276 % 32 = 327
   若 `firstLen*sizeof(T) % 32 != 0` 即命中本判别。判别时须同时核验该路径确为多块（`DataCopyExtParams.blockCount>1`）且 dst 偏移随拷贝累积（非每块独立对齐布局），单块路径不触发。
 - **观测（tool_observed，本开发会话 实测 a2）**：fp16 case1 `firstLen=819` → middle dst 基址字节偏移 `1638`，`1638 % 32 = 6 ≠ 0`，上板即 `EE9999 vector core exception`；fp32 case15 `firstLen=819` → `3276 % 32 = 12 ≠ 0`，同样 `EE9999` 崩溃。禁用 adv_api（手写 SiLU 链）后仍崩，锁定根因在多块 dst 基址对齐而非高级 API。
 - **解释（interpretation）**：多块 `DataCopyPad` 的 MTE 硬件约束要求每个数据块 dst 起始地址 32B 对齐（`TransUBAddr % 32 == 0`）。当 CopyIn 拆 head/middle/tail 且 dst 偏移随非对齐长度累积时，head 写入 `firstLen` 个元素后 middle 基址落在 `firstLen*sizeof(T)` 字节处；该偏移非 32B 倍数即触发 MTE 地址未对齐异常。判别要点：多块搬运上板即 EE9999、且 `firstLen*sizeof(T) % 32 != 0` → 即为 dst 基址非 32B 对齐，优化方向是按 `alignUpS = AlignUp(slice*sizeof(T),32)/sizeof(T)` 步长重排 UB 为补齐布局（每块 dst 基址天然 32B 对齐），而非改 blockLen 单位或换 API。
+
+### 910B2 对照：UB 起点与行间距
+
+Ascend910B2、CANN 9.1.0，使用 `DataCopyPad` 从 GM 搬 64 行，每行 4 B。UB 首地址偏移为 4、8、16 B 时均在同步时报 507035；偏移为 0 或 32 B 时可完成。按 **32 B 行间距**回读，64 行全部正确；若按紧排的 4 B 行间距校验，63 行不匹配。排查时分别核对目的起点和各行在 UB 中的实际位置。
+
+同一探针在 UB 起点偏移 32 B 时，按 4 B 行距核对有 63/64 行失配，起点前一字节仍为预填的 0x5A；改用 32 B 行距后失配为 0/64。
 
 ## 验证信号
 

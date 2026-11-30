@@ -39,4 +39,4 @@ Linx816（ARMv8-A，物理双线程，每核可配 1T/2T），每核共享 L1/L2
 
 128 MB（DT）；多 bank、512B 线、4×128B Sector Cache（128/256B 访问高效）、per-bank 并发读写、L2-hint allocate/victim 策略（如 non-allocate bypass）、经 SDMA 的 CMO（Prefetch/Writeback/Invalid/Flush）[SPEC p26 §4.3.2; p15 表3-1]。
 
-相关：[每核存储层次与 UB 双口径](ascend950_per_core_memory.md)（容量数字）、[调度/互连/DVPP](ascend950_scheduler_interconnect.md)、[950DT 主卡](target_ascend950dt.md)。
+相关：[Ascend950 每核存储容量与 UB 分配边界](ascend950_per_core_memory.md)（容量数字）、[调度/互连/DVPP](ascend950_scheduler_interconnect.md)、[950DT 主卡](target_ascend950dt.md)。

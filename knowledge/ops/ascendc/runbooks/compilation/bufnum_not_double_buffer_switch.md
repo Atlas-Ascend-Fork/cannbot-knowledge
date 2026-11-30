@@ -1,12 +1,16 @@
 ---
 type: "Runbook"
 title: bufNum=2 不启用双缓冲：BUFFER_NUM 才是开关
-description: TilingData 自定义字段 bufNum=2 不会让 kernel 走双缓冲——TQue 模板参数与 InitBuffer 的 BUFFER_NUM 才决定队列深度；bufNum 只参与 tiling 侧 UB 预算与 UT 契约，UT 断言该字段全绿只证明预算行为不证明运行时队列深度，四者（tiling bufNum / kernel BUFFER_NUM / TQue 模板 / UT 断言）须对齐核查。
+description: TQue 模板深度限制连续入队次数，InitBuffer 的 num 决定物理缓冲份数。核对 kernel 实际分配、tiling 的 UB 预算与 UT 断言，可以定位 bufNum=2 却仍使用单缓冲的情况。
 tags: [task.implementation, topic.implementation.pipeline, topic.tiling]
 status: stable
-sources: []
+sources:
+- resource: cann-docs-raw/asc-devkit/docs/zh/api/SIMD-API/basic_api/resource_management/TQue/TQue_intro.md
+  role: constraint
+- resource: cann-docs-raw/asc-devkit/docs/zh/api/SIMD-API/basic_api/resource_management/TPipe/InitBuffer.md
+  role: constraint
 created_at: '2026-09-17T04:50:06Z'
-updated_at: '2026-09-17T04:50:06Z'
+updated_at: "2026-11-30T02:33:56Z"
 platforms: ["950"]
 ---
 
@@ -40,18 +44,26 @@ platforms: ["950"]
 
 ## 根因
 
-AscendC 中决定 TQue 队列深度（即是否双缓冲）的只有两处：`TQue` 类型的第二个模板参数，和 `pipe.InitBuffer(que, BUFFER_NUM, ...)` 传入的 buffer 数。TilingData 是开发者自定义的普通结构体，框架既不解释其中的 `bufNum` 字段，kernel 侧也不会自动消费它——除非开发者显式写 `pipe.InitBuffer(inQueueX, tilingData->bufNum, ...)` 并让 `TQue` 模板参数与之匹配。本例中 tiling 侧把 `bufNum` 当成"已开双缓冲"的开关写进 UB 预算公式（`perElementBytes = bufNum * dtypeSize + ...`），kernel 侧却硬编码单缓冲，两边从未对齐，于是字段沦为只影响预算的死配置——表现为纯 UT 层批量失败（字段值失配时）或 UT 全绿但设计未生效（字段值"正确"时），ST 均无感。
+AscendC 中需分别核对队列深度和物理缓冲份数：`TQue` 类型的第二个模板参数，和 `pipe.InitBuffer(que, BUFFER_NUM, ...)` 传入的 buffer 数。TilingData 是开发者自定义的普通结构体，框架既不解释其中的 `bufNum` 字段，kernel 侧也不会自动消费它——除非开发者显式写 `pipe.InitBuffer(inQueueX, tilingData->bufNum, ...)` 来决定缓冲份数。本例中 tiling 侧把 `bufNum` 当成"已开双缓冲"的开关写进 UB 预算公式（`perElementBytes = bufNum * dtypeSize + ...`），kernel 侧却硬编码单缓冲，两边从未对齐，于是字段沦为只影响预算的死配置——表现为纯 UT 层批量失败（字段值失配时）或 UT 全绿但设计未生效（字段值"正确"时），ST 均无感。
+
+### TQue 队列深度与 InitBuffer 的 UB 预算
+
+Ascend950PR、CANN 9.1.0 的独立探针扫描单个 `InitBuffer(que, bufferNum, N)` 的每份大小，写到各缓冲尾部再回读。设备接口报告可用 UB 为 253952 B。只放一个物理缓冲时可写到 262144 B；使用 2 份时每份最多 131072 B，3 份时每份最多 87360 B。把 `TQue` 模板深度从 2 改为 4，两组上界都未变化。
+
+按 32 B 步长改变 N，每次检查所有缓冲尾部。模板深度 2 和 4 下均得到相同的两对边界：两份缓冲时每份 131072 B 通过、131104 B 失败；三份时 87360 B 通过、87392 B 失败。失败点在触及尾部后同步返回 507035。
+
+tiling 按接口可用量为所有队列、临时区预留空间，每个队列按实际 `bufferNum × 每份字节数` 计入。这里测出的可写边界只用来区分队列深度和物理缓冲份数。
 
 ## 解决配方
 
-核心原则：**双缓冲的开关在 kernel，不在 tiling**。三处必须同时改、并让 UT 断言对齐真实行为：
+核心原则：**双缓冲的开关在 kernel，不在 tiling**。按实际分配重算 tiling 预算，并核对 UT 覆盖的行为。
 
 方案 A（真正启用 DoubleBuffer，本轨迹未验证，采用前需重新核算 UB）：
 
 ```cpp
 // kernel bench_no_harness_arg_max.h
 static constexpr int32_t BUFFER_NUM = 2;  // DoubleBuffer enabled
-TQue<QuePosition::VECIN, 2> inQueueX;
+TQue<QuePosition::VECIN, 1> inQueueX;  // 交替入队和出队时深度 1 即可
 // InitBuffer(inQueueX, BUFFER_NUM, ...) 自动读取 BUFFER_NUM
 // （启用后 tiling 的 bufNum=2 预算公式才与实际分配一致）
 ```
@@ -114,13 +126,13 @@ TQue<QuePosition::VECIN, 1> inQueueX;   // 模板深度 1，编译期固定
 ## 失效边界
 
 - "tiling 高估 → kernel 实际更省 → 不会 UB 越界"的安全方向仅在该不等式成立时有效：若日后 kernel 改为按 `bufNum` 分配而 tiling 又改回 1，方向反转即越界。
-- 启用 `TQue<...,2>` 后：队列占用的 UB 翻倍，ubFactorR 相应减半，尾块行为与流水深度变化需重新做 ST/UT 验证；本轨迹未执行该验证（未验证，不推断收益）。其他 NPU 架构上 TQue 语义未验证，推断可迁移。
-- 本卡"改 bufNum 不影响 kernel 行为"的前提是 kernel 用编译期 `BUFFER_NUM`/`TQue` 模板深度（本算子实况）；若某实现真的把 tiling 的 bufNum 接到 `InitBuffer` 深度上（非常规），该前提失效。
+- 保持每份长度不变，将 `InitBuffer` 的 num 从 1 改为 2 后，该队列分配的 UB 翻倍，ubFactorR 相应减半，尾块行为与流水深度变化需重新做 ST/UT 验证；本轨迹未执行该验证（未验证，不推断收益）。其他 NPU 架构上 TQue 语义未验证，推断可迁移。
+- 本卡"改 bufNum 不影响 kernel 行为"的前提是 kernel 用编译期 `BUFFER_NUM`/`TQue` 模板深度（本算子实况）；若某实现真的把 tiling 的 bufNum 作为 `InitBuffer` 的缓冲份数（非常规），该前提失效。
 - 适用于"字段语义对齐"型回归；若 bufNum 失配同时引发 UB 越界（预算过小），会表现为运行时错误而非 UT 失败，不在本卡范围。
 
 **未决项**：
 
-1. 真正启用 DoubleBuffer（BUFFER_NUM=2 + TQue<...,2>）后的正确性与性能收益未验证：需要重新核算 10 组 TilingKey 的 UB 预算并重跑 ST/UT；性能验收阶段整体被跳过，无 profiling 数据可量化单缓冲的代价（复现并量化双缓冲收益列为优先项）。
+1. 真正启用 DoubleBuffer（InitBuffer 分配两份缓冲）后的正确性与性能收益未验证：需要重新核算 10 组 TilingKey 的 UB 预算并重跑 ST/UT；性能验收阶段整体被跳过，无 profiling 数据可量化单缓冲的代价（复现并量化双缓冲收益列为优先项）。
 2. DESIGN.md §4.2 仍描述 DoubleBuffer 已启用，文档与实现未同步（检视意见均要求文档同步）。
 3. UT 对 TilingData 字段的断言面（哪些字段算契约、哪些算实现细节）没有成文清单，建议在测试设计文档中固化，减少同类回归的判定成本。
 ## 坏实践

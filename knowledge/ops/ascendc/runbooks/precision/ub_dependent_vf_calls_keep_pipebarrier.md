@@ -6,7 +6,7 @@ tags: [task.debugging, topic.implementation.synchronization]
 status: stable
 sources: []
 created_at: '2026-09-14T08:44:28Z'
-updated_at: '2026-09-14T08:44:28Z'
+updated_at: "2026-11-30T02:33:56Z"
 platforms: ["950"]
 ---
 
@@ -75,6 +75,19 @@ platforms: ["950"]
 - 基线（barrier 保留）：16/23 通过（来源平台：950；证据等级：tool_observed）。
 - 仅移除 VF 间 PipeBarrier（分块粒度、手动递减、跨流水线 barrier 全保留）：13/23，新增 F2_ReduceD1 8/8、E1_NaNInject 6/64、E8_InfInject 7/64 元素 bitwise 失配；同轮中原 507035 崩溃用例依旧崩溃，证明崩溃与 barrier 数量无关（来源平台：950；证据等级：tool_observed）。
 - 回退 barrier 后的回归中 F2/E1/E8 恢复 bitwise 通过（16/23，同轮 507035 由另一处守卫修复消除）（来源平台：950；证据等级：tool_observed）。
+
+## 两段 __VEC_SCOPE__ 的对照
+
+2026-08-25，Ascend950PR、CANN 9.1.0。在单个 Vector kernel 内先给 UB 中的 B 填哨兵，再以两个 `__VEC_SCOPE__` 分别计算 fp32 的 `B = 2*A + 1` 和 `A = 3*B`，最后经 MTE3 拷回。对照构建只改变两段之间是否插入 `PipeBarrier<PIPE_V>()`。每次启动都逐字节比较两种构建的输出和主机参考。
+
+| 无屏障构建的批次 | 默认自动同步 | 显式 on | 显式 off | 另测 24576 元素（on 和 off 合计） |
+|---|---:|---:|---:|---:|
+| 启动数 | 650 | 490 | 450 | 400 |
+| 发现不同字节的启动数 | 0 | 0 | 0 | 0 |
+
+共 1990 次。作为阳性对照，另外去掉 V→MTE3 事件对。在 64、512、4096、10752、24576 个元素的各 50 次启动中，两种自动同步设置下，出现失配的次数均分别为 0、1、1、1、1，后四种长度均在首次写回时出现旧数据。需要评估屏障成本时，对两种构建分别采集相同长度的 msprof `aiv_total_time` 并比较。
+
+这组双段实验与上文 CANN 9.2.0 的多 VF 依赖链使用不同代码。判断能否移除某一处屏障，应保留其他同步，复查相同生产者、消费者和 UB 地址下的结果。
 
 ## 失效边界
 

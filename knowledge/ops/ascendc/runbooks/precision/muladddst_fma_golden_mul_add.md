@@ -1,17 +1,21 @@
 ---
 type: "Runbook"
-title: "MulAddDst FMA 单次舍入与 golden Mul+Add 双舍入偏差"
-description: "dav-3510 VF MulAddDst 走 FMA（a*b+c 无限精度后一次舍入），golden 的 Mul+Add 是两次独立舍入；当 addend 含 -round(a*b) 抵消项且 x==save_mean 时两者偏差 1 ULP 量级，须把 VF 改 Mul+LoadAlign(dst)+Add 分离舍入匹配 golden。"
+title: "MulAddDst 与 MulDstAdd 的操作数顺序和 FMA 舍入偏差"
+description: "在 950 的 VF 乘加中，用可精确表示的输入辨别 MulDstAdd 和 MulAddDst 的目的操作数，再用抵消项检查 FMA 单次舍入与 golden 分步乘加的误差。"
 tags: ["task.debugging", "topic.precision", "topic.programming_model.execution_unit.vector", "topic.compute.elementwise.arithmetic"]
 status: stable
-sources: []
+sources:
+- resource: cann-docs-raw/asc-devkit/docs/zh/api/SIMD-API/basic_api/reg_vector_compute/composite_compute/MulAddDst.md
+  role: constraint
+- resource: cann-docs-raw/asc-devkit/docs/zh/api/SIMD-API/basic_api/reg_vector_compute/composite_compute/MulDstAdd.md
+  role: constraint
 created_at: "2026-08-15T00:00:00Z"
-updated_at: "2026-08-24T00:00:00Z"
+updated_at: "2026-11-30T02:33:56Z"
 platforms: ["950"]
 aliases: ["round_to_nearest", "single_rounding"]
 ---
 
-# MulAddDst FMA 单次舍入与 golden Mul+Add 双舍入偏差
+# MulAddDst 与 MulDstAdd 的操作数顺序和 FMA 舍入偏差
 
 ## 现象
 
@@ -25,6 +29,19 @@ Ascend950（dav-3510，CANN 9.0.0-beta.2）上 `bn_training_update_custom` Branc
 - **适用粒度**：`operator_family`——凡 broadcast/stateful 算子 Phase 2 用 `MulAddDst` 且 addend 含 `-round(a*b)` 抵消项（BN update/eval、LayerNorm 等）。
 - **路线优先级**：`recommended_fastpath`——addend 含抵消项时用 `Mul+Add` 分离舍入匹配 golden；纯 FMA 仅在算子规范明确接受 FMA 语义时用。
 - **不适用或未验证场景**：算子规范本身定义 FMA 语义（单次舍入）时不适用（此时 golden 也应 FMA）；非抵消型 addend（独立常数）时 FMA 与 Mul+Add 通常等价，未验证差异。
+
+### 先区分 MulDstAdd 和 MulAddDst 的操作数顺序
+
+Ascend950PR、CANN 9.1.0，向满掩码的 fp32 lane 输入可精确表示的 `(dst, src0, src1) = (3, 5, 7)`。这组数据可以先定位接口或操作数选错，再检查舍入。
+
+| 调用 | 目的寄存器的角色 | 实测输出 |
+|---|---|---:|
+| `Reg::MulDstAdd(dst, src0, src1, mask)` | 乘数，`3 × 5 + 7` | 22 |
+| `Reg::MulAddDst(dst, src0, src1, mask)` | 加数，`3 + 5 × 7` | 38 |
+
+仅交换 `MulDstAdd` 的两个源，输出变为 26。`MulAddDst` 的 int32 探针也得到 38；同一工具链编译 `MulDstAdd` 的 int32、int64 实例均因 `SupportType` 静态断言失败。这组可精确表示的输入区分了接口语义，舍入差异仍用下文的抵消用例判断。接口契约见 [MulDstAdd](../../apis/simd_api/basic_api/reg_vector_compute/composite_compute/mul_dst_add.md) 和 [MulAddDst](../../apis/simd_api/basic_api/reg_vector_compute/composite_compute/mul_add_dst.md)。
+
+在上述 950PR 探针中，核对第 0 和 63 个 fp32 lane 及边界哨兵。换一组 `(2, 3, 5)`，两个接口分别得到 11 和 17。另以独立 `Mul`、`Add` 作参考，在 `(3, 5, 7)` 上得到 38，只与 `MulAddDst` 一致。这些可精确表示的输入只核对目的操作数的角色。
 
 ## 判别方法
 
@@ -62,4 +79,4 @@ Ascend950（dav-3510，CANN 9.0.0-beta.2）上 `bn_training_update_custom` Branc
 
 - run.sh 上板输出 15/18 通过、3 用例 FAIL（case_03 bf16 diff=0.015625、case_07 fp32 diff=8e-5、case_19 fp16 120/120 diff=2.05469），统计输出 fp32 已通过（来源平台：Ascend950；证据等级：tool_observed）。
 - 失败仅出现在 `x == save_mean` 通道、统计输出（fp32）已通过——精确定位到 Phase 2 `MulAddDst` 舍入语义（来源平台：Ascend950；证据等级：tool_observed）。
-- 把 `MulAddDstVF` 内部由 `MulAddDst` 改为 `Mul`+`LoadAlign(dst)`+`Add` 分离舍向后，case_07 与 case_19 由 FAIL 转 PASS（17/18 通过）（来源平台：Ascend950；证据等级：tool_observed）。
+- 把 `MulAddDstVF` 内部由 `MulAddDst` 改为 `Mul`+`LoadAlign(dst)`+`Add` 分步舍入后，case_07 与 case_19 由 FAIL 转 PASS（17/18 通过）（来源平台：Ascend950；证据等级：tool_observed）。

@@ -94,7 +94,7 @@
 - [Maxs 下限 clamp 阻止 exp 自然下溢残留](maxs_clamp_exp.md)：sigmoid 类算子 grad 分支对 exp 输入做 Maxs(bx,-50) 下限 clamp 会阻止 z 极负时 exp(z) 自然下溢为 0，残留 exp(-50)≈1.9e-22 与 FLT_MAX 量级 grad 相乘得可见非零偏差，而 golden=0。判别要点是 exp 输入的下限 clamp 与大 grad 的乘积放大。
 - [未分配 TBuf 导致浮点索引随机错乱](missing_tbuf_allocation_causes_undefined_ub_index_scratch.md)：分支内使用未初始化的临时 TBuf 会造成静默索引错乱；在同一 Init 分支补齐 InitBuffer 后恢复精确结果。
 - [DataCopyPad 后未先同步 Cast 导致低精度 NaN](mte2_barrier_must_precede_vector_cast.md)：MTE2 搬入后把 PipeBarrier 放在 Cast 之后过晚；应先同步，再由 Vector Cast 消费 LocalTensor。
-- [MulAddDst FMA 单次舍入与 golden Mul+Add 双舍入偏差](muladddst_fma_golden_mul_add.md)：dav-3510 VF MulAddDst 走 FMA（a*b+c 无限精度后一次舍入），golden 的 Mul+Add 是两次独立舍入；当 addend 含 -round(a*b) 抵消项且 x==save_mean 时两者偏差 1 ULP 量级，须把 VF 改 Mul+LoadAlign(dst)+Add 分离舍入匹配 golden。
+- [MulAddDst 与 MulDstAdd 的操作数顺序和 FMA 舍入偏差](muladddst_fma_golden_mul_add.md)：在 950 的 VF 乘加中，用可精确表示的输入辨别 MulDstAdd 和 MulAddDst 的目的操作数，再用抵消项检查 FMA 单次舍入与 golden 分步乘加的误差。
 - [多核共享首段行区间导致部分输出未写](multiblock_launch_must_derive_row_range_from_block_index.md)：host 把首个行区间传给所有 block，多个核重复处理同一段；kernel 用 GetBlockIdx 推导本核区间后恢复覆盖。
 - [多核非对齐 DataCopyPad 写回边界互相覆盖](multicore_non_aligned_datacopypad_rmw_overlap.md)：相邻核以非 32B 对齐列块执行 DataCopyPad GM 写回时，尾块 RMW 可覆盖邻核边界数据；按 dtype 的 32B 粒度对齐非尾 colTile 可消除竞态。
 - [MX-FP4 NaN 块 device 写 e8m0=0xFF、fp4=0x0](mx_fp4_nan_device_e8m0_0xff_fp4_0x0.md)：Ascend950 上 indexer_quant_cache 的 MX-FP4（quant_mode=3）golden 对含 INF/NaN 的 block-32 直接算 e8m0=253 并让 en_dtypes 把 NaN cast 成 fp4 0x8，而 device 的 vfComputeScaleMXFP4/vfComputeDataMXFP4 显式特例把含 NaN block 的 e8m0 置 0xFF、halfScale 置 bf16 NaN、CAST_RINT 把 bf16 NaN cast 成 fp4 0x0；判别方法是跑全 NaN 输入 aclnn 比对并 dump out/golden 字节。
@@ -514,3 +514,4 @@
 - [310P fp32 matmul 逐位复现：裸 Mmad](310p_fp32_matmul_fp16_internal_bare_mmad_bit_exact.md)：310P 的 torch fp32 matmul 内部是 fp16 输入 + fp32 累加；纯 fp32/拼接实现会在 fp32 末态门上差 1 ulp。要逐位复现，用裸 Mmad 按同一 Kpad/CO1 布局重算。
 - [310P im2col padList 契约未定论：先预 pad + P=0](310p_im2col_padlist_no_zero_prepad_fmap.md)：官方契约里 padList 是 [left,right,top,bottom] 填充列表、padValue 是填充值；早期探针用非零 padList + leftTop=-P、未预 pad 时 p=1 失败，终版改为零 padList + 预 pad 后 PASS。非零 padList 的成功形态未找到，prepad + P=0 是已验证配方。
 - [310P torch.exp2(-inf) 返回 NaN 的参考缺陷](310p_torch_exp2_neg_inf_nan_reference_errata.md)：310P 上 torch.exp2(-inf) 返回 NaN（torch.exp(-inf) 返回 0）；冻结 golden 在 masked_fill(-inf)+exp2 的 attention/MLA 参考里会产出 NaN/垃圾。实现侧改用有限大负数 + 自然 exp，参考侧用 dtype-faithful compose + CPU 裁决。
+- [910B2 上 DataCopyPad 的 blockCount 超过 4095 时静默少搬](datacopypad_block_count_wrap.md)：Ascend910B2 的 GM→UB 多行搬运在 blockCount=4096 时零行到达，4097 时只到达一行。用带行号的输入和带哨兵的 UB 验证边界，并按合同拆批。

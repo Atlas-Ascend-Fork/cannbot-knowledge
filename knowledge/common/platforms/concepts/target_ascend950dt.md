@@ -14,7 +14,7 @@ sources:
   - resource: https://gitcode.com/cann/cannbot-skills/blob/bb96c9c595c7a8e96745d365291769dc48319c22/plugins-community/ascendc-port-orchestrator/kb/okf/reference/porter/handbook/roofline_model.md
     role: primary
 created_at: "2026-09-22T04:15:00Z"
-updated_at: "2026-10-16T00:00:00Z"
+updated_at: "2026-11-26T08:59:37Z"
 platforms: ["950"]
 aliases: [hw/ascend950dt]
 ---
@@ -34,7 +34,7 @@ aliases: [hw/ascend950dt]
 ## 子卡（按主题拆开，按需沿链阅读）
 
 - [DT↔PR 差异与 SKU 表](ascend950dt_vs_pr_overrides.md)——片上内存容量/带宽（headline 差异）、SKU 核数、分格式算力表、L2、AI CPU
-- [每核存储层次与 UB 双口径](ascend950_per_core_memory.md)——L1/L0A/L0B/L0C/UB 容量；**UB 512KB/AI Core 标称总量 vs 248KB/AIV 软件可用的双口径澄清**（tiling 预算天花板）
+- [每核存储与 UB 预算](ascend950_per_core_memory.md)——每个 AIV 的物理 UB 为 256 KiB，tiling 按目标平台接口返回的可用量分配。
 - [微架构（Cube/Vector/CV 通道/NDDMA/BufferID）](ascend950_microarchitecture.md)
 - [调度器 / 互连 / DVPP](ascend950_scheduler_interconnect.md)——STARS2.0、UB 2.0、URMA、CCU、PCIe、DVPP
 - [950DT 实测观测与方法学警告](ascend950dt_measured_observations.md)——单主机实测值、测量陷阱（大缓冲平台期 vs 缓存驻留假象、matmul≠conv 上限）

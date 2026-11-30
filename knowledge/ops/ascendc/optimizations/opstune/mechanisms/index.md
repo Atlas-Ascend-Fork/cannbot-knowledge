@@ -32,7 +32,7 @@ OpsTune 机制卡索引：verdict 判定完成后按 findings 的机制标识路
 - Double Buffer 非 TQue 形态（ping-pong event id + prologue/drain 自行论证）。
 
 - [优化机制卡：API 使用与计算量优化（标量削减六法 / Cast 削减 / 融合指令 / 头开销）](api_usage.md)：标量削减六法（缩小 TilingData/减少核数/TPipe 外置/循环不变量外提/标量向量化/地址计算优化）对应 L1_SCALAR_BOUND 与 L2_HEAD_OVERHEAD；Vec bound 的 Cast 削减（fp32 ratio 高 → 减 Cast 或批量转换）；mul+add 等融合指令查表合并；深度 VEC bound 的减少计算量策略。
-- [优化机制卡：RegBase / SIMD VF 向量范式（A5 寄存器驻留计算）](ascendc_regbase_vf.md)：A5（dav-3510）RegBase 范式把数据驻留 RegTensor 用 SIMD VF 指令直接计算，绕开 UB 往返与队列同步；适用多步短生命周期计算（量化/激活/归一化组合）与 UB 带宽约束的 Vector 算子；编译修复顺序固定四步（命名空间别名→API 签名→include 路径→最后才降级对应分支），VF 舍入行为与高层 API 可能不同须做数值稳定性验证。仅 A5，A2/A3 保留兼容分支禁止下沉此路径。
+- [RegBase SIMD VF 的寄存器驻留与 MicroAPI 命名空间](ascendc_regbase_vf.md)：Ascend 950 上用 RegTensor 保留多步计算的中间值。核对 AscendC::MicroAPI 与 AscendC::Reg 的命名空间别名、实际头文件和 API 签名，并检查舍入误差与寄存器压力。
 - [优化机制卡：Ascend C Tiling 优化（切分与多核负载）](ascendc_tiling.md)：切核不足时 Block Dim 提升是最低垂果实（4 核→20 核案例利用率 10%→50%）但 Task <25us 时增核放大头开销；核间长尾走尾块均衡（swat 蛇形行窗口+尾块合并+末轮再切分）；MN 欠并行走 streamk（切 K 到空闲核）；多机制候选冲突时先做三层联动 tiling 建模再选单变量。
 - [优化机制卡：数据搬运优化（MTE2/MTE3 真假 bound 二分 + 11 项机制清单）](data_copy.md)：先分真假 bound 再选机制：实际耗时≈理论（active_bw ≥峰值 80%）为真带宽饱和，走数据量削减（增大搬运量/L2 CacheMode/UB 常驻/增大 tile）；active_bw <40% 峰值为假 bound，走搬运组织（512B 对齐/合并小搬运/避免同地址多核访问）；11 项机制清单各带适用条件与检查方式；MC² 算子先过 L3_MTE2_POLLUTED。
 - [优化机制卡：MC² 通算融合（Local Matmul 首选 + 通信掩盖 + 膨胀控制）](mc2_fusion.md)：MC² 优化固定顺序：① Local Matmul 首选（本 rank 数据无需通信，独立计算与通信重叠，任何 R 档位先做）→ ② R 值与 TilingData 驱动的流水配平系统搜索（禁止 1-2 个经验值交付）→ ③ matmul 计算效率（仅计算 bound）；模式选型按执行顺序（Pattern A 通信后计算→前置独立；Pattern B 计算后通信→后置独立），Local 数据段 M 维切分必须连续。

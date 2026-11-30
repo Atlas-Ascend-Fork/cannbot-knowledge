@@ -8,7 +8,7 @@ sources:
   - resource: https://gitcode.com/cann/cannbot-skills/blob/bb96c9c595c7a8e96745d365291769dc48319c22/plugins-community/ascendc-port-orchestrator/kb/okf/runbooks/hardware/target-ascend950pr.md
     role: primary
 created_at: "2026-07-12T16:00:00Z"
-updated_at: "2026-07-12T16:00:00Z"
+updated_at: "2026-11-26T08:59:37Z"
 platforms: ["950"]
 aliases: [hw/ascend950pr]
 ---
@@ -34,7 +34,7 @@ aliases: [hw/ascend950pr]
 | Chip codename | **DAV_3510** | cannbot/tensor_api code = `ArchVersion::V3510`. **"V351" (≈545× in our KB) = DEPRECATED truncation of V3510**; "David V100"/"DaVinci V351" = marketing/legacy. All ≡ DAV_3510 / arch35 / Ascend950PR. |
 
 **Canonical static hardware constants** — cannbot npu-arch §2.5 (DAV_3510, INI-derived) is single-source; our doc keeps only **probe/measured increments** (UB bank-conflict, atomicAdd cycles, AXI concurrency):
-- **UB** = 256KB physical / **248KB usable** (`ub_size` 253952 = 262144 − 8KB framework reserve). **Code MUST use `GetCoreMemSize(UB)`, never hardcode.** **Two-layer reservation**: SIMT (L3 / regbase) kernels reserve a *further* 40KB (`SIMT_UB_SIZE_BYTE` 40960) at the top of UB for SIMT DCache / thread state → **SIMT-effective UB ≈ 208KB** (253952 − 40960 = 212992). Probe increment (cannbot has the framework layer but not the SIMT layer); silent UB OOB if SIMT tiling assumes full capacity — see [PB-32 SIMT DCache shares UB → tiling MUST reserve 40KB](../../../ops/ascendc/runbooks/compilation/pb_32_simt_dcache_shares_ub_tiling_must_reserve_40kb_or.md).
+- **UB** — each Vector core has 256 KiB of physical UB. Budget tiling against the usable bytes returned by `GetCoreMemSize(UB)`. [每核存储与 SIMT 预留实测](ascend950_per_core_memory.md)
 - **BT (bias table)** = **4KB (4096)**.
 - **sparsity = 0** — 950PR does **NOT** support 4:2 structured sparsity (contrast A2/A3 DAV_2201 = sparsity 1). Cube/matmul must not assume 4:2.
 - L0C 256KB · L0A/L0B 64KB(+4KB MX) · L1 512KB · NpuArch INI = 3510.
@@ -83,7 +83,7 @@ aliases: [hw/ascend950pr]
 | L2 cache total | 128MB (2 die x 64MB, 16 bank/die x 4MB) | DavidV100 manual |
 | L2 cacheline | 512B (4 x 128B sector) | DavidV100 manual |
 | L2 read bandwidth | 5.28 TB/s | DavidV100 manual |
-| UB (Unified Buffer) / AIV | **256KB physical / 248KB usable** (`GetCoreMemSize(UB)` = `ub_size` 253952; never hardcode — see Naming/canonical-constants above) | DavidV100 manual (phys) + cannbot npu-arch §2.5 (usable, single-source) |
+| UB (Unified Buffer) / AIV | 256 KiB physical， query the usable capacity on the target | DavidV100 manual and [测量条件](ascend950_per_core_memory.md) |
 | SIMT DCache | 32-128KB (carved from UB) | DavidV100 manual |
 | SIMT shared memory | min 128KB (carved from UB, 128B aligned) | DavidV100 manual |
 | Per-AICore AXI interface | 2 x 128B read + 1 x 128B write（硬件层）；AscendC 侧**并发 DataCopy 实测只有 ~10% 加速**（K2/K3=1.106×，见 [Q4 MTE2 parallel channels probe](../../../ops/ascendc/concepts/mte2_parallel_channels.md)），即 per-AIV DataCopy 视角下是共享通道；双通道可能跨 AIC+AIV pair 分配 | DavidV100 manual + 2026-04-21 probe |
@@ -98,6 +98,8 @@ aliases: [hw/ascend950pr]
 | Scalar I-cache | AIC 32KB, AIV 16KB | DavidV100 manual |
 | Scalar D-cache | AIC 32KB, AIV 32KB | DavidV100 manual |
 | `__ldg` cache hint | **NO measurable effect** (verified 2026-03-26) | tests/ldg_test/ |
+
+Ascend950PR_9579 的读、写和拷贝工作集有不同的带宽拐点。见 [L2 驻留与 HBM 带宽实测](../../../ops/ascendc/runbooks/performance/bandwidth_util_over_100pct_l2_working_set.md)。
 
 **Key note**: L2 is primarily a read cache for DMA traffic. SIMT atomicAdd
 reaches HBM and can serialize under high fan-in; verify it with msprof.

@@ -10,7 +10,7 @@ sources:
   - resource: https://gitcode.com/cann/asc-tools/blob/14714fdab5b495b048e13151b418f058cc66c9ce/skills/tool-ops-tune/ops-family/references/common/ub_resident_design.md
     role: supporting
 created_at: "2026-11-05T03:50:00Z"
-updated_at: "2026-11-05T03:50:00Z"
+updated_at: "2026-11-30T02:33:56Z"
 platforms: [a2, a3, "950"]
 ---
 
@@ -44,6 +44,22 @@ Bank 冲突规避（常驻复用的伴生问题）——Vector 计算单元在�
 | MTE | vec_mte_cflt_ratio >3% | 搬运与计算时序调整 |
 
 不同芯片 UB bank 结构不同（如 DAV_2201 为 192KB / 48 bank / 16 组×3；dav-3510 为 256KB / 16 bank / 8 组×2），冲突条件随结构变化，必须查目标硬件手册。
+
+### 910B2 的 bank group 与 padding 对照
+
+Ascend910B2、CANN 9.1.0，8 个 DataBlock 的 `Adds` 扫源 `blkStride` 1～32。bank group 计数在步幅 4 首次升高，但指令耗时到步幅 8 和 24 才约为基线的 1.65 倍，16 和 32 约为 2.62 倍。
+
+在同板另一组 4096 个 fp32 的 `Add` 探针中，记录 x、y、z 三块 UB 缓冲的起始字节。以下为 2000 次运算的近似 AIV 耗时。
+
+| x / y / z 起点（B） | bankgroup / bank 冲突比 | 耗时 |
+|---|---|---|
+| 0 / 16384 / 32768 | 0.48 / 0.047 | 165 µs |
+| 0 / 16640 / 33024 | 0 / 0.416 | 147 µs |
+| 0 / 16640 / 65536 | 0 / 0 | 86 µs |
+
+只给 x 多留 256 B 可消除该布局的读读组冲突；再移动 z 才同时消除读写 bank 冲突。两种计数应分开查看。
+
+910B2 的原始对照中，20000 条 `Adds` 按系统计数器计时，步幅 3 / 8 / 16 / 32 分别为 0.0854 / 0.1409 / 0.2238 / 0.2241 tick/指令。padding 实验固定 4096 个 fp32、2000 次 `Add`，用 msprof 的 ResourceConflictRatio 同次读两种计数；上述三种地址布局首轮分别为 165.422、146.941、86.246 µs，逐元素校验均无误。
 
 ## 验证与回滚
 

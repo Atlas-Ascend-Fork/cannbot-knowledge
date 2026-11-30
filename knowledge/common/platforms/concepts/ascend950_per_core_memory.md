@@ -1,7 +1,7 @@
 ---
 type: Concept
-title: "Ascend950 每核存储层次与 UB 双口径"
-description: "950 系列（PR/DT 共架构）每 AI Core 的 L1/L0A/L0B/L0C/UB 容量；UB 512KB/AI Core 标称总量（白皮书表4-2 口径）vs 248KB/AIV 软件可用（CANN 平台配置口径）的双口径澄清——kernel authoring 和 tiling 预算以 248KB 为安全天花板，代码必须 GetCoreMemSize(UB) 不得硬编码。"
+title: "Ascend950 每核存储容量与 UB 分配边界"
+description: "每个 Vector 核的物理 UB 为 256 KiB。区分 GetCoreMemSize(UB) 的可用预算和 InitBuffer 分配边界，附 Bias Table（BT）、L1、L0A/L0B 及 SIMT 动态 UB 实测。"
 tags: [task.implementation, topic.architecture, topic.memory, topic.tiling]
 status: stable
 sources:
@@ -16,7 +16,7 @@ sources:
   - resource: https://gitcode.com/cann/cannbot-skills/blob/bb96c9c595c7a8e96745d365291769dc48319c22/plugins-community/ascendc-port-orchestrator/kb/okf/runbooks/field-notes/build/pb-32-simt-dcache-shares-ub-tiling-must-reserve-40kb-or.md
     role: primary
 created_at: "2026-09-22T04:15:00Z"
-updated_at: "2026-10-16T00:00:00Z"
+updated_at: "2026-11-30T02:33:56Z"
 platforms: ["950"]
 aliases: [hw/ascend950-per-core-memory]
 ---
@@ -32,17 +32,29 @@ aliases: [hw/ascend950-per-core-memory]
 | L0A Buffer | **64 KB / AI Core** | [SPEC p25] |
 | L0B Buffer | **64 KB / AI Core** | [SPEC p25] |
 | L0C Buffer | **256 KB / AI Core** | [SPEC p25] |
-| **Unified Buffer (UB)** | **512 KB / AI Core（标称）** | [SPEC p25] |
+| **Unified Buffer (UB)** | **256 KiB / Vector 核（AIV）**，每个 AI Core 的两个 AIV 合计 512 KiB | [SPEC p17 图4-1、p25 表4-2] |
 | CPU L1 Cache | 64 KB / CPU Core | [SPEC p25] |
 | CPU L2 Cache | 1 MB / CPU Core | [SPEC p25] |
 | L3 Cache | 4 MB / CPU Cluster | [SPEC p25] |
 
-## UB 双口径澄清（两个权威数字、不同口径——不是矛盾）
+## Vector 核的 UB 与 tiling 预算
 
-- 白皮书的 **512 KB / AI Core** [SPEC p25 表4-2] 是标称硬件总量，物理上是两个 256 KB bank（UB0/UB1，各挨着一侧 Vector Core 的 Scalar 组 [SPEC p17 图4-1]）。
-- CANN 安装的平台配置给出**每 AIV 可用** UB：`ub_size = 253952` 字节（**248 KB**）[Ascend950DT_9582.ini，CANN 9.1.0 `aarch64-linux/data/platform_config/`]。
-- **kernel authoring 与 tiling 容量预算以 248 KB 为安全天花板**（与 KB 的 OL-265 248KB 预算一致）。
-- 代码必须用 `GetCoreMemSize(UB)`，绝不硬编码。
-- SIMT（L3/regbase）核还要再从 UB 顶部预留 40KB（`SIMT_UB_SIZE_BYTE` 40960）给 SIMT DCache/线程态 → SIMT 有效 UB ≈ 208KB；按满容量做 SIMT tiling 会静默 UB 越界——见 [PB-32](../../../ops/ascendc/runbooks/compilation/pb_32_simt_dcache_shares_ub_tiling_must_reserve_40kb_or.md)。
+每个 AIV 有 **256 KiB（262144 字节）物理 UB**。tiling 以目标平台 `GetCoreMemSize(UB)` 返回的**可用字节数**为上限，该值可以小于或等于 256 KiB。差额可能用于寄存器溢出、编译器临时空间等，具体用途取决于实现。
+
+在 Ascend950PR_9579、CANN 9.1.0 的普通 Vector 核探针中，接口返回 253952 字节（248 KiB）。单个 `InitBuffer` 分配 262144 字节后整段数据可写回，262176 字节时报 507035。预先分配 65536 字节，可写边界也随之减少 65536 字节。做算子预算时仍取接口值。
+
+同版本 950PR 上，使用 SIMT VF 的直启探针通过 `DYN_UBUF` 请求动态 UB。设备侧 `GetRuntimeUBSize()` 随请求值变化，最大获准 221184 字节；该次单缓冲可写到 229376 字节。普通 Vector 对照组分别为 253952 和 262144 字节。不同启动方式应分别核对接口与布局。[SIMT DCache 预留案例](../../../ops/ascendc/runbooks/compilation/pb_32_simt_dcache_shares_ub_tiling_must_reserve_40kb_or.md)
+
+## Cube 本地存储的分配边界
+
+Ascend950PR_9579、CANN 9.1.0 的 Cube 探针分别改变 Bias Table、L1 和 L0 操作数缓冲的占用量，以流同步和输出数据共同判定边界。
+
+| 存储 | 结果正确的上界 | 相邻的失败点 |
+|---|---:|---|
+| BT（Bias Table） | 4096 B，可装入 1024 个 fp32 偏置 | 4160 B 失败；起始偏移 2048 B 时剩余容量相应减半 |
+| L1 | 524288 B，两块同时占用时也按总字节数计 | 末端到 524352 B 被拒绝 |
+| L0A、L0B | 各 65536 B，分开扫描，bf16、int8 的字节边界相同 | 各自到 66048 B 均被拒绝；L0A 请求 131072 B 的一次探针同步成功但输出有误 |
+
+复核时分别记录接口报告、同步结果和回读值。2026-08-24 的普通 Vector 探针在预占 65536 B 后，单缓冲 196608 B 首尾哨兵正确，196640 B 被拒绝（507035）。次日的 SIMT 直启探针将 `DYN_UBUF` 设为 65536 / 131072 / 221184 B，设备回传的可用量与请求逐项相同，分别在 73728 / 139264 / 229376 B 通过尾部读写，再加 32 B 均失败。Cube 对照中，把两个 L1 操作数并排放置，各占 262144 B，输出逐位正确；第二块增至 327680 B 时被拒绝。L0A/L0B 分开扫描，固定另一侧，bf16 与 int8 在同样的字节边界通过或失败。
 
 相关：[950DT 主卡](target_ascend950dt.md)、[950PR 平台卡](target_ascend950pr.md)、[NPU 存储模型](npu_memory_model.md)、[roofline 模型](../../../ops/ascendc/concepts/roofline_model.md)。

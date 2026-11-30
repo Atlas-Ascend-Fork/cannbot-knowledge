@@ -9,7 +9,7 @@ Ascend C 算子开发的稳定概念、编程模型与决策框架。
 - [Q1 Probe Report: TBuf<TPosition::A1> in pure AIV kernel](aiv_ub_l1_datacopy_unsupported.md)：950PR 实测：纯 AIV kernel 的 UB↔L1 DataCopy 编译通过但运行时 aivec error 259；351x UB↔L1 硬通道未暴露给纯 AIV，L1-spill 改写不可行。
 - [PROBE REPORT — Q_mte2_parallel (Q4): MTE2 parallel channels](mte2_parallel_channels.md)：950PR 实测：单 AIV 并发双 DataCopy 仅 ~10% 重叠收益（K2/K3=1.106×），双通道假设证伪；保持 1 DataCopy + 双缓冲计算重叠。
 - [PROBE REPORT — Q3 Scalar broadcast sync-bypass (K_base vs K_muls_flex vs K_brcb)](scalar_broadcast_sync_bypass.md)：950PR 实测：逐行标量缩放用一次性 Brcb+宽 Mul 比 GetValue+Muls 快 25.3×；灵活标量 Muls 无同步旁路优势（假设证伪）。
-- [PROBE REPORT — Q2 UB bank count / width / conflict behavior](ub_bank_conflict_behavior.md)：950PR UB stride 扫描：dense 比任意 strided 快 ~22%，mod-4 plateau ~6%，排除单端口 K=8/16 假设；bank 数/宽度未能反推（INCONCLUSIVE_PARTIAL）。
+- [Ascend950PR UB 步幅与 bank 冲突](ub_bank_conflict_behavior.md)：Mul 的顺序/跨步访问，以及 VGather 在不同字节步幅下的耗时与 bank 冲突计数。
 - [PROBE REPORT — V351 DataCopyPad UB→GM non-aligned tail](datacopypad_ub_to_gm_unaligned_tail.md)：950PR（V351）实测：DataCopyPad UB→GM 非 32B 对齐 blockLen 精确写入、不越界不报错；V220 的 EC-23 规避不适用于 V351。
 
 - [编程模型](programming_model/index.md)：同一算子里 SIMD 与 SIMT 混合编程的机制与边界：按规则逐元素与不规则/分支任务映射，入口和 VF 调用受函数层级、地址空间、启动配置、Thread Block/Warp 与 UB 约束。

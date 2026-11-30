@@ -8,7 +8,7 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------------------------------------
 
-# 32 条轨迹查询 + 40 个人工场景 + 3 条 Runtime 检索回归 + 5 条中英双搜契约用例，固定 top5；source 保留定位信息。
+# 轨迹与人工标注的检索用例，固定 top5。source 保留定位信息。
 # expected 中每张卡都必须命中；expected_any 中每组至少命中一张，组间仍为 AND。
 # 期望为人工标注，未做独立复核；返回其他未标注候选不自动判负。
 # 这里只测试检索，不把参数错误、候选命中或缺口场景当作问答成功。
@@ -1253,3 +1253,33 @@ cases:
   expected:
   - runtime/apis/memory_management/aclrt_malloc
   - runtime/apis/cpp_extension_apis/aclrt_malloc
+
+- id: perf_ub950
+  source: {kind: manual}
+  query: GetCoreMemSize InitBuffer 分配边界
+  filters: {platform: '950', domain: common, technology: platforms, match: text, k: 5}
+  expected:
+  - common/platforms/concepts/ascend950_per_core_memory
+- id: perf_l2910
+  source: {kind: manual}
+  query: 910B2 L2 容量 命中率
+  filters: {platform: a2, domain: common, technology: platforms, match: text, k: 5}
+  expected:
+  - common/platforms/concepts/ascend_910b
+- id: perf_rows
+  source: {kind: manual}
+  query: DataCopyPad blockCount 超过 4095
+  filters: {platform: a2, domain: ops, technology: ascendc, match: text, k: 5}
+  expected:
+  - ops/ascendc/runbooks/precision/datacopypad_block_count_wrap
+- id: perf_fma
+  source: {kind: manual}
+  query: MulDstAdd MulAddDst 操作数顺序
+  filters: {platform: '950', domain: ops, technology: ascendc, match: text, k: 5}
+  expected:
+  - ops/ascendc/runbooks/precision/muladddst_fma_golden_mul_add
+- id: perf_block_count_other_platform
+  source: {kind: manual}
+  query: 910B2 上 DataCopyPad 的 blockCount 超过 4095 时静默少搬
+  filters: {platform: '950', match: literal, k: 5}
+  expected_count: 0

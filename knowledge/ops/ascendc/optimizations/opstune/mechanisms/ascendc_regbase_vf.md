@@ -1,18 +1,22 @@
 ---
 type: Optimization
-title: "优化机制卡：RegBase / SIMD VF 向量范式（A5 寄存器驻留计算）"
-description: A5（dav-3510）RegBase 范式把数据驻留 RegTensor 用 SIMD VF 指令直接计算，绕开 UB 往返与队列同步；适用多步短生命周期计算（量化/激活/归一化组合）与 UB 带宽约束的 Vector 算子；编译修复顺序固定四步（命名空间别名→API 签名→include 路径→最后才降级对应分支），VF 舍入行为与高层 API 可能不同须做数值稳定性验证。仅 A5，A2/A3 保留兼容分支禁止下沉此路径。
+title: "RegBase SIMD VF 的寄存器驻留与 MicroAPI 命名空间"
+description: "Ascend 950 上用 RegTensor 保留多步计算的中间值。核对 AscendC::MicroAPI 与 AscendC::Reg 的命名空间别名、实际头文件和 API 签名，并检查舍入误差与寄存器压力。"
 tags: [task.optimization, topic.performance.analysis, topic.programming_model.execution_unit.vector, topic.precision]
 status: stable
 sources:
   - resource: https://gitcode.com/cann/asc-tools/blob/14714fdab5b495b048e13151b418f058cc66c9ce/skills/tool-ops-tune/ops-mechanism/references/optimize/ascendc-regbase-vf.md
     role: primary
+  - resource: https://gitcode.com/cann/cannbot-skills/blob/70e2c52e1c2abe53ccee944c46932a3413af0652/ops/ascendc-regbase-best-practice/references/api/regbase_api_whitelist.md
+    role: supporting
+  - resource: https://gitcode.com/cann/asc-devkit/blob/7b36bb07889b61179ceefa6904303c10d9dd5ef4/impl/basic_api/kernel_macros.h
+    role: implementation
 created_at: "2026-11-05T03:50:00Z"
-updated_at: "2026-11-05T03:50:00Z"
+updated_at: "2026-11-27T03:25:25Z"
 platforms: ["950"]
 ---
 
-# 优化机制卡：RegBase / SIMD VF 向量范式（A5 寄存器驻留计算）
+# RegBase SIMD VF 的寄存器驻留与 MicroAPI 命名空间
 
 对应判定规则：L1_VEC_BOUND（深度档：>80% 接近极限后的存量空间）、多步融合 Vector、MemBase 已尽场景。仅 A5（dav-3510 / ascend950）；A2/A3 必须保留原实现分支，禁止下沉此路径。
 
@@ -32,7 +36,7 @@ A5 的 RegBase 编程范式把数据驻留寄存器（RegTensor），以 SIMD VF
 
 MicroAPI 报错时的编译修复顺序（禁止直接降级）：
 
-1. 命名空间别名（`namespace MicroAPI = Reg;`）；
+1. `AscendC::MicroAPI` 是 `AscendC::Reg` 的命名空间别名。固定版本的 `impl/basic_api/kernel_macros.h` 在 `namespace AscendC` 内声明 `namespace MicroAPI = Reg;`；核对工程自己的同名包装和实际包含的头文件。
 2. API 签名适配（对照 `$ASCEND_HOME_PATH/.../reg_compute/` 实际头文件）；
 3. include 路径修正；
 4. 全部无效才降级**对应分支**，并在结果中列出尝试过的修复与失败原因。
