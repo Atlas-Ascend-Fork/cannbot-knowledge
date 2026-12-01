@@ -212,7 +212,7 @@ CANNBOT_KNOWLEDGE_INSTALL_ROOT=/data/cannbot-knowledge \
   bash install.sh claude /path/to/project consumer
 ```
 
-托管克隆默认使用官方仓库 `https://gitcode.com/cann/cannbot-knowledge.git` 的 `master` 分支。仓库来源和分支也可配置：
+托管克隆默认使用官方仓库 [cann/cannbot-knowledge](https://gitcode.com/cann/cannbot-knowledge)（Git 克隆地址：`https://gitcode.com/cann/cannbot-knowledge.git`）的 `master` 分支。仓库来源和分支也可配置：
 
 | 命令行参数 | 对应环境变量 | 默认值 |
 |---|---|---|

@@ -142,7 +142,7 @@ Actor 使用 `human:<id>`、`process:<id>` 或 `<producer>/<version>`。没有�
 
 ```yaml
 sources:
-  - resource: https://example.com/versioned/document
+  - resource: https://example.invalid/versioned/document
     role: primary
 ```
 
