@@ -1,0 +1,340 @@
+# ----------------------------------------------------------------------------------------------------------
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
+# ----------------------------------------------------------------------------------------------------------
+
+# 在修改五卡问题表述前冻结的问题集。没有机制名、卡名或算子名作为召回前提。
+# 现象来自同一组原始优化记录，属于定向回归，不能视为独立外部分布盲测。
+# cases 由既有 run_retrieval.py 执行；不设置质量门槛豁免，任何漏召回失败。
+# application_cases 需阅读全文后逐项人工/Agent 复核并保存决定依据；既有词法评测器不评此项。
+# 反例允许被检索到，检查的是不误用；不能用 excluded 冒充语义条件过滤。
+cases:
+- id: cannbotdsl_problem_repeated_read
+  description: 从诊断现象查候选；召回不表示当前实例可采用。
+  source:
+    kind: manual
+    part_id: cannbotdsl_problem_queries_20261128
+  query: 同一份数据反复从 UB 读取
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: stable
+    match: text
+    k: 3
+  expected:
+  - ops/cannbotdsl/runbooks/performance/register_reuse_with_state_stores
+- id: cannbotdsl_problem_two_pass_read
+  description: 从诊断现象查候选；召回不表示当前实例可采用。
+  source:
+    kind: manual
+    part_id: cannbotdsl_problem_queries_20261128
+  query: 求最大值和求和时重复读取输入
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: stable
+    match: text
+    k: 3
+  expected:
+  - ops/cannbotdsl/runbooks/performance/register_reuse_with_state_stores
+- id: cannbotdsl_problem_small_dma
+  description: 从诊断现象查候选；召回不表示当前实例可采用。
+  source:
+    kind: manual
+    part_id: cannbotdsl_problem_queries_20261128
+  query: 每次只搬一行，搬运命令很多
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: stable
+    match: text
+    k: 3
+  expected:
+  - ops/cannbotdsl/runbooks/performance/paired_gather_preserve_indices
+- id: cannbotdsl_problem_many_copies
+  description: 从诊断现象查候选；召回不表示当前实例可采用。
+  source:
+    kind: manual
+    part_id: cannbotdsl_problem_queries_20261128
+  query: 搬运的数据很少，但是拷贝操作很多
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: stable
+    match: text
+    k: 3
+  expected:
+  - ops/cannbotdsl/runbooks/performance/paired_gather_preserve_indices
+- id: cannbotdsl_problem_layout_cost
+  description: 从诊断现象查候选；召回不表示当前实例可采用。
+  source:
+    kind: manual
+    part_id: cannbotdsl_problem_queries_20261128
+  query: 数据格式转换开销明显
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: stable
+    match: text
+    k: 3
+  expected:
+  - ops/cannbotdsl/runbooks/performance/vectorized_nd_nz_transform
+- id: cannbotdsl_problem_layout_segments
+  description: 从诊断现象查候选；召回不表示当前实例可采用。
+  source:
+    kind: manual
+    part_id: cannbotdsl_problem_queries_20261128
+  query: 转换布局时有很多小段读写
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: stable
+    match: text
+    k: 3
+  expected:
+  - ops/cannbotdsl/runbooks/performance/vectorized_nd_nz_transform
+- id: cannbotdsl_problem_task_fields
+  description: 从诊断现象查候选；召回不表示当前实例可采用。
+  source:
+    kind: manual
+    part_id: cannbotdsl_problem_queries_20261128
+  query: 流水控制反复读写任务字段
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: stable
+    match: text
+    k: 3
+  expected:
+  - ops/cannbotdsl/runbooks/performance/uniform_tick_metadata
+- id: cannbotdsl_problem_task_scalar
+  description: 从诊断现象查候选；召回不表示当前实例可采用。
+  source:
+    kind: manual
+    part_id: cannbotdsl_problem_queries_20261128
+  query: 循环里保存和读取任务信息的标量指令太多
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: stable
+    match: text
+    k: 3
+  expected:
+  - ops/cannbotdsl/runbooks/performance/uniform_tick_metadata
+- id: cannbotdsl_problem_normalization_division
+  description: 从诊断现象查候选；召回不表示当前实例可采用。
+  source:
+    kind: manual
+    part_id: cannbotdsl_problem_queries_20261128
+  query: 归一化中重复计算除法
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: stable
+    match: text
+    k: 3
+  expected:
+  - ops/cannbotdsl/runbooks/performance/exact_reciprocal_cache
+- id: cannbotdsl_problem_same_denominator
+  description: 从诊断现象查候选；召回不表示当前实例可采用。
+  source:
+    kind: manual
+    part_id: cannbotdsl_problem_queries_20261128
+  query: 相同分母在多个输出块里反复计算
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: stable
+    match: text
+    k: 3
+  expected:
+  - ops/cannbotdsl/runbooks/performance/exact_reciprocal_cache
+- id: cannbotdsl_problem_scalar_broad
+  description: 宽泛问题只要求相关候选；采用前仍需获取具体触发条件。
+  source:
+    kind: manual
+    part_id: cannbotdsl_problem_queries_20261128
+  query: 标量开销高
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: stable
+    match: text
+    k: 3
+  expected_any:
+  - - ops/cannbotdsl/runbooks/performance/uniform_tick_metadata
+    - ops/cannbotdsl/runbooks/performance/paired_gather_preserve_indices
+- id: cannbotdsl_problem_movement_broad
+  description: 宽泛问题只要求相关候选；采用前仍需获取具体触发条件。
+  source:
+    kind: manual
+    part_id: cannbotdsl_problem_queries_20261128
+  query: 搬运效率低
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: stable
+    match: text
+    k: 3
+  expected_any:
+  - - ops/cannbotdsl/runbooks/performance/paired_gather_preserve_indices
+    - ops/cannbotdsl/runbooks/performance/vectorized_nd_nz_transform
+- id: cannbotdsl_problem_vector_broad
+  description: 宽泛问题只要求相关候选；采用前仍需获取具体触发条件。
+  source:
+    kind: manual
+    part_id: cannbotdsl_problem_queries_20261128
+  query: 向量指令太多
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: stable
+    match: text
+    k: 3
+  expected_any:
+  - - ops/cannbotdsl/runbooks/performance/register_reuse_with_state_stores
+    - ops/cannbotdsl/runbooks/performance/vectorized_nd_nz_transform
+    - ops/cannbotdsl/runbooks/performance/exact_reciprocal_cache
+- id: cannbotdsl_problem_optimization_profile
+  description: 显式过滤保持隔离，不因相关文本召回错误 Profile、平台或技术。
+  source:
+    kind: manual
+    part_id: cannbotdsl_problem_queries_20261128
+  query: 同一份数据反复读取
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: optimizations
+    platform:
+    - '950'
+    status: stable
+    match: text
+    k: 5
+  excluded:
+  - ops/cannbotdsl/runbooks/performance/register_reuse_with_state_stores
+  - ops/cannbotdsl/runbooks/performance/paired_gather_preserve_indices
+  - ops/cannbotdsl/runbooks/performance/vectorized_nd_nz_transform
+  - ops/cannbotdsl/runbooks/performance/uniform_tick_metadata
+  - ops/cannbotdsl/runbooks/performance/exact_reciprocal_cache
+- id: cannbotdsl_problem_wrong_platform
+  description: 显式过滤保持隔离，不因相关文本召回错误 Profile、平台或技术。
+  source:
+    kind: manual
+    part_id: cannbotdsl_problem_queries_20261128
+  query: 同一份数据反复读取
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - a2
+    status: stable
+    match: text
+    k: 5
+  excluded:
+  - ops/cannbotdsl/runbooks/performance/register_reuse_with_state_stores
+  - ops/cannbotdsl/runbooks/performance/paired_gather_preserve_indices
+  - ops/cannbotdsl/runbooks/performance/vectorized_nd_nz_transform
+  - ops/cannbotdsl/runbooks/performance/uniform_tick_metadata
+  - ops/cannbotdsl/runbooks/performance/exact_reciprocal_cache
+- id: cannbotdsl_problem_wrong_technology
+  description: 显式过滤保持隔离，不因相关文本召回错误 Profile、平台或技术。
+  source:
+    kind: manual
+    part_id: cannbotdsl_problem_queries_20261128
+  query: 同一份数据反复读取
+  filters:
+    domain: ops
+    technology: ascendc
+    type: runbooks
+    platform:
+    - '950'
+    status: stable
+    match: text
+    k: 5
+  excluded:
+  - ops/cannbotdsl/runbooks/performance/register_reuse_with_state_stores
+  - ops/cannbotdsl/runbooks/performance/paired_gather_preserve_indices
+  - ops/cannbotdsl/runbooks/performance/vectorized_nd_nz_transform
+  - ops/cannbotdsl/runbooks/performance/uniform_tick_metadata
+  - ops/cannbotdsl/runbooks/performance/exact_reciprocal_cache
+application_cases:
+- id: cannbotdsl_application_overwritten_input
+  card: ops/cannbotdsl/runbooks/performance/register_reuse_with_state_stores
+  observation: 两遍读取之间生产者会覆盖中间数据
+  expected_decision: exclude
+  check: 同一 VF、相同行序且 score 在中间不被修改
+- id: cannbotdsl_application_mask_mismatch
+  card: ops/cannbotdsl/runbooks/performance/paired_gather_preserve_indices
+  observation: 数据重排了，但位置相关的 mask 仍使用原来的索引
+  expected_decision: exclude
+  check: QK/P/V 与 causal token 身份必须保持共同排列
+- id: cannbotdsl_application_unknown_pitch
+  card: ops/cannbotdsl/runbooks/performance/vectorized_nd_nz_transform
+  observation: 只知道逻辑行数，没有分配记录或物理行距证据
+  expected_decision: defer
+  check: 先确认真实调用路径、分配和物理 pitch
+- id: cannbotdsl_application_variable_tasks
+  card: ops/cannbotdsl/runbooks/performance/uniform_tick_metadata
+  observation: 各行任务数量不同，消费延迟也随分支改变
+  expected_decision: exclude
+  check: 任务均匀、无跳任务且阶段 lag 固定
+- id: cannbotdsl_application_rejected_cache
+  card: ops/cannbotdsl/runbooks/performance/exact_reciprocal_cache
+  observation: 计划直接将历史候选用于 active_m 稀疏路径
+  expected_decision: exclude
+  check: 已记录 active_m 排除及未定位数值失败，不能默认采用
+- id: cannbotdsl_application_scalar_ambiguous
+  card: ops/cannbotdsl/runbooks/performance/uniform_tick_metadata
+  observation: 只看到标量占比高，尚不清楚标量指令来自哪里
+  expected_decision: defer
+  check: 标量占比不能证明 metadata 环就是瓶颈
+- id: cannbotdsl_application_weak_causality
+  card: ops/cannbotdsl/runbooks/performance/register_reuse_with_state_stores
+  observation: 期望仅凭历史冻结父比 1.132975 就承诺新算子收益
+  expected_decision: defer
+  check: 同期父控制 0.997855，先核实当前实例的新增成本与完整调用
