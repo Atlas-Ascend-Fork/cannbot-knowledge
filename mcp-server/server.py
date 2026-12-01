@@ -44,6 +44,7 @@ import time
 from collections import deque
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 import urllib.parse
@@ -53,6 +54,11 @@ import httpx
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+# 检索实现与本目录的姊妹模块不在包结构里（mcp-server 是独立依赖环境，
+# knowledge-query 的脚本在仓库的 .agents/skills/ 下），import 之前必须
+# 先把这两处路径放进 sys.path，因此下方 import 出现在赋值语句之后、
+# 逐行带 noqa: E402（E402 = "import 不在文件顶部"）——这是结构必然，
+# 不是风格疏漏。
 sys.dont_write_bytecode = True
 SKILL_SCRIPTS = REPO_ROOT / ".agents/skills/knowledge-query/scripts"
 if str(SKILL_SCRIPTS) not in sys.path:
@@ -62,13 +68,40 @@ from pydantic import Field  # noqa: E402
 from mcp.server.auth.provider import AccessToken, ProviderTokenVerifier  # noqa: E402
 from mcp.server.auth.middleware.auth_context import get_access_token  # noqa: E402
 import api_keys  # noqa: E402
+import auth_gate  # noqa: E402
 import state_store  # noqa: E402
 import knowledge_query  # noqa: E402
+from auth_gate import (  # noqa: E402
+    AUTH_SERVER_ENV,
+    GITCODE_API_ENV,
+    GITCODE_VERIFY_ENV,
+    GitCodeTokenVerifier,
+    IpCooldown,
+    RateDecision,
+    RateLimiter,
+    SlidingWindowRateLimiter,
+    TokenList,
+    _auth_server_enabled,
+    _gitcode_verify_enabled,
+    _is_self_issued_jwt,
+)
 from mcp.server.mcpserver import MCPServer  # noqa: E402
 from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
 from mcp.types import ToolAnnotations  # noqa: E402
 from starlette.requests import Request  # noqa: E402
 from starlette.responses import HTMLResponse, JSONResponse, Response  # noqa: E402
+
+try:  # noqa: E402
+    # The SDK auth context the bearer middleware's AuthContextMiddleware
+    # fills for every request it verifies. Guarded: an SDK rename of the
+    # module must not take the server down, it only disables the
+    # _logged_call principal fallback (ticket A5).
+    from mcp.server.auth.middleware.auth_context import (
+        get_access_token as _sdk_get_access_token,
+    )
+except ImportError:  # pragma: no cover - defensive against SDK renames
+    _sdk_get_access_token = None
+
 
 from retrieval.index import (  # noqa: E402
     _connect_readonly,
@@ -86,9 +119,6 @@ HOST_ENV = "CANNBOT_MCP_HOST"
 PORT_ENV = "CANNBOT_MCP_PORT"
 TOKENS_ENV = "CANNBOT_MCP_TOKENS"
 RATE_LIMIT_ENV = "CANNBOT_MCP_RATE_LIMIT"
-RATE_KEY_ENV = "CANNBOT_MCP_RATE_KEY"
-GITCODE_VERIFY_ENV = "CANNBOT_MCP_GITCODE_VERIFY"
-GITCODE_API_ENV = "CANNBOT_MCP_GITCODE_API"
 AUTH_SECRET_ENV = "CANNBOT_MCP_AUTH_SECRET"
 PUBLIC_PATH_ENV = "CANNBOT_MCP_PUBLIC_PATH"
 ACCESS_TTL_ENV = "CANNBOT_MCP_ACCESS_TTL_S"
@@ -96,8 +126,6 @@ REFRESH_TTL_ENV = "CANNBOT_MCP_REFRESH_TTL_S"
 DEVICE_TTL_ENV = "CANNBOT_MCP_DEVICE_TTL_S"
 DEVICE_INTERVAL_ENV = "CANNBOT_MCP_DEVICE_INTERVAL_S"
 AUTH_DB_ENV = "CANNBOT_MCP_AUTH_DB"
-AUTH_SERVER_ENV = "CANNBOT_MCP_AUTH_SERVER"
-SDK_AUTH_ENV = "CANNBOT_MCP_SDK_AUTH"
 GITCODE_AUTHORIZE_URL = "https://gitcode.com/oauth/authorize"
 GITCODE_TOKEN_URL = "https://gitcode.com/oauth/token"
 OAUTH_CLIENT_ID_ENV = "CANNBOT_MCP_OAUTH_CLIENT_ID"
@@ -132,9 +160,6 @@ DEFAULT_AUTH_DB_PATH = DEFAULT_LOG_DIR / "auth.db"
 # CANNBOT_MCP_LOG_UPLOAD_REMOTE explicitly (checked in _start_uploader).
 READ_DEFAULT_LINES = 200
 READ_MAX_LINES = 500
-_AUTH_FAILURE_WINDOW_S = 60.0
-_AUTH_FAILURE_LIMIT = 10
-_AUTH_BLOCK_S = 300.0
 
 @dataclass
 class RequestMeta:
@@ -296,231 +321,6 @@ class CallLogger:
     def log_event(self, **fields: Any) -> None:
         self._append({"schema": CALL_LOG_SCHEMA, "ts": _utc_now(), **fields})
 
-class TokenList:
-    """Parsed CANNBOT_MCP_TOKENS list: bare tokens are anonymous."""
-
-    def __init__(self, entries: list[tuple[str, str | None]]) -> None:
-        self.entries = entries
-
-    @classmethod
-    def parse(cls, raw: str | None) -> "TokenList":
-        entries: list[tuple[str, str | None]] = []
-        seen: set[str] = set()
-        for item in (raw or "").split(","):
-            item = item.strip()
-            if not item:
-                continue
-            token, _, label = item.partition(":")
-            token = token.strip()
-            label = label.strip() or None
-            if not token or token in seen:
-                continue
-            seen.add(token)
-            entries.append((token, label))
-        return cls(entries)
-
-    def __len__(self) -> int:
-        return len(self.entries)
-
-    def match(self, presented: str) -> tuple[bool, str | None]:
-        for token, label in self.entries:
-            if secrets.compare_digest(token, presented):
-                return True, label
-        return False, None
-
-@dataclass
-class RateDecision:
-    allowed: bool
-    retry_after_s: int = 0
-
-class RateLimiter:
-    """Replaceable rate-limit interface; swap the in-memory implementation for
-    a shared (e.g. Redis) one without touching call sites."""
-
-    def check(self, key: str, *, limit: int, window_s: float = 60.0) -> RateDecision:
-        raise NotImplementedError
-
-class SlidingWindowRateLimiter(RateLimiter):
-    """Sliding-window limiter backed by the shared StateStore event stream.
-
-    Every allowed request appends one event under ``rl:<key>`` and the
-    decision counts the trailing window, so replicas share one global
-    limit instead of one per process. As in the in-memory version this
-    replaces, the count is checked before appending: a rejected request
-    does not consume a slot. ``retry_after`` is the conservative
-    full-window bound: the store exposes counts, not timestamps, so the
-    exact time until the oldest event leaves the window is no longer
-    known.
-    """
-
-    def __init__(self, store: state_store.StateStore) -> None:
-        self._store = store
-
-    def check(self, key: str, *, limit: int, window_s: float = 60.0) -> RateDecision:
-        if limit <= 0:
-            return RateDecision(True)
-        if self._store.count(f"rl:{key}", window_s) >= limit:
-            return RateDecision(False, max(1, int(window_s) + 1))
-        self._store.record(f"rl:{key}")
-        return RateDecision(True)
-
-    def close(self) -> None:
-        """No-op: the backing store is owned and closed by the caller."""
-
-class IpCooldown:
-    """Temporary block for source IPs with repeated authentication failures.
-
-    Failure events accumulate in the shared StateStore under a
-    generation-namespaced key ``cd:<ip>:<gen>`` (60-second window); when
-    the count reaches the limit an explicit ban key ``cd:block:<ip>`` is
-    written for the block duration. Replicas share one global cooldown
-    instead of one per process, and the ban is a stored state, not a
-    derived one, so it does not flicker as events age out mid-ban.
-
-    ``record_success`` restores the observable semantics exactly: bumping
-    the generation namespaces subsequent failures under a fresh key, so
-    the old history stops counting immediately (the orphaned events
-    simply age out of their own TTL) and the ban is lifted. It takes a
-    fresh full set of failures to re-ban, same as before.
-    """
-
-    def __init__(self, store: state_store.StateStore) -> None:
-        self._store = store
-
-    def _generation_key(self, ip: str) -> str:
-        return f"cd:gen:{ip}"
-
-    def _current_key(self, ip: str) -> str:
-        generation = self._store.get(self._generation_key(ip)) or "0"
-        return f"cd:{ip}:{generation}"
-
-    def check(self, ip: str) -> RateDecision:
-        if self._store.get(f"cd:block:{ip}") is not None:
-            return RateDecision(False, max(1, int(_AUTH_BLOCK_S)))
-        return RateDecision(True)
-
-    def record_failure(self, ip: str) -> None:
-        key = self._current_key(ip)
-        self._store.record(key)
-        if (
-            self._store.count(key, _AUTH_FAILURE_WINDOW_S)
-            >= _AUTH_FAILURE_LIMIT
-        ):
-            self._store.put(f"cd:block:{ip}", "1", _AUTH_BLOCK_S)
-
-    def record_success(self, ip: str) -> None:
-        # Lift the current ban and namespace the failure history away:
-        # bump the generation so the next failure starts counting fresh.
-        self._store.take(f"cd:block:{ip}")
-        generation = self._store.get(self._generation_key(ip)) or "0"
-        try:
-            next_generation = str(int(generation) + 1)
-        except ValueError:
-            next_generation = "0"
-        self._store.put(
-            self._generation_key(ip), next_generation, _AUTH_FAILURE_WINDOW_S
-        )
-
-    def close(self) -> None:
-        """No-op: the backing store is owned and closed by the caller."""
-
-class GitCodeTokenVerifier:
-    """Verify GitCode access tokens against the public user API."""
-
-    _CACHE_TTL_S = 60.0
-    _DEFAULT_API_BASE = "https://api.gitcode.com"
-
-    def __init__(self) -> None:
-        api_base = (
-            os.environ.get(GITCODE_API_ENV, "").strip().rstrip("/")
-            or self._DEFAULT_API_BASE
-        )
-        self._user_url = f"{api_base}/api/v5/user"
-        self._cache: dict[str, tuple[float, AccessToken | None]] = {}
-        self._lock = threading.Lock()
-
-    async def verify_token(self, token: str) -> AccessToken | None:
-        now = time.monotonic()
-        with self._lock:
-            cached = self._cache.get(token)
-            if cached is not None and cached[0] > now:
-                return cached[1]
-
-        try:
-            async with httpx.AsyncClient() as client:
-                response = await client.get(
-                    self._user_url,
-                    headers={"Authorization": f"Bearer {token}"},
-                )
-        except httpx.HTTPError:
-            # Network errors are transient (gateway down, timeouts): do not
-            # negatively cache them, or a brief outage would 401 human users
-            # into the IP cooldown for a full window.
-            return None
-
-        verified: AccessToken | None = None
-        cacheable = 200 <= response.status_code < 500
-        if response.status_code == 200:
-            try:
-                login = response.json().get("login")
-            except ValueError:
-                login = None
-            if login:
-                verified = AccessToken(
-                    token=token,
-                    client_id=login,
-                    scopes=["mcp"],
-                    subject=login,
-                )
-        if not cacheable:
-            # 5xx: server-side trouble, retry next request instead of locking
-            # a None into the cache for the whole TTL.
-            return verified
-
-        with self._lock:
-            self._cache[token] = (time.monotonic() + self._CACHE_TTL_S, verified)
-        return verified
-
-
-def _looks_like_jwt(token: str) -> bool:
-    """True for compact JWS tokens (``header.payload.signature``)."""
-    parts = token.split(".")
-    if len(parts) != 3 or not all(parts):
-        return False
-    return all(
-        set(part) <= set(
-            "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"
-        )
-        for part in parts
-    )
-
-
-def _is_self_issued_jwt(token: str) -> bool:
-    """Structurally marks one of OUR JWTs, checked WITHOUT verification.
-
-    Our tokens carry a custom payload claim ``typ`` with the value
-    ``access`` or ``refresh`` (GitCode OAuth tokens do not). The /mcp auth
-    chain uses this to route a JWT-shaped credential to local-only
-    verification — including our refresh tokens, which fail the access
-    check and are then rejected locally — so a self-issued credential can
-    never be sent to GitCode in an outbound Authorization header. Foreign
-    JWT-shaped tokens (e.g. GitCode OAuth access tokens) lack the marker
-    and still take the GitCode track.
-    """
-    if not _looks_like_jwt(token):
-        return False
-    try:
-        payload = json.loads(
-            SelfIssuedTokenAuthority._b64url_decode(token.split(".")[1])
-        )
-    except (ValueError, binascii.Error):
-        return False
-    return isinstance(payload, dict) and payload.get("typ") in (
-        SelfIssuedTokenAuthority._TYP_ACCESS,
-        SelfIssuedTokenAuthority._TYP_REFRESH,
-    )
-
-
 class SelfIssuedTokenAuthority:
     """Signs and verifies HS256 JWTs for the self-hosted auth server leg.
 
@@ -534,8 +334,8 @@ class SelfIssuedTokenAuthority:
     with the standard library only.
     """
 
-    _TYP_ACCESS = "access"
-    _TYP_REFRESH = "refresh"
+    _TYP_ACCESS = auth_gate.TYP_ACCESS
+    _TYP_REFRESH = auth_gate.TYP_REFRESH
 
     def __init__(self) -> None:
         self._secret = self._load_secret()
@@ -655,15 +455,11 @@ class SelfIssuedTokenAuthority:
         means a token minted on a request (aud = _public_url(scope)) is
         verifiable on a later request whose scope carries the same Host.
         """
-        public_url = os.environ.get("CANNBOT_MCP_PUBLIC_URL")
-        if public_url:
-            return public_url.strip().rstrip("/")
-        if scope is not None:
-            request_host = _http_headers(scope).get("host")
-            if not request_host:
-                request_host = (scope.get("server") or ("localhost",))[0]
-            return f"http://{request_host}".rstrip("/")
-        return "http://localhost"
+        if scope is None:
+            return auth_gate._request_audience({}, None)
+        return auth_gate._request_audience(
+            _http_headers(scope), (scope.get("server") or (None,))[0]
+        )
 
     def verify(
         self,
@@ -2075,19 +1871,59 @@ def _repository_version() -> str:
         return "dev"
     return completed.stdout.strip() or "dev"
 
-def _gitcode_verify_enabled() -> bool:
-    """CANNBOT_MCP_GITCODE_VERIFY: 'off' disables the GitCode auth track."""
-    return (os.environ.get(GITCODE_VERIFY_ENV) or "").strip().lower() != "off"
+SDK_AUTH_ENV = "CANNBOT_MCP_SDK_AUTH"  # legacy env name; the switch is gone, the constant stays for old env-scrubbing tests
+
 
 def _sdk_auth_enabled() -> bool:
-    """CANNBOT_MCP_SDK_AUTH: 'on' mounts the official MCP SDK auth stack.
+    """The SDK auth stack is the only auth implementation (single track).
 
-    Empty (default) keeps the handwritten auth chain exactly as it is
-    today: this is the phase-1 rollout switch of
-    the SDK_AUTH flag, so a deployment reverts by unsetting
-    the env and restarting (no data migration, no dual write).
+    The legacy CANNBOT_MCP_SDK_AUTH env switch is gone: any value a
+    deployment still carries in its environment is ignored without
+    effect. The stack is always mounted.
     """
-    return (os.environ.get(SDK_AUTH_ENV) or "").strip().lower() == "on"
+    return True
+
+
+@dataclass(frozen=True)
+class AuthStackMode:
+    """Explicit declaration of which auth stack serves this process.
+
+    Ticket A3 replaced the mode sniffing in build_http_app — reading the
+    MCPServer's internal attributes (the verifier, the AS provider, the
+    custom-route registration) off the assembled server object to decide
+    whether the SDK auth stack is mounted — with this assembly-time
+    declaration. The module wiring decides the mode once, when it
+    assembles the MCPServer from the CANNBOT_MCP_SDK_AUTH env switch,
+    and records it here; build_http_app reads the declaration (or an
+    explicitly injected one) instead of reflecting SDK object state, so
+    an SDK upgrade renaming internal attributes can no longer silently
+    flip the mode detection — a wrong mode meant wrong endpoint
+    behaviour. Frozen: the mode is decided at assembly and read-only at
+    runtime; only a process restart (re-assembly) can change it.
+
+    ``sdk_rs_active``: the SDK resource-server layer is mounted
+    (AuthSettings + token verifier on the server) — the SDK bearer
+    middleware owns /mcp admission and the SDK route the
+    /mcp-suffixed 9728 path. ``sdk_as_active``: the SDK
+    authorization-server route set (/authorize /token /register + RFC
+    8414) is mounted via the provider wiring. ``sdk_feature_endpoints``:
+    the device-code/activate/GitCode-login legs ride the SDK stack as
+    custom routes. ``sdk_auth_settings``: the SDK AuthSettings the bare
+    9728 mirror in build_http_app is built from (None off-mode).
+    ``sdk_bearer_verifier``: the verifier object the SDK bearer
+    middleware consults (the wiring's own CannbotTokenVerifier, the same
+    object installed on the MCPServer), carried so the SDK-mode /mcp
+    admission can reach the identical credential verdict through the
+    AuthGate's protections without reflecting the server object (None
+    off-mode and in the fail-closed branch).
+    """
+
+    sdk_rs_active: bool
+    sdk_as_active: bool
+    sdk_feature_endpoints: bool
+    sdk_auth_settings: Any = None
+    sdk_bearer_verifier: Any = None
+
 
 # Shared auth-stack singletons, populated at import time only when
 # CANNBOT_MCP_SDK_AUTH=on (all None otherwise, i.e. the default legacy
@@ -2108,13 +1944,10 @@ _SDK_TOKEN_STORE = None
 _SDK_AUTH_CODE_STORE = None
 _SDK_AUTH_PROVIDER = None
 _SDK_AUTHORIZE_PAGE = None
-# Ticket 7 (feature endpoints): the device-code / activate / GitCode-login
-# endpoint handlers registered as custom_starlette_routes on the MCPServer
-# (streamable_http_app merges them with lowest matching precedence), plus
-# the path set build_http_app forwards to that inner (SDK) app while the
-# gate is on. Both stay empty in the default SDK-off wiring, so the
-# handwritten dispatcher keeps serving every path itself and the surface
-# is byte-identical to before this ticket.
+# Feature endpoints (device-code / activate / GitCode-login legs) are
+# registered as custom_starlette_routes on the MCPServer —
+# streamable_http_app merges them with lowest matching precedence — plus
+# the path set build_http_app forwards to that inner (SDK) app.
 _SDK_FEATURE_ENDPOINTS: tuple[Callable[..., Any], ...] = ()
 _SDK_FEATURE_PATHS: frozenset[str] = frozenset()
 
@@ -2123,15 +1956,13 @@ if _sdk_auth_enabled():
     if not _sdk_public_url:
         # AuthSettings needs a concrete issuer/resource identity and the
         # import-time wiring has no request Host to derive one from; a
-        # guessed URL would silently mis-bind every token audience. Fail
-        # closed to the handwritten chain instead.
-        print(
-            "cannbot-mcp: CANNBOT_MCP_SDK_AUTH=on requires "
-            "CANNBOT_MCP_PUBLIC_URL (the SDK AuthSettings issuer/resource "
-            "identity is derived from it); staying on the handwritten auth "
-            "chain.",
-            file=sys.stderr,
-        )
+        # guessed URL would silently mis-bind every token audience. With
+        # no handwritten chain to fall back to (single track), a missing
+        # URL leaves the SDK layer unmounted here; main() refuses to
+        # serve in that state (see the boot check in main), so imports
+        # without a configured URL — the test suites — still work while
+        # a real boot fails closed with a clear message.
+        pass
     else:
         from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions
 
@@ -2393,6 +2224,19 @@ async def _logged_call(
         truncated = None
         response_sha256 = None
         response_bytes = None
+        principal = meta.principal
+        if principal is None and _sdk_get_access_token is not None:
+            # Principal attribution fallback (ticket A5): on paths where
+            # RequestMeta carries no principal (off-mode, or an admission
+            # path that never wrote one) consult the SDK auth context the
+            # bearer middleware fills when IT verified the credential —
+            # None everywhere the middleware did not run, so nothing is
+            # fabricated. A present RequestMeta principal always wins.
+            try:
+                access = _sdk_get_access_token()
+            except Exception:
+                access = None
+            principal = getattr(access, "subject", None)
         if payload is not None:
             if tool == "search":
                 count = payload.get("count")
@@ -2711,6 +2555,31 @@ async def _send_404(send: Callable[..., Any]) -> None:
             "id": None,
             "error": {"code": -32601, "message": "Method not found"},
         },
+    )
+
+async def _send_auth_rejection(
+    send: Callable[..., Any], outcome: auth_gate.AuthRejection
+) -> None:
+    """Render an AuthGate rejection: the /mcp response shape both
+    auth-stack modes answer the gate's own guards with (retry hint and
+    challenge header when present, JSON-RPC error body otherwise
+    byte-identical to the pre-refactor rendering)."""
+    extra_headers: list[tuple[bytes, bytes]] = []
+    if outcome.retry_after_s:
+        extra_headers.append(
+            (b"retry-after", str(outcome.retry_after_s).encode("ascii"))
+        )
+    if outcome.challenge is not None:
+        extra_headers.append(outcome.challenge)
+    await _send_json_response(
+        send,
+        outcome.status,
+        {
+            "jsonrpc": "2.0",
+            "id": None,
+            "error": {"code": -32600, "message": outcome.message},
+        },
+        extra_headers or None,
     )
 
 async def _drain_body(receive: Callable[..., Any], cap: int = 4 * 1024 * 1024) -> bytes:
@@ -3678,6 +3547,82 @@ if _SDK_AUTH_PROVIDER is not None:
         )
     )
 
+# Ticket A3: the one mode declaration, assembled after the wiring above
+# has settled the singletons (the feature-endpoint registration is the
+# last piece). Every field derives from the wiring's OWN state — never
+# from reading the assembled MCPServer object — and the import-time
+# fail-closed branch (CANNBOT_MCP_SDK_AUTH=on without PUBLIC_URL)
+# leaves every singleton None, so the declaration stays fully
+# handwritten in that case too. build_http_app reads this object (or
+# an explicitly injected one) at assembly; nothing re-derives the mode
+# at request time.
+_AUTH_STACK_MODE = AuthStackMode(
+    sdk_rs_active=_SDK_AUTH_SETTINGS is not None and _SDK_TOKEN_VERIFIER is not None,
+    sdk_as_active=_SDK_AUTH_PROVIDER is not None,
+    sdk_feature_endpoints=bool(_SDK_FEATURE_ENDPOINTS),
+    sdk_auth_settings=_SDK_AUTH_SETTINGS,
+    sdk_bearer_verifier=_SDK_TOKEN_VERIFIER,
+)
+
+
+def _resolve_sdk_mcp_transport(inner: Any) -> Any:
+    """The bare streamable-HTTP transport behind the SDK's /mcp route.
+
+    Ticket A5: credentials the gate verified in its local split
+    (``cbk_live_`` API keys, ``cbk_`` static tokens) must not re-enter
+    the SDK bearer middleware — it does not recognize them and would
+    render its own 401 — so the SDK-mode /mcp admission needs the
+    transport app the middleware guards. The SDK registers /mcp as
+    ``Route("/mcp", RequireAuthMiddleware(transport, ...))``; this
+    resolves that handle ONCE at assembly from public Starlette route
+    attributes (no private-attribute reflection at request time, per
+    ticket A3), and the resolution is read-only for the rest of the
+    process lifetime. None (SDK restructure) degrades to the pre-A5
+    behaviour: gate-verified local credentials forward into ``inner``
+    and the middleware 401s them — visible in the A5 wiring tests.
+    """
+    for route in getattr(inner, "routes", []):
+        if getattr(route, "path", None) == "/mcp":
+            candidate = getattr(route, "endpoint", None)
+            transport = getattr(candidate, "app", None)
+            if callable(transport):
+                return transport
+            break
+    return None
+
+
+class HttpRoute:
+    """One row of the declarative HTTP dispatch route table.
+
+    ``paths`` is either a static tuple of paths or a zero-argument
+    callable returning that tuple — the RFC 8414/9728 discovery rows
+    resolve their CANNBOT_MCP_PUBLIC_PATH-dependent path set per
+    request, the documented request-time contract. ``methods`` is
+    ``None`` (every method — the no-method-check surface the
+    handwritten dispatcher always had) or the set of methods this row
+    serves; rows match in table order, first match wins, so a
+    method-specific row must sit above the wildcard row of the same
+    path. ``handler`` is an ASGI-style ``async (scope, receive, send)``.
+    """
+
+    __slots__ = ("paths", "methods", "handler")
+
+    def __init__(
+        self,
+        paths: "tuple[str, ...] | Callable[[], tuple[str, ...]]",
+        methods: "frozenset[str] | None",
+        handler: Callable[..., Any],
+    ) -> None:
+        self.paths = paths
+        self.methods = methods
+        self.handler = handler
+
+    def matches(self, path: object, method: object) -> bool:
+        candidates = self.paths() if callable(self.paths) else self.paths
+        if path not in candidates:
+            return False
+        return self.methods is None or method in self.methods
+
 
 def build_http_app(
     knowledge_server: MCPServer,
@@ -3687,42 +3632,37 @@ def build_http_app(
     rate_limit: int,
     host: str,
     verifier: GitCodeTokenVerifier | None = None,
+    auth_mode: AuthStackMode | None = None,
 ) -> Callable[..., Any]:
     inner = knowledge_server.streamable_http_app(
         streamable_http_path="/mcp", stateless_http=True, host=host
     )
 
-    # SDK auth stack: a
-    # knowledge_server constructed with AuthSettings + a TokenVerifier (the
-    # CANNBOT_MCP_SDK_AUTH=on wiring at module level) has already mounted
-    # the SDK bearer middleware and the RFC 9728 route inside
-    # streamable_http_app() above. Detect it off the server itself so stub
-    # servers in tests keep the handwritten chain, and mirror the SDK's
-    # 9728 declaration for the bare well-known path the SDK does not
-    # route (its metadata URL is resource_server_url-derived, i.e.
-    # /mcp-suffixed).
-    _server_auth = getattr(
-        getattr(knowledge_server, "settings", None), "auth", None
-    )
-    sdk_rs_active = _server_auth is not None and getattr(
-        knowledge_server, "_token_verifier", None
-    ) is not None
-    # SDK AS wiring (ticket 6): the same gate, one level up — a server
-    # constructed with auth_server_provider has the SDK AS route set
-    # (/authorize /token /register + RFC 8414) mounted inside `inner`,
-    # served by the module-level CannbotAuthProvider.
-    sdk_as_active = getattr(knowledge_server, "_auth_server_provider", None) is not None
-    # Ticket 7 (feature endpoints): the device-code/activate/GitCode-login
-    # legs are custom routes on the SDK stack when the wiring mounted them.
-    # Detected off the server's own custom_starlette_routes (the
-    # registration the SDK-on wiring made), so stub servers in tests keep
-    # the handwritten dispatcher serving those paths.
-    sdk_feature_endpoints = any(
-        getattr(route, "endpoint", None) in _SDK_FEATURE_ENDPOINTS
-        for route in (
-            getattr(knowledge_server, "_custom_starlette_routes", None) or []
-        )
-    )
+    # Ticket A3: the auth-stack mode is an explicit assembly-time
+    # declaration (AuthStackMode above) — the module wiring decided it
+    # when it assembled this server from the CANNBOT_MCP_SDK_AUTH env
+    # switch, the same wiring that mounted (or skipped) the SDK auth
+    # stack on `inner` above. This app reads the declaration (or an
+    # explicitly injected one) and never inspects the server object, so
+    # stub servers in tests keep the handwritten chain unless a mode is
+    # injected, and an SDK upgrade renaming its internals can no longer
+    # silently flip the detection. ``sdk_rs_active``: the SDK bearer
+    # middleware and the /mcp-suffixed RFC 9728 route are mounted inside
+    # `inner` — mirror the SDK's 9728 declaration for the bare
+    # well-known path the SDK does not route (its metadata URL is
+    # resource_server_url-derived). ``sdk_as_active``: the SDK AS route
+    # set (/authorize /token /register + RFC 8414) is mounted inside
+    # `inner`, served by the module-level CannbotAuthProvider.
+    # ``sdk_feature_endpoints``: the device-code/activate/GitCode-login
+    # legs ride the SDK stack as custom routes (ticket 7).
+    mode = _AUTH_STACK_MODE if auth_mode is None else auth_mode
+    sdk_rs_active = mode.sdk_rs_active
+    sdk_as_active = mode.sdk_as_active
+    sdk_feature_endpoints = mode.sdk_feature_endpoints
+    # The SDK bearer middleware's verifier of record, delegated to the
+    # gate's SDK admission below (never read off the server object).
+    sdk_bearer_verifier = mode.sdk_bearer_verifier
+    _server_auth = mode.sdk_auth_settings
     if sdk_as_active and _SDK_AUTHORIZE_PAGE is not None:
         # The custom /authorize consent page rides custom_starlette_routes,
         # which the SDK appends with the LOWEST matching precedence — its
@@ -3750,6 +3690,21 @@ def build_http_app(
             authorization_servers=[_server_auth.issuer_url],
             scopes_supported=_server_auth.required_scopes,
         ).model_dump(mode="json", exclude_none=True)
+        # Ticket A5: the bare /mcp transport behind the SDK's bearer
+        # middleware, resolved once here so the in-gate-split credentials
+        # can ride it past the middleware. A None resolution (SDK
+        # restructure) degrades to forwarding into `inner` — see
+        # _resolve_sdk_mcp_transport.
+        sdk_mcp_transport = _resolve_sdk_mcp_transport(inner)
+        if sdk_mcp_transport is None:
+            print(
+                "cannbot-mcp: SDK /mcp transport endpoint not found on the "
+                "assembled SDK app; locally verified cbk_ credentials will "
+                "keep receiving the middleware's 401.",
+                file=sys.stderr,
+            )
+    else:
+        sdk_mcp_transport = None
 
     token_authority = _SDK_TOKEN_AUTHORITY or SelfIssuedTokenAuthority()
     # Shared state backend (sqlite default / Redis opt-in). Device-code
@@ -3774,6 +3729,23 @@ def build_http_app(
     # Self-service machine tokens. Same state directory and same
     # discipline as the other auth stores (never inside the repo).
     api_key_store = api_keys.ApiKeyStore(_auth_state_dir / "apikeys.db")
+    # AuthGate: the /mcp admission deep module. The four credential
+    # tracks, the IP cooldown and the per-principal rate limit live
+    # behind one interface; this app's /mcp branch never routes
+    # credentials itself. The gate reuses the token authority and the
+    # API-key store the AS legs above also use, so acceptance and
+    # issuance stay bound to the same ledgers.
+    gate = auth_gate.AuthGate(
+        tokens=tokens,
+        limiter=limiter,
+        cooldown=cooldown,
+        rate_limit=rate_limit,
+        verifier=verifier,
+        api_key_store=api_key_store,
+        token_authority=token_authority,
+        logger=_LOGGER,
+        boot_id=BOOT_ID,
+    )
     # Ticket 7: the shared handler bodies (extracted to module level) run
     # with THESE legs on the handwritten dispatch — the same stores and
     # authority the branches closed over before the extraction.
@@ -3791,506 +3763,513 @@ def build_http_app(
         sdk_as_active=sdk_as_active,
     )
 
-    async def app(scope: dict[str, Any], receive: Callable[..., Any], send: Callable[..., Any]) -> None:
-        if scope["type"] == "http" and scope.get("path") == "/health":
-            # Unauthenticated liveness probe for K8s/APISIX-style orchestrators:
-            # answers before auth and rate limiting, never reaches the MCP app,
-            # and is not written to the call log.
+    # HTTP route handlers: one per dispatch branch of the former app
+    # closure, bodies kept verbatim and re-homed into named handlers so
+    # the dispatch below is driven by the declarative route table.
+
+    async def _handle_health(
+        scope: dict[str, Any], receive: Callable[..., Any], send: Callable[..., Any]
+    ) -> None:
+        # Unauthenticated liveness probe for K8s/APISIX-style orchestrators:
+        # answers before auth and rate limiting, never reaches the MCP app,
+        # and is not written to the call log.
+        await _drain_body(receive)
+        await _send_json_response(send, 200, {"status": "ok"})
+
+    async def _api_keys_guard(
+        scope: dict[str, Any],
+        receive: Callable[..., Any],
+        send: Callable[..., Any],
+        action: Callable[..., Any],
+    ) -> None:
+        # Self-service machine tokens. Authenticated by a self-issued
+        # access JWT only (never a refresh token, never an API key —
+        # keys are consume-only credentials for /mcp). The JWT subject
+        # becomes the key owner; the plaintext key is returned exactly
+        # once at creation and never stored.
+        if not _auth_server_enabled():
             await _drain_body(receive)
-            await _send_json_response(send, 200, {"status": "ok"})
+            await _send_404(send)
             return
-        if scope["type"] == "http" and scope.get("path") == "/api/keys":
-            # Self-service machine tokens. Authenticated by a self-issued
-            # access JWT only (never a refresh token, never an API key —
-            # keys are consume-only credentials for /mcp). The JWT subject
-            # becomes the key owner; the plaintext key is returned exactly
-            # once at creation and never stored.
-            if not _auth_server_enabled():
-                await _drain_body(receive)
-                await _send_404(send)
-                return
-            headers = _http_headers(scope)
-            authorization = headers.get("authorization", "")
-            bearer = (
-                authorization[7:].strip()
-                if authorization.lower().startswith("bearer ")
-                else None
+        headers = _http_headers(scope)
+        authorization = headers.get("authorization", "")
+        bearer = (
+            authorization[7:].strip()
+            if authorization.lower().startswith("bearer ")
+            else None
+        )
+        identity = (
+            token_authority.verify(
+                bearer, "access", SelfIssuedTokenAuthority._default_audience(scope)
             )
-            identity = (
-                token_authority.verify(
-                    bearer, "access", SelfIssuedTokenAuthority._default_audience(scope)
-                )
-                if bearer
-                else None
+            if bearer
+            else None
+        )
+        if identity is None:
+            await _drain_body(receive)
+            _LOGGER.log_event(
+                event="auth_failed",
+                src_ip=(scope.get("client") or ("unknown", 0))[0],
+                reason="api_keys_no_jwt",
+                boot_id=BOOT_ID,
             )
-            if identity is None:
-                await _drain_body(receive)
-                _LOGGER.log_event(
-                    event="auth_failed",
-                    src_ip=(scope.get("client") or ("unknown", 0))[0],
-                    reason="api_keys_no_jwt",
-                    boot_id=BOOT_ID,
-                )
-                await _send_json_response(
-                    send,
-                    401,
-                    {"error": "unauthorized", "hint": "登录后携带 access token 调用。"},
-                )
-                return
-            owner = identity[0]
-            method = scope.get("method", "")
-            if method == "POST":
-                body = await _drain_body(receive)
-                fields: dict[str, str] = {}
-                for pair in body.decode("utf-8", "replace").split("&"):
-                    if "=" in pair:
-                        key, _, value = pair.partition("=")
-                        fields[unquote_plus(key)] = unquote_plus(value)
-                label = fields.get("label", "").strip()
-                created = api_key_store.create(owner, label)
-                if created is None:
-                    await _send_json_response(
-                        send,
-                        400,
-                        {
-                            "error": "invalid_request",
-                            "hint": "label 必填（≤32 字符），每用户最多 10 把有效 key。",
-                        },
-                    )
-                    return
-                full_key, key_id = created
-                _LOGGER.log_event(
-                    event="api_key_created",
-                    src_ip=(scope.get("client") or ("unknown", 0))[0],
-                    principal=owner,
-                    key_id=key_id,
-                    boot_id=BOOT_ID,
-                )
-                await _send_json_response(
-                    send,
-                    200,
-                    {
-                        "key": full_key,
-                        "key_id": key_id,
-                        "label": label,
-                        "hint": "完整 key 仅此一次返回，请立即保存。",
-                    },
-                )
-                return
-            if method == "GET":
-                await _drain_body(receive)
-                await _send_json_response(
-                    send,
-                    200,
-                    {"keys": api_key_store.list(owner)},
-                )
-                return
-            if method == "DELETE":
-                query = _query_params(scope)
-                key_id = (query.get("key_id") or "").strip()
-                if not key_id:
-                    await _drain_body(receive)
-                    await _send_json_response(
-                        send, 400, {"error": "invalid_request", "hint": "缺少 key_id。"}
-                    )
-                    return
-                # Other owners' key_ids are indistinguishable from missing
-                # ones: revoke is scoped by owner, so this returns False for
-                # both and we answer 404 either way.
-                revoked = api_key_store.revoke(key_id, owner)
-                if not revoked:
-                    await _send_json_response(
-                        send, 404, {"error": "not_found"}
-                    )
-                    return
-                _LOGGER.log_event(
-                    event="api_key_revoked",
-                    src_ip=(scope.get("client") or ("unknown", 0))[0],
-                    principal=owner,
-                    key_id=key_id,
-                    boot_id=BOOT_ID,
-                )
-                await _send_json_response(send, 200, {"revoked": key_id})
-                return
-            await _drain_body(receive)
-            await _send_json_response(send, 405, {"error": "method_not_allowed"})
-            return
-        if scope["type"] == "http" and scope.get("path") == "/oauth/authorize":
-            # Self-hosted authorization-code grant (RFC 6749 §4.1) for
-            # browser-capable MCP clients (Claude Code style) that only
-            # speak this flow. WE implement the redirect matching, so
-            # RFC 8252 §7.3 applies: loopback redirects match on any
-            # port — the exact rule GitCode lacks. The consent page is
-            # our own (identity via the GitCode login leg when
-            # configured, manual username otherwise).
-            if sdk_as_active:
-                # SDK AS mode (ticket 6): the authorize surface is the
-                # custom /authorize human consent page (mounted ahead of
-                # the SDK's own /authorize route inside `inner`), and the
-                # GitCode-login reentry from the callback targets
-                # /authorize accordingly. Ticket 8 keeps this handler as
-                # the SDK_AUTH=off (fallback) implementation: the SDK-off
-                # wiring has no custom /authorize page, so this branch
-                # remains the only authorize surface in that mode.
-                await _drain_body(receive)
-                await _send_404(send)
-                return
-            if not _auth_server_enabled():
-                await _drain_body(receive)
-                await _send_404(send)
-                return
-            query = _query_params(scope)
-            redirect_uri = (query.get("redirect_uri") or "").strip()
-            response_type = (query.get("response_type") or "").strip()
-            code_param = (query.get("code") or "").strip()
-            binding_token = (query.get("st") or "").strip()
-            signed_in = ""
-            if code_param:
-                # Returning from the GitCode login leg with the same grant:
-                # re-render the consent page instead of minting a new code.
-                # The session carries the original redirect_uri, so the
-                # reentry link does not need to repeat it. The verified
-                # identity comes from the server-side binding (st).
-                session = auth_code_store.lookup(code_param)
-                if session is None:
-                    await _drain_body(receive)
-                    await _send_html_response(
-                        send,
-                        200,
-                        _render_auth_pages().error_page(
-                            "授权请求已过期或已使用，请回到客户端重新发起。"
-                        ),
-                    )
-                    return
-                redirect_uri = session.redirect_uri
-                if binding_token:
-                    bound = identity_binding.peek(binding_token)
-                    if bound is None or bound[0] != code_param:
-                        await _drain_body(receive)
-                        await _send_html_response(
-                            send,
-                            200,
-                            _render_auth_pages().error_page(
-                                "登录会话已过期或无效，请重新通过 GitCode 登录。"
-                            ),
-                        )
-                        return
-                    signed_in = bound[1]
-            else:
-                # PKCE is mandatory for this public-client grant (RFC 7636
-                # §4.4.1, MCP spec authorization requirements): every
-                # authorization code is bound to a challenge at mint time,
-                # so an intercepted code is worthless without the verifier.
-                code_challenge = (query.get("code_challenge") or "").strip()
-                challenge_method = (query.get("code_challenge_method") or "").strip()
-                if not code_challenge or challenge_method != "S256":
-                    await _drain_body(receive)
-                    await _send_html_response(
-                        send,
-                        200,
-                        _render_auth_pages().error_page(
-                            "授权请求缺少 code_challenge 或未使用 S256 方法；"
-                            "本服务要求公共客户端强制 PKCE。"
-                        ),
-                    )
-                    return
-                if response_type != "code" or not redirect_uri:
-                    await _drain_body(receive)
-                    await _send_html_response(
-                        send,
-                        200,
-                        _render_auth_pages().error_page(
-                            "授权请求缺少 redirect_uri 或 response_type 不是 code。"
-                        ),
-                    )
-                    return
-                state = (query.get("state") or "")
-                # RFC 8707 resource indicator: the client names the target
-                # service; it becomes the aud of the minted tokens. Absent
-                # means this server itself (legacy clients stay compatible).
-                # Canonical form: strip a trailing slash — clients derive
-                # the resource from their server URL ("http://h:p/mcp" →
-                # "http://h:p/") while our Host-derived default carries no
-                # slash; both forms mean the same resource.
-                resource = (query.get("resource") or "").strip().rstrip("/")
-                session = auth_code_store.create(
-                    redirect_uri, code_challenge, state, resource
-                )
-            await _drain_body(receive)
-            await _send_html_response(
+            await _send_json_response(
                 send,
-                200,
-                _render_auth_pages().authorize_page(
-                    session.code,
-                    signed_in=signed_in,
-                    gitcode_available=bool(_oauth_client_id()),
-                    session_token=binding_token if signed_in else "",
-                ),
+                401,
+                {"error": "unauthorized", "hint": "登录后携带 access token 调用。"},
             )
             return
-        if scope["type"] == "http" and scope.get("path") == "/oauth/authorize/confirm":
-            # POST from the authorize consent page. Ticket 7 choice, kept
-            # as-is: this leg writes the bound identity straight into the
-            # shared AuthCodeStore (auth_code_store.bind) instead of
-            # calling CannbotAuthProvider.authorize/exchange — the SDK
-            # /token exchange consumes the very same store session
-            # (provider load/exchange over _SDK_AUTH_CODE_STORE), the
-            # ticket-6 wiring suite locks that closed loop end to end,
-            # and provider.authorize is the SDK's programmatic
-            # /authorize backend whose redirect-echo contract does not
-            # fit this HTML form POST. The endpoint itself stays on this
-            # handwritten dispatcher in both modes: the ticket mounts
-            # only the five feature endpoints as custom routes.
-            if not _auth_server_enabled():
+        owner = identity[0]
+        await action(scope, receive, send, owner)
+
+    async def _api_keys_create(
+        scope: dict[str, Any],
+        receive: Callable[..., Any],
+        send: Callable[..., Any],
+        owner: str,
+    ) -> None:
+        body = await _drain_body(receive)
+        fields: dict[str, str] = {}
+        for pair in body.decode("utf-8", "replace").split("&"):
+            if "=" in pair:
+                key, _, value = pair.partition("=")
+                fields[unquote_plus(key)] = unquote_plus(value)
+        label = fields.get("label", "").strip()
+        created = api_key_store.create(owner, label)
+        if created is None:
+            await _send_json_response(
+                send,
+                400,
+                {
+                    "error": "invalid_request",
+                    "hint": "label 必填（≤32 字符），每用户最多 10 把有效 key。",
+                },
+            )
+            return
+        full_key, key_id = created
+        _LOGGER.log_event(
+            event="api_key_created",
+            src_ip=(scope.get("client") or ("unknown", 0))[0],
+            principal=owner,
+            key_id=key_id,
+            boot_id=BOOT_ID,
+        )
+        await _send_json_response(
+            send,
+            200,
+            {
+                "key": full_key,
+                "key_id": key_id,
+                "label": label,
+                "hint": "完整 key 仅此一次返回，请立即保存。",
+            },
+        )
+
+    async def _api_keys_list(
+        scope: dict[str, Any],
+        receive: Callable[..., Any],
+        send: Callable[..., Any],
+        owner: str,
+    ) -> None:
+        await _drain_body(receive)
+        await _send_json_response(
+            send,
+            200,
+            {"keys": api_key_store.list(owner)},
+        )
+
+    async def _api_keys_revoke(
+        scope: dict[str, Any],
+        receive: Callable[..., Any],
+        send: Callable[..., Any],
+        owner: str,
+    ) -> None:
+        query = _query_params(scope)
+        key_id = (query.get("key_id") or "").strip()
+        if not key_id:
+            await _drain_body(receive)
+            await _send_json_response(
+                send, 400, {"error": "invalid_request", "hint": "缺少 key_id。"}
+            )
+            return
+        # Other owners' key_ids are indistinguishable from missing
+        # ones: revoke is scoped by owner, so this returns False for
+        # both and we answer 404 either way.
+        revoked = api_key_store.revoke(key_id, owner)
+        if not revoked:
+            await _send_json_response(
+                send, 404, {"error": "not_found"}
+            )
+            return
+        _LOGGER.log_event(
+            event="api_key_revoked",
+            src_ip=(scope.get("client") or ("unknown", 0))[0],
+            principal=owner,
+            key_id=key_id,
+            boot_id=BOOT_ID,
+        )
+        await _send_json_response(send, 200, {"revoked": key_id})
+
+    async def _api_keys_method_not_allowed(
+        scope: dict[str, Any],
+        receive: Callable[..., Any],
+        send: Callable[..., Any],
+        owner: str,
+    ) -> None:
+        await _drain_body(receive)
+        await _send_json_response(send, 405, {"error": "method_not_allowed"})
+
+    def _api_keys_row(
+        action: Callable[..., Any],
+    ) -> Callable[[dict[str, Any], Callable[..., Any], Callable[..., Any]], Any]:
+        async def handler(
+            scope: dict[str, Any],
+            receive: Callable[..., Any],
+            send: Callable[..., Any],
+        ) -> None:
+            await _api_keys_guard(scope, receive, send, action)
+
+        return handler
+
+    async def _handle_oauth_authorize(
+        scope: dict[str, Any],
+        receive: Callable[..., Any],
+        send: Callable[..., Any],
+    ) -> None:
+        # Self-hosted authorization-code grant (RFC 6749 §4.1) for
+        # browser-capable MCP clients (Claude Code style) that only
+        # speak this flow. WE implement the redirect matching, so
+        # RFC 8252 §7.3 applies: loopback redirects match on any
+        # port — the exact rule GitCode lacks. The consent page is
+        # our own (identity via the GitCode login leg when
+        # configured, manual username otherwise).
+        if sdk_as_active:
+            # SDK AS mode (ticket 6): the authorize surface is the
+            # custom /authorize human consent page (mounted ahead of
+            # the SDK's own /authorize route inside `inner`), and the
+            # GitCode-login reentry from the callback targets
+            # /authorize accordingly. Ticket 8 keeps this handler as
+            # the SDK_AUTH=off (fallback) implementation: the SDK-off
+            # wiring has no custom /authorize page, so this handler
+            # remains the only authorize surface in that mode.
+            await _drain_body(receive)
+            await _send_404(send)
+            return
+        if not _auth_server_enabled():
+            await _drain_body(receive)
+            await _send_404(send)
+            return
+        query = _query_params(scope)
+        redirect_uri = (query.get("redirect_uri") or "").strip()
+        response_type = (query.get("response_type") or "").strip()
+        code_param = (query.get("code") or "").strip()
+        binding_token = (query.get("st") or "").strip()
+        signed_in = ""
+        if code_param:
+            # Returning from the GitCode login leg with the same grant:
+            # re-render the consent page instead of minting a new code.
+            # The session carries the original redirect_uri, so the
+            # reentry link does not need to repeat it. The verified
+            # identity comes from the server-side binding (st).
+            session = auth_code_store.lookup(code_param)
+            if session is None:
                 await _drain_body(receive)
-                await _send_404(send)
-                return
-            body = await _drain_body(receive)
-            fields: dict[str, str] = {}
-            for pair in body.decode("utf-8", "replace").split("&"):
-                if "=" in pair:
-                    key, _, value = pair.partition("=")
-                    fields[unquote_plus(key)] = unquote_plus(value)
-            code = fields.get("code", "").strip()
-            action = fields.get("action", "")
-            if action == "gitcode":
-                # Send the browser through the GitCode login leg, coming
-                # back to /oauth/authorize with a binding token and the
-                # same code.
-                await send(
-                    {
-                        "type": "http.response.start",
-                        "status": 302,
-                        "headers": [
-                            (
-                                b"location",
-                                (
-                                    _public_path()
-                                    + "/oauth/gitcode/login?state="
-                                    + urllib.parse.quote("authcode:" + code)
-                                ).encode(),
-                            )
-                        ],
-                    }
+                await _send_html_response(
+                    send,
+                    200,
+                    _render_auth_pages().error_page(
+                        "授权请求已过期或已使用，请回到客户端重新发起。"
+                    ),
                 )
-                await send({"type": "http.response.body", "body": b""})
                 return
-            if action == "allow":
-                if _oauth_client_id():
-                    # GitCode configured: the username comes ONLY from the
-                    # server-side verified binding (one-shot); any username
-                    # value in the form is ignored.
-                    form_binding = (fields.get("st") or "").strip()
-                    verified = (
-                        identity_binding.take(form_binding)
-                        if form_binding
-                        else None
-                    )
-                    if verified is None or verified[0] != code:
-                        await _send_html_response(
-                            send,
-                            200,
-                            _render_auth_pages().error_page(
-                                "缺少有效的登录会话，请通过 GitCode 登录后再确认。"
-                            ),
-                        )
-                        return
-                    username = verified[1]
-                else:
-                    # No GitCode application configured: manual username
-                    # bootstrap (trusted-network deployments only).
-                    username = fields.get("username", "").strip()
-                    if not username:
-                        await _send_html_response(
-                            send,
-                            200,
-                            _render_auth_pages().error_page("请填写用户名。"),
-                        )
-                        return
-                bound = auth_code_store.bind(code, username)
-                if bound is None:
+            redirect_uri = session.redirect_uri
+            if binding_token:
+                bound = identity_binding.peek(binding_token)
+                if bound is None or bound[0] != code_param:
+                    await _drain_body(receive)
                     await _send_html_response(
                         send,
                         200,
                         _render_auth_pages().error_page(
-                            "授权请求已过期或已使用，请回到客户端重新发起。"
+                            "登录会话已过期或无效，请重新通过 GitCode 登录。"
                         ),
                     )
                     return
-                # Bounce back to the client's redirect_uri with code+state.
-                params = {"code": code}
-                if bound.state:
-                    params["state"] = bound.state
-                back = urllib.parse.urlsplit(bound.redirect_uri)
+                signed_in = bound[1]
+        else:
+            # PKCE is mandatory for this public-client grant (RFC 7636
+            # §4.4.1, MCP spec authorization requirements): every
+            # authorization code is bound to a challenge at mint time,
+            # so an intercepted code is worthless without the verifier.
+            code_challenge = (query.get("code_challenge") or "").strip()
+            challenge_method = (query.get("code_challenge_method") or "").strip()
+            if not code_challenge or challenge_method != "S256":
+                await _drain_body(receive)
+                await _send_html_response(
+                    send,
+                    200,
+                    _render_auth_pages().error_page(
+                        "授权请求缺少 code_challenge 或未使用 S256 方法；"
+                        "本服务要求公共客户端强制 PKCE。"
+                    ),
+                )
+                return
+            if response_type != "code" or not redirect_uri:
+                await _drain_body(receive)
+                await _send_html_response(
+                    send,
+                    200,
+                    _render_auth_pages().error_page(
+                        "授权请求缺少 redirect_uri 或 response_type 不是 code。"
+                    ),
+                )
+                return
+            state = (query.get("state") or "")
+            # RFC 8707 resource indicator: the client names the target
+            # service; it becomes the aud of the minted tokens. Absent
+            # means this server itself (legacy clients stay compatible).
+            # Canonical form: strip a trailing slash — clients derive
+            # the resource from their server URL ("http://h:p/mcp" →
+            # "http://h:p/") while our Host-derived default carries no
+            # slash; both forms mean the same resource.
+            resource = (query.get("resource") or "").strip().rstrip("/")
+            session = auth_code_store.create(
+                redirect_uri, code_challenge, state, resource
+            )
+        await _drain_body(receive)
+        await _send_html_response(
+            send,
+            200,
+            _render_auth_pages().authorize_page(
+                session.code,
+                signed_in=signed_in,
+                gitcode_available=bool(_oauth_client_id()),
+                session_token=binding_token if signed_in else "",
+            ),
+        )
+
+    async def _handle_oauth_authorize_confirm(
+        scope: dict[str, Any],
+        receive: Callable[..., Any],
+        send: Callable[..., Any],
+    ) -> None:
+        # POST from the authorize consent page. Ticket 7 choice, kept
+        # as-is: this leg writes the bound identity straight into the
+        # shared AuthCodeStore (auth_code_store.bind) instead of
+        # calling CannbotAuthProvider.authorize/exchange — the SDK
+        # /token exchange consumes the very same store session
+        # (provider load/exchange over _SDK_AUTH_CODE_STORE), the
+        # ticket-6 wiring suite locks that closed loop end to end,
+        # and provider.authorize is the SDK's programmatic
+        # /authorize backend whose redirect-echo contract does not
+        # fit this HTML form POST. The endpoint itself stays on this
+        # handwritten handler in both modes: the ticket mounts
+        # only the five feature endpoints as custom routes.
+        if not _auth_server_enabled():
+            await _drain_body(receive)
+            await _send_404(send)
+            return
+        body = await _drain_body(receive)
+        fields: dict[str, str] = {}
+        for pair in body.decode("utf-8", "replace").split("&"):
+            if "=" in pair:
+                key, _, value = pair.partition("=")
+                fields[unquote_plus(key)] = unquote_plus(value)
+        code = fields.get("code", "").strip()
+        action = fields.get("action", "")
+        if action == "gitcode":
+            # Send the browser through the GitCode login leg, coming
+            # back to /oauth/authorize with a binding token and the
+            # same code.
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 302,
+                    "headers": [
+                        (
+                            b"location",
+                            (
+                                _public_path()
+                                + "/oauth/gitcode/login?state="
+                                + urllib.parse.quote("authcode:" + code)
+                            ).encode(),
+                        )
+                    ],
+                }
+            )
+            await send({"type": "http.response.body", "body": b""})
+            return
+        if action == "allow":
+            if _oauth_client_id():
+                # GitCode configured: the username comes ONLY from the
+                # server-side verified binding (one-shot); any username
+                # value in the form is ignored.
+                form_binding = (fields.get("st") or "").strip()
+                verified = (
+                    identity_binding.take(form_binding)
+                    if form_binding
+                    else None
+                )
+                if verified is None or verified[0] != code:
+                    await _send_html_response(
+                        send,
+                        200,
+                        _render_auth_pages().error_page(
+                            "缺少有效的登录会话，请通过 GitCode 登录后再确认。"
+                        ),
+                    )
+                    return
+                username = verified[1]
+            else:
+                # No GitCode application configured: manual username
+                # bootstrap (trusted-network deployments only).
+                username = fields.get("username", "").strip()
+                if not username:
+                    await _send_html_response(
+                        send,
+                        200,
+                        _render_auth_pages().error_page("请填写用户名。"),
+                    )
+                    return
+            bound = auth_code_store.bind(code, username)
+            if bound is None:
+                await _send_html_response(
+                    send,
+                    200,
+                    _render_auth_pages().error_page(
+                        "授权请求已过期或已使用，请回到客户端重新发起。"
+                    ),
+                )
+                return
+            # Bounce back to the client's redirect_uri with code+state.
+            params = {"code": code}
+            if bound.state:
+                params["state"] = bound.state
+            back = urllib.parse.urlsplit(bound.redirect_uri)
+            target = back._replace(
+                query=urllib.parse.urlencode(params)
+            ).geturl()
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 302,
+                    "headers": [(b"location", target.encode())],
+                }
+            )
+            await send({"type": "http.response.body", "body": b""})
+            return
+        if action == "deny":
+            # Atomic compare-and-delete: revoke the grant only when the
+            # stored session still matches this code, so a concurrent
+            # exchange on another node wins cleanly either way.
+            raw = auth_code_store._store.get("ac:" + code)
+            session = (
+                auth_code_store._session_from_value(raw) if raw else None
+            )
+            if session is not None:
+                auth_code_store._store.take_if_equal("ac:" + code, raw)
+            params = {"error": "access_denied"}
+            if session is not None:
+                if session.state:
+                    params["state"] = session.state
+                back = urllib.parse.urlsplit(session.redirect_uri)
                 target = back._replace(
                     query=urllib.parse.urlencode(params)
                 ).geturl()
-                await send(
-                    {
-                        "type": "http.response.start",
-                        "status": 302,
-                        "headers": [(b"location", target.encode())],
-                    }
-                )
-                await send({"type": "http.response.body", "body": b""})
-                return
-            if action == "deny":
-                # Atomic compare-and-delete: revoke the grant only when the
-                # stored session still matches this code, so a concurrent
-                # exchange on another node wins cleanly either way.
-                raw = auth_code_store._store.get("ac:" + code)
-                session = (
-                    auth_code_store._session_from_value(raw) if raw else None
-                )
-                if session is not None:
-                    auth_code_store._store.take_if_equal("ac:" + code, raw)
-                params = {"error": "access_denied"}
-                if session is not None:
-                    if session.state:
-                        params["state"] = session.state
-                    back = urllib.parse.urlsplit(session.redirect_uri)
-                    target = back._replace(
-                        query=urllib.parse.urlencode(params)
-                    ).geturl()
-                else:
-                    target = _public_path() + "/activate"
-                await send(
-                    {
-                        "type": "http.response.start",
-                        "status": 302,
-                        "headers": [(b"location", target.encode())],
-                    }
-                )
-                await send({"type": "http.response.body", "body": b""})
-                return
-            await _send_html_response(
-                send,
-                200,
-                _render_auth_pages().error_page("未知操作。"),
+            else:
+                target = _public_path() + "/activate"
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 302,
+                    "headers": [(b"location", target.encode())],
+                }
             )
+            await send({"type": "http.response.body", "body": b""})
             return
-        if (
-            scope["type"] == "http"
-            and sdk_feature_endpoints
-            and scope.get("path") in _SDK_FEATURE_PATHS
-        ):
-            # Ticket 7 (feature endpoints): in SDK-auth mode the device
-            # code/token, activate and GitCode-login legs ride the SDK
-            # stack — custom_starlette_routes merged into `inner` by
-            # streamable_http_app (lowest matching precedence, and no SDK
-            # route claims these paths, so ours serve). The handler bodies
-            # are the very ones the branches below run (extracted to
-            # module level and shared through _AuthLegDeps), so the
-            # per-mode difference is the registration, not the logic. The
-            # SDK-off default never enters here (empty path set) and
-            # keeps the handwritten dispatch unchanged.
-            await inner(scope, receive, send)
-            return
-        if scope["type"] == "http" and scope.get("path") == "/oauth/device/code":
-            # RFC 8628 §3.1 device authorization endpoint (shared body:
-            # _handle_device_code).
-            await _handle_device_code(scope, receive, send, auth_legs)
-            return
-        if scope["type"] == "http" and scope.get("path") == "/oauth/device/token":
-            # RFC 8628 §3.4/3.5 token polling (shared body:
-            # _handle_device_token). Same bare-path treatment.
-            await _handle_device_token(scope, receive, send, auth_legs)
-            return
-        if scope["type"] == "http" and scope.get("path") == "/oauth/gitcode/login":
-            # GitCode identity source for the activation page (shared
-            # body: _handle_gitcode_login).
-            await _handle_gitcode_login(scope, receive, send, auth_legs)
-            return
-        if scope["type"] == "http" and scope.get("path") == "/oauth/gitcode/callback":
-            # Consume the code, exchange for the GitCode username, then
-            # bounce back to the activation confirmation (device flow) or
-            # the authorize consent page (authorization-code flow) with it
-            # (shared body: _handle_gitcode_callback).
-            await _handle_gitcode_callback(scope, receive, send, auth_legs)
-            return
-        if scope["type"] == "http" and scope.get("path") == "/activate":
-            # RFC 8628 §3.3 user interaction, including the
-            # /activate?code=… one-click direct connect (shared body:
-            # _handle_activate).
-            await _handle_activate(scope, receive, send, auth_legs)
-            return
-        if scope["type"] == "http" and scope.get("path") in _discovery_paths(
-            "/.well-known/oauth-authorization-server"
-        ):
-            # RFC 8414 Authorization Server metadata. GitCode itself does not
-            # serve this document (its /.well-known path returns the SPA HTML
-            # page), so this server acts as the discovery front-end: the 9728
-            # document above lists this host in authorization_servers, and
-            # this document republishes GitCode's real OAuth endpoints.
-            # Clients (OpenCode/cannbot, Claude Code style) walk 9728 -> 8414
-            # during the 401 bootstrap; without this document they die with a
-            # JSON parse error on GitCode's HTML before ever reaching
-            # gitcode.com/oauth/authorize.
-            #
-            # Dual existence (ticket 8 note): with CANNBOT_MCP_SDK_AUTH=on
-            # the SDK mounts its own 8414 route inside `inner`, but this
-            # outer handler stays authoritative even in that mode — the
-            # SDK's OAuthMetadata has no field for the device
-            # authorization endpoint this document must declare (RFC
-            # §2.4), so the outer doc shadows the SDK route; with the gate
-            # off this block is the whole 8414 surface. It stays.
-            await _drain_body(receive)
-            public_url = _public_url(scope)
-            if _auth_server_enabled():
-                if sdk_as_active:
-                    # SDK AS mode (ticket 6): the AS route set is the SDK's
-                    # (/authorize /token /register, mounted inside `inner`)
-                    # plus the self-managed device-code legs (RFC §2.4: the
-                    # device authorization endpoint stays declared here —
-                    # the SDK's OAuthMetadata has no field for it, so this
-                    # document is the authoritative one and the SDK's own
-                    # 8414 route stays shadowed by this outer handler).
-                    # Known transitional gap: the single token_endpoint
-                    # cannot serve the device grant (the SDK handler
-                    # rejects it), so metadata-driven device clients keep
-                    # using the SDK-off mode. Ticket 8 closed the audit
-                    # WITHOUT adding a /token device-grant alias — the
-                    # off mode stays the documented answer for those
-                    # clients, and TROUBLESHOOTING.md carries the note.
-                    await _send_json_response(
-                        send,
-                        200,
-                        {
-                            "issuer": public_url,
-                            "authorization_endpoint": f"{public_url}/authorize",
-                            "token_endpoint": f"{public_url}/token",
-                            "device_authorization_endpoint": (
-                                f"{public_url}/oauth/device/code"
-                            ),
-                            "registration_endpoint": f"{public_url}/register",
-                            "response_types_supported": ["code"],
-                            "grant_types_supported": [
-                                "authorization_code",
-                                "urn:ietf:params:oauth:grant-type:device_code",
-                                "refresh_token",
-                            ],
-                            "code_challenge_methods_supported": ["S256"],
-                            "token_endpoint_auth_methods_supported": ["none"],
-                        },
-                        _DISCOVERY_CORS_HEADERS,
-                    )
-                    return
-                # Self-hosted authorization server: THIS service
-                # is the AS. The device-code grant (RFC 8628) is the primary
-                # human flow; no redirect_uri matching is involved, so the
-                # GitCode loopback-port dead end does not exist on this leg.
-                # Clients discover everything below without any manual
-                # client_id: /register hands out a public-client registration
-                # (PKCE, no secret). Independent of the GitCode verification
-                # track: turning CANNBOT_MCP_GITCODE_VERIFY=off must not
-                # take the self-hosted AS's own discovery document down.
+        await _send_html_response(
+            send,
+            200,
+            _render_auth_pages().error_page("未知操作。"),
+        )
+
+    async def _forward_to_inner(
+        scope: dict[str, Any],
+        receive: Callable[..., Any],
+        send: Callable[..., Any],
+    ) -> None:
+        await inner(scope, receive, send)
+
+    def _leg_row(path: str, leg: Callable[..., Any]) -> HttpRoute:
+        # Feature endpoints (ticket 7): in SDK-auth mode the device
+        # code/token, activate and GitCode-login legs ride the SDK
+        # stack — custom_starlette_routes merged into `inner` by
+        # streamable_http_app (lowest matching precedence, and no SDK
+        # route claims these paths, so ours serve). The handler bodies
+        # are the very ones the handwritten rows run (extracted to
+        # module level and shared through _AuthLegDeps), so the
+        # per-mode difference is the registration, not the logic. The
+        # SDK-off default never forwards here (empty path set) and
+        # keeps the handwritten legs.
+        if sdk_feature_endpoints and path in _SDK_FEATURE_PATHS:
+            return HttpRoute((path,), None, _forward_to_inner)
+
+        async def leg_handler(
+            scope: dict[str, Any],
+            receive: Callable[..., Any],
+            send: Callable[..., Any],
+        ) -> None:
+            await leg(scope, receive, send, auth_legs)
+
+        return HttpRoute((path,), None, leg_handler)
+
+    async def _handle_authorization_server_metadata(
+        scope: dict[str, Any],
+        receive: Callable[..., Any],
+        send: Callable[..., Any],
+    ) -> None:
+        # RFC 8414 Authorization Server metadata. GitCode itself does not
+        # serve this document (its /.well-known path returns the SPA HTML
+        # page), so this server acts as the discovery front-end: the 9728
+        # document above lists this host in authorization_servers, and
+        # this document republishes GitCode's real OAuth endpoints.
+        # Clients (OpenCode/cannbot, Claude Code style) walk 9728 -> 8414
+        # during the 401 bootstrap; without this document they die with a
+        # JSON parse error on GitCode's HTML before ever reaching
+        # gitcode.com/oauth/authorize.
+        #
+        # Dual existence (ticket 8 note): with CANNBOT_MCP_SDK_AUTH=on
+        # the SDK mounts its own 8414 route inside `inner`, but this
+        # outer handler stays authoritative even in that mode — the
+        # SDK's OAuthMetadata has no field for the device
+        # authorization endpoint this document must declare (RFC
+        # §2.4), so the outer doc shadows the SDK route; with the gate
+        # off this handler is the whole 8414 surface. It stays.
+        await _drain_body(receive)
+        public_url = _public_url(scope)
+        if _auth_server_enabled():
+            if sdk_as_active:
+                # SDK AS mode (ticket 6): the AS route set is the SDK's
+                # (/authorize /token /register, mounted inside `inner`)
+                # plus the self-managed device-code legs (RFC §2.4: the
+                # device authorization endpoint stays declared here —
+                # the SDK's OAuthMetadata has no field for it, so this
+                # document is the authoritative one and the SDK's own
+                # 8414 route stays shadowed by this outer handler).
+                # Known transitional gap: the single token_endpoint
+                # cannot serve the device grant (the SDK handler
+                # rejects it), so metadata-driven device clients keep
+                # using the SDK-off mode. Ticket 8 closed the audit
+                # WITHOUT adding a /token device-grant alias — the
+                # off mode stays the documented answer for those
+                # clients, and TROUBLESHOOTING.md carries the note.
                 await _send_json_response(
                     send,
                     200,
                     {
                         "issuer": public_url,
-                        "authorization_endpoint": f"{public_url}/oauth/authorize",
-                        "token_endpoint": f"{public_url}/oauth/device/token",
+                        "authorization_endpoint": f"{public_url}/authorize",
+                        "token_endpoint": f"{public_url}/token",
                         "device_authorization_endpoint": (
                             f"{public_url}/oauth/device/code"
                         ),
@@ -4307,370 +4286,299 @@ def build_http_app(
                     _DISCOVERY_CORS_HEADERS,
                 )
                 return
-            if not _gitcode_verify_enabled():
-                # Forwarding mode republishes GitCode's endpoints; without
-                # the GitCode track there is nothing to republish.
-                await _send_404(send)
-                return
-            as_metadata: dict[str, Any] = {
-                "issuer": "https://gitcode.com",
-                "authorization_endpoint": "https://gitcode.com/oauth/authorize",
-                "token_endpoint": "https://gitcode.com/oauth/token",
-                "response_types_supported": ["code"],
-                "grant_types_supported": ["authorization_code", "refresh_token"],
-                "code_challenge_methods_supported": ["S256"],
-            }
-            # No registration_endpoint here: forwarding-mode /register is
-            # closed (see below) because it could only return the shared
-            # application secret. Clients in this legacy mode obtain the
-            # pre-registered application credentials from the administrator
-            # out of band; zero-config registration is served by the
-            # self-hosted default above.
-            await _send_json_response(
-                send, 200, as_metadata, _DISCOVERY_CORS_HEADERS
-            )
-            return
-        if scope["type"] == "http" and scope.get("path") == "/register":
-            # RFC 7591 dynamic client registration. In self-hosted mode the
-            # registration describes OUR auth server: a public client using
-            # the device-code grant with PKCE — no secret is needed or sent,
-            # and the redirect_uris are informational only (device flow has
-            # no redirect). In GitCode-forwarding mode /register is CLOSED:
-            # the only credentials it could hand out are the shared
-            # pre-registered application id/secret, and returning those to
-            # anonymous callers would leak a server-side secret that can
-            # mint GitCode authorization grants (clients in forwarding mode
-            # get the application credentials from the administrator out of
-            # band). The POST body is accepted and ignored. Unauthenticated
-            # like the metadata endpoints.
-            if sdk_as_active:
-                # SDK AS mode (ticket 6): the SDK's RegistrationHandler
-                # inside `inner` owns /register — provider.register_client
-                # and get_client carry the fixed-public-client semantics,
-                # and the SDK route answers with its own RFC 7591 §3.2.1
-                # 201 Created registration echo. The handwritten response
-                # below yields in this mode and stays as the SDK_AUTH=off
-                # (fallback) implementation (ticket 8 keeps it).
-                await inner(scope, receive, send)
-                return
-            await _drain_body(receive)
-            if _auth_server_enabled():
-                # Independent of the GitCode verification track (see the
-                # 8414 metadata above).
-                await _send_json_response(
-                    send,
-                    200,
-                    {
-                        "client_id": "cannbot-knowledge-public",
-                        "client_id_issued_at": int(time.time()),
-                        "redirect_uris": [],
-                        "grant_types": [
-                            "authorization_code",
-                            "urn:ietf:params:oauth:grant-type:device_code",
-                            "refresh_token",
-                        ],
-                        "token_endpoint_auth_method": "none",
-                        "client_name": "cannbot-knowledge",
-                    },
-                )
-                return
-            # Forwarding mode: no dynamic registration. 404 regardless of
-            # whether an application is configured.
-            await _send_404(send)
-            return
-        if scope["type"] == "http" and scope.get("path") in _discovery_paths(
-            "/.well-known/oauth-protected-resource"
-        ):
-            # RFC 9728 Protected Resource Metadata (plus the /mcp-suffixed
-            # variant some clients probe). Unauthenticated on purpose so MCP
-            # clients can discover the authorization server before the first
-            # handshake; like /health it bypasses auth, rate limiting and
-            # the call log, and 404s only when EVERY dynamic auth track is
-            # off (static-token-only mode has no AS to advertise).
-            #
-            # Why this 9728 surface exists ALONGSIDE the SDK's (the
-            # dual existence is deliberate two-phase design):
-            # CANNBOT_MCP_SDK_AUTH=on
-            # mounts the SDK's own 9728 route inside `inner` for the
-            # /mcp-suffixed path only — create_protected_resource_routes
-            # with the metadata URL build_resource_metadata_url derives
-            # from resource_server_url — and the branch right below passes
-            # that one path through. The SDK registers NO route for the
-            # bare well-known path, which clients also probe, so THIS
-            # handler answers it in both modes (mirroring the SDK metadata
-            # built from the same AuthSettings). With the gate off the SDK
-            # route does not exist at all and this block is the whole 9728
-            # surface. Deleting the block would break the bare path in
-            # BOTH modes and the off mode entirely; it stays.
-            #
-            # authorization_servers must point at a host that actually serves
-            # RFC 8414 metadata. Pointing it directly at https://gitcode.com
-            # makes clients fetch gitcode.com/.well-known/oauth-authorization-server,
-            # which GitCode answers with its SPA HTML — the client dies with a
-            # JSON parse error before ever reaching /oauth/authorize (verified
-            # against cannbot v1.1.2 and Claude Code 2.1.317). So this server
-            # advertises itself as the discovery front-end and republishes
-            # GitCode's endpoints via its own 8414 document above.
-            #
-            # SDK mode serves every 9728 path from _sdk_pr_metadata (the
-            # branch below). The earlier pass-through of the bare
-            # /mcp-suffixed path to `inner` was a route mismatch, not a
-            # hand-off: create_protected_resource_routes registers the
-            # SDK route at /.well-known/oauth-protected-resource +
-            # urlparse(resource_server_url).path — WITH the PUBLIC_URL
-            # prefix — so `inner` answers only that prefixed form, never
-            # the bare suffixed one. A gateway that rewrites RFC 9728
-            # insertion URLs by stripping only its own prefix delivers
-            # the suffixed request here as bare+/mcp; forwarding it into
-            # `inner` hit no route and surfaced as a Starlette 404 —
-            # Claude Code dies at discovery ("Dynamic Client Registration
-            # rejected") because the 401's resource_metadata points at
-            # that very URL. The prefixed form is still matched one
-            # branch up by _discovery_paths and lands here too, so this
-            # block is the single 9728 responder in SDK mode; with the
-            # gate off the handwritten variant below is the whole
-            # surface.
-            await _drain_body(receive)
-            if sdk_rs_active:
-                # SDK mode, every probed path (bare, bare+/mcp, prefixed
-                # insertion forms): answer with the metadata the SDK route
-                # serves, built from the same AuthSettings, so all 9728
-                # variants agree on the resource identity (the full
-                # endpoint URL, the fix for RFC defect 1.3).
-                await _send_json_response(
-                    send, 200, _sdk_pr_metadata, _DISCOVERY_CORS_HEADERS
-                )
-                return
-            if not _gitcode_verify_enabled() and not _auth_server_enabled():
-                await _send_404(send)
-                return
-            public_url = _public_url(scope)
+            # Self-hosted authorization server: THIS service
+            # is the AS. The device-code grant (RFC 8628) is the primary
+            # human flow; no redirect_uri matching is involved, so the
+            # GitCode loopback-port dead end does not exist on this leg.
+            # Clients discover everything below without any manual
+            # client_id: /register hands out a public-client registration
+            # (PKCE, no secret). Independent of the GitCode verification
+            # track: turning CANNBOT_MCP_GITCODE_VERIFY=off must not
+            # take the self-hosted AS's own discovery document down.
             await _send_json_response(
                 send,
                 200,
                 {
-                    "resource": public_url,
-                    "authorization_servers": [public_url],
-                    "scopes_supported": [],
-                    "resource_name": "cannbot-knowledge",
-                    "bearer_methods_supported": ["header"],
+                    "issuer": public_url,
+                    "authorization_endpoint": f"{public_url}/oauth/authorize",
+                    "token_endpoint": f"{public_url}/oauth/device/token",
+                    "device_authorization_endpoint": (
+                        f"{public_url}/oauth/device/code"
+                    ),
+                    "registration_endpoint": f"{public_url}/register",
+                    "response_types_supported": ["code"],
+                    "grant_types_supported": [
+                        "authorization_code",
+                        "urn:ietf:params:oauth:grant-type:device_code",
+                        "refresh_token",
+                    ],
+                    "code_challenge_methods_supported": ["S256"],
+                    "token_endpoint_auth_methods_supported": ["none"],
                 },
                 _DISCOVERY_CORS_HEADERS,
             )
             return
-        if scope["type"] != "http" or scope.get("path") != "/mcp":
+        if not _gitcode_verify_enabled():
+            # Forwarding mode republishes GitCode's endpoints; without
+            # the GitCode track there is nothing to republish.
+            await _send_404(send)
+            return
+        as_metadata: dict[str, Any] = {
+            "issuer": "https://gitcode.com",
+            "authorization_endpoint": "https://gitcode.com/oauth/authorize",
+            "token_endpoint": "https://gitcode.com/oauth/token",
+            "response_types_supported": ["code"],
+            "grant_types_supported": ["authorization_code", "refresh_token"],
+            "code_challenge_methods_supported": ["S256"],
+        }
+        # No registration_endpoint here: forwarding-mode /register is
+        # closed (see below) because it could only return the shared
+        # application secret. Clients in this legacy mode obtain the
+        # pre-registered application credentials from the administrator
+        # out of band; zero-config registration is served by the
+        # self-hosted default above.
+        await _send_json_response(
+            send, 200, as_metadata, _DISCOVERY_CORS_HEADERS
+        )
+
+    async def _handle_register(
+        scope: dict[str, Any],
+        receive: Callable[..., Any],
+        send: Callable[..., Any],
+    ) -> None:
+        # RFC 7591 dynamic client registration. In self-hosted mode the
+        # registration describes OUR auth server: a public client using
+        # the device-code grant with PKCE — no secret is needed or sent,
+        # and the redirect_uris are informational only (device flow has
+        # no redirect). In GitCode-forwarding mode /register is CLOSED:
+        # the only credentials it could hand out are the shared
+        # pre-registered application id/secret, and returning those to
+        # anonymous callers would leak a server-side secret that can
+        # mint GitCode authorization grants (clients in forwarding mode
+        # get the application credentials from the administrator out of
+        # band). The POST body is accepted and ignored. Unauthenticated
+        # like the metadata endpoints.
+        if sdk_as_active:
+            # SDK AS mode (ticket 6): the SDK's RegistrationHandler
+            # inside `inner` owns /register — provider.register_client
+            # and get_client carry the fixed-public-client semantics,
+            # and the SDK route answers with its own RFC 7591 §3.2.1
+            # 201 Created registration echo. The handwritten response
+            # below yields in this mode and stays as the SDK_AUTH=off
+            # (fallback) implementation (ticket 8 keeps it).
             await inner(scope, receive, send)
             return
+        await _drain_body(receive)
+        if _auth_server_enabled():
+            # Independent of the GitCode verification track (see the
+            # 8414 metadata above).
+            await _send_json_response(
+                send,
+                200,
+                {
+                    "client_id": "cannbot-knowledge-public",
+                    "client_id_issued_at": int(time.time()),
+                    "redirect_uris": [],
+                    "grant_types": [
+                        "authorization_code",
+                        "urn:ietf:params:oauth:grant-type:device_code",
+                        "refresh_token",
+                    ],
+                    "token_endpoint_auth_method": "none",
+                    "client_name": "cannbot-knowledge",
+                },
+            )
+            return
+        # Forwarding mode: no dynamic registration. 404 regardless of
+        # whether an application is configured.
+        await _send_404(send)
+
+    async def _handle_protected_resource_metadata(
+        scope: dict[str, Any],
+        receive: Callable[..., Any],
+        send: Callable[..., Any],
+    ) -> None:
+        # RFC 9728 Protected Resource Metadata (plus the /mcp-suffixed
+        # variant some clients probe). Unauthenticated on purpose so MCP
+        # clients can discover the authorization server before the first
+        # handshake; like /health it bypasses auth, rate limiting and
+        # the call log, and 404s only when EVERY dynamic auth track is
+        # off (static-token-only mode has no AS to advertise).
+        #
+        # Why this 9728 surface exists ALONGSIDE the SDK's (the
+        # dual existence is deliberate two-phase design):
+        # CANNBOT_MCP_SDK_AUTH=on
+        # mounts the SDK's own 9728 route inside `inner` for the
+        # /mcp-suffixed path only — create_protected_resource_routes
+        # with the metadata URL build_resource_metadata_url derives
+        # from resource_server_url — and the branch right below passes
+        # that one path through. The SDK registers NO route for the
+        # bare well-known path, which clients also probe, so THIS
+        # handler answers it in both modes (mirroring the SDK metadata
+        # built from the same AuthSettings). With the gate off the SDK
+        # route does not exist at all and this block is the whole 9728
+        # surface. Deleting the block would break the bare path in
+        # BOTH modes and the off mode entirely; it stays.
+        #
+        # authorization_servers must point at a host that actually serves
+        # RFC 8414 metadata. Pointing it directly at https://gitcode.com
+        # makes clients fetch gitcode.com/.well-known/oauth-authorization-server,
+        # which GitCode answers with its SPA HTML — the client dies with a
+        # JSON parse error before ever reaching /oauth/authorize (verified
+        # against cannbot v1.1.2 and Claude Code 2.1.317). So this server
+        # advertises itself as the discovery front-end and republishes
+        # GitCode's endpoints via its own 8414 document above.
+        #
+        # SDK mode serves every 9728 path from _sdk_pr_metadata (the
+        # branch below). The earlier pass-through of the bare
+        # /mcp-suffixed path to `inner` was a route mismatch, not a
+        # hand-off: create_protected_resource_routes registers the
+        # SDK route at /.well-known/oauth-protected-resource +
+        # urlparse(resource_server_url).path — WITH the PUBLIC_URL
+        # prefix — so `inner` answers only that prefixed form, never
+        # the bare suffixed one. A gateway that rewrites RFC 9728
+        # insertion URLs by stripping only its own prefix delivers
+        # the suffixed request here as bare+/mcp; forwarding it into
+        # `inner` hit no route and surfaced as a Starlette 404 —
+        # Claude Code dies at discovery ("Dynamic Client Registration
+        # rejected") because the 401's resource_metadata points at
+        # that very URL. The prefixed form is still matched one
+        # branch up by _discovery_paths and lands here too, so this
+        # block is the single 9728 responder in SDK mode; with the
+        # gate off the handwritten variant below is the whole
+        # surface.
+        await _drain_body(receive)
         if sdk_rs_active:
-            # SDK mode: BearerAuthBackend (over the ticket-2
-            # CannbotTokenVerifier) and RequireAuthMiddleware inside
-            # `inner` own /mcp admission. The handwritten four-track chain
-            # below would reject exactly the full-endpoint-audience tokens
-            # that stack accepts (RFC 8707: the resource identity is
-            # resource_server_url now), so it yields here; ticket 8 keeps
-            # it as the SDK_AUTH=off (fallback) implementation. Phase-1
-            # gaps to be rebuilt on the SDK stack: IP cooldown and
-            # per-principal rate limiting. Principal attribution in the
-            # call log is covered by _logged_call's
-            # get_access_token() fallback (the SDK contextvar); call
-            # logging itself stays on via the meta below.
-            body = await _drain_body(receive)
-            request_meta.set(
-                RequestMeta(
-                    transport="http",
-                    principal=None,
-                    jsonrpc_id=_request_jsonrpc_id(body),
-                )
-            )
-            await inner(
-                scope,
-                _replay_body(receive, body),
-                send,
-            )
-            return
-        client_ip = (scope.get("client") or ("unknown", 0))[0]
-        blocked = cooldown.check(client_ip)
-        if not blocked.allowed:
-            _LOGGER.log_event(
-                event="auth_failed",
-                src_ip=client_ip,
-                reason="ip_cooldown",
-                retry_after_s=blocked.retry_after_s,
-                boot_id=BOOT_ID,
-            )
-            await _drain_body(receive)
+            # SDK mode, every probed path (bare, bare+/mcp, prefixed
+            # insertion forms): answer with the metadata the SDK route
+            # serves, built from the same AuthSettings, so all 9728
+            # variants agree on the resource identity (the full
+            # endpoint URL, the fix for RFC defect 1.3).
             await _send_json_response(
-                send,
-                429,
-                {
-                    "jsonrpc": "2.0",
-                    "id": None,
-                    "error": {
-                        "code": -32600,
-                        "message": (
-                            "too many failed authentication attempts; "
-                            f"retry after {blocked.retry_after_s}s"
-                        ),
-                    },
-                },
-                [(b"retry-after", str(blocked.retry_after_s).encode("ascii"))],
+                send, 200, _sdk_pr_metadata, _DISCOVERY_CORS_HEADERS
             )
             return
-        headers = _http_headers(scope)
-        presented = None
-        authorization = headers.get("authorization", "")
-        if authorization.lower().startswith("bearer "):
-            presented = authorization[7:].strip()
-        if not presented:
-            presented = headers.get("x-mcp-auth-token", "").strip() or None
-        if not presented:
-            cooldown.record_failure(client_ip)
-            _LOGGER.log_event(
-                event="auth_failed", src_ip=client_ip, reason="no_token", boot_id=BOOT_ID
-            )
-            await _drain_body(receive)
-            await _send_json_response(
-                send,
-                401,
-                {
-                    "jsonrpc": "2.0",
-                    "id": None,
-                    "error": {
-                        "code": -32600,
-                        "message": "unauthorized: provide a valid bearer token",
-                    },
-                },
-                [_www_authenticate_challenge(scope)],
-            )
+        if not _gitcode_verify_enabled() and not _auth_server_enabled():
+            await _send_404(send)
             return
-        matched, principal = tokens.match(presented)
-        if not matched:
-            # Credential routing: local credentials (self-service API keys,
-            # self-issued JWTs) are verified locally ONLY and never sent to
-            # GitCode — a cross-track fallback would leak them in an
-            # outbound Authorization header. Opaque tokens (GitCode PATs or
-            # access tokens) go to the GitCode track only; a failed local
-            # verification never falls back to external verification.
-            if presented.startswith("cbk_live_"):
-                # Self-service machine keys. scrypt verification keyed by the
-                # embedded key_id (O(1) row lookup); principal is
-                # "owner/label" so audit and rate limiting both answer who
-                # provisioned the machine AND which slot it uses. Like the
-                # JWT track, gated on the self-hosted AS: keys can only be
-                # minted through an AS-issued JWT, so closing the AS closes
-                # them end to end.
-                if api_key_store is not None and _auth_server_enabled():
-                    api_key_hit = api_key_store.verify(presented)
-                    if api_key_hit is not None:
-                        matched = True
-                        principal = f"{api_key_hit[0]}/{api_key_hit[1]}"
-            elif _is_self_issued_jwt(presented):
-                # Self-issued tokens. Local signature check, no outbound
-                # call; the username from the JWT sub becomes the principal
-                # for rate limiting and the log. Audience: this request's
-                # view of the server URL (RFC 8707). The whole track is
-                # closed when the self-hosted authorization server is off
-                # (CANNBOT_MCP_AUTH_SERVER=off): closing the AS must close
-                # both issuance AND acceptance.
-                if token_authority is not None and _auth_server_enabled():
-                    self_issued = token_authority.verify(
-                        presented,
-                        "access",
-                        SelfIssuedTokenAuthority._default_audience(scope),
-                    )
-                    if self_issued is not None:
-                        matched = True
-                        principal = self_issued[0]
-            elif verifier is not None and _gitcode_verify_enabled():
-                # GitCode track: a token absent from the static list may
-                # still be a valid GitCode access token; verify it against
-                # the GitCode user API before rejecting it as no_match.
-                verified = await verifier.verify_token(presented)
-                if verified is not None:
-                    matched = True
-                    principal = verified.subject
-        if not matched:
-            cooldown.record_failure(client_ip)
-            _LOGGER.log_event(
-                event="auth_failed", src_ip=client_ip, reason="no_match", boot_id=BOOT_ID
-            )
-            await _drain_body(receive)
-            await _send_json_response(
-                send,
-                401,
-                {
-                    "jsonrpc": "2.0",
-                    "id": None,
-                    "error": {
-                        "code": -32600,
-                        "message": "unauthorized: provide a valid bearer token",
-                    },
-                },
-                [_www_authenticate_challenge(scope)],
-            )
-            return
-        cooldown.record_success(client_ip)
-        decision = limiter.check(_rate_limit_key(presented, principal), limit=rate_limit)
-        if not decision.allowed:
-            body = await _drain_body(receive)
-            _LOGGER.log_event(
-                event="rate_limited",
-                principal=principal,
-                tool=_request_tool_name(body),
-                retry_after_s=decision.retry_after_s,
-                boot_id=BOOT_ID,
-            )
-            await _send_json_response(
-                send,
-                429,
-                {
-                    "jsonrpc": "2.0",
-                    "id": None,
-                    "error": {
-                        "code": -32600,
-                        "message": (
-                            "rate limit exceeded; "
-                            f"retry after {decision.retry_after_s}s"
-                        ),
-                    },
-                },
-                [(b"retry-after", str(decision.retry_after_s).encode("ascii"))],
-            )
-            return
-        body = await _drain_body(receive)
-        jsonrpc_id = _request_jsonrpc_id(body)
-        request_meta.set(
-            RequestMeta(transport="http", principal=principal, jsonrpc_id=jsonrpc_id)
+        public_url = _public_url(scope)
+        await _send_json_response(
+            send,
+            200,
+            {
+                "resource": public_url,
+                "authorization_servers": [public_url],
+                "scopes_supported": [],
+                "resource_name": "cannbot-knowledge",
+                "bearer_methods_supported": ["header"],
+            },
+            _DISCOVERY_CORS_HEADERS,
         )
+
+    async def _handle_mcp(
+        scope: dict[str, Any],
+        receive: Callable[..., Any],
+        send: Callable[..., Any],
+    ) -> None:
+        headers = _http_headers(scope)
+        client_ip = (scope.get("client") or ("unknown", 0))[0]
+        server_host = (scope.get("server") or (None,))[0]
+        body = await _drain_body(receive)
+        # SDK auth stack admission (single track). The SDK bearer
+        # middleware (over the CannbotTokenVerifier) inside `inner`
+        # keeps the credential verdicts and renders the 401s;
+        # admission flows through the AuthGate, which runs the SDK
+        # verifier itself (the middleware's verifier of record, so
+        # the verdicts agree) to feed the IP cooldown, the
+        # per-principal rate limit and the RequestMeta principal
+        # attribution. Credential failures come back as an anonymous
+        # identity and forward to `inner` (its 401 shape is
+        # unchanged); only the gate's own guards (ip_cooldown /
+        # rate_limited) reject.
+        #
+        # In-gate split (A5): cbk_ credentials the gate verified
+        # locally come back marked locally_verified. They must NOT
+        # re-enter the SDK bearer middleware — it does not recognize
+        # them and would render its own 401 — so they ride the bare
+        # /mcp transport resolved at assembly. The gate already
+        # wrote the principal into RequestMeta, so the call log
+        # attributes the identity the gate produced.
+        outcome = await gate.authenticate_delegated(
+            headers,
+            client_ip,
+            verifier=sdk_bearer_verifier,
+            tool_name=_request_tool_name(body),
+        )
+        if isinstance(outcome, auth_gate.AuthRejection):
+            await _send_auth_rejection(send, outcome)
+            return
+        request_meta.set(
+            RequestMeta(
+                transport="http",
+                principal=outcome.principal,
+                jsonrpc_id=_request_jsonrpc_id(body),
+            )
+        )
+        if outcome.locally_verified and sdk_mcp_transport is not None:
+            await sdk_mcp_transport(
+                scope, _replay_body(receive, body), send
+            )
+            return
         await inner(
             scope,
             _replay_body(receive, body),
             send,
         )
+        return
 
+    # Declarative route table: rows in the order the former if-chain
+    # tested their paths, first match wins. /api/keys is the one
+    # path+method surface — its method-specific rows sit above the
+    # wildcard row so they match first. The two discovery rows carry
+    # the _discovery_paths callable, keeping the RFC 8414/9728 path
+    # set resolved from CANNBOT_MCP_PUBLIC_PATH at request time.
+    # Unmatched HTTP paths and every non-http scope fall through to
+    # the MCP app in `app` below. Adding an endpoint is one row here
+    # plus its handler above.
+    route_table: tuple[HttpRoute, ...] = (
+        HttpRoute(("/health",), None, _handle_health),
+        HttpRoute(("/api/keys",), frozenset({"POST"}), _api_keys_row(_api_keys_create)),
+        HttpRoute(("/api/keys",), frozenset({"GET"}), _api_keys_row(_api_keys_list)),
+        HttpRoute(("/api/keys",), frozenset({"DELETE"}), _api_keys_row(_api_keys_revoke)),
+        HttpRoute(("/api/keys",), None, _api_keys_row(_api_keys_method_not_allowed)),
+        HttpRoute(("/oauth/authorize",), None, _handle_oauth_authorize),
+        HttpRoute(("/oauth/authorize/confirm",), None, _handle_oauth_authorize_confirm),
+        _leg_row("/oauth/device/code", _handle_device_code),
+        _leg_row("/oauth/device/token", _handle_device_token),
+        _leg_row("/oauth/gitcode/login", _handle_gitcode_login),
+        _leg_row("/oauth/gitcode/callback", _handle_gitcode_callback),
+        _leg_row("/activate", _handle_activate),
+        HttpRoute(
+            partial(_discovery_paths, "/.well-known/oauth-authorization-server"),
+            None,
+            _handle_authorization_server_metadata,
+        ),
+        HttpRoute(("/register",), None, _handle_register),
+        HttpRoute(
+            partial(_discovery_paths, "/.well-known/oauth-protected-resource"),
+            None,
+            _handle_protected_resource_metadata,
+        ),
+        HttpRoute(("/mcp",), None, _handle_mcp),
+    )
+
+    async def app(scope: dict[str, Any], receive: Callable[..., Any], send: Callable[..., Any]) -> None:
+        if scope["type"] == "http":
+            path = scope.get("path")
+            method = scope.get("method")
+            for route in route_table:
+                if route.matches(path, method):
+                    await route.handler(scope, receive, send)
+                    return
+        await inner(scope, receive, send)
+
+    app.http_route_table = route_table
     return app
-
-def _rate_limit_key(presented: str, principal: str | None) -> str:
-    """Rate-limit key: principal when known, otherwise the raw token.
-
-    CANNBOT_MCP_RATE_KEY=token restores the legacy per-token keying.
-    """
-    if (os.environ.get(RATE_KEY_ENV) or "").strip().lower() == "token":
-        return presented
-    return principal or presented
-
-
-def _auth_server_enabled() -> bool:
-    """CANNBOT_MCP_AUTH_SERVER: self-hosted AS (default on).
-
-    'off' closes the self-hosted authorization server END TO END: the
-    issuance endpoints (device code/token, authorize, activate, api-keys,
-    GitCode login legs) 404, and the /mcp acceptance of self-issued JWTs
-    and API keys stops. What remains is the GitCode-forwarding behaviour
-    of the dual-track era: 8414 republishes GitCode's endpoints and
-    /register no longer hands out credentials.
-    """
-    return (os.environ.get(AUTH_SERVER_ENV) or "").strip().lower() != "off"
 
 def _oauth_client_id() -> str | None:
     """Pre-registered GitCode OAuth application id (enables the DCR proxy)."""
@@ -4802,19 +4710,6 @@ async def _gitcode_exchange_login(
     except httpx.HTTPError:
         return None
 
-def _www_authenticate_challenge(scope: dict[str, Any]) -> tuple[bytes, bytes]:
-    """WWW-Authenticate header for 401s, with the RFC 6750 + RFC 9728 hint.
-
-    MCP 2026-07-28 recommends pointing clients straight at the protected
-    resource metadata so the discovery round-trip is one hop.
-    """
-    metadata_url = (
-        f"{_public_url(scope)}/.well-known/oauth-protected-resource"
-    )
-    value = f'Bearer resource_metadata="{metadata_url}"'
-    return b"www-authenticate", value.encode("ascii")
-
-
 def _public_path() -> str:
     """Path prefix a reverse proxy strips before proxying to this service.
 
@@ -4866,13 +4761,9 @@ def _public_url(scope: dict[str, Any]) -> str:
     PUBLIC_URL/PUBLIC_PATH dual-variable problem is solved by the
     single-variable derivation, not by a second prefix knob.
     """
-    public_url = os.environ.get("CANNBOT_MCP_PUBLIC_URL")
-    if not public_url:
-        request_host = _http_headers(scope).get("host")
-        if not request_host:
-            request_host = (scope.get("server") or ("localhost",))[0]
-        public_url = f"http://{request_host}"
-    return public_url.rstrip("/")
+    return auth_gate._request_public_url(
+        _http_headers(scope), (scope.get("server") or (None,))[0]
+    )
 
 def _log_enabled(transport: str) -> bool:
     value = (os.environ.get(LOG_ENV) or "auto").strip().lower()
@@ -4934,6 +4825,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--transport", choices=["stdio", "http"], default=None)
     arguments = parser.parse_args(argv)
     transport = arguments.transport or os.environ.get(TRANSPORT_ENV, "").strip() or "stdio"
+    if transport == "http" and _SDK_AUTH_SETTINGS is None:
+        # Single-track boot check: the SDK auth layer refused to mount at
+        # import time (missing CANNBOT_MCP_PUBLIC_URL) and there is no
+        # handwritten chain to fall back to. Refuse to serve instead of
+        # silently running an unauthenticated deployment.
+        print(
+            "cannbot-mcp: CANNBOT_MCP_PUBLIC_URL is required for HTTP "
+            "transport (the SDK AuthSettings issuer/resource identity is "
+            "derived from it); the server refuses to start without it.",
+            file=sys.stderr,
+        )
+        return 2
     root = resolve_root(os.environ.get(ENV_KEY), SKILL_SCRIPTS / "knowledge_query.py")
     cli_script = root / ".agents/skills/knowledge-query/scripts/knowledge_query.py"
     if not cli_script.is_file():
@@ -5010,6 +4913,7 @@ def main(argv: list[str] | None = None) -> int:
             rate_limit,
             host,
             GitCodeTokenVerifier() if _gitcode_verify_enabled() else None,
+            auth_mode=_AUTH_STACK_MODE,
         )
         uploader: LogUploader | None = None
         interval_s = _upload_interval()

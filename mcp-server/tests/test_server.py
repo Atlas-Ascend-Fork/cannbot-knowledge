@@ -1036,238 +1036,6 @@ class _StubAccessToken:
         self.subject = subject
 
 
-class DualTrackAuthTests(unittest.TestCase):
-    """End-to-end auth behaviour over build_http_app with the GitCode leg."""
-
-    def _run_request(
-        self,
-        tokens: str,
-        verifier: object | None,
-        presented: str | None,
-    ) -> tuple[list[dict], list[dict]]:
-        inner_calls: list[dict] = []
-
-        async def stub_inner(scope: dict, receive: object, send: object) -> None:
-            inner_calls.append(scope)
-
-        class StubMcpServer:
-            def streamable_http_app(self, **_kwargs: object) -> object:
-                return stub_inner
-
-        app = server.build_http_app(
-            StubMcpServer(),
-            server.TokenList.parse(tokens),
-            server.SlidingWindowRateLimiter(state_store.open_state_store()),
-            server.IpCooldown(state_store.open_state_store()),
-            0,
-            "127.0.0.1",
-            verifier=verifier,  # type: ignore[arg-type]
-        )
-
-        async def receive() -> dict:
-            return {"type": "http.request", "body": b"", "more_body": False}
-
-        sent: list[dict] = []
-
-        async def send(message: dict) -> None:
-            sent.append(message)
-
-        headers: list[tuple[bytes, bytes]] = []
-        if presented is not None:
-            headers.append((b"authorization", f"Bearer {presented}".encode("ascii")))
-        scope = {
-            "type": "http",
-            "method": "POST",
-            "path": "/mcp",
-            "headers": headers,
-            "client": ("10.9.9.9", 55555),
-        }
-        asyncio.run(app(scope, receive, send))
-        return sent, inner_calls
-
-    def test_gitcode_verified_token_is_accepted(self) -> None:
-        class StubVerifier:
-            async def verify_token(self, token: str) -> _StubAccessToken | None:
-                return _StubAccessToken("gitcode-user") if token == "gc-good" else None
-
-        sent, inner_calls = self._run_request("cbk_static:ready", StubVerifier(), "gc-good")
-        self.assertEqual(1, len(inner_calls), "verified GitCode token must reach the MCP app")
-        self.assertEqual([], [m for m in sent if m.get("status") == 401])
-
-    def test_unknown_token_with_failing_verifier_is_rejected(self) -> None:
-        class StubVerifier:
-            async def verify_token(self, token: str) -> _StubAccessToken | None:
-                return None
-
-        sent, inner_calls = self._run_request("cbk_static:ready", StubVerifier(), "gc-bad")
-        self.assertEqual([], inner_calls)
-        statuses = [m.get("status") for m in sent if "status" in m]
-        self.assertIn(401, statuses)
-
-    def test_gitcode_track_disabled_without_verifier(self) -> None:
-        sent, inner_calls = self._run_request("cbk_static:ready", None, "gc-good")
-        self.assertEqual([], inner_calls)
-        statuses = [m.get("status") for m in sent if "status" in m]
-        self.assertIn(401, statuses)
-
-    def test_gitcode_track_disabled_by_env_off(self) -> None:
-        class StubVerifier:
-            def __init__(self) -> None:
-                self.calls = 0
-
-            async def verify_token(self, token: str) -> _StubAccessToken | None:
-                self.calls += 1
-                return _StubAccessToken("gitcode-user")
-
-        stub = StubVerifier()
-        original = os.environ.get("CANNBOT_MCP_GITCODE_VERIFY")
-        os.environ["CANNBOT_MCP_GITCODE_VERIFY"] = "off"
-        try:
-            sent, inner_calls = self._run_request("cbk_static:ready", stub, "gc-good")
-        finally:
-            if original is None:
-                os.environ.pop("CANNBOT_MCP_GITCODE_VERIFY", None)
-            else:
-                os.environ["CANNBOT_MCP_GITCODE_VERIFY"] = original
-        self.assertEqual([], inner_calls)
-        self.assertEqual(0, stub.calls, "verifier must not be called when the track is off")
-        statuses = [m.get("status") for m in sent if "status" in m]
-        self.assertIn(401, statuses)
-
-    def _run_routed_request(
-        self, verifier: object, presented: str
-    ) -> tuple[list[dict], list[dict]]:
-        """_run_request with a Host header so JWT audiences resolve."""
-        return self._run_request("cbk_static:ready", verifier, presented)
-
-    def test_self_issued_jwt_is_accepted_without_outbound_call(self) -> None:
-        class ProbeVerifier:
-            calls = 0
-
-            async def verify_token(self, token: str) -> _StubAccessToken | None:
-                type(self).calls += 1
-                return _StubAccessToken("gitcode-user")
-
-        original = os.environ.get(server.AUTH_SECRET_ENV)
-        os.environ[server.AUTH_SECRET_ENV] = "routing-test-secret"
-        try:
-            authority = server.SelfIssuedTokenAuthority()
-            access, _ttl = authority.sign("jwt-user", "access", audience="http://localhost")
-            sent, inner_calls = self._run_routed_request(ProbeVerifier(), access)
-        finally:
-            if original is None:
-                os.environ.pop(server.AUTH_SECRET_ENV, None)
-            else:
-                os.environ[server.AUTH_SECRET_ENV] = original
-        self.assertEqual(
-            1, len(inner_calls), "valid self-issued JWT must reach the MCP app"
-        )
-        self.assertEqual(
-            0, ProbeVerifier.calls, "self-issued JWT must never be sent to GitCode"
-        )
-        self.assertEqual([], [m for m in sent if m.get("status") == 401])
-
-    def test_rejected_self_issued_jwt_never_reaches_gitcode(self) -> None:
-        class ProbeVerifier:
-            calls = 0
-
-            async def verify_token(self, token: str) -> _StubAccessToken | None:
-                type(self).calls += 1
-                return _StubAccessToken("gitcode-user")
-
-        original = os.environ.get(server.AUTH_SECRET_ENV)
-        os.environ[server.AUTH_SECRET_ENV] = "routing-test-secret"
-        try:
-            authority = server.SelfIssuedTokenAuthority()
-            access, _ttl = authority.sign("jwt-user", "access", audience="http://elsewhere")
-            # Wrong audience: local verification fails; the token must be
-            # rejected LOCALLY — no fallback to the GitCode track.
-            sent, inner_calls = self._run_routed_request(ProbeVerifier(), access)
-        finally:
-            if original is None:
-                os.environ.pop(server.AUTH_SECRET_ENV, None)
-            else:
-                os.environ[server.AUTH_SECRET_ENV] = original
-        self.assertEqual([], inner_calls)
-        self.assertEqual(
-            0, ProbeVerifier.calls, "failed local JWT must not fall back to GitCode"
-        )
-        statuses = [m.get("status") for m in sent if "status" in m]
-        self.assertIn(401, statuses)
-
-    def test_refresh_token_rejected_locally_without_outbound(self) -> None:
-        class ProbeVerifier:
-            calls = 0
-
-            async def verify_token(self, token: str) -> _StubAccessToken | None:
-                type(self).calls += 1
-                return _StubAccessToken("gitcode-user")
-
-        original = os.environ.get(server.AUTH_SECRET_ENV)
-        os.environ[server.AUTH_SECRET_ENV] = "routing-test-secret"
-        try:
-            authority = server.SelfIssuedTokenAuthority()
-            refresh, _ttl = authority.sign("jwt-user", "refresh", audience="http://localhost")
-            sent, inner_calls = self._run_routed_request(ProbeVerifier(), refresh)
-        finally:
-            if original is None:
-                os.environ.pop(server.AUTH_SECRET_ENV, None)
-            else:
-                os.environ[server.AUTH_SECRET_ENV] = original
-        self.assertEqual([], inner_calls)
-        self.assertEqual(
-            0, ProbeVerifier.calls, "refresh JWT must never be sent to GitCode"
-        )
-        statuses = [m.get("status") for m in sent if "status" in m]
-        self.assertIn(401, statuses)
-
-    def test_api_key_never_reaches_gitcode_verifier(self) -> None:
-        class ProbeVerifier:
-            calls = 0
-
-            async def verify_token(self, token: str) -> _StubAccessToken | None:
-                type(self).calls += 1
-                return _StubAccessToken("gitcode-user")
-
-        # Unknown key id: local scrypt check fails; no GitCode fallback.
-        sent, inner_calls = self._run_routed_request(
-            ProbeVerifier(), "cbk_live_deadbeef_notarealkey"
-        )
-        self.assertEqual([], inner_calls)
-        self.assertEqual(
-            0, ProbeVerifier.calls, "API key must never be sent to GitCode"
-        )
-        statuses = [m.get("status") for m in sent if "status" in m]
-        self.assertIn(401, statuses)
-
-    def test_foreign_jwt_still_reaches_gitcode_track(self) -> None:
-        # A JWT-shaped token WITHOUT our payload typ marker is a foreign
-        # credential (e.g. a GitCode OAuth access token): it must keep
-        # taking the GitCode track, not the local JWT track.
-        class ForeignJwtVerifier:
-            def __init__(self) -> None:
-                self.seen: list[str] = []
-
-            async def verify_token(self, token: str) -> _StubAccessToken | None:
-                self.seen.append(token)
-                return _StubAccessToken("gitcode-user")
-
-        import base64 as _b64
-
-        header = _b64.urlsafe_b64encode(b'{"alg":"RS256"}').rstrip(b"=").decode()
-        payload = (
-            _b64.urlsafe_b64encode(b'{"sub":"gitcode-user","scope":"user"}')
-            .rstrip(b"=")
-            .decode()
-        )
-        foreign = f"{header}.{payload}.opaque-signature"
-        verifier = ForeignJwtVerifier()
-        sent, inner_calls = self._run_routed_request(verifier, foreign)
-        self.assertEqual(
-            1, len(inner_calls), "foreign JWT verified by GitCode must reach the app"
-        )
-        self.assertEqual([foreign], verifier.seen)
-
 
 class ProtectedResourceMetadataTests(unittest.TestCase):
     """RFC 9728 metadata endpoint behaviour over build_http_app."""
@@ -1529,103 +1297,6 @@ class DynamicClientRegistrationTests(unittest.TestCase):
                 )
 
 
-class RateLimitKeyTests(unittest.TestCase):
-    """Per-principal rate limiting with the token legacy fallback."""
-
-    def setUp(self) -> None:
-        # Isolate the shared StateStore per test: without this the limiter
-        # events land in the DEFAULT state.db, which a live server may be
-        # using on this machine.
-        import tempfile as _tf
-
-        self._tmp = _tf.TemporaryDirectory(prefix="rl-key-tests-")
-        saved = os.environ.get(server.AUTH_DB_ENV)
-        os.environ[server.AUTH_DB_ENV] = str(
-            Path(self._tmp.name) / "auth.db"
-        )
-        self._saved_auth_db = saved
-
-    def tearDown(self) -> None:
-        if self._saved_auth_db is None:
-            os.environ.pop(server.AUTH_DB_ENV, None)
-        else:
-            os.environ[server.AUTH_DB_ENV] = self._saved_auth_db
-        self._tmp.cleanup()
-
-    def _app_with_limit(
-        self, tokens: str, rate_limit: int
-    ) -> tuple[object, list[dict]]:
-        inner_calls: list[dict] = []
-
-        async def stub_inner(scope: dict, receive: object, send: object) -> None:
-            inner_calls.append(scope)
-
-        class StubMcpServer:
-            def streamable_http_app(self, **_kwargs: object) -> object:
-                return stub_inner
-
-        limiter = server.SlidingWindowRateLimiter(state_store.open_state_store())
-        app = server.build_http_app(
-            StubMcpServer(),
-            server.TokenList.parse(tokens),
-            limiter,
-            server.IpCooldown(state_store.open_state_store()),
-            rate_limit,
-            "127.0.0.1",
-        )
-        return app, inner_calls
-
-    def _request(
-        self, app: object, token: str, inner_calls: list[dict]
-    ) -> int | None:
-        async def receive() -> dict:
-            return {"type": "http.request", "body": b"", "more_body": False}
-
-        sent: list[dict] = []
-
-        async def send(message: dict) -> None:
-            sent.append(message)
-
-        scope = {
-            "type": "http",
-            "method": "POST",
-            "path": "/mcp",
-            "headers": [(b"authorization", f"Bearer {token}".encode("ascii"))],
-            "client": ("10.7.7.7", 11111),
-        }
-        asyncio.run(app(scope, receive, send))
-        statuses = [m.get("status") for m in sent if "status" in m]
-        if 429 in statuses:
-            return 429
-        if inner_calls:
-            return 200
-        return None
-
-    def test_two_tokens_same_label_share_one_limit_window(self) -> None:
-        # Same principal (label) via two different static tokens: the second
-        # token hits the limit set by the first one's traffic.
-        app, inner_calls = self._app_with_limit("tok_a:alice,tok_b:alice", 1)
-        self.assertEqual(200, self._request(app, "tok_a", inner_calls))
-        self.assertEqual(429, self._request(app, "tok_b", inner_calls))
-
-    def test_distinct_principals_do_not_interfere(self) -> None:
-        app, inner_calls = self._app_with_limit("tok_a:alice,tok_b:bob", 1)
-        self.assertEqual(200, self._request(app, "tok_a", inner_calls))
-        self.assertEqual(200, self._request(app, "tok_b", inner_calls))
-
-    def test_rate_key_env_restores_per_token_keying(self) -> None:
-        original = os.environ.get("CANNBOT_MCP_RATE_KEY")
-        os.environ["CANNBOT_MCP_RATE_KEY"] = "token"
-        try:
-            app, inner_calls = self._app_with_limit("tok_a:alice,tok_b:alice", 1)
-            self.assertEqual(200, self._request(app, "tok_a", inner_calls))
-            self.assertEqual(200, self._request(app, "tok_b", inner_calls))
-        finally:
-            if original is None:
-                os.environ.pop("CANNBOT_MCP_RATE_KEY", None)
-            else:
-                os.environ["CANNBOT_MCP_RATE_KEY"] = original
-
 
 class AuthBoundaryE2ETests(unittest.TestCase):
     """End-to-end locks for 401/429/cooldown/health wiring."""
@@ -1683,13 +1354,17 @@ class AuthBoundaryE2ETests(unittest.TestCase):
     def _start(sent: list[dict]) -> dict:
         return next(m for m in sent if m.get("type") == "http.response.start")
 
-    def test_401_carries_www_authenticate_header(self) -> None:
-        app, _inner = self._build_app()
+    def test_unknown_credential_forwards_anonymously(self) -> None:
+        # Single track: the gate delegates the verdict to the SDK bearer
+        # middleware; with this stub inner (no middleware) an unknown
+        # credential arrives as an anonymous forward — the 401 shape is
+        # the middleware's contract, covered by the SDK wiring suites.
+        app, inner_calls = self._build_app()
         sent = self._request(app, "definitely-wrong-token")
-        start = self._start(sent)
-        self.assertEqual(401, start["status"])
-        header_names = {name.decode("latin-1").lower() for name, _ in start["headers"]}
-        self.assertIn("www-authenticate", header_names)
+        self.assertEqual(1, len(inner_calls))
+        self.assertEqual(
+            [], [m for m in sent if m.get("type") == "http.response.start"]
+        )
 
     def test_rate_limited_429_carries_retry_after_header(self) -> None:
         app, inner_calls = self._build_app(rate_limit=1)
@@ -1734,12 +1409,16 @@ class AuthBoundaryE2ETests(unittest.TestCase):
         self.assertEqual(200, self._start(sent)["status"])
         self.assertEqual([], inner_calls)
 
-    def test_no_token_401_and_counts_cooldown(self) -> None:
+    def test_no_token_forwards_anonymously(self) -> None:
+        # Same single-track contract: no token → anonymous forward (the
+        # SDK middleware renders the 401); the gate still counts the
+        # failure toward the IP cooldown on this path.
         app, inner_calls = self._build_app()
         sent = self._request(app, None)
-        start = self._start(sent)
-        self.assertEqual(401, start["status"])
-        self.assertEqual([], inner_calls)
+        self.assertEqual(1, len(inner_calls))
+        self.assertEqual(
+            [], [m for m in sent if m.get("type") == "http.response.start"]
+        )
 
 
 if __name__ == "__main__":

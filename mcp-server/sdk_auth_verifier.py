@@ -101,6 +101,14 @@ class CannbotTokenVerifier:
             # unroutable here.
             return None
         if server._is_self_issued_jwt(token):
+            # Track-closure semantics (single track): the self-issued JWT
+            # track is part of the self-hosted authorization server — when
+            # the AS is off (CANNBOT_MCP_AUTH_SERVER=off) tokens of this
+            # track must be refused here, exactly like cbk_live_ keys in
+            # the gate's local split, so closing the AS closes issuance
+            # AND acceptance end to end.
+            if not server._auth_server_enabled():
+                return None
             resolved_audience = audience or (
                 self._resource_server_url
                 or server.SelfIssuedTokenAuthority._default_audience(None)

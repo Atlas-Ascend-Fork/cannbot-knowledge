@@ -36,7 +36,7 @@ ENV CANNBOT_MCP_HOST=0.0.0.0 \
 # directory — container creation still fails. The deployer must therefore
 # pre-create artifacts/ in the host checkout (it is gitignored, a fresh
 # clone does not carry it): `mkdir -p <repo>/artifacts` before the first
-# `docker compose up`. See DOCKER.md 三步部署. /data/logs and /data/auth
+# `docker compose up`. See DEPLOYMENT.md 三步部署. /data/logs and /data/auth
 # have no parent bind and are created here safely.
 RUN mkdir -p /data/repo/artifacts /data/logs /data/auth
 

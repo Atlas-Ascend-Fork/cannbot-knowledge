@@ -5,6 +5,7 @@ empty static list AND GitCode verify off AND self-hosted AS off. Any one
 live track keeps the service startable; an empty static list alone now
 prints guidance about self-service API keys and continues.
 """
+import importlib
 import os
 import sys
 import tempfile
@@ -21,12 +22,17 @@ class StartupAuthTrackTests(unittest.TestCase):
 
     def _run_main(self) -> int:
         # Bypass uvicorn: build_http_app succeeds then uvicorn.run is a
-        # mock, so the function returns 0 without serving.
+        # mock, so the function returns 0 without serving. The server
+        # module is reloaded first so the import-time SDK wiring
+        # (single track, reads CANNBOT_MCP_PUBLIC_URL) re-evaluates
+        # with the environment this test set in setUp.
+        importlib.reload(server)
         with mock.patch("uvicorn.run"):
             return server.main(["--transport", "http"])
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
+        os.environ["CANNBOT_MCP_PUBLIC_URL"] = "http://127.0.0.1:8090"
         saved = {
             name: os.environ.get(name)
             for name in (

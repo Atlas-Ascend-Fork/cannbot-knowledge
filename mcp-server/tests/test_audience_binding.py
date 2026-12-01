@@ -69,6 +69,23 @@ class AudienceBindingTests(unittest.TestCase):
         # default-audience verification also rejected (audience binding)
         self.assertIsNone(self.authority.verify(token, "access"))
 
+    def test_base_audience_legacy_token_rejected_by_resource_url_check(self) -> None:
+        # Upgrade-compat lock (review 2026-12-01): a legacy handwritten-chain
+        # token carries the service BASE address as aud; the single-track
+        # /mcp comparison requires the full resource URL (PUBLIC_URL + /mcp).
+        # Same signing secret, same authority — only the aud spelling
+        # differs, and exactly the base-address spelling is refused.
+        base = "https://knowledge.internal.example.com"
+        full = base + "/mcp"
+        legacy, _ = self.authority.sign("legacy-user", "access", base)
+        sdk_form, _ = self.authority.sign("sdk-user", "access", full)
+        # The legacy form passed the old handwritten chain (base audience)
+        self.assertIsNotNone(self.authority.verify(legacy, "access", base))
+        # ... and is refused by the new chain's audience requirement
+        self.assertIsNone(self.authority.verify(legacy, "access", full))
+        # The SDK-form token (full endpoint URL aud) continues to verify
+        self.assertIsNotNone(self.authority.verify(sdk_form, "access", full))
+
     def test_refresh_also_audience_bound(self) -> None:
         token, _ = self.authority.sign("demo-user", "refresh", "https://svc")
         self.assertIsNone(self.authority.verify(token, "refresh"))
@@ -100,7 +117,10 @@ class ResourceParameterHttpTests(unittest.TestCase):
 
     def _app(self) -> object:
         async def stub_inner(scope, receive, send) -> None:
-            raise AssertionError("must not reach the MCP app")
+            await send(
+                {"type": "http.response.start", "status": 404, "headers": []}
+            )
+            await send({"type": "http.response.body", "body": b""})
 
         class StubMcpServer:
             def streamable_http_app(self, **_kwargs: object) -> object:
@@ -280,7 +300,12 @@ class ResourceParameterHttpTests(unittest.TestCase):
         )
         self.assertEqual("invalid_grant", mismatch["error"])
 
-    def test_www_authenticate_carries_metadata_hint(self) -> None:
+    def test_no_token_forwards_anonymously(self) -> None:
+        # Single track: a no-token request passes the gate (failure
+        # counted toward the IP cooldown) and forwards anonymously; the
+        # SDK bearer middleware renders the 401 with its RFC 6750/9728
+        # WWW-Authenticate challenge in a real deployment. The stub
+        # inner answers 404 here.
         sent: list[dict] = []
 
         async def receive() -> dict:
@@ -298,15 +323,8 @@ class ResourceParameterHttpTests(unittest.TestCase):
             "client": ("10.8.8.8", 44444),
         }
         asyncio.run(self.app(scope, receive, send))
-        assert sent[0]["status"] == 401
-        headers = dict(sent[0]["headers"])
-        challenge = headers.get(b"www-authenticate", b"").decode()
-        self.assertIn("Bearer", challenge)
-        self.assertIn(
-            "resource_metadata=\"http://localhost/.well-known/"
-            "oauth-protected-resource\"",
-            challenge,
-        )
+        start = next(m for m in sent if m.get("type") == "http.response.start")
+        assert start["status"] == 404
 
     def test_8414_metadata_advertises_fields(self) -> None:
         import tempfile as _tf  # noqa: F401  (already imported above)

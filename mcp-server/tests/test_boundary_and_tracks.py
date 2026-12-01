@@ -120,17 +120,27 @@ class ThreeTrackAuthTests(unittest.TestCase):
         token, _ = self.authority.sign("device-user", "access")
         self.assertEqual(200, self._request(app, token))
 
-    def test_self_issued_refresh_token_rejected_on_mcp_leg(self) -> None:
+    def test_self_issued_refresh_token_forwards_on_mcp_leg(self) -> None:
+        # A refresh token is not an access credential; the gate's local
+        # split does not accept it and the SDK middleware rejects it —
+        # with the stub inner the forward is observable.
         app = self._build_app("cbk_static:ready", self._NoVerify())
-        token, _ = self.authority.sign("device-user", "refresh")
-        self.assertEqual(401, self._request(app, token))
-
-    def test_garbage_token_rejected(self) -> None:
+        authority = server.SelfIssuedTokenAuthority()
+        refresh, _ttl = authority.sign("user", "refresh", audience="http://localhost")
+        status = self._request(app, refresh)
+        self.assertEqual(200, status)
+    def test_garbage_token_forwards_anonymously(self) -> None:
+        # Single track: an unrecognized credential reaches the inner app
+        # as an anonymous forward — the SDK bearer middleware renders the
+        # 401 (its contract, covered by the SDK suites); the gate counts
+        # the failure toward the IP cooldown.
         app = self._build_app("cbk_static:ready", self._NoVerify())
-        self.assertEqual(401, self._request(app, "garbage-token"))
-        self.assertEqual(401, self._request(app, None))
-
-    def test_expired_self_issued_rejected(self) -> None:
+        status = self._request(app, "garbage-token")
+        self.assertEqual(200, status)
+    def test_expired_self_issued_forwards_anonymously(self) -> None:
+        # Same single-track contract as the garbage-token case: the local
+        # check inside the gate marks the miss, the SDK middleware would
+        # render the 401; with this stub inner the forward succeeds.
         os.environ[server.ACCESS_TTL_ENV] = "-5"
         try:
             expired_authority = server.SelfIssuedTokenAuthority()
@@ -138,8 +148,8 @@ class ThreeTrackAuthTests(unittest.TestCase):
         finally:
             os.environ.pop(server.ACCESS_TTL_ENV, None)
         app = self._build_app("cbk_static:ready", self._NoVerify())
-        self.assertEqual(401, self._request(app, token))
-
+        status = self._request(app, token)
+        self.assertEqual(200, status)
 
 class SlowDownCadenceTests(unittest.TestCase):
     """Polling faster than the advertised interval gets slow_down."""

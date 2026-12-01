@@ -25,7 +25,14 @@
 ## 版本与升级
 
 - MCP SDK 约束 `mcp>=2,<3`，依赖隔离在本目录 `pyproject.toml`，不影响仓库根环境；
-- 升级 = 在知识仓 `git pull` 后重启服务器进程（stdio 重启客户端即可；Docker 部署见 [docker/DOCKER.md](docker/DOCKER.md)，容器重启会自动重建索引）；
+- 升级 = 在知识仓 `git pull` 后重启服务器进程（stdio 重启客户端即可；Docker 部署见 [docker/DEPLOYMENT.md](docker/DEPLOYMENT.md)，容器重启会自动重建索引）；
+- **HTTP 单轨升级（必读）**：本版本起手写认证链已删除，SDK 授权栈是唯一实现。上线前：
+  1. **配置 `CANNBOT_MCP_PUBLIC_URL`**（本服务对外 URL，如 `http://127.0.0.1:8090`；网关部署填网关完整转发地址）。未配置的 HTTP 启动**直接退出 2**，不降级；
+  2. **请求头迁移**：旧手写链额外接受 `x-mcp-auth-token` 头；单轨入口只读 `Authorization: Bearer <token>`（与 SDK 中间件同一抽取口径）。仍有客户端用旧头的，改为 Bearer 后再升级；
+  3. **存量授权分两类**（`CANNBOT_MCP_AUTH_SECRET` 不变时验签都延续，差异在**受众**）：
+     - 静态令牌、API Key、设备码/授权码**获取凭证的流程**：与旧版兼容，不受影响；
+     - **已签发的 JWT 分部署形态**：旧手写链（`CANNBOT_MCP_SDK_AUTH` 时代默认）签发的令牌受众是**服务基地址**，新链 `/mcp` 验证要求受众为 `CANNBOT_MCP_PUBLIC_URL + /mcp`——这类令牌升级后**被拒，需重新授权一次**；已有 SDK 模式部署（PR 321 起线上形态）签发的令牌受众本就是完整端点 URL，签名密钥、`PUBLIC_URL` 取值都未变且未过 `exp` 时**继续可用**。判别方法：解出 JWT payload 看 `aud`——是基地址（不含 `/mcp` 结尾）就要重新授权；
+  4. **回退**：单轨版本出问题时回退到上一个发布 tag 重启即可（状态都在 `CANNBOT_MCP_AUTH_DB` 指向的目录/Redis 中，与旧版读写兼容）；回退后旧头 `x-mcp-auth-token` 恢复可用。**注意回退同样改变受众校验**：回退到手写链版本后，单轨期间签发的 `/mcp`-受众 JWT 会被旧链拒绝，升级期间新授权过的用户回退后需再授权一次；升级前就存在的旧受众令牌（未过 `exp`）恢复可用。
 - 破坏性变更与行为历史见仓内 `logs/`。
 
 ## 启动
@@ -43,12 +50,14 @@ uv --directory mcp-server run server.py
 以 HTTP 服务启动，监听 `127.0.0.1:8090`（地址与端口可用 `CANNBOT_MCP_HOST` / `CANNBOT_MCP_PORT` 修改），服务端点为 `POST /mcp`：
 
 ```bash
+export CANNBOT_MCP_PUBLIC_URL="http://127.0.0.1:8090"   # 必配：issuer/resource/JWT aud 由它单源推导
 uv --directory mcp-server run server.py --transport http
 ```
 
 启动时无需配置任何令牌：用户经 GitCode OAuth 授权接入，脚本等无人值守场景经自服务 API Key 接入（见下方[认证](#认证四轨)）。需要静态引导令牌时（如首次部署、GitCode 不可达的应急场景）先设置环境变量再启动：
 
 ```bash
+export CANNBOT_MCP_PUBLIC_URL="http://127.0.0.1:8090"
 export CANNBOT_MCP_TOKENS="cbk_<token>:zhangsan"   # token:label 逗号分隔，可省略
 uv --directory mcp-server run server.py --transport http
 ```
@@ -125,9 +134,9 @@ MCP 客户端接入时不需要手工填任何授权地址：客户端第一次�
 
 ### Docker（一键部署，团队共享）
 
-无需宿主 Python：克隆本仓后在 `docker/` 目录生成令牌文件并 `docker compose up -d --build`，检索索引在容器内自动构建、知识更新后随容器重启自动重建。部署、运维、迁移与容量手册见 [docker/DOCKER.md](docker/DOCKER.md)。
+无需宿主 Python：克隆本仓后在 `docker/` 目录生成令牌文件并 `docker compose up -d --build`，检索索引在容器内自动构建、知识更新后随容器重启自动重建。部署、运维、迁移与容量手册见 [docker/DEPLOYMENT.md](docker/DEPLOYMENT.md)。
 
-容器内直接启动亦可使用 `platform-start.sh`（通用容器启动入口，自定位仓库根）：先校验检索索引（缺失或过期时容器内重建，失败即退出保持 fail-closed），随后以 HTTP 传输启动服务器；配合 `index_adopt.py` 可对持久卷上的索引做内容级采纳——全新克隆重写全部文件 mtime 时，逐卡 sha256 核验一致并恢复 mtime 即可跳过重建，任何内容差异仍走重建（fail-closed 不降级）。本地冒烟可先安装依赖并设置 `CANNBOT_MCP_TOKENS` 后直接 `bash mcp-server/platform-start.sh`。
+容器内直接启动亦可使用 `platform-start.sh`（通用容器启动入口，自定位仓库根）：先校验检索索引（缺失或过期时容器内重建，失败即退出保持 fail-closed），随后以 HTTP 传输启动服务器；配合 `index_adopt.py` 可对持久卷上的索引做内容级采纳——全新克隆重写全部文件 mtime 时，逐卡 sha256 核验一致并恢复 mtime 即可跳过重建，任何内容差异仍走重建（fail-closed 不降级）。本地冒烟可先安装依赖并设置 `CANNBOT_MCP_PUBLIC_URL`（HTTP 必配项，本地可写 `http://127.0.0.1:8090`）与 `CANNBOT_MCP_TOKENS` 后直接 `bash mcp-server/platform-start.sh`。
 
 ## 环境变量
 
@@ -142,11 +151,10 @@ MCP 客户端接入时不需要手工填任何授权地址：客户端第一次�
 | `CANNBOT_MCP_RATE_KEY` | `principal` | 限流计数键：`principal`（默认，按身份合并）或 `token`（按令牌计数） |
 | `CANNBOT_MCP_GITCODE_VERIFY` | 开 | `off` 关闭 GitCode 验证轨（/mcp 不再外呼 GitCode 验证令牌）；自建授权服务器不受影响 |
 | `CANNBOT_MCP_AUTH_SERVER` | 开 | `off` 端到端关闭自建授权服务器：设备码/授权码/激活/`/api/keys` 端点全部 404，`/mcp` 不再接受自签 JWT 与自服务 API Key（只剩 GitCode 验证轨 + 静态令牌）；两轨都关时发现端点一并 404 |
-| `CANNBOT_MCP_SDK_AUTH` | 空（关） | 授权栈模式开关：`on` 挂载官方 MCP SDK auth 栈（必配 `CANNBOT_MCP_PUBLIC_URL`，存量 JWT 失效需重新授权）；空保持手写链。`on` 模式特有的症状与处置见 [TROUBLESHOOTING 认证一节](TROUBLESHOOTING.md#认证http) |
 | `CANNBOT_MCP_GITCODE_API` | `https://api.gitcode.com` | GitCode 用户接口 base（内网代理部署可覆盖） |
 | `CANNBOT_MCP_OAUTH_CLIENT_ID` / `CANNBOT_MCP_OAUTH_CLIENT_SECRET` | 空 | 预注册 GitCode OAuth 应用凭证。仅服务端使用：作为设备码/授权码流程中 GitCode 登录腿的身份源，**绝不发给任何客户端**（`/register` 返回的是本服务公共客户端注册，无 secret）；未配置时授权页退回手填用户名（仅限可信网络引导部署） |
-| `CANNBOT_MCP_PUBLIC_URL` | 按 Host 头推断 | 元数据里声明的本服务对外 URL（生产域名与端口不匹配时必配；**多副本部署必须显式配置**——所有节点共享同一值，否则 JWT 的 `aud` 按各节点 Host 头各自推导、跨节点验证必然失败） |
-| `CANNBOT_MCP_STATE_BACKEND` | `sqlite` | 状态后端：`sqlite`（默认，零依赖单机）或 `redis`（多副本共享全部认证状态：会话、令牌台账、限流、冷却） |
+| `CANNBOT_MCP_PUBLIC_URL` | 必配（HTTP 部署） | 本服务对外 URL：授权栈的 issuer/resource 身份与 JWT `aud`（完整端点 URL）由它单源推导（见「授权栈」）；**多副本部署所有节点共享同一值**，否则跨节点验证必然失败 |
+| `CANNBOT_MCP_STATE_BACKEND` | `sqlite` | 状态后端：`sqlite`（默认，零依赖单机）或 `redis`（多副本共享全部认证状态：设备码/授权码/PKCE/refresh 台账/限流/冷却） |
 | `CANNBOT_MCP_STATE_REDIS_URL` | 空 | `STATE_BACKEND=redis` 时的连接串（必填）；Redis 不可达时进程拒绝启动（fail-closed） |
 | `CANNBOT_MCP_LOG` / `CANNBOT_MCP_LOG_DIR` | `auto` / `~/.local/state/cannbot-knowledge/mcp` | 调用日志开关（`on`/`off`/`auto`，auto=HTTP 开、stdio 关）与目录 |
 | `CANNBOT_MCP_LOG_UPLOAD_REMOTE` | 空（不启用） | 日志自动上传远端仓；与 `LOG_UPLOAD_INTERVAL` 一起启用，须显式配置 |

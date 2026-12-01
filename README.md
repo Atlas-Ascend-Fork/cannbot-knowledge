@@ -107,7 +107,7 @@ Operator 卡按 `operators/<aclnn|direct>/<cv|math|nn|transformer>/<category>/<o
 
 ## 安装与使用
 
-安装和使用方法见[安装与使用指南](docs/installation_and_usage.md)；把知识库接入 MCP 客户端（Claude Desktop、Cursor 等）的说明见 [mcp-server](mcp-server/README.md)，工具参数与接入配置见 [TOOLS.md](mcp-server/TOOLS.md)与 [MCP_CONFIG.md](mcp-server/MCP_CONFIG.md)，接入故障排查见 [TROUBLESHOOTING.md](mcp-server/TROUBLESHOOTING.md)；Docker 一键部署见 [DOCKER.md](mcp-server/docker/DOCKER.md)。
+安装和使用方法见[安装与使用指南](docs/installation_and_usage.md)；把知识库接入 MCP 客户端（Claude Desktop、Cursor 等）的说明见 [mcp-server](mcp-server/README.md)，工具参数与接入配置见 [TOOLS.md](mcp-server/TOOLS.md)与 [MCP_CONFIG.md](mcp-server/MCP_CONFIG.md)，接入故障排查见 [TROUBLESHOOTING.md](mcp-server/TROUBLESHOOTING.md)；Docker 一键部署见 [DEPLOYMENT.md](mcp-server/docker/DEPLOYMENT.md)。
 
 设计取舍见[设计原则](docs/design_principles.md)，组件机器检索接入见[组件搜索接入](docs/component_search_integration.md)；常见任务见[形成可追溯回答](recipes/answer_with_evidence.md)、[贡献知识](recipes/contribute_knowledge.md)、[查询 API](recipes/api_search.md)和[使用知识库进行算子开发](recipes/operator_development.md)；用 Agent 分析和回复本仓 Issue 见[使用 Agent 处理知识库 Issue](docs/issue_handling.md)。
 

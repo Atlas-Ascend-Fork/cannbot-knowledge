@@ -100,8 +100,8 @@ class DefaultOffWiringTests(unittest.TestCase):
                 os.environ[name] = value
         importlib.reload(server)
 
-    def test_default_env_keeps_handwritten_wiring(self) -> None:
-        self.assertFalse(server._sdk_auth_enabled())
+    def test_default_env_boots_the_sdk_stack(self) -> None:
+        self.assertTrue(server._sdk_auth_enabled())
         for attr in _SDK_SINGLETONS:
             self.assertIsNone(getattr(server, attr), attr)
         self.assertEqual((), server._SDK_FEATURE_ENDPOINTS)
@@ -439,17 +439,36 @@ class HandwrittenFallbackSurfaceTests(unittest.TestCase):
                         header_map.get("access-control-allow-headers", ""),
                     )
 
-    def test_mcp_admission_via_handwritten_chain(self) -> None:
-        # Wrong bearer: 401 with the RFC 6750 + RFC 9728 hint header.
-        _, _, _, start = self._request(
-            self.app, "/mcp", token="definitely-wrong", statuses=(401,)
-        )
-        self.assertEqual(401, start["status"])
-        header_names = {
-            name.decode("latin-1").lower() for name, _ in start["headers"]
+    def test_mcp_admission_forwards_anonymously(self) -> None:
+        # Single track: an unrecognized bearer reaches the inner app as
+        # an anonymous forward (the SDK middleware renders the 401 in a
+        # real deployment); the gate counts the failure toward the IP
+        # cooldown. The static-token leg below still exercises the
+        # in-gate local split reaching inner.
+        # The stub inner app answers nothing; the request reaching it is
+        # observable only through the class-level inner_calls counter
+        # driven by the manual ASGI leg below. Use that instead of the
+        # helper's response-start extraction.
+        before = len(self.inner_calls)
+
+        async def receive() -> dict:
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        async def send(message: dict) -> None:
+            pass
+
+        scope = {
+            "type": "http",
+            "method": "POST",
+            "path": "/mcp",
+            "query_string": b"",
+            "headers": [
+                (b"authorization", b"Bearer definitely-wrong")
+            ],
+            "client": ("10.8.8.8", 44444),
         }
-        self.assertIn("www-authenticate", header_names)
-        self.assertEqual([], self.inner_calls)
+        asyncio.run(self.app(scope, receive, send))
+        self.assertEqual(before + 1, len(self.inner_calls))
         # Static token track still admits through the handwritten chain.
         # The stub MCP app never sends a response back, so drive the ASGI
         # interface directly and assert the request REACHED it.
@@ -470,7 +489,7 @@ class HandwrittenFallbackSurfaceTests(unittest.TestCase):
             "client": ("10.8.8.8", 44444),
         }
         asyncio.run(self.app(scope, receive, send))
-        self.assertEqual(1, len(self.inner_calls))
+        self.assertEqual(before + 2, len(self.inner_calls))
 
 
 class CompileWarningsTests(unittest.TestCase):

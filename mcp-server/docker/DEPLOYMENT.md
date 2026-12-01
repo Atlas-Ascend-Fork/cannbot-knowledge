@@ -23,17 +23,17 @@
 
 ### 1. 生成令牌文件 tokens.env
 
-静态令牌现为可选引导通道（详见 [README.md](../README.md) 四轨认证一节）。最简部署可以直接建空文件跳过本步，用户经 OAuth 接入、机器经自服务 API Key 接入：
+先写入授权栈必配的 `CANNBOT_MCP_PUBLIC_URL`（客户端可达的对外地址，要求见下文「授权栈」节）：
 
 ```bash
-touch tokens.env
+echo 'CANNBOT_MCP_PUBLIC_URL=http://<对外地址>:8090' > tokens.env
 ```
 
-需要静态引导令牌时（首次部署引导/应急通道，`token:label` 逗号分隔）：
+静态令牌为可选引导通道（详见 [README.md](../README.md) 四轨认证一节），不需要时跳过——用户经 OAuth 接入、机器经自服务 API Key 接入。需要静态引导令牌时（首次部署引导/应急通道，`token:label` 逗号分隔）：
 
 ```bash
 # 单人（无需宿主 Python）
-printf 'CANNBOT_MCP_TOKENS=cbk_%s:user1\n' "$(openssl rand -hex 32)" > tokens.env
+printf 'CANNBOT_MCP_TOKENS=cbk_%s:user1\n' "$(openssl rand -hex 32)" >> tokens.env
 
 # 或 50 人
 for i in $(seq 1 50); do printf 'cbk_%s:user%02d\n' "$(openssl rand -hex 32)" "$i"; done \
@@ -191,17 +191,16 @@ sudo python3 mcp-server/analyze_logs.py --days 30 \
 
 默认面向内网，不建议直接对外开放。服务自身只听 HTTP（需 TLS 时由反向代理终止）、默认开启认证与限流，且不信任 `X-Forwarded-For`——走反代时必须在反代层做真实 IP 透传与限流，否则个别客户端的认证失败会按反代 IP 触发冷却封禁、波及全体。
 
-### 启用官方 SDK 授权栈（可选，`CANNBOT_MCP_SDK_AUTH=on`）
+### 授权栈
 
-在 `tokens.env` 追加两行后 `docker compose up -d --force-recreate` 即切换：
+授权栈（官方 MCP SDK auth 栈）要求显式配置 `CANNBOT_MCP_PUBLIC_URL`。在 `tokens.env` 写入后 `docker compose up -d` 重新应用：
 
 ```
-CANNBOT_MCP_SDK_AUTH=on
 CANNBOT_MCP_PUBLIC_URL=https://<对外地址>[/<网关前缀>]
 ```
 
 要点：
-- `CANNBOT_MCP_PUBLIC_URL` 为必配——缺失时进程在日志中给出诊断并自动保持手写链（fail-closed），不会静默错配令牌受众
-- 切换后存量自签 JWT 全部失效（令牌受众从基地址变为完整端点 URL），所有用户需重新授权一次；静态令牌与 API Key 不受影响
-- 认证状态（设备码/授权码/PKCE/refresh 台账）存于 `cannbot-mcp-auth` 卷，两模式切换仅重启即可，无需任何数据迁移
-- 子路径网关部署同时配 `CANNBOT_MCP_PUBLIC_PATH=/<前缀>`，两种授权模式均支持插入式发现路径
+- `CANNBOT_MCP_PUBLIC_URL` 为必配——缺失时进程在日志中给出诊断并 fail-closed，不会静默错配令牌受众
+- 从早期版本（令牌受众为基地址）升级后存量自签 JWT 全部失效（令牌受众变为完整端点 URL），所有用户需重新授权一次；静态令牌与 API Key 不受影响
+- 认证状态（设备码/授权码/PKCE/refresh 台账）存于 `cannbot-mcp-auth` 卷，重启不丢失，无需任何数据迁移
+- 子路径网关部署同时配 `CANNBOT_MCP_PUBLIC_PATH=/<前缀>`，发现路径支持插入式前缀
