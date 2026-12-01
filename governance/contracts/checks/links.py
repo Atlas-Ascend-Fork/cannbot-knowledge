@@ -21,7 +21,12 @@ from ..source_resources import local_source_link, validate_checkout
 
 
 MARKDOWN_LABEL = r"(?:\\.|[^\]\\\n])*"
-INLINE_LINK_RE = re.compile(rf"(!?)\[({MARKDOWN_LABEL})\]\(([^)\n]+)\)")
+INLINE_LINK_RE = re.compile(
+    rf"(!?)\[({MARKDOWN_LABEL})\]\([ \t]*"
+    r"""(<(?:\\.|[^<>\\\n])*>|[^<)\s][^)\n]*)"""
+    r"""(?:[ \t]+(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\)))?"""
+    r"[ \t]*\)"
+)
 REFERENCE_LINK_RE = re.compile(
     rf"(!?)\[({MARKDOWN_LABEL})\]\[({MARKDOWN_LABEL})\]"
 )
@@ -143,7 +148,11 @@ def _reference_label(value: str) -> str:
 
 
 def _markdown_destination(value: str) -> str:
-    return value.split()[0].strip("<>")
+    destination = value.lstrip()
+    if destination.startswith("<"):
+        return destination[1:-1]
+    words = destination.split()
+    return words[0].strip("<>") if words else ""
 
 
 def _targets_with_lines(text: str) -> list[tuple[str, bool, int]]:
@@ -164,7 +173,7 @@ def _targets_with_lines(text: str) -> list[tuple[str, bool, int]]:
             matches.append(
                 (
                     match.start(),
-                    _markdown_destination(target),
+                    target,
                     bool(match.group(1)),
                 )
             )

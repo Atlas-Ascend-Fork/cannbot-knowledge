@@ -2481,5 +2481,36 @@ class IndexSummaryTests(unittest.TestCase):
             )
 
 
+
+class MarkdownAngleDestinationRegression(unittest.TestCase):
+    def test_angle_destinations_can_contain_parentheses_but_must_close(self) -> None:
+        from governance.contracts.checks.links import markdown_targets
+
+        text = (
+            '[a](<Folder (v2)/index.md> "title")\n'
+            '[b](<Folder (v2)/index.md> (title))\n'
+            '[c](<unclosed x)\n'
+            '[d](<folder/path.md> invalid title)\n'
+        )
+        self.assertEqual(
+            [("Folder (v2)/index.md", False), ("Folder (v2)/index.md", False)],
+            markdown_targets(text),
+        )
+
+    def test_inline_and_reference_destinations_keep_spaces(self) -> None:
+        from governance.contracts.checks.links import markdown_targets
+
+        text = (
+            "[inline](<Folder with spaces/index.md> \"title\")\n"
+            "[reference][defined]\n"
+            "[defined]: <Other Folder/readme.md> 'title'\n"
+            "[simple](plain.md \"title\")\n"
+            "[empty]( )\n"
+        )
+        self.assertEqual(
+            [("Folder with spaces/index.md", False), ("Other Folder/readme.md", False), ("plain.md", False)],
+            markdown_targets(text),
+        )
+
 if __name__ == "__main__":
     unittest.main()
