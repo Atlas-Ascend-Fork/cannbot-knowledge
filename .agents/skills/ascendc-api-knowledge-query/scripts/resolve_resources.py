@@ -25,6 +25,42 @@ from retrieval.root import local_markdown_link, resolve_root  # noqa: E402
 
 PAGE_CHAR_BUDGET = 10000
 HEADING_RE = re.compile(r"^(#{1,6})[ \t]+(.*?)[ \t]*$")
+# CommonMark fenced code block: up to three leading spaces, then a run of at
+# least three backticks or three tildes. A leading tab is deliberately not
+# accepted: it advances to the next four-column tab stop, which turns the line
+# into an indented code block instead of a fence (CommonMark 2.2). The opening
+# run fixes both the character and the minimum length of the closing run, so
+# tilde fences cannot be recognised by looking for backticks alone.
+FENCE_RE = re.compile(r"^ {0,3}(?P<marker>`{3,}|~{3,})(?P<info>.*)$")
+# Only spaces and tabs may trail a closing fence. str.strip() would also
+# swallow U+00A0 and other Unicode space separators, closing the block early.
+FENCE_TRAILING = " \t"
+
+
+def opening_fence(line: str) -> str:
+    """Return the opening run of a CommonMark fence opener, or "" when it is not one."""
+    match = FENCE_RE.match(line)
+    if match is None:
+        return ""
+    marker = match.group("marker")
+    if marker[0] == "`" and "`" in match.group("info"):
+        # A backtick fence may not carry a backtick in its info string; such a
+        # line is an ordinary paragraph, not a fence opener (CommonMark 4.5).
+        return ""
+    return marker
+
+
+def closes_fence(line: str, opening: str) -> bool:
+    """Return True when the line closes the fence opened by ``opening``."""
+    match = FENCE_RE.match(line)
+    if match is None:
+        return False
+    marker = match.group("marker")
+    return (
+        marker[0] == opening[0]
+        and len(marker) >= len(opening)
+        and not match.group("info").strip(FENCE_TRAILING)
+    )
 
 
 def selected_card(root: Path, card: Path) -> Path:
@@ -131,13 +167,16 @@ def outline_card(root: Path, card: Path) -> str:
     else:
         body_start = len(lines) + 1
     headings: list[tuple[int, int, str]] = []
-    fenced = False
+    fence_marker = ""
     for number in range(body_start, len(lines) + 1):
         line = lines[number - 1]
-        if line.startswith("```"):
-            fenced = not fenced
+        if fence_marker:
+            if closes_fence(line, fence_marker):
+                fence_marker = ""
             continue
-        if fenced:
+        opener = opening_fence(line)
+        if opener:
+            fence_marker = opener
             continue
         match = HEADING_RE.match(line)
         if match is not None:
@@ -184,8 +223,21 @@ def compare_card_field(root: Path, cards: list[Path], field: str) -> dict:
         body_start = text[:text.rfind(body)].count("\n") + 1 if body else len(original_lines) + 1
         navigation = {number for first, last in [] for number in range(first, last + 1)}
         selected_lines = set()
+        # A field name is evidence only in prose. Lines inside a fenced example are
+        # skipped with the same helpers as the outline, otherwise a signature shown
+        # in a ```cpp sample would be compared as if it were the card's definition.
+        fence_marker = ""
         for number in range(body_start, len(original_lines) + 1):
-            if number not in navigation and field in original_lines[number - 1]:
+            line = original_lines[number - 1]
+            if fence_marker:
+                if closes_fence(line, fence_marker):
+                    fence_marker = ""
+                continue
+            opener = opening_fence(line)
+            if opener:
+                fence_marker = opener
+                continue
+            if number not in navigation and field in line:
                 selected_lines.update(range(max(body_start, number - 4), min(len(original_lines), number + 4) + 1))
         snippets = [f"{number}\t{original_lines[number - 1]}" for number in sorted(selected_lines - navigation)]
         results.append({

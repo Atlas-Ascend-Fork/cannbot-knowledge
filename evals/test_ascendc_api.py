@@ -470,6 +470,38 @@ class CardReadingTests(unittest.TestCase):
         self.assertEqual(["5\t    span = length;"], result["cards"][1]["numbered_context"])
         self.assertEqual(before, {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.root.rglob("*") if p.is_file()})
 
+    def test_field_comparison_ignores_fenced_code_examples(self):
+        """A field name shown only inside a fenced example must not come back as evidence.
+
+        ``high_dim_split.md`` documents ``Exp(dst, src, mask, repeatTime, ...)`` inside a
+        ```cpp block. Comparing on ``mask`` used to return that sample line as if it were
+        the card's definition, which then collided with the adoption_check requirement to
+        juxtapose each card's real definition, unit and assignment.
+        """
+        other = self.card.parent / "other.md"
+        cases = [("backtick fence", "```cpp", "```"), ("tilde fence", "~~~cpp", "~~~")]
+        for name, opener, closer in cases:
+            with self.subTest(name):
+                self.card.write_bytes((
+                    '---\ntitle: "mask only in an example"\nplatforms: [a2]\nstatus: stable\n---\n'
+                    '\n# Fixture\n\n'
+                    f'{opener}\n'
+                    'Exp(dst, src, mask, repeatTime, ...)\n'
+                    f'{closer}\n'
+                    '\nUnits are bytes.\n'
+                ).encode())
+                other.write_bytes(
+                    b'---\ntitle: "mask unit"\n---\n\n'
+                    b'~~~cpp\nmask inside another example\n~~~\n\n'
+                    b'The mask operand is a bitmask per repeat.\n'
+                )
+                result = resolver.compare_card_field(self.root, [self.card, other], "mask")
+                self.assertTrue(result["partial_context_only"])
+                fenced, prose = result["cards"]
+                self.assertEqual([], fenced["numbered_context"])
+                # The fence above the prose must not stop the scan: state returns to text.
+                self.assertIn("9\tThe mask operand is a bitmask per repeat.", prose["numbered_context"])
+
     def test_comparison_rejects_non_cards_duplicates_and_bad_fields(self):
         other = self.card.parent / "other.md"
         other.write_text("# Fixture\nfield\n")
@@ -508,6 +540,164 @@ class CardReadingTests(unittest.TestCase):
         self.assertIn("read", footer["read_command"])
         self.assertIn("读完全部页面", footer["adoption_rule"])
         self.assertEqual(before, {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in self.root.rglob("*") if p.is_file()})
+
+    def test_outline_ignores_heading_like_lines_in_tilde_and_nested_fences(self):
+        body = (
+            "# Intro\n"
+            "\n"
+            "~~~python\n"
+            "# not a heading\n"
+            "~~~\n"
+            "\n"
+            "## Details\n"
+            "\n"
+            "````markdown\n"
+            "```python\n"
+            "# also not a heading\n"
+            "```\n"
+            "````\n"
+            "\n"
+            "### Deep\n"
+        )
+        self.card.write_text("---\ntitle: Fixture\ntype: API\n---\n" + body, encoding="utf-8")
+        rows = resolver.outline_card(self.root, self.card).splitlines()
+        framing = json.loads(rows[0].removeprefix("CARD_OUTLINE "))
+        self.assertEqual(3, framing["headings"])
+        self.assertEqual(
+            [(5, "# Intro"), (11, "## Details"), (19, "### Deep")],
+            [(int(number), marker) for number, marker in (row.split("\t", 1) for row in rows[1:-1])],
+        )
+
+    def test_outline_rejects_fence_lookalikes_and_unicode_trailing(self):
+        frontmatter = "---\ntitle: Fixture\ntype: API\n---\n"
+        cases = [
+            (
+                "backtick in the info string is a paragraph, not an opener",
+                (
+                    "# Intro\n"
+                    "\n"
+                    "```python `inline`\n"
+                    "## After\n"
+                ),
+                [(5, "# Intro"), (8, "## After")],
+            ),
+            (
+                "leading tab is an indented code block, not an opener",
+                (
+                    "# Intro\n"
+                    "\n"
+                    "\t```python\n"
+                    "\tprint(1)\n"
+                    "## After\n"
+                ),
+                [(5, "# Intro"), (9, "## After")],
+            ),
+            (
+                "leading tab does not close an open tilde fence",
+                (
+                    "# Intro\n"
+                    "\n"
+                    "~~~text\n"
+                    "\t~~~\n"
+                    "# Inside\n"
+                    "~~~\n"
+                    "## After\n"
+                ),
+                [(5, "# Intro"), (11, "## After")],
+            ),
+            (
+                "no-break space does not close the fence",
+                (
+                    "# Intro\n"
+                    "\n"
+                    "```text\n"
+                    "# inside\n"
+                    "```\u00a0\n"
+                    "# still inside\n"
+                    "```\n"
+                    "## After\n"
+                ),
+                [(5, "# Intro"), (12, "## After")],
+            ),
+        ]
+        for name, body, expected in cases:
+            with self.subTest(name):
+                self.card.write_text(frontmatter + body, encoding="utf-8")
+                rows = resolver.outline_card(self.root, self.card).splitlines()
+                framing = json.loads(rows[0].removeprefix("CARD_OUTLINE "))
+                self.assertEqual(len(expected), framing["headings"])
+                self.assertEqual(
+                    expected,
+                    [(int(number), marker) for number, marker in (row.split("\t", 1) for row in rows[1:-1])],
+                )
+
+    def test_outline_closes_shorter_fence_with_longer_run(self):
+        """A closing run longer than the opener still closes it (CommonMark 4.5).
+
+        The mirror image of the nested case above: there a 4-run opener was not
+        closed by a 3-run line, here a 3-run opener *is* closed by a 4-run line
+        and the longer line must not leave the parser stuck inside the fence.
+        Tightening ``len(marker) >= len(opening)`` to a strict equality would
+        keep every following heading masked, so pin the headings after the close.
+        """
+        frontmatter = "---\ntitle: Fixture\ntype: API\n---\n"
+        cases = [
+            (
+                "backtick opener of three is closed by four",
+                (
+                    "# Intro\n"
+                    "\n"
+                    "```python\n"
+                    "# not a heading\n"
+                    "````\n"
+                    "\n"
+                    "## After\n"
+                ),
+                [(5, "# Intro"), (11, "## After")],
+            ),
+            (
+                "tilde opener of three is closed by four",
+                (
+                    "# Intro\n"
+                    "\n"
+                    "~~~text\n"
+                    "# not a heading\n"
+                    "~~~~\n"
+                    "\n"
+                    "## After\n"
+                ),
+                [(5, "# Intro"), (11, "## After")],
+            ),
+            (
+                "longer closer followed by another fence reopens cleanly",
+                (
+                    "# Intro\n"
+                    "\n"
+                    "```\n"
+                    "# hidden\n"
+                    "`````\n"
+                    "\n"
+                    "## After\n"
+                    "\n"
+                    "```\n"
+                    "# hidden again\n"
+                    "```\n"
+                    "\n"
+                    "### Deep\n"
+                ),
+                [(5, "# Intro"), (11, "## After"), (17, "### Deep")],
+            ),
+        ]
+        for name, body, expected in cases:
+            with self.subTest(name):
+                self.card.write_text(frontmatter + body, encoding="utf-8")
+                rows = resolver.outline_card(self.root, self.card).splitlines()
+                framing = json.loads(rows[0].removeprefix("CARD_OUTLINE "))
+                self.assertEqual(len(expected), framing["headings"])
+                self.assertEqual(
+                    expected,
+                    [(int(number), marker) for number, marker in (row.split("\t", 1) for row in rows[1:-1])],
+                )
 
     def test_outline_cli_rejects_navigation_and_outside_cards(self):
         outside = self.root / "outside.md"
