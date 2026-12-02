@@ -1,0 +1,624 @@
+# ----------------------------------------------------------------------------------------------------------
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
+# ----------------------------------------------------------------------------------------------------------
+
+# 本批定向检索回归，包含 draft；不是跨分布盲测或 NPU 验证。
+cases:
+- id: attention_attention_comparison_boundary
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 稀疏 attention 性能对比 语义
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/validations/attention_comparison_boundary
+- id: attention_attention_gather2
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: paired gather 索引
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_gather2
+- id: attention_attention_skip_scale
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: skip scale online softmax
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_skip_scale
+- id: attention_attention_pipeline_issue_order
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 流水 scalar 发射 等待
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_pipeline_issue_order
+- id: attention_attention_layout_banks
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: KV NZ padding 布局
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_layout_banks
+- id: attention_attention_sink_lse_contract
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: sink LSE logaddexp
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/precision/attention_sink_lse_contract
+- id: attention_attention_metadata_total_cost
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: metadata 完整调用 主核
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_metadata_total_cost
+- id: attention_quantized_decode_layout_contract
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: FP8 FP4 打包 页表
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/precision/quantized_decode_layout_contract
+- id: attention_quantized_decode_pipeline
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 量化 KV 多缓冲 流水
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/quantized_decode_pipeline
+- id: attention_quantized_decode_fd_amortization
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 分核归约 FD 精度
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/quantized_decode_fd_amortization
+- id: attention_runtime_scheduler_path
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 运行时核数 72
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/runtime/runtime_scheduler_path
+- id: attention_attention_rounding_aware_comparison
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: BF16 golden FP64 舍入
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/precision/attention_rounding_aware_comparison
+- id: attention_attention_metadata_semantic_model
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: metadata 调度建模
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_metadata_semantic_model
+- id: attention_attention_uniform_metadata_net_benefit
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 均匀 metadata tick
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_uniform_metadata_net_benefit
+- id: attention_attention_main_timing_boundary
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 主核 metadata 计时
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/validations/attention_main_timing_boundary
+- id: attention_attention_instruction_timeline_evidence
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 指令 timeline 流水
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_instruction_timeline_evidence
+- id: attention_attention_simd_pair_sort_net_cost
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: SIMD 成对排序
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_simd_pair_sort_net_cost
+- id: attention_quantized_diagnostic_evidence_boundary
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 量化 profiling 诊断
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/validations/quantized_diagnostic_evidence_boundary
+- id: attention_quantized_tail_request_demand
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 尾块 有效需求
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/quantized_tail_request_demand
+- id: attention_quantized_address_prepass_order
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 地址预处理 调度
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/quantized_address_prepass_order
+- id: attention_attention_pv_width_prefetch_tradeoff
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: PV 分块 预取
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_pv_width_prefetch_tradeoff
+- id: attention_attention_validity_guarded_control_record
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 有效性 控制记录
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_validity_guarded_control_record
+- id: attention_quantized_wide_offset_validation
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 宽地址 32位 偏移
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/precision/quantized_wide_offset_validation
+- id: attention_quantized_vector_address_prepass_cost
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 向量地址 预处理 成本
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/quantized_vector_address_prepass_cost
+- id: attention_dsl_private_kernel_native_packaging
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: Native 私有 kernel 注册
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/compilation/dsl_private_kernel_native_packaging
+- id: attention_dsl_constexpr_guard_definite_assignment
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: constexpr 确定赋值
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/compilation/dsl_constexpr_guard_definite_assignment
+- id: attention_attention_same_slot_wide_byte_offset
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 同槽 字节偏移
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_same_slot_wide_byte_offset
+- id: attention_attention_first_last_ack_vf_fusion
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 首末 tile VF 融合
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_first_last_ack_vf_fusion
+- id: attention_quantized_arbitrary_page_integer_addressing
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 整数 页地址 校正
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/precision/quantized_arbitrary_page_integer_addressing
+- id: attention_attention_qk_width_shared_buffer_tradeoff
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: QK 分块 共享 L0B
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_qk_width_shared_buffer_tradeoff
+- id: attention_attention_softmax_register_state_reuse
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: softmax 寄存器 状态
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/register_reuse_with_state_stores
+- id: attention_quantized_short_specialization
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 短K 专门化
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/quantized_short_specialization
+- id: attention_attention_bounded_cursor_net_cost
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: 游标 分支 成本
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_bounded_cursor_net_cost
+- id: attention_attention_ub_reserve_admission
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: UB reserve 容量
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_ub_reserve_admission
+- id: attention_attention_scalar_frame_audit
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: scalar frame 审计
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/performance/attention_scalar_frame_audit
+- id: attention_dsl_private_constexpr_family_routing
+  description: 投稿前冻结的主题检索；命中不表示可直接采用，仍需阅读全文核对证据等级。
+  source:
+    kind: manual
+    part_id: attention_publication_20261130
+  query: constexpr 家族 路由
+  filters:
+    domain: ops
+    technology: cannbotdsl
+    type: runbooks
+    platform:
+    - '950'
+    status: all
+    match: text
+    k: 10
+  expected:
+  - ops/cannbotdsl/runbooks/compilation/dsl_private_constexpr_family_routing
