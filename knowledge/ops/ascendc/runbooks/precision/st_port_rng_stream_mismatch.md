@@ -204,3 +204,7 @@ def _get_epsilon(dtype: torch.dtype) -> float:
 
 - "算子精度问题"初判：MARE 超阈首先被当作算子精度损失；但 C++ ST 同用例通过、且 PyTorch 侧 MERE 已与 C++ 一致，反证是测试工程侧的数据/比较语义差异。
 - epsilon 对齐即通过的预期：对齐后仍 1.04e-2 失败——单因修复未闭环时不要下结论，继续比对数据流。
+
+## 相关
+
+- [跨机复现 torch 输入失败时先查 ATEN_CPU_CAPABILITY（x86_64 两构建实测）](aten_cpu_capability_input_reproduction.md) —— 同样是"种子相同、数据不同"，但那张卡的机理是**同一个 `torch.randn` 与它自己**在不同 ATen CPU 向量化派发下不一致，修法是在 `import torch` 前设 `ATEN_CPU_CAPABILITY`。**读错会白做工**：若你的链路里并没有一个 C++ 自定义 RNG 可移植，照本卡去移植就无从下手，而真正该设的环境变量一直没设。
