@@ -1,31 +1,34 @@
-# CATLASS C++ 注意力算子
+# CATLASS 注意力算子知识
 
-- [Block Sparse Attention Grad：Arc35 官方语义与 CATLASS 优化实现](block_sparse_attention_grad_block_sparse_patterns.md)：区分官方 bool block mask/FP32 workspace 路径与 CATLASS R5 int32 索引表/kernel 内清零/FP32 workspace + post 路径，并记录固定源码和 36 例正确性与性能证据。
-- [FA dense 前向 A2/A3 实现模式](flash_attention_flash_attention_infer_patterns.md)：dense flash attention 前向（QK^T→online softmax→PV，MHA/GQA/fused attention）的 BNSD 接口契约、AIC/AIV 分核、online softmax 状态递推、workspace 与同步协议、PAGED/尾块/mask 处理、aclnnFlashAttentionScore 精度标杆、性能 gate 口径与 FA0-FA13 检查表。
-- [FA 变体族 A2/A3 手搓配方精要](flash_attention_fa_variants_patterns.md)：FA 变体（FA-Paged 标准/GQA/Causal、fa-sink、fa-varlen TND、fa-q8、FFA 双 KV、MLA latent 压缩分页）的手搓配方精要：算法差异、分核组织（S1 单遍/s1s2 双层/flash-decoding）、契约转换、关键修复、死锁前提与验收口径。
-- [FA-SageAttention Ascend 950 量化注意力实现模式](flash_attention_fa_sageattention_patterns.md)：SageAttention（K 平滑 + INT8 QK + online softmax + FP16 PV）在 dav-3510 上的双 kernel 架构、量化路径与 comp 补偿代数、CrossCore mode4 协议、8 条不变量 I1-I8、精度取证方法与平台坑排障路由。
-- [FAG dense 反向 Ascend 950 实现模式](flash_attention_grad_flash_attention_grad_patterns.md)：dense flash attention backward 的 ABI、反向公式、Tile 级 C++ 组装、五次 MMAD 数据链、L0C/UB/L1 预算、raw-NZ 存序、FagPostKernel、同步协议、失败表现与验收矩阵。
-- [Ascend 950 线性注意力高 GVA 任务切分与数据排布](linear_attention_high_gva.md)：从 head 归属和读写依赖推导分组、分核、片上窗口及写回位置，以 GDN 反向 G4 到 G16 的扩展验证设计。
-- [Linear Attention 矩阵逆模式](linear_attention_matrix_inverse_patterns.md)：单位下三角矩阵块化求逆及 Vector/Cube Stage。
-- [SWA 分块优化与性能证据](sparse_flash_mla_performance.md)：一般 SWA 和连续 prefill 的布局、复用、分核与流水优化，以及通用验收所需的性能证据边界。
-- [SWA 流水协议、片上结构与状态模型](sparse_flash_mla_pipeline.md)：跨任务双槽、三 actor 握手、QK/PV 片上资源、尾块和模型验证边界。
-- [SparseFlashMLA 五阶段工作流与调用材料](sparse_flash_mla_workflow.md)：数学分类、知识检索、五阶段产物、调用输入和成对交付边界。
-- [SparseFlashMLA 分阶段开发与工程集成](sparse_flash_mla_development.md)：计算阶段、动态调度、组件约束、公开主核与 metadata 接线、SDK 工具准备和正式部署。
-- [SparseFlashMLA 完整接口与一般 SWA 契约](sparse_flash_mla_interface.md)：主算子和 metadata 的完整 Python/ACLNN 接口，以及一般 SWA 的布局、stride、有效长度、sink 和 LSE。
-- [SparseFlashMLA 用例构造与完整验证](sparse_flash_mla_validation.md)：基础矩阵、负例、动态诊断 ABI、输入与标杆准备、ABAB、流水、sanitizer、原 ATK 和通用性能验收的证据边界。
-- [SparseFlashMla 配套 metadata 算子与调度协议](sparse_flash_mla_metadata.md)：SparseFlashMla 配套 metadata 算子与调度协议；适用于共享 KV 的窗口、连续压缩与稀疏压缩三模式。
-- [block_sparse_attention Arch22 CATLASS 组件映射](sparse_attention_catlass_components.md)：按稀疏映射、实际模板能力、资源和数值契约选择 QK/PV 与非 GEMM 组件。
-- [block_sparse_attention Arch22 Golden 与验证](sparse_attention_golden_and_validation.md)：冻结实际输入、参考实现和比较器，覆盖布局、压缩索引、数值模式与 O/LSE。
-- [block_sparse_attention Arch22 blockX/blockY 泛化约束](sparse_attention_blockxy_generalization.md)：blockX/blockY 泛化为 128 倍数时的接口约束、天然支持点、必须参数化点与容量硬边界。
-- [block_sparse_attention Arch22 任务边界与槽复用同步模式](sparse_attention_task_boundary_sync_patterns.md)：FAI 型三槽距离-2 流水在任务切换与槽环回绕处的同步不变量、易漏竞态点与症状-嫌疑映射。
-- [block_sparse_attention Arch22 优化变换的准入与判定纪律](sparse_attention_optimization_admission_rules.md)：在本类算子上做性能变换时的准入清单：低精度预乘的舍入放大、原语表达可行性、每窗口成本的消融归因方法、设备侧测量口径与负结论记账。
-- [block_sparse_attention Arch22 分段流水与向量归约实测事实](sparse_attention_device_pipeline_and_reduce_facts.md)：在 DAV_2201 上做 QK→softmax→PV→finalize 融合时，可用的段间同步形态，以及 level-2 归约、WholeReduce、Fixpipe C 布局与在线 softmax 的实测语义与容错要点。
-- [block_sparse_attention Arch22 多行 Vector epilogue](sparse_attention_vector_epilogue_design.md)：用明确的状态布局、真实列归约和缓冲生命周期设计多行 softmax、rescale 与 LSE。
-- [block_sparse_attention Arch22 宿主暂存区尺寸与分批驻留模式](sparse_attention_host_workspace_and_batching_patterns.md)：逐次调用的暂存区随规模线性增长时的宿主侧风险：32 位尺寸回绕以设备侧核内异常暴露、分批驻留的容量切分与 id 域纪律、异步执行下宿主元数据上传的隐藏竞争，以及小效应改动前的测量纪律。
-- [block_sparse_attention Arch22 性能假设与验证](sparse_attention_performance_hypotheses.md)：用成本模型和完整调用测量选择优化候选，明确资源、数值、同步风险与否证条件。
-- [block_sparse_attention Arch22 执行与完整调用测量](sparse_attention_execution_and_measurement.md)：核对真实装载、异步缓冲和设备任务覆盖，保证正确性与性能结果绑定当前实现。
-- [block_sparse_attention Arch22 稀疏任务与四阶段流水](sparse_attention_scheduling_and_pipeline.md)：建立 Q 行所有权、逻辑 KV 流、GM 槽、在线状态及跨核通知的生命周期约束。
-- [block_sparse_attention Arch22 范围与使用边界](sparse_attention_scope_and_evidence.md)：确认块稀疏注意力的输入域、知识读取顺序和实现验证条件。
-- [block_sparse_attention Arch22 语义与十二分派](sparse_attention_semantics_and_dispatch.md)：定义非量化块稀疏注意力的布局、长度、mask、精度组合及 O/LSE 边界。
-- [block_sparse_attention Arch22 高吞吐流水结构规则](sparse_attention_throughput_structure_rules.md)：主 kernel 每块对有效算力偏低（约两倍级）时的高吞吐结构机制与七条可迁移设计规则。
-- [分段与稀疏 KV 的统一归一化 Attention](sparse_flash_mla_computation.md)：分段与稀疏 KV 的统一归一化 Attention；适用于共享 KV 的窗口、连续压缩与稀疏压缩三模式。
+设计阶段按数学家族与目标架构读取算子特有知识：语义、算法、任务与数据关系、数值边界和性能模型。
+通用设计、精度与性能规则从 `knowledge/ops/catlass/guides/` 读取；语言接口与代码参考在开发阶段加载。
+各卡保留来源适用范围，历史实现证据不代表其它语言或架构已经验证。
+
+## Flash Attention
+
+- [Flash Attention 前向计算与数据流](flash_attention_flash_attention_infer_patterns.md)：Dense Attention 的在线 softmax、mask、GQA 复用、跨块状态与精度边界。
+- [Flash Attention 变体的增量计算知识](flash_attention_fa_variants_patterns.md)：分页、变长、sink、量化、两类 FFA、MLA 与 KV 分片的语义和任务变化。
+- [SageAttention 分块平滑量化与归一化](flash_attention_fa_sageattention_patterns.md)：K 分块平滑、INT8 QK 补偿、FP16 PV、split 归并和量化误差边界；来源为 Ascend 950。
+
+## 注意力反向与线性注意力
+
+- [Dense Flash Attention 反向数据链与归约](flash_attention_grad_flash_attention_grad_patterns.md)：dense 反向的五矩阵公式、GQA 梯度所有权、变长边界、P/dS 转置复用和梯度数值路径。
+- [块稀疏注意力反向：选择语义与梯度归约](block_sparse_attention_grad_block_sparse_patterns.md)：块稀疏反向的五次矩阵乘、mask/索引与变长语义、query 所有权、共享梯度及数值边界。
+- [Linear Attention 单位下三角矩阵块逆](linear_attention_matrix_inverse_patterns.md)：chunk 线性注意力的对角叶子递推、两层块乘、head 共享关系及 gate 舍入边界。
+- [高 GVA 线性注意力任务切分与数据排布](linear_attention_high_gva.md)：按 head 归属和读写依赖推导分组、分核、片上窗口与写回位置，以 GDN 反向 G4 到 G16 的扩展验证设计。
+
+## 块稀疏注意力
+
+- [块稀疏注意力的选择、布局与精度语义](sparse_attention_semantics_and_dispatch.md)：非量化 BSA 的块 mask、GQA head 映射、TND/BNSD 长度、两种精度路径及 O/LSE 边界。
+- [块稀疏 mask 粒度与计算 Tile 解耦](sparse_attention_blockxy_generalization.md)：BSA 的 X/Y 块与 Q/KV Tile 分离、压缩索引映射、非连续物理块窗口及索引容量。
+- [块稀疏注意力任务与在线流水](sparse_attention_scheduling_and_pipeline.md)：BSA 的 query 所有权、压缩 KV 流、S/P/局部输出生命周期、行状态代际及任务分批。
+- [块稀疏注意力在线状态与舍入边界](sparse_attention_vector_epilogue_design.md)：BSA 的 P 转换、在线分母与分子、行因子代际、低精度 LSE 和 scale 预乘风险。
+- [块稀疏注意力工作量与结构候选](sparse_attention_performance_hypotheses.md)：以实际保留 token 建模 BSA 工作量，比较 mask 压缩、query 分组复用和在线窗口组织。
+
+## SparseFlashMLA
+
+- [SparseFlashMLA 张量与长度契约](sparse_flash_mla_interface.md)：原始和压缩 KV、有效长度、分页、sink 与输出的逻辑契约及来源覆盖边界。
+- [SparseFlashMLA 选择集合与数值计算](sparse_flash_mla_computation.md)：共享 KV 的窗口、压缩与索引选择，sink、概率舍入及分片合并的计算契约。
+- [SparseFlashMLA 调度 metadata](sparse_flash_mla_metadata.md)：有效长度与任务分区、空 batch、分片槽位及历史 metadata 兼容格式。
+- [SparseFlashMLA 数据流与片上复用](sparse_flash_mla_pipeline.md)：共享 KV、查询合并窗口、概率和输出状态的依赖，以及分块容量模型。
+- [SparseFlashMLA 复用与任务成本模型](sparse_flash_mla_performance.md)：窗口查询合并、稀疏容量、sink 复用与 KV 分片的算子特有性能取舍。

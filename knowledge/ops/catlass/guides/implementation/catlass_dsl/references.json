@@ -1,0 +1,193 @@
+{
+  "repository": "https://gitcode.com/cann/catlass",
+  "revision": "bf37deed6cee919e0271700a8060d5058875b5ba",
+  "tasks": [
+    {
+      "task": "Tensor、布局与切片",
+      "keywords": ["tensor", "layout", "stride", "pointer", "切片", "取块", "尾块"],
+      "references": [
+        {
+          "kind": "api_doc",
+          "path": "python/tla_dsl/docs/zh/api/language/layout_tensor.md",
+          "symbols": ["tla.make_layout", "tla.make_tensor", "tla.tile_view", "tla.get_tile"],
+          "note": "含布局、指针和 Tensor 视图的调用片段；核对逻辑 shape、物理布局与坐标单位。"
+        },
+        {
+          "kind": "api_example",
+          "path": "examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_mmad_ptr.py",
+          "symbols": ["basic_mmad_ptr", "tla.make_tensor", "tla.tile_view"],
+          "architectures": ["ascend950"],
+          "note": "参考显式构造 Tensor 及分块视图的最小矩阵乘写法；该样例为静态场景。"
+        }
+      ]
+    },
+    {
+      "task": "数据搬运",
+      "keywords": ["copy", "load", "store", "GM", "L1", "L0", "UB", "搬运", "布局转换"],
+      "references": [
+        {
+          "kind": "api_doc",
+          "path": "python/tla_dsl/docs/zh/api/language/data_movement.md",
+          "symbols": ["tla.copy", "tla.Tensor.load", "tla.Tensor.store"],
+          "note": "按执行域、源和目标地址空间核对通路、layout、dtype 与调用片段。"
+        },
+        {
+          "kind": "api_example",
+          "path": "examples/python/tla_dsl/dsl_tutorials/tutorial_matrix_add/matrix_add_v0.py",
+          "symbols": ["matrix_add_v0", "tla.copy"],
+          "architectures": ["ascend950"],
+          "note": "参考 GM↔UB 搬运与 SIMD 计算连接；由同目录 host.py 启动。"
+        },
+        {
+          "kind": "operator_example",
+          "path": "examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul.py",
+          "symbols": ["basic_mmad_kernel", "tla.copy"],
+          "architectures": ["ascend950"],
+          "note": "参考矩阵主循环中的 GM、L1、L0 搬运与缓冲配合，按实际数据流阅读相关片段。"
+        }
+      ]
+    },
+    {
+      "task": "矩阵计算",
+      "keywords": ["matmul", "mmad", "矩阵乘", "累加", "主循环", "Cube"],
+      "references": [
+        {
+          "kind": "api_doc",
+          "path": "python/tla_dsl/docs/zh/api/language/matrix.md",
+          "symbols": ["tla.mmad", "tla.mmad_mx"],
+          "note": "查矩阵计算签名、L0 操作数、累加初始化及 dtype 组合。"
+        },
+        {
+          "kind": "api_example",
+          "path": "examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_mmad_ptr.py",
+          "symbols": ["basic_mmad_ptr", "tla.mmad"],
+          "architectures": ["ascend950"],
+          "note": "先参考静态最小矩阵乘的 Tensor、搬运、计算与写回连接。"
+        },
+        {
+          "kind": "operator_example",
+          "path": "examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul.py",
+          "symbols": ["basic_mmad_kernel", "run"],
+          "architectures": ["ascend950"],
+          "note": "需要完整主循环时参考动态场景与双缓冲；具体 dtype、layout 和变体限制查同目录 README。"
+        },
+        {
+          "kind": "guide",
+          "path": "examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/README.md",
+          "symbols": ["basic_matmul.py", "basic_matmul_mutex.py", "basic_matmul_bias.py"],
+          "architectures": ["ascend950"],
+          "note": "按需求选择基础、Bias、Mutex 等变体及运行命令，不能把一个变体的范围外推给其他变体。"
+        }
+      ]
+    },
+    {
+      "task": "向量计算",
+      "keywords": ["vector", "SIMD", "SIMT", "逐元素", "归约", "求和", "reduce", "cast", "类型转换"],
+      "references": [
+        {
+          "kind": "api_doc",
+          "path": "python/tla_dsl/docs/zh/api/language/simd/arithmetic.md",
+          "symbols": ["tla.add", "tla.exp"],
+          "note": "查 SIMD 逐元素运算的类型、mask 与调用片段。"
+        },
+        {
+          "kind": "api_doc",
+          "path": "python/tla_dsl/docs/zh/api/language/simd/discrete_aggregate.md",
+          "symbols": ["tla.VectorSSA.reduce"],
+          "note": "查归约操作、返回值与有效 lane。"
+        },
+        {
+          "kind": "api_example",
+          "path": "examples/python/tla_dsl/dsl_tutorials/vector_simd_ops/reduction_ops.py",
+          "symbols": ["reduction_op", "reduction_op_batch"],
+          "architectures": ["ascend950"],
+          "note": "参考 SIMD 归约及结果写回；借鉴前核对 mask 和参与归约的数据范围。"
+        },
+        {
+          "kind": "api_doc",
+          "path": "python/tla_dsl/docs/zh/api/language/simd/type_conversion.md",
+          "symbols": ["tla.VectorSSA.to"],
+          "note": "查 cast 参数与支持的类型；舍入和输出精度仍遵守当前算子的精度策略。"
+        },
+        {
+          "kind": "api_example",
+          "path": "examples/python/tla_dsl/dsl_tutorials/vector_simd_ops/cast_multi.py",
+          "symbols": ["cast_multi"],
+          "architectures": ["ascend950"],
+          "note": "参考多种 cast 参数的组合，仅阅读与目标转换一致的片段。"
+        },
+        {
+          "kind": "api_doc",
+          "path": "python/tla_dsl/docs/zh/api/language/simt.md",
+          "symbols": ["tla.vec.func"],
+          "note": "当前设计采用 SIMT 时查线程执行域及允许的操作，不与 SIMD 寄存器写法混用。"
+        },
+        {
+          "kind": "api_example",
+          "path": "examples/python/tla_dsl/dsl_tutorials/vector_simt_ops/basic_vadd_simt/basic_vadd_simt.py",
+          "symbols": ["basic_vadd_simt"],
+          "architectures": ["ascend950"],
+          "note": "参考按线程处理元素的最小 SIMT 示例，不据此改变已确认的并行方案。"
+        }
+      ]
+    },
+    {
+      "task": "同步与缓冲",
+      "keywords": ["sync", "flag", "cross_flag", "mutex", "同步", "双缓冲", "核间", "AIC", "AIV"],
+      "references": [
+        {
+          "kind": "api_doc",
+          "path": "python/tla_dsl/docs/zh/api/language/sync.md",
+          "symbols": ["tla.flag", "tla.cross_flag", "tla.mutex"],
+          "note": "查核内与核间同步的签名、执行域及调用片段。"
+        },
+        {
+          "kind": "api_example",
+          "path": "examples/python/tla_dsl/dsl_tutorials/cross_flag_two_way/cross_flag_two_way.py",
+          "symbols": ["cross_flag_two_way", "tla.cross_core_set_flag", "tla.cross_core_wait_flag"],
+          "architectures": ["ascend950"],
+          "note": "参考一个 AIC 与两个 AIV 子块的双向 mode-4 握手；参与方、mode 和信号生命周期必须匹配当前设计。"
+        },
+        {
+          "kind": "operator_example",
+          "path": "examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul.py",
+          "symbols": ["basic_mmad_kernel", "tla.set_flag", "tla.wait_flag"],
+          "architectures": ["ascend950"],
+          "note": "参考 L1/L0 缓冲的初始化、轮转和退出等待；不只截取循环内部的 set/wait。"
+        }
+      ]
+    },
+    {
+      "task": "编译与启动",
+      "keywords": ["host", "compile", "launch", "DLPack", "编译", "启动", "参数", "校验"],
+      "references": [
+        {
+          "kind": "api_doc",
+          "path": "python/tla_dsl/docs/zh/api/runtime/compile_launch.md",
+          "symbols": ["tla.compile", "JitCompiledFunction"],
+          "note": "查编译结果与启动参数；编译成功不等于真实设备执行通过。"
+        },
+        {
+          "kind": "api_doc",
+          "path": "python/tla_dsl/docs/zh/api/runtime/host_tensor.md",
+          "symbols": ["tla.from_dlpack", "tla.make_fake_tensor"],
+          "note": "区分绑定设备缓冲的 Tensor 与仅供编译的类型样本。"
+        },
+        {
+          "kind": "api_example",
+          "path": "examples/python/tla_dsl/dsl_tutorials/tutorial_matrix_add/host.py",
+          "symbols": ["create_tla_tensor", "run", "tla.compile"],
+          "architectures": ["ascend950"],
+          "note": "参考 Host Tensor 接入、编译、启动和输出比对；与该目录的 matrix_add kernel 配套。"
+        },
+        {
+          "kind": "guide",
+          "path": "examples/python/tla_dsl/dsl_tutorials/tutorial_matrix_add/README.md",
+          "symbols": ["host.py", "matrix_add_v0.py"],
+          "architectures": ["ascend950"],
+          "note": "查教学样例的文件关系、运行命令及各版本差异。"
+        }
+      ]
+    }
+  ]
+}

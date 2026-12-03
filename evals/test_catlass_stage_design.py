@@ -8,56 +8,77 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------------------------------------
 
-from __future__ import annotations
+"""Validate stable knowledge routes, live chip rule IDs and implementation indexes."""
 
+import json
+from pathlib import Path, PurePosixPath
 import re
-from pathlib import Path
-
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-GUIDES = ROOT / "knowledge/ops/catlass/guides"
-CATLASS_KNOWLEDGE = ROOT / "knowledge/ops/catlass"
+KNOWLEDGE = ROOT / "knowledge/ops/catlass"
+GUIDES = KNOWLEDGE / "guides"
 
 
-def test_design_reference_selects_one_architecture_ruleset() -> None:
-    index = (GUIDES / "index.md").read_text(encoding="utf-8")
-    assert not (GUIDES / "stage_design_rules.md").exists()
-    for product, filename in (
-        ("Atlas A2系列产品和Atlas A3系列产品", "stage_design_atlas_a2_a3.md"),
-        ("Ascend 950PR&950DT系列产品", "stage_design_ascend950.md"),
-    ):
-        assert product in index
-        assert f"]({filename})" in index
-        assert (GUIDES / filename).is_file()
+@pytest.mark.parametrize("arch", ["atlas_a2_a3", "ascend950"])
+def test_chip_rules_are_complete_unique_and_routed_by_architecture(arch):
+    path = GUIDES / "design" / f"stage_design_{arch}.md"
+    text = path.read_text(encoding="utf-8")
+    ids = [int(x) for x in re.findall(r"^### R(\d{2})\b", text, re.M)]
+    assert ids and ids == list(range(1, len(ids) + 1))
+    assert path.name in (GUIDES / "design/index.md").read_text(encoding="utf-8")
 
 
-def test_architecture_rule_numbers_are_continuous() -> None:
-    for filename in ("stage_design_atlas_a2_a3.md", "stage_design_ascend950.md"):
-        text = (GUIDES / filename).read_text(encoding="utf-8")
-        headings = [int(value) for value in re.findall(r"^### R(\d{2}) ", text, re.MULTILINE)]
-        assert headings == list(range(1, len(headings) + 1))
+def test_shared_precision_and_cpu_alignment_exist():
+    precision = (GUIDES / "reference/precision_policy.md").read_text(encoding="utf-8")
+    assert "matched_ratio" in precision and "strict_ulp" in precision
+    assert (
+        ROOT / "knowledge/ops/shared/guides/testing/cpu_reference_alignment.md"
+    ).is_file()
 
 
-def test_precision_policy_remains_shared_reference() -> None:
-    precision = (GUIDES / "precision_policy.md").read_text(encoding="utf-8")
-    assert "02 标杆生成、04 定向精度验证和 05 全量验收" in precision
+def test_catlass_relative_markdown_links():
+    for path in KNOWLEDGE.rglob("*.md"):
+        text = path.read_text(encoding="utf-8")
+        for target in re.findall(r"\]\(([^\s)]+)\)", text):
+            target = target.split("#", 1)[0]
+            if not target or "://" in target or target.startswith("<"):
+                continue
+            if "{" in target or "<" in target:
+                continue
+            assert (path.parent / target).exists(), (
+                f"{path.relative_to(ROOT)} -> {target}"
+            )
 
 
-def test_catlass_knowledge_does_not_reference_removed_workflow_fields() -> None:
-    references = {
-        field: [
-            path.relative_to(ROOT).as_posix()
-            for path in CATLASS_KNOWLEDGE.rglob("*.md")
-            if field in path.read_text(encoding="utf-8")
-        ]
-        for field in ("resume_from", "validation_scope")
-    }
-    assert references == {"resume_from": [], "validation_scope": []}
-
-
-def test_sparse_flash_mla_query_is_scoped_to_target_architecture() -> None:
-    workflow = (
-        CATLASS_KNOWLEDGE
-        / "operators/direct/transformer/attention/sparse_flash_mla_workflow.md"
-    ).read_text(encoding="utf-8")
-    assert "--family sparse_flash_mla --arch atlas_a2_a3" in workflow
+@pytest.mark.parametrize("language", ["catlass_cpp", "catlass_dsl"])
+def test_implementation_reference_index_is_searchable_and_versioned(language):
+    folder = GUIDES / "implementation" / language
+    data = json.loads((folder / "references.json").read_text(encoding="utf-8"))
+    assert data["repository"] == "https://gitcode.com/cann/catlass"
+    assert re.fullmatch(r"[0-9a-f]{40}", data["revision"])
+    assert "references.json" in (folder / "index.md").read_text(encoding="utf-8")
+    tasks = data["tasks"]
+    assert tasks and len({t["task"] for t in tasks}) == len(tasks)
+    for task in tasks:
+        assert task["keywords"] and all(
+            isinstance(k, str) and k.strip() for k in task["keywords"]
+        )
+        assert task["references"]
+        for ref in task["references"]:
+            path = PurePosixPath(ref["path"])
+            assert not path.is_absolute() and ".." not in path.parts
+            assert ref["kind"] in {
+                "api_doc",
+                "guide",
+                "api_example",
+                "operator_example",
+                "source",
+            }
+            assert ref["symbols"] and ref["note"]
+            assert set(ref.get("architectures", [])) <= {"atlas_a2_a3", "ascend950"}
+            if language == "catlass_cpp" and "api_style" in ref:
+                assert ref["api_style"] in {"tla", "non_tla"}
+            elif language == "catlass_dsl":
+                assert "api_style" not in ref
+                assert set(ref.get("architectures", [])) <= {"ascend950"}

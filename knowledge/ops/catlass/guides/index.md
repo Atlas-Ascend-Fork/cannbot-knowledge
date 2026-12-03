@@ -1,5 +1,11 @@
-# CATLASS C++ 工作流指南
+# CATLASS 分阶段技术指南
 
-- [Atlas A2系列产品和Atlas A3系列产品 Stage 设计规则](stage_design_atlas_a2_a3.md)：A2/A3 的 Stage、MemBase、GM（用户 workspace）中转和流水规则。
-- [Ascend 950PR&950DT系列产品 Stage 设计规则](stage_design_ascend950.md)：Ascend 950 的 Stage、RegBase/VF、直连和片上存储规则。
-- [精度策略](precision_policy.md)：02、04 和 05 阶段共用的判定、分区和报告规则。
+本目录按 CATLASS 算子六阶段开发工作流中的主要使用阶段组织技术知识；执行步骤、工程产物和准出要求
+由对应的 `catlass-op-*` Skill 维护。开发阶段再区分 CATLASS C++ 和 DSL，设计阶段保持实现语言无关。
+各模板按自己当前阶段读取适用知识；模板独立推进不要求复制知识正文，验证方法同时服务模板验收和算子整体验收。
+跨阶段使用同一规则时引用原文，不复制到各阶段目录；没有独立技术资料的阶段不预建空目录。
+
+- [标杆阶段](reference/index.md)：精度判定策略，供后续开发和验收阶段共同使用。
+- [设计阶段](design/index.md)：按目标芯片选择 Stage、存储与流水设计规则。
+- [开发阶段](implementation/index.md)：按 CATLASS C++ 或 DSL 分别查阅实现约束和组合证据。
+- [调优阶段](optimization/index.md)：根据瓶颈证据选择优化候选并核对适用条件；正式精度与性能验收由验证阶段负责。

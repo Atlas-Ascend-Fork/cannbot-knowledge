@@ -1,7 +1,7 @@
 ---
 type: Guide
 title: Atlas A2系列产品和Atlas A3系列产品 Stage 设计规则
-description: Atlas A2系列产品和Atlas A3系列产品的独立 Stage、MemBase、GM（用户 workspace）中转和流水规则。
+description: Atlas A2系列产品和Atlas A3系列产品的独立 Stage、GM（用户 workspace）中转和流水规则。
 tags:
 - task.design
 - topic.implementation.pipeline
@@ -12,7 +12,7 @@ sources:
 - resource: https://gitcode.com/cann/catlass/tree/0d78a73c192fc04741a4fd57c94080209424775c
   role: supporting
 created_at: '2026-10-18T00:00:00Z'
-updated_at: '2026-10-26T17:17:23Z'
+updated_at: '2026-12-02T10:37:56Z'
 platforms:
 - a2
 - a3
@@ -23,8 +23,8 @@ verified:
 # Atlas A2系列产品和Atlas A3系列产品 Stage 设计规则
 
 仅当 `target_architecture=atlas_a2_a3` 时读取本文件。本文件完整定义 Atlas A2系列产品和
-Atlas A3系列产品的独立规则集，不从其它芯片文件继承或补齐规则。组件和 API 必须核对当前固定版本
-源码；模型 case 不能代替完整支持域，参考容量和候选方案不能代替目标 SoC 的能力与实测证据。
+Atlas A3系列产品的独立规则集，不从其它芯片文件继承或补齐规则。设计所需硬件能力与资源上限以目标产品和版本的依据为准；具体语言接口在开发阶段核对。
+模型 case 不能代替完整支持域，参考容量和候选方案不能代替目标 SoC 的能力与实测证据。
 规则基线与架构能力来源见脚注。[^pr1069-stage-design-rules][^catlass-arch-separation]
 
 ## 完整规则
@@ -35,15 +35,12 @@ Atlas A3系列产品的独立规则集，不从其它芯片文件继承或补齐
 
 ### R02 Stage 划分
 
-存在 Cube 数据依赖的 Cube 操作必须划分到不同 Cube Stage。
-
-除上述强制边界外，连续同类操作默认合并；只有拆分后能让其它执行单元或相邻任务提前推进，
-或者合并后超过片上存储容量时，才拆分 Stage。
+连续同类操作默认合并。存在数据依赖时，必须保证消费所需的数据就绪，但不因此强制拆分 Stage。
+拆分时，说明它能让哪个任务或执行单元提前推进，或解决什么存储容量限制；比较合并与拆分的搬运、同步、缓冲占用及完整调用预计耗时，确定划分。
 
 ### R03 多任务 Stage 推进
 
-分别确定每批包含多少个任务，以及同一时刻有多少批任务在流水中推进；
-比较不同组合，选择执行单元空闲、重复搬运和同步开销更少的方案。
+分别确定每批包含多少个任务，以及同一时刻有多少批任务在流水中推进。在满足数据依赖和存储容量约束的前提下，比较任务内 Stage 重叠、任务间重叠及二者结合的方案，综合执行单元空闲、重复搬运和同步开销，以完整调用耗时选择方案。
 
 ### R04 Cube/Vector Stage 间数据通路
 
@@ -82,6 +79,12 @@ A2/A3 的 Cube 与 Vector 中间结果通过 GM（用户 workspace）交接。
 
 逐项分析高风险运算的计算 dtype、输入和中间值范围、溢出/下溢、`NaN/Inf`、cast 与 mask 时机。
 代数变换必须证明值域、误差和溢出风险保持或改善；无效位置在高风险运算前排除或替换为安全值。
+
+### R10 任务切分与分核
+
+任务切分应匹配当前 case 和可用核数；并行度不足时，必须评估其他合法维度及组合切分（矩阵计算包括 M/N/K）。
+逐方案列出任务数、参与核数、每核计算量与搬运量，并计入归约和同步耗时，选择预计完成时间最短的方案。
+轮数确定后，参与核数取保持该轮数所需的最小值 `ceil(任务数 / 轮数)`，不因有空闲核就全部启动。
 
 [^pr1069-stage-design-rules]: git:cann/cannbot-skills@4950cbd7c45e0d44cb8ec52598edf53cdc7f16ca:ops/catlass-linear-attention-workflow/references/stage_design_rules.md
 

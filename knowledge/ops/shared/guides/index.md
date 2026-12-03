@@ -1,3 +1,4 @@
-# guides
+# 算子共用指南
 
-- [testing](testing/index.md)：区分 rank 为零与元素数量为零，并按算子 shape 约束判断空输入的输出和计算语义。
+- [测试方法](testing/index.md)：空张量语义、CPU 标杆、覆盖设计与临时空间核对。
+- [算子性能瓶颈验证与流水归因](performance_bottleneck_analysis.md)：通过有效吞吐、搬运对照和依赖证据验证实际瓶颈。

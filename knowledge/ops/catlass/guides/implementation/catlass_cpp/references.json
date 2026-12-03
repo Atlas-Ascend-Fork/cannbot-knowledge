@@ -1,0 +1,184 @@
+{
+  "repository": "https://gitcode.com/cann/catlass",
+  "revision": "bf37deed6cee919e0271700a8060d5058875b5ba",
+  "tasks": [
+    {
+      "task": "Tensor、布局与切片",
+      "keywords": ["tensor", "layout", "stride", "切片", "取块", "尾块"],
+      "references": [
+        {
+          "kind": "api_doc",
+          "path": "docs/zh/3_API/include/tla/README.md",
+          "symbols": ["MakeLayout", "MakeTensor", "GetTile", "TileView"],
+          "api_style": "tla",
+          "note": "含布局、Tensor 和切片的调用片段；核对元素坐标与 tile 坐标的区别。"
+        },
+        {
+          "kind": "guide",
+          "path": "docs/zh/2_Design/02_tla/03_tensor.md",
+          "symbols": ["MakeTensor", "GetTile", "TileView"],
+          "api_style": "tla",
+          "note": "参考 Tensor 视图、存储位置和切片组合；具体搬运仍查对应 Copy 接口。"
+        },
+        {
+          "kind": "operator_example",
+          "path": "examples/13_basic_matmul_tla/basic_matmul_tla.cpp",
+          "symbols": ["MakeLayout", "BasicMatmulTla"],
+          "architectures": ["atlas_a2_a3"],
+          "api_style": "tla",
+          "note": "参考 A2/A3 样例中的 Host 布局构造与 Kernel 参数连接。"
+        }
+      ]
+    },
+    {
+      "task": "数据搬运",
+      "keywords": ["copy", "GM", "L1", "L0", "UB", "搬运", "布局转换"],
+      "references": [
+        {
+          "kind": "api_doc",
+          "path": "docs/zh/3_API/include/catlass/gemm/tile/tile_copy_tla/README.md",
+          "symbols": ["TileCopyTla", "TileCopyTlaExt"],
+          "api_style": "tla",
+          "note": "按搬运方向进入对应 TLA API；同名 Copy 的非 TLA 写法不能直接混用。"
+        },
+        {
+          "kind": "api_doc",
+          "path": "docs/zh/3_API/include/catlass/gemm/tile/tile_copy_tla/tile_copy_tla.md",
+          "symbols": ["TileCopyTla"],
+          "architectures": ["atlas_a2_a3", "ascend950"],
+          "api_style": "tla",
+          "note": "含最小调用片段和按架构划分的特化入口；核对实际源、目标 layout 与 position。"
+        },
+        {
+          "kind": "api_doc",
+          "path": "docs/zh/3_API/include/catlass/gemm/tile/copy_gm_to_l1/tile_copy_tla.md",
+          "symbols": ["TileCopyTla"],
+          "api_style": "tla",
+          "note": "查 GM→L1 的具体调用和类型约束，其结论不外推到其他搬运路径。"
+        }
+      ]
+    },
+    {
+      "task": "矩阵计算",
+      "keywords": ["matmul", "mmad", "矩阵乘", "主循环", "BlockMmad", "DispatchPolicy"],
+      "references": [
+        {
+          "kind": "api_doc",
+          "path": "docs/zh/3_API/include/catlass/gemm/tile/tile_mmad/tile_mmad_tla.md",
+          "symbols": ["TileMmadTla"],
+          "architectures": ["atlas_a2_a3", "ascend950"],
+          "api_style": "tla",
+          "note": "查矩阵乘加签名、累加初始化、Bias 和架构差异。"
+        },
+        {
+          "kind": "operator_example",
+          "path": "examples/13_basic_matmul_tla/basic_matmul_tla.cpp",
+          "symbols": ["PackedTileCopyTla", "BlockMmadTla", "BasicMatmulTla"],
+          "architectures": ["atlas_a2_a3"],
+          "api_style": "tla",
+          "note": "参考 A2/A3 的 Copy、BlockMmad 与 Kernel 组装，参数范围另读同目录 README。"
+        },
+        {
+          "kind": "operator_example",
+          "path": "examples/43_ascend950_basic_matmul/basic_matmul_tla.cpp",
+          "symbols": ["PackedTileCopyTla", "BlockMmadTla", "BasicMatmulTla"],
+          "architectures": ["ascend950"],
+          "api_style": "tla",
+          "note": "参考 Ascend 950 的组件组装；该样例默认使用 float32，不能直接推定其他 dtype 的组合。"
+        }
+      ]
+    },
+    {
+      "task": "向量计算",
+      "keywords": ["vector", "epilogue", "EVG", "逐元素", "归约", "reduce", "cast", "类型转换"],
+      "references": [
+        {
+          "kind": "api_doc",
+          "path": "docs/zh/3_API/evg_api.md",
+          "symbols": ["TreeVisitor", "VisitorCompute"],
+          "note": "按实际运算查尾处理节点、Arguments 与组合示例；不因同属向量计算就推定所有节点支持同一架构。"
+        },
+        {
+          "kind": "guide",
+          "path": "docs/zh/2_Design/03_evg/01_evg_design.md",
+          "symbols": ["TreeVisitor"],
+          "note": "参考尾处理图的节点组织及数据流，是否采用仍由当前已验收设计决定。"
+        },
+        {
+          "kind": "operator_example",
+          "path": "examples/64_ascend950_matmul_evg/matmul_evg_add.cpp",
+          "symbols": ["BlockMmadTla", "TreeVisitor", "BasicMatmulTlaVisitor"],
+          "architectures": ["ascend950"],
+          "api_style": "tla",
+          "note": "参考 TLA 矩阵计算与加法尾处理的连接；当前为 float32 样例，不是通用归约或 cast 实现。"
+        }
+      ]
+    },
+    {
+      "task": "同步与缓冲",
+      "keywords": ["sync", "mutex", "MutexID", "Lock", "Unlock", "flag", "buffer", "pingpong", "同步", "双缓冲", "核内", "跨流水", "核间", "生产者", "消费者"],
+      "references": [
+        {
+          "kind": "source",
+          "path": "include/catlass/gemm/block/block_mmad_pingpong_mutex_tla.hpp",
+          "symbols": ["MmadPingpongMutex", "AscendC::Mutex::Lock", "AscendC::Mutex::Unlock"],
+          "architectures": ["ascend950"],
+          "api_style": "tla",
+          "example_url": "https://asc.gitcode.com/guide/programming_guide/advanced_programming/advanced_kernel_programming/intra_core_sync/mutex_multi_pipeline_sync.html",
+          "note": "A5 核内多流水共享片上缓冲时，按官方示例核对每槽 MutexID、各流水的成对访问与首次复用。采用库组件时核对实际实例化的策略。"
+        },
+        {
+          "kind": "operator_example",
+          "path": "examples/43_ascend950_basic_matmul/basic_matmul_tla.cpp",
+          "symbols": ["MmadPingpong"],
+          "architectures": ["ascend950"],
+          "api_style": "tla",
+          "note": "定位 TLA 矩阵主循环采用的策略与缓冲配置，再核对其特化内部的同步关系。"
+        },
+        {
+          "kind": "operator_example",
+          "path": "examples/40_flash_attention_infer_tla/fai_kernel.cpp",
+          "symbols": ["FAInferKernelTla", "CrossCoreSetFlag", "CrossCoreWaitFlag"],
+          "architectures": ["atlas_a2_a3"],
+          "api_style": "tla",
+          "note": "仅参考 TLA Kernel 中 AIC/AIV 的通知与等待关系；信号编号、参与方及注意力算法不能直接套用。"
+        },
+        {
+          "kind": "source",
+          "path": "include/catlass/gemm/block/block_mmad_pingpong_tla.hpp",
+          "symbols": ["BlockMmadTla", "MmadPingpong", "SetFlag", "WaitFlag"],
+          "api_style": "tla",
+          "note": "文档与样例不足时核对缓冲初始化、轮转及退出等待，并检查目标 ArchTag 的实际实例化。"
+        }
+      ]
+    },
+    {
+      "task": "编译与启动",
+      "keywords": ["host", "build", "launch", "Arguments", "DeviceGemm", "编译", "启动", "校验"],
+      "references": [
+        {
+          "kind": "guide",
+          "path": "docs/zh/1_Practice/01_quick_start.md",
+          "symbols": ["CATLASS_ARCH"],
+          "note": "查构建环境与架构选项；具体样例的命令以其同版本 README 为准。"
+        },
+        {
+          "kind": "guide",
+          "path": "examples/13_basic_matmul_tla/README.md",
+          "symbols": ["13_basic_matmul_tla"],
+          "architectures": ["atlas_a2_a3"],
+          "api_style": "tla",
+          "note": "A2/A3 的构建、输入参数与运行入口；结合 basic_matmul_tla.cpp 中的 DeviceGemm 阅读。"
+        },
+        {
+          "kind": "guide",
+          "path": "examples/43_ascend950_basic_matmul/README.md",
+          "symbols": ["43_ascend950_basic_matmul"],
+          "architectures": ["ascend950"],
+          "api_style": "tla",
+          "note": "Ascend 950 的构建、输入参数与运行入口；结合 basic_matmul_tla.cpp 中的 Arguments 和 DeviceGemm 阅读。"
+        }
+      ]
+    }
+  ]
+}
