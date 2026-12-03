@@ -58,6 +58,7 @@ RATE_KEY_ENV = "CANNBOT_MCP_RATE_KEY"
 GITCODE_API_ENV = "CANNBOT_MCP_GITCODE_API"
 GITCODE_VERIFY_ENV = "CANNBOT_MCP_GITCODE_VERIFY"
 AUTH_SERVER_ENV = "CANNBOT_MCP_AUTH_SERVER"
+IP_COOLDOWN_ENV = "CANNBOT_MCP_IP_COOLDOWN"
 
 TYP_ACCESS = "access"
 TYP_REFRESH = "refresh"
@@ -65,6 +66,20 @@ TYP_REFRESH = "refresh"
 _AUTH_FAILURE_WINDOW_S = 60.0
 _AUTH_FAILURE_LIMIT = 10
 _AUTH_BLOCK_S = 300.0
+
+
+def _ip_cooldown_enabled() -> bool:
+    """CANNBOT_MCP_IP_COOLDOWN: 'on' enables the IP cooldown.
+
+    Default off. The cooldown counts failures per source IP — correct
+    when each client reaches the service directly, dangerous behind a
+    shared-egress gateway (all users share one failure budget, so a
+    hostile client bans bystanders for the block window). Defaulting
+    off keeps gateway deployments safe out of the box; direct-exposure
+    deployments opt in with 'on'. The per-principal rate limit stays
+    the abuse guard while off.
+    """
+    return (os.environ.get(IP_COOLDOWN_ENV) or "").strip().lower() == "on"
 
 
 class TokenList:
@@ -166,11 +181,15 @@ class IpCooldown:
         return f"cd:{ip}:{generation}"
 
     def check(self, ip: str) -> RateDecision:
+        if not _ip_cooldown_enabled():
+            return RateDecision(True)
         if self._store.get(f"cd:block:{ip}") is not None:
             return RateDecision(False, max(1, int(_AUTH_BLOCK_S)))
         return RateDecision(True)
 
     def record_failure(self, ip: str) -> None:
+        if not _ip_cooldown_enabled():
+            return
         key = self._current_key(ip)
         self._store.record(key)
         if (

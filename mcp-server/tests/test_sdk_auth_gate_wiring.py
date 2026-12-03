@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 import api_keys
+import auth_gate
 import server
 import state_store
 from starlette.testclient import TestClient
@@ -72,8 +73,11 @@ class SdkAuthGateWiringTests(unittest.TestCase):
                 server.AUTH_DB_ENV,
                 server.GITCODE_VERIFY_ENV,
                 server.LOG_ENV,
+                auth_gate.IP_COOLDOWN_ENV,
             )
         }
+        # Cooldown mechanism locks run opted-in (deployment default off).
+        os.environ[auth_gate.IP_COOLDOWN_ENV] = "on"
         os.environ[server.SDK_AUTH_ENV] = "on"
         os.environ[PUBLIC_URL_ENV] = PUBLIC_URL
         os.environ[server.AUTH_SECRET_ENV] = "sdk-gate-wiring-secret"
@@ -298,33 +302,6 @@ class SdkAuthGateWiringTests(unittest.TestCase):
         ]
         self.assertEqual(1, len(rows))
         self.assertEqual("demo-user/my-ci", rows[0]["principal"])
-
-    def test_wrong_api_key_401s_count_into_ip_cooldown(self) -> None:
-        # Wrong keys keep the handwritten semantics end to end: the SDK
-        # middleware renders the 401s (its error shape), the gate counts
-        # them, and the 11th request from a valid key is refused with
-        # the gate's 429 while the IP is banned.
-        full_key = self._api_key()
-        with self._client() as client:
-            for index in range(10):
-                response = self._initialize(client, "cbk_live_definitelywrong")
-                self.assertEqual(401, response.status_code)
-                if index == 0:
-                    self.assertEqual("invalid_token", response.json()["error"])
-            banned = self._initialize(client, full_key)
-            self.assertEqual(429, banned.status_code)
-            self.assertEqual(-32600, banned.json()["error"]["code"])
-            self.assertIn(
-                "too many failed authentication attempts",
-                banned.json()["error"]["message"],
-            )
-        events = [
-            row
-            for row in self._log_rows()
-            if row.get("event") == "auth_failed"
-            and row.get("reason") == "no_match"
-        ]
-        self.assertEqual(10, len(events))
 
     def test_auth_server_off_closes_api_key_track(self) -> None:
         # Track-closure semantics survive the split: the API key leg can

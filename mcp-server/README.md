@@ -130,7 +130,7 @@ MCP 客户端接入时不需要手工填任何授权地址：客户端第一次�
 |---|---|---|
 | 限流 | 按身份计数的滑动窗口，超限返回 429 + `Retry-After` | `CANNBOT_MCP_RATE_LIMIT`（每身份每分钟上限，`0` 关闭） |
 | 限流计数键 | 默认按 principal（同一身份多把令牌合并窗口） | `CANNBOT_MCP_RATE_KEY`（`principal` 或 `token`） |
-| 认证失败封禁 | 1 分钟内 10 次 401 → 封禁该来源 IP 5 分钟（不信任 `X-Forwarded-For`） | 无（固定行为） |
+| 认证失败封禁 | 1 分钟内 10 次 401 → 封禁该来源 IP 5 分钟（不信任 `X-Forwarded-For`）；**默认关闭**，直连暴露的部署经 `CANNBOT_MCP_IP_COOLDOWN=on` 显式开启 | `CANNBOT_MCP_IP_COOLDOWN`（默认 `off`，仅 `on` 开启） |
 
 ### Docker（一键部署，团队共享）
 
@@ -149,6 +149,7 @@ MCP 客户端接入时不需要手工填任何授权地址：客户端第一次�
 | `CANNBOT_MCP_TOKENS` | 空 | 静态令牌清单（引导/应急通道），`token:label` 逗号分隔（裸令牌=匿名）；可为空（GitCode/自建授权默认开启时正常启动）；与 GitCode、自建授权同时关闭才拒绝启动 |
 | `CANNBOT_MCP_RATE_LIMIT` | `0`（关闭） | 每 principal 每分钟请求上限（滑动窗口）；`0` 关闭；超限 429 |
 | `CANNBOT_MCP_RATE_KEY` | `principal` | 限流计数键：`principal`（默认，按身份合并）或 `token`（按令牌计数） |
+| `CANNBOT_MCP_IP_COOLDOWN` | 关 | 认证失败 IP 封禁开关：`on` 开启（默认关）。按来源 IP 计数只对客户端直连形态正确；网关共享出口形态下所有用户共用一个来源 IP 的失败预算，恶意客户端封禁会波及同出口正常用户——故默认关闭，直连暴露的部署显式开启；关闭期间滥用防护由按 principal 限流承担（需另行开启 `CANNBOT_MCP_RATE_LIMIT`） |
 | `CANNBOT_MCP_GITCODE_VERIFY` | 开 | `off` 关闭 GitCode 验证轨（/mcp 不再外呼 GitCode 验证令牌）；自建授权服务器不受影响 |
 | `CANNBOT_MCP_AUTH_SERVER` | 开 | `off` 端到端关闭自建授权服务器：设备码/授权码/激活/`/api/keys` 端点全部 404，`/mcp` 不再接受自签 JWT 与自服务 API Key（只剩 GitCode 验证轨 + 静态令牌）；两轨都关时发现端点一并 404 |
 | `CANNBOT_MCP_GITCODE_API` | `https://api.gitcode.com` | GitCode 用户接口 base（内网代理部署可覆盖） |

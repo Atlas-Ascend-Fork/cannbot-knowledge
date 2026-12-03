@@ -59,11 +59,16 @@ class AuthGateTestCase(unittest.TestCase):
             server.AUTH_SERVER_ENV,
             server.GITCODE_VERIFY_ENV,
             auth_gate.RATE_KEY_ENV,
+            auth_gate.IP_COOLDOWN_ENV,
         )
         self._saved = {k: os.environ.get(k) for k in env_keys}
         os.environ[server.AUTH_DB_ENV] = str(Path(self._tmp.name) / "auth.db")
         os.environ[server.AUTH_SECRET_ENV] = "test-secret"
-        for key in (server.AUTH_SERVER_ENV, server.GITCODE_VERIFY_ENV):
+        for key in (
+            server.AUTH_SERVER_ENV,
+            server.GITCODE_VERIFY_ENV,
+            auth_gate.IP_COOLDOWN_ENV,
+        ):
             os.environ.pop(key, None)
         os.environ.pop(auth_gate.RATE_KEY_ENV, None)
         self.authority = server.SelfIssuedTokenAuthority()
@@ -113,6 +118,13 @@ class _StubSdkVerifier:
 
 
 class DelegatedAdmissionTests(AuthGateTestCase):
+
+    # Mechanism tests below exercise the opted-in cooldown; the
+    # deployment default is OFF (see the default-off tests above).
+    def setUp(self) -> None:
+        super().setUp()
+        os.environ[auth_gate.IP_COOLDOWN_ENV] = "on"
+
     """SDK-stack admission: delegated credential verdicts, same guards.
 
     authenticate_delegated mirrors the /mcp flow of SDK_AUTH=on: the
@@ -278,6 +290,45 @@ class DelegatedGateLoggingTests(AuthGateTestCase):
             gate.authenticate_delegated(headers, client_ip, **kwargs)
         )
 
+    def test_ip_cooldown_default_off(self) -> None:
+        # CANNBOT_MCP_IP_COOLDOWN defaults OFF: with no env set, failures
+        # keep flowing (anonymous identity, no 429) even past the limit,
+        # and record_failure is skipped so the store carries no ban key.
+        # The default protects shared-egress gateway deployments where
+        # bystanders share one source IP; the opt-in ('on') lock is the
+        # next test, the mechanism itself lives in IpCooldownTests.
+        gate = self._gate()
+        verifier = _StubSdkVerifier({})
+        for _ in range(12):
+            outcome = self._delegate(
+                gate, {"authorization": "Bearer wrong"}, verifier=verifier
+            )
+            self.assertEqual(auth_gate.AuthIdentity(principal=None), outcome)
+        self.assertIsNone(
+            gate._cooldown._store.get("cd:block:10.0.0.11")
+        )
+
+    def test_ip_cooldown_on_keeps_the_ban(self) -> None:
+        # Explicit 'on' restores the cooldown end to end: the failure
+        # budget fills and the eleventh request is an ip_cooldown
+        # rejection even for a token the verifier would accept.
+        os.environ[auth_gate.IP_COOLDOWN_ENV] = "on"
+        try:
+            gate = self._gate()
+            verifier = _StubSdkVerifier({"jwt-a": "alice"})
+            for _ in range(10):
+                self._delegate(
+                    gate, {"authorization": "Bearer wrong"}, verifier=verifier
+                )
+            banned = self._delegate(
+                gate, {"authorization": "Bearer jwt-a"}, verifier=verifier
+            )
+            self.assertEqual("ip_cooldown", banned.reason)
+            self.assertEqual(429, banned.status)
+        finally:
+            os.environ.pop(auth_gate.IP_COOLDOWN_ENV, None)
+
+
     def test_delegation_logs_failure_and_success_silently(self) -> None:
         # One logging contract: a delegated failure writes one
         # auth_failed event; a successful verification writes nothing.
@@ -332,6 +383,13 @@ class DelegatedGateLoggingTests(AuthGateTestCase):
 
 
 class DelegatedLocalSplitTests(AuthGateTestCase):
+
+    # Mechanism test (wrong keys count into the budget) runs with the
+    # cooldown opted in; deployment default is OFF.
+    def setUp(self) -> None:
+        super().setUp()
+        os.environ[auth_gate.IP_COOLDOWN_ENV] = "on"
+
     """In-gate split on the delegated path (ticket A5): cbk_live_ API keys
     and cbk_ static tokens verify INSIDE the gate — the SDK bearer
     middleware does not recognize them — so they never reach the SDK

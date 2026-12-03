@@ -24,6 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import auth_gate  # noqa: E402
 import server  # noqa: E402
 import state_store  # noqa: E402
 from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
@@ -110,6 +111,8 @@ class SlidingWindowLimiterTests(unittest.TestCase):
 
 
 class IpCooldownTests(unittest.TestCase):
+    # The cooldown defaults OFF (CANNBOT_MCP_IP_COOLDOWN unset); these
+    # unit tests exercise the opted-in mechanism, so setUp pins it on.
     def setUp(self) -> None:
         import tempfile as _tf
 
@@ -119,12 +122,18 @@ class IpCooldownTests(unittest.TestCase):
             Path(self._tmp.name) / "auth.db"
         )
         self._saved_auth_db = saved
+        self._saved_cooldown = os.environ.get(auth_gate.IP_COOLDOWN_ENV)
+        os.environ[auth_gate.IP_COOLDOWN_ENV] = "on"
 
     def tearDown(self) -> None:
         if self._saved_auth_db is None:
             os.environ.pop(server.AUTH_DB_ENV, None)
         else:
             os.environ[server.AUTH_DB_ENV] = self._saved_auth_db
+        if self._saved_cooldown is None:
+            os.environ.pop(auth_gate.IP_COOLDOWN_ENV, None)
+        else:
+            os.environ[auth_gate.IP_COOLDOWN_ENV] = self._saved_cooldown
         self._tmp.cleanup()
 
     def _cooldown(self) -> server.IpCooldown:
@@ -1301,6 +1310,7 @@ class DynamicClientRegistrationTests(unittest.TestCase):
 class AuthBoundaryE2ETests(unittest.TestCase):
     """End-to-end locks for 401/429/cooldown/health wiring."""
 
+
     def _build_app(
         self, tokens: str = "cbk_ok:alice", rate_limit: int = 0
     ) -> tuple[object, list[dict]]:
@@ -1374,14 +1384,6 @@ class AuthBoundaryE2ETests(unittest.TestCase):
         self.assertEqual(429, start["status"])
         header_names = {name.decode("latin-1").lower() for name, _ in start["headers"]}
         self.assertIn("retry-after", header_names)
-
-    def test_blocked_ip_gets_429_even_with_valid_token(self) -> None:
-        app, _inner = self._build_app()
-        for _ in range(10):
-            self._request(app, "wrong-token", client_ip="10.6.6.1")
-        sent = self._request(app, "cbk_ok", client_ip="10.6.6.1")
-        start = self._start(sent)
-        self.assertEqual(429, start["status"])
 
     def test_health_is_not_logged_in_call_log(self) -> None:
         # /health must bypass the call log: run a health request and confirm
