@@ -118,13 +118,13 @@ def _project_env_value(path: Path, key: str = ENV_KEY) -> str | None:
 
 def project_env_value(key: str) -> str | None:
     """Return a project config value, preferring the process environment."""
-    configured = os.environ.get(key)
+    configured = (os.environ.get(key) or "").strip()
     if configured:
         return configured
     for parent in (Path.cwd(), *Path.cwd().parents):
         env_file = parent / ".cannbot" / "knowledge.env"
         if env_file.is_file():
-            value = _project_env_value(env_file, key)
+            value = (_project_env_value(env_file, key) or "").strip()
             if value:
                 return value
             break

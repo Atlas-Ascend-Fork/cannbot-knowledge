@@ -604,7 +604,18 @@ class RetrievalIndexTests(unittest.TestCase):
                 )
                 self.assertEqual(2, invalid.returncode)
                 self.assertIn("unknown platforms", invalid.stderr)
+                self.assertIn("valid IDs:", invalid.stderr)
+                self.assertIn("950", invalid.stderr)
                 self.assertEqual(json.loads(invalid.stdout), json.loads(invalid.stderr))
+
+                padded_env = dict(os.environ, CANNBOT_KNOWLEDGE_PLATFORM=" a2 \n")
+                padded = subprocess.run(
+                    [sys.executable, str(QUERY), "--knowledge-root", str(root),
+                     "search", "--query", "DataCopyPad", "--technology", "ascendc"],
+                    check=False, text=True, capture_output=True, env=padded_env,
+                )
+                self.assertEqual(0, padded.returncode, padded.stderr)
+                self.assertEqual(["a2"], json.loads(padded.stdout)["request"]["platforms"])
 
     def test_case_insensitive_subword_search_keeps_split_only_cards(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

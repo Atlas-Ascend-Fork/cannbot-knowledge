@@ -96,7 +96,7 @@ python3 <skill-dir>/scripts/knowledge_query.py search \
 
 - 先区分错误与零命中：退出码 `2` 是参数/索引/输入错误，应处理明确原因或报告阻塞；退出码 `0` 且无结果才是有效零命中。
 - 若未找到可用于回答的证据，且 domain/technology 只是 Agent 从主题推断的分类，可先撤销这些分类推断，保持查询实体、目标平台及其他已确认条件独立补查；根据命中路径确认归属后重新收窄。用户明确指定的过滤不自动放宽，普通导航链接也不会扩大主 Query 的搜索范围。
-- **精确 API 名在已确认领域、目标平台 stable 查询零命中时**，立即独立补搜未定位 draft：保留 API 名与已确认的 domain/technology，使用 `--type apis --match literal --include-unlocated --status draft`，不带 platform。它只提供平台待核验线索，不能混入原平台结果、共用 receipt 或代替最初的平台识别。
+- **精确 API 名在已确认领域、目标平台 stable 查询零命中时**，先保持目标平台与已确认的 domain/technology，使用 `--type apis --platform <confirmed-platform> --status draft --match literal` 补搜已定位草稿（如参数结构体草稿卡）；仍零命中时，再独立补搜未定位 draft（使用 `--type apis --match literal --include-unlocated --status draft`，不带 platform）。草稿结果须标明生命周期，未定位 draft 只提供平台待核验线索，不能混入原平台结果、共用 receipt 或代替最初的平台识别。
 - 普通补搜保持已确定的目标平台和技术边界，只改变一个有依据的角度：准确标识 → 参数/错误信号，接口 → 使用指南/算子调用，现象 → 已验证修复。可移除没有证据支持的可选 tag/task，或选择更合适的 Profile；不要先放宽到所有技术、所有状态。
 - 有名字空间或成员限定符但卡片只记短名时，可按短名补搜，再用声明验证家族；不能把短名的任意命中都算目标 API。
 - 补搜无新增证据、来源仍冲突、目标仍不明确或预算已到时，给出已有结论与具体缺口。零命中不证明 API 或能力不存在；命中也不等于当前问题已覆盖。

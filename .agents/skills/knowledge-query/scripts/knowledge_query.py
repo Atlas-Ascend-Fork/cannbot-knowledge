@@ -131,7 +131,12 @@ def validate_filters(registries: dict[str, object], args: argparse.Namespace) ->
     platforms = registry_keys(registries, "platforms")
     unknown_platforms = sorted(set(args.platform) - platforms)
     if unknown_platforms:
-        raise ValueError(f"unknown platforms: {', '.join(unknown_platforms)}")
+        valid_ids = ", ".join(sorted(platforms))
+        raise ValueError(
+            f"unknown platforms: {', '.join(unknown_platforms)} "
+            f"(valid IDs: {valid_ids}; omit --platform to use "
+            "CANNBOT_KNOWLEDGE_PLATFORM when configured)"
+        )
     tags = registry_keys(registries, "tags")
     unknown_tags = sorted(set(args.tag) - tags)
     if unknown_tags:
@@ -808,7 +813,15 @@ def build_parser() -> argparse.ArgumentParser:
     search_cmd.add_argument("--type", dest="card_type")
     search_cmd.add_argument("--task")
     search_cmd.add_argument("--tag", action="append", default=[])
-    search_cmd.add_argument("--platform", action="append", default=[])
+    search_cmd.add_argument(
+        "--platform",
+        action="append",
+        default=[],
+        help=(
+            "Registry platform ID (e.g. a2, a3, 950, 910, 310p, 310b, agnostic); "
+            "defaults to CANNBOT_KNOWLEDGE_PLATFORM when configured"
+        ),
+    )
     search_cmd.add_argument(
         "--all-platforms", action="store_true",
         help="Runtime-only candidate search; requires --domain runtime and no explicit or project default platform",

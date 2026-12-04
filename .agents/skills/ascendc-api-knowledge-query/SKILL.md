@@ -7,11 +7,11 @@ description: 专门检索 Ascend C API。先确认硬件平台，由脚本返回
 
 完成 **确认平台 → 脚本召回摘要 → Agent 选卡全文阅读 → 按需沿链接/源码/include 补证 → 复核并回答**。复用相邻 [knowledge-query](../knowledge-query/SKILL.md) 的索引，不再启动另一套查询流程。
 
-下文 `<api-skill-dir>` 是本 Skill 根目录，`<query-skill-dir>` 是相邻 `knowledge-query` 目录。查询自动从项目 `.cannbot/knowledge.env` 定位知识仓；仅在明确覆盖时传 `--knowledge-root <知识仓根>`。参数/配置错误查 [CLI](../knowledge-query/references/cli.md)，不要遍历目录找脚本。
+下文 `<api-skill-dir>` 是本 Skill 根目录，`<query-skill-dir>` 是相邻 `knowledge-query` 目录。查询优先使用环境变量 `CANNBOT_KNOWLEDGE_ROOT` / `CANNBOT_KNOWLEDGE_PLATFORM`，未设置时自动从项目 `.cannbot/knowledge.env` 定位知识仓；仅在明确覆盖时传 `--knowledge-root <知识仓根>`。参数/配置错误查 [CLI](../knowledge-query/references/cli.md)，不要遍历目录找脚本。
 
 ## 1. 确认平台
 
-按[平台识别](../knowledge-query/references/platform-identification.md)把用户的目标产品规范化为 Registry 平台 ID。只有架构宏、兼容枚举或其他歧义信号时，询问精确产品后结束，不默认平台、改求交集或补搜草稿。用户明确要求多平台共同适用才使用多个 `--platform`（AND）；比较差异则分别查询。
+按[平台识别](../knowledge-query/references/platform-identification.md)把用户的目标产品规范化为 Registry 平台 ID（如 `a2`、`a3`、`950`、`310p`、`310b`，不传 `Ascend950PR_957b` 等原始 SoC 字符串）。只有架构宏、兼容枚举或其他歧义信号且未确认平台时，询问精确产品后结束，不猜测平台、改求交集或补搜草稿。用户明确要求多平台共同适用才使用多个 `--platform`（AND）；比较差异则分别查询。
 
 ## 2. 召回候选摘要
 
@@ -25,15 +25,21 @@ python3 <query-skill-dir>/scripts/knowledge_query.py search \
 
 准确名字用 `literal`，只有能力描述时用 `text`；literal 不是关键词组合，不附加自然语言问题。`--type` 使用路径分类 `apis`、`operators` 等，不使用 OKF 类型 `API`、`Operator`。
 
-脚本返回带本地链接的 title、path/local_path、description 和行数，由 Agent 选卡，不打开全部命中。`no matches` 才是零命中；其他卡片提及 API 不等于找到定义。缺定义且结果已满 k 时可细化或扩大 k；仍缺定义时独立补搜未定位 draft，stable 精确名查询零命中时必须补搜：
+脚本返回带本地链接的 title、path/local_path、description 和行数，由 Agent 选卡，不打开全部命中。`no matches` 才是零命中；其他卡片提及 API 不等于找到定义。缺定义且结果已满 k 时可细化或扩大 k；`stable` 精确名查询零命中时，先保持目标平台补搜已定位 `draft` 卡（如 `aux_data_structures` 参数结构体卡），仍缺定义再独立补搜未定位 `draft` 卡：
 
 ```bash
+# 补搜 1：已标注目标平台的 draft 卡（保留 --platform，不能冒充 stable）
+python3 <query-skill-dir>/scripts/knowledge_query.py search \
+  --query "<准确 API 名>" --domain ops --technology ascendc --type apis \
+  --platform <已确认平台> --status draft --match literal -k 5 --text
+
+# 补搜 2：未定位平台的 draft 卡（不带 --platform，不能与有平台请求合并）
 python3 <query-skill-dir>/scripts/knowledge_query.py search \
   --query "<准确 API 名>" --domain ops --technology ascendc --type apis \
   --match literal --include-unlocated --status draft -k 5 --text
 ```
 
-只有未定位 draft 补搜不带 platform；其结果单独标为平台待核验线索，不能冒充正式支持或混入原 receipt。零命中不证明 API 不存在。正式审计才使用 JSON/receipt；普通问答直接消费 `--text`，不再接管道摘要。
+已定位 `draft` 补搜保留目标平台但须标明草稿生命周期；只有未定位 `draft` 补搜不带 platform，其结果单独标为平台待核验线索，两类补搜均不能冒充正式 `stable` 支持或混入原 `stable` 审计 receipt。零命中不证明 API 不存在。正式审计才使用 JSON/receipt；普通问答直接消费 `--text`，不再接管道摘要。
 
 **必要查询（包括 discover）被权限拒绝，或索引/知识根不可用时，报告阻塞并结束。** 不继续 search、改工具读技术卡、扫描知识树、重建索引或借 Skill 的导航回答技术问题。仅参数/配置错误可按 CLI 修正，不能删除普通查询的 platform 来规避。
 

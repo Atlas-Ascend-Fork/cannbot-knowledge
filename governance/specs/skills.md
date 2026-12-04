@@ -45,7 +45,7 @@ Query 是 CANNBot Profile 的专用、确定性 consumer，不修改知识正文
 | platform | 普通搜索必须有目标平台；可显式提供，也可由项目 `.cannbot/knowledge.env` 的 `CANNBOT_KNOWLEDGE_PLATFORM` 提供缺省值，显式参数优先；`agnostic` 卡可匹配任一已注册目标平台 |
 | source/target technology | 精确匹配 `Interoperability` 端点 |
 
-Profile 过滤使用目录 ID，例如 `apis`；结果同时返回 OKF `type: API` 和 `profile: apis`。`platforms: []` 不能满足平台过滤，只有显式请求未定位 `draft` 卡时才能返回。精确 API 名在目标平台 `stable` 查询零命中时，调用方必须另发一次不带 platform、限定 `draft` 且显式包含未定位卡的查询；命中只能标为平台待核验候选，不能混入原平台结果或写进同一审计 receipt。Glossary 不携带平台字段，按平台中立术语处理。平台识别可在 `platforms` scope 中暂不传目标平台，其他搜索不能在没有显式参数或项目缺省值时猜测平台。缺省平台不用于 `--include-unlocated` 或平台识别查询；没有缺省值时仍返回参数错误。
+Profile 过滤使用目录 ID，例如 `apis`；结果同时返回 OKF `type: API` 和 `profile: apis`。`platforms: []` 不能满足平台过滤，只有显式请求未定位 `draft` 卡时才能返回。精确 API 名在目标平台 `stable` 查询零命中时，调用方先保持目标平台限定 `draft` 补搜已定位草稿卡，仍零命中再另发一次不带 platform、限定 `draft` 且显式包含未定位卡（`--include-unlocated`）的查询；未定位命中只能标为平台待核验候选，不能混入原平台结果或写进同一审计 receipt。Glossary 不携带平台字段，按平台中立术语处理。平台识别可在 `platforms` scope 中暂不传目标平台，其他搜索不能在没有显式参数或项目缺省值时猜测平台。缺省平台不用于 `--include-unlocated` 或平台识别查询；没有缺省值时仍返回参数错误。
 
 Query 当前不按 CANN 版本执行结构化过滤。非 Runbook 卡片可记录 `cann_versions`，搜索结果仍可返回该字段；Runbook 卡不携带该字段，版本边界在正文失效边界。调用方读取正文后自行核对版本边界。
 

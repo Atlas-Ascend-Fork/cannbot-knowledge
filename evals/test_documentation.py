@@ -346,9 +346,13 @@ class DocumentationContractTests(unittest.TestCase):
         mode = (
             self.root / ".agents/skills/knowledge-query/modes/api-selection/MODE.md"
         ).read_text(encoding="utf-8")
-        for text in (skill, mode):
+        ascendc_api = (
+            self.root / ".agents/skills/ascendc-api-knowledge-query/SKILL.md"
+        ).read_text(encoding="utf-8")
+        for text in (skill, mode, ascendc_api):
             self.assertIn("--include-unlocated", text)
             self.assertIn("--status draft", text)
+            self.assertIn("已定位", text)
             self.assertIn("不能", text)
 
     def test_governance_specs_keep_five_focused_entries(self) -> None:
