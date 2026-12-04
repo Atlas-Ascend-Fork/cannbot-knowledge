@@ -541,7 +541,20 @@ class Contract:
             prefix = f"{definition['root'].rstrip('/')}/{mirror['source_root'].strip('/')}/"
             for resource in resources:
                 if isinstance(resource, str) and resource.startswith(prefix):
-                    return mirror, self.root / resource
+                    from .checks.sources import is_safe_local_resource
+
+                    if not is_safe_local_resource(self, resource):
+                        continue
+                    source_path = (self.root / resource).resolve()
+                    mirror_root = (
+                        self.root / definition["root"] / mirror["source_root"]
+                    ).resolve()
+                    try:
+                        source_path.relative_to(self.root)
+                        source_path.relative_to(mirror_root)
+                    except ValueError:
+                        continue
+                    return mirror, source_path
         return None
 
     def structural_directories(self) -> set[Path]:

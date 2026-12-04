@@ -37,7 +37,13 @@ from governance.contracts.knowledge import (  # noqa: E402
 from governance.contracts.checks.platforms import (  # noqa: E402
     fixed_archive_platforms,
 )
-from governance.contracts.checks import Document, RunContext, body  # noqa: E402
+from governance.contracts.checks import (  # noqa: E402
+    Document,
+    RunContext,
+    body,
+    platforms,
+    sources,
+)
 from governance.contracts.indexes import summarize_subdir  # noqa: E402
 
 
@@ -1793,6 +1799,72 @@ platforms: [a2]
             "platform.redundant_body_scope",
             {finding["code"] for finding in payload["findings"]},
         )
+
+    def test_fixed_archive_mirror_rejects_unsafe_resource_and_keeps_valid_mirror(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            root_path = base / "repo"
+            root_path.mkdir()
+            root = self.make_root(str(root_path))
+            contract = Contract(root)
+            resource_body = (
+                "## 产品支持情况\n\nAtlas 训练系列产品 支持\n"
+            )
+            valid_resource = "cann-docs-raw/asc-devkit/docs/zh/example.md"
+            valid_path = root / valid_resource
+            valid_path.parent.mkdir(parents=True)
+            valid_path.write_text(resource_body, encoding="utf-8")
+            outside = base / "outside.md"
+            outside.write_text(resource_body, encoding="utf-8")
+
+            relative = Path("knowledge/ops/ascendc/apis/synthetic.md")
+            card_path = root / relative
+
+            def make_document(resource: str) -> tuple[dict, Document]:
+                metadata = {
+                    "type": "API",
+                    "status": "stable",
+                    "platforms": ["950"],
+                    "sources": [{"resource": resource}],
+                }
+                document = Document.create(
+                    contract, card_path, relative, "", metadata, "# API\n"
+                )
+                return metadata, document
+
+            valid_metadata, valid_document = make_document(valid_resource)
+            valid_match = contract.fixed_archive_mirror(valid_metadata)
+            self.assertIsNotNone(valid_match)
+            self.assertEqual(valid_path.resolve(), valid_match[1])
+            valid_issues = platforms.check(contract, valid_document, None)
+            self.assertIn(
+                "platform.source_mismatch", {issue.code for issue in valid_issues}
+            )
+
+            unsafe_resource = (
+                "cann-docs-raw/asc-devkit/docs/zh/../../../../../outside.md"
+            )
+            unsafe_metadata, unsafe_document = make_document(unsafe_resource)
+            self.assertIsNone(contract.fixed_archive_mirror(unsafe_metadata))
+            source_issues = sources.check(contract, unsafe_document, None)
+            self.assertIn("source.resource", {issue.code for issue in source_issues})
+
+            read_paths: list[Path] = []
+            original_read_text = Path.read_text
+
+            def track_read_text(path: Path, *args, **kwargs):
+                read_paths.append(path.resolve())
+                return original_read_text(path, *args, **kwargs)
+
+            with mock.patch.object(Path, "read_text", track_read_text):
+                unsafe_platform_issues = platforms.check(
+                    contract, unsafe_document, None
+                )
+            self.assertNotIn(outside.resolve(), read_paths)
+            self.assertNotIn(
+                "platform.source_mismatch",
+                {issue.code for issue in unsafe_platform_issues},
+            )
 
     def test_non_mirror_source_under_archive_root_does_not_get_h1_exception(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
