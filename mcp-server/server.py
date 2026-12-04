@@ -121,6 +121,7 @@ TOKENS_ENV = "CANNBOT_MCP_TOKENS"
 RATE_LIMIT_ENV = "CANNBOT_MCP_RATE_LIMIT"
 AUTH_SECRET_ENV = "CANNBOT_MCP_AUTH_SECRET"
 PUBLIC_PATH_ENV = "CANNBOT_MCP_PUBLIC_PATH"
+MOUNT_PREFIX_ENV = "CANNBOT_MCP_MOUNT_PREFIX"
 ACCESS_TTL_ENV = "CANNBOT_MCP_ACCESS_TTL_S"
 REFRESH_TTL_ENV = "CANNBOT_MCP_REFRESH_TTL_S"
 DEVICE_TTL_ENV = "CANNBOT_MCP_DEVICE_TTL_S"
@@ -766,6 +767,97 @@ def _loopback_redirect_match(registered: str, presented: str) -> bool:
     if a.hostname in loopback and b.hostname in loopback:
         return True
     return a.netloc == b.netloc
+
+# Public-client redirect policy (security: authorization-code phishing).
+#
+# Without a registered-redirect check, /authorize is a code-exfiltration
+# primitive: the attacker picks any redirect_uri, the victim approves, and
+# the code lands on the attacker's host. The grant must be pinned to a
+# redirect the client actually registered, and non-loopback targets need
+# an explicit operator allowlist — an anonymous DCR registration is not a
+# trust anchor by itself.
+LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+REDIRECT_ALLOWLIST_ENV = "CANNBOT_MCP_REDIRECT_ALLOWLIST"
+
+
+def _redirect_allowlist() -> tuple[str, ...]:
+    """Operator-supplied extra redirect targets (comma-separated prefixes).
+
+    Loopback targets never need an entry here; anything else (a hosted
+    client, an internal callback URL) does.
+    """
+    raw = (os.environ.get(REDIRECT_ALLOWLIST_ENV) or "").strip()
+    if not raw:
+        return ()
+    return tuple(entry.strip().rstrip("/") for entry in raw.split(",") if entry.strip())
+
+
+def _redirect_uri_is_acceptable(redirect_uri: str, registered: list[str]) -> bool:
+    """True when ``redirect_uri`` may receive an authorization code.
+
+    Accepted without an operator allowlist entry:
+    - a loopback target matching one the client registered (RFC 8252 §7.3,
+      port-agnostic), or any loopback target when the client registered
+      none — MCP clients mint a fresh ephemeral port per run, so requiring
+      an exact match would break every zero-config client;
+    - a target the operator listed in CANNBOT_MCP_REDIRECT_ALLOWLIST.
+
+    Everything else — notably a public https:// host the attacker chose at
+    an anonymous /register — is rejected.
+    """
+    try:
+        parts = urllib.parse.urlsplit(redirect_uri)
+    except ValueError:
+        return False
+    if not parts.scheme or not parts.hostname:
+        return False
+    if parts.username or parts.password:
+        return False  # userinfo smuggling (https://good@evil.example/)
+    if parts.scheme not in ("http", "https"):
+        return False
+    if parts.hostname in LOOPBACK_HOSTS:
+        if parts.scheme != "http":
+            return False  # loopback is plain HTTP by definition (RFC 8252 §7.3)
+        for entry in registered:
+            if _loopback_redirect_match(entry, redirect_uri):
+                return True
+        return not registered
+    allowlist = _redirect_allowlist()
+    for entry in allowlist:
+        if redirect_uri == entry or redirect_uri.startswith(entry + "/"):
+            return True
+    return False
+
+
+async def _registry_redirects(client_id: str) -> list[str]:
+    """Redirect URIs registered for ``client_id`` (empty when unknown).
+
+    The SDK provider owns the DCR registry. An unknown client resolved to
+    an empty list means "no registration to honour": the loopback rule
+    still applies (zero-config clients), and anything else needs the
+    operator allowlist.
+    """
+    provider = globals().get("_SDK_AUTH_PROVIDER")
+    if provider is None or not client_id:
+        return []
+    client = await provider.get_client(client_id)
+    if client is None:
+        return []
+    return [str(uri) for uri in (client.redirect_uris or [])]
+
+
+async def _check_redirect_for_client(client_id: str, redirect_uri: str) -> bool:
+    """True when ``redirect_uri`` may receive a code for ``client_id``.
+
+    An empty ``client_id`` (legacy callers that predate DCR) is not a trust
+    anchor: it gets the same loopback/allowlist rule as a client that
+    registered nothing.
+    """
+    if not redirect_uri:
+        return False
+    registered = await _registry_redirects(client_id)
+    return _redirect_uri_is_acceptable(redirect_uri, registered)
+
 
 class DeviceCodeStore:
     """StateStore-backed device-authorization sessions (RFC 8628 §3.1-3.5).
@@ -2093,6 +2185,15 @@ if _SDK_AUTH_PROVIDER is not None:
                 },
                 status_code=404,
             )
+        if not _identity_source_available():
+            # No GitCode app and no explicit manual-identity opt-in means
+            # there is no way to learn who is asking. Fail here rather
+            # than render a consent page whose approval would be refused.
+            return HTMLResponse(
+                _render_auth_pages().error_page(
+                    "本服务未配置身份源，暂不接受授权请求。"
+                )
+            )
         query = request.query_params
         redirect_uri = (query.get("redirect_uri") or "").strip()
         response_type = (query.get("response_type") or "").strip()
@@ -2146,6 +2247,18 @@ if _SDK_AUTH_PROVIDER is not None:
                         "授权请求缺少 redirect_uri 或 response_type 不是 code。"
                     )
                 )
+            # The code goes to redirect_uri, so that target must be one this
+            # client registered (loopback, RFC 8252 §7.3) or one the operator
+            # allowlisted. Without this an anonymous /register plus any
+            # redirect_uri turns /authorize into code exfiltration.
+            client_id = (query.get("client_id") or "").strip()
+            if not await _check_redirect_for_client(client_id, redirect_uri):
+                return HTMLResponse(
+                    _render_auth_pages().error_page(
+                        "redirect_uri 未注册或不被本服务信任；"
+                        "请使用已注册的本地回调地址，或联系管理员登记回调前缀。"
+                    )
+                )
             state = query.get("state") or ""
             # RFC 8707 resource indicator: canonical form matches the
             # handwritten authorize endpoint (trailing slash stripped).
@@ -2159,7 +2272,7 @@ if _SDK_AUTH_PROVIDER is not None:
                 signed_in=signed_in,
                 gitcode_available=bool(_oauth_client_id()),
                 session_token=binding_token if signed_in else "",
-                path_prefix=_public_path(),
+                path_prefix=_link_prefix(),
             )
         )
 
@@ -2614,7 +2727,7 @@ def _activation_page(prefill: str) -> str:
     return _render_auth_pages().activation_page(
         prefill,
         gitcode_available=bool(_oauth_client_id()),
-        path_prefix=_public_path(),
+        path_prefix=_link_prefix(),
     )
 
 
@@ -2627,7 +2740,7 @@ def _activation_confirm_page(
         signed_in,
         gitcode_available=bool(_oauth_client_id()),
         session_token=session_token,
-        path_prefix=_public_path(),
+        path_prefix=_link_prefix(),
     )
 
 
@@ -3253,7 +3366,7 @@ async def _handle_gitcode_callback(
             200,
             _render_auth_pages().error_page(
                 "GitCode 登录失败（服务不可达或已拒绝）。",
-                retry_url=_public_path()
+                retry_url=_link_prefix()
                         + "/oauth/gitcode/login?state="
                 + _html_escape(raw_state),
             ),
@@ -3268,7 +3381,7 @@ async def _handle_gitcode_callback(
         # (the handwritten /oauth/authorize handler is skipped
         # there); the legacy path stays for the SDK-off wiring.
         back_to = (
-            _public_path()
+            _link_prefix()
             + ("/authorize" if legs.sdk_as_active else "/oauth/authorize")
             + "?code="
             + urllib.parse.quote(user_code)
@@ -3277,7 +3390,7 @@ async def _handle_gitcode_callback(
         )
     else:
         back_to = (
-            _public_path()
+            _link_prefix()
             + "/activate?code="
             + urllib.parse.quote(user_code)
             + "&st="
@@ -3404,15 +3517,23 @@ async def _handle_activate(
                 )
                 return
             username = bound[1]
-        else:
-            # No GitCode application configured: manual username
-            # bootstrap (trusted-network deployments only).
+        elif _manual_identity_enabled():
+            # Explicit operator opt-in (CANNBOT_MCP_ALLOW_MANUAL_IDENTITY
+            # =on) for a GitCode-less deployment. Off by default so an
+            # unauthenticated form field can never become a principal.
             username = fields.get("username", "").strip()
             if not username:
                 await _send_html_response(
                     send, 200, _activation_error_page("请填写用户名。")
                 )
                 return
+        else:
+            await _send_html_response(
+                send,
+                200,
+                _activation_error_page("本服务未配置身份源，无法确认授权。"),
+            )
+            return
         allowed = legs.device_store.allow(user_code, username)
         if allowed is None:
             await _send_html_response(
@@ -4024,6 +4145,20 @@ def build_http_app(
                     ),
                 )
                 return
+            # Match the SDK page's policy: a code only ever goes to a
+            # registered loopback redirect or an operator-allowlisted host.
+            client_id = (query.get("client_id") or "").strip()
+            if not await _check_redirect_for_client(client_id, redirect_uri):
+                await _drain_body(receive)
+                await _send_html_response(
+                    send,
+                    200,
+                    _render_auth_pages().error_page(
+                        "redirect_uri 未注册或不被本服务信任；"
+                        "请使用已注册的本地回调地址，或联系管理员登记回调前缀。"
+                    ),
+                )
+                return
             state = (query.get("state") or "")
             # RFC 8707 resource indicator: the client names the target
             # service; it becomes the aud of the minted tokens. Absent
@@ -4089,7 +4224,7 @@ def build_http_app(
                         (
                             b"location",
                             (
-                                _public_path()
+                                _link_prefix()
                                 + "/oauth/gitcode/login?state="
                                 + urllib.parse.quote("authcode:" + code)
                             ).encode(),
@@ -4120,9 +4255,11 @@ def build_http_app(
                     )
                     return
                 username = verified[1]
-            else:
-                # No GitCode application configured: manual username
-                # bootstrap (trusted-network deployments only).
+            elif _manual_identity_enabled():
+                # Explicit operator opt-in for a GitCode-less deployment
+                # (CANNBOT_MCP_ALLOW_MANUAL_IDENTITY=on). Off by default:
+                # an unauthenticated form field must never become a
+                # principal.
                 username = fields.get("username", "").strip()
                 if not username:
                     await _send_html_response(
@@ -4131,6 +4268,15 @@ def build_http_app(
                         _render_auth_pages().error_page("请填写用户名。"),
                     )
                     return
+            else:
+                await _send_html_response(
+                    send,
+                    200,
+                    _render_auth_pages().error_page(
+                        "本服务未配置身份源，无法确认授权。"
+                    ),
+                )
+                return
             bound = auth_code_store.bind(code, username)
             if bound is None:
                 await _send_html_response(
@@ -4177,7 +4323,7 @@ def build_http_app(
                     query=urllib.parse.urlencode(params)
                 ).geturl()
             else:
-                target = _public_path() + "/activate"
+                target = _link_prefix() + "/activate"
             await send(
                 {
                     "type": "http.response.start",
@@ -4568,6 +4714,11 @@ def build_http_app(
     )
 
     async def app(scope: dict[str, Any], receive: Callable[..., Any], send: Callable[..., Any]) -> None:
+        # Gateway mount prefix first: a front proxy that forwards
+        # /<prefix>/mcp verbatim is invisible to everything below (route
+        # table and inner SDK app alike) once the prefix is moved into
+        # root_path. No prefix configured = identity.
+        scope = _strip_mount_prefix(scope)
         if scope["type"] == "http":
             path = scope.get("path")
             method = scope.get("method")
@@ -4589,6 +4740,33 @@ def _oauth_client_secret() -> str | None:
     """Pre-registered GitCode OAuth application secret, if configured."""
     raw = (os.environ.get(OAUTH_CLIENT_SECRET_ENV) or "").strip()
     return raw or None
+
+# Manual-identity escape hatch (security: impersonation).
+#
+# With no GitCode application configured the servers used to accept any
+# typed username as the principal — an unauthenticated stranger could
+# become "admin" through /activate or /oauth/authorize/confirm. That is
+# a trusted-LAN bootstrap convenience, not a safe default: nothing in the
+# code checked the caller's network. It is now opt-in and explicit, and
+# it is refused outright whenever GitCode is configured.
+MANUAL_IDENTITY_ENV = "CANNBOT_MCP_ALLOW_MANUAL_IDENTITY"
+
+
+def _manual_identity_enabled() -> bool:
+    """True only when the operator explicitly opted into manual usernames.
+
+    Requires the literal "on" and no GitCode application: configuring
+    GitCode always wins, so the escape hatch can never shadow the real
+    identity source.
+    """
+    if _oauth_client_id():
+        return False
+    return (os.environ.get(MANUAL_IDENTITY_ENV) or "").strip().lower() == "on"
+
+
+def _identity_source_available() -> bool:
+    """Whether the consent pages have any way to establish identity."""
+    return bool(_oauth_client_id()) or _manual_identity_enabled()
 
 
 class GitCodeLoginBroker:
@@ -4730,20 +4908,132 @@ def _public_path() -> str:
     return raw.rstrip("/")
 
 
+def _mount_prefix() -> str:
+    """Path prefix a reverse proxy forwards VERBATIM (not stripped).
+
+    The mirror image of ``_public_path``: there the gateway strips the
+    prefix and this service only needs to know it for discovery URLs;
+    here the gateway passes the prefixed path through untouched and this
+    service must make the prefix invisible to its own route table.
+    ``CANNBOT_MCP_MOUNT_PREFIX`` declares it explicitly; when
+    unset, the path component of ``CANNBOT_MCP_PUBLIC_URL`` is used,
+    since that URL is by definition what clients were told to reach — a
+    deployment that already points ``CANNBOT_MCP_PUBLIC_URL`` at the
+    prefixed address needs no second knob.
+
+    Always a leading slash, never a trailing one; empty means "no
+    prefix to strip".
+    """
+    raw = (os.environ.get(MOUNT_PREFIX_ENV) or "").strip()
+    if not raw:
+        public_url = (os.environ.get("CANNBOT_MCP_PUBLIC_URL") or "").strip()
+        if public_url:
+            try:
+                raw = urllib.parse.urlsplit(public_url).path or ""
+            except ValueError:
+                raw = ""
+    if raw and not raw.startswith("/"):
+        raw = "/" + raw
+    return raw.rstrip("/")
+
+
+def _strip_mount_prefix(scope: dict[str, Any]) -> dict[str, Any]:
+    """Rewrite ``scope`` so routing sees paths relative to the mount.
+
+    ``/<prefix>/mcp`` becomes ``path="/mcp"`` with
+    ``root_path="/<prefix>"``, so every exact-match row in the route
+    table and every SDK route inside ``inner`` matches unchanged, while
+    the prefix still reaches URL generation (``base_url``, ``url_for``,
+    the SSE endpoint URL).
+
+    Only the configured prefix is stripped, and only on a path boundary:
+    ``/<prefix>x/mcp`` is left alone, and a request the gateway already
+    stripped (bare ``/mcp``) passes through untouched, so both proxy
+    shapes work. Requests outside the prefix (the RFC 9728 insertion
+    URLs under ``/.well-known/``) are never rewritten — the discovery
+    documents are rooted at the origin by construction.
+    """
+    if scope.get("type") != "http":
+        return scope
+    prefix = _mount_prefix()
+    if not prefix:
+        return scope
+    path = scope.get("path") or ""
+    if path != prefix and not path.startswith(prefix + "/"):
+        return scope
+    stripped = path[len(prefix):] or "/"
+    # Trailing slash: Starlette's own 307 fix-up builds the redirect URL
+    # from ``scope["path"]`` alone and ignores ``root_path``, so
+    # ``/<prefix>/mcp/`` would redirect to ``/mcp`` — a URL *outside*
+    # the mount. Normalise it here instead, where the prefix is still
+    # known; no route in this app (or in the SDK app) is slash-
+    # terminated, so dropping it is equivalent to the redirect, and the
+    # client never leaves the mount.
+    if len(stripped) > 1:
+        stripped = stripped.rstrip("/") or "/"
+    normalised = dict(scope)
+    normalised["path"] = stripped
+    raw_path = scope.get("raw_path")
+    if isinstance(raw_path, (bytes, bytearray)):
+        normalised["raw_path"] = stripped.encode("latin-1")
+    # Idempotent: an ASGI server already told the prefix (``--root-path``,
+    # uvicorn's ``root_path``, a front proxy that sets it) must not get it
+    # twice, or every generated URL grows a duplicate segment.
+    root_path = scope.get("root_path") or ""
+    if not root_path.endswith(prefix):
+        normalised["root_path"] = root_path + prefix
+    return normalised
+
+
+def _link_prefix() -> str:
+    """Prefix that root-absolute links in this server's pages must carry.
+
+    Whichever proxy shape is in play, a link like ``/oauth/gitcode/login``
+    only reaches this service when it is re-prefixed on the client side:
+
+    - gateway strips the prefix (``CANNBOT_MCP_PUBLIC_PATH``): the link
+      must carry it so the client's request goes back through the
+      prefix, which the gateway then strips again;
+    - gateway forwards the prefix verbatim
+      (``CANNBOT_MCP_MOUNT_PREFIX`` / the path of
+      ``CANNBOT_MCP_PUBLIC_URL``): the link must carry it or it falls
+      outside the mount.
+
+    Both cases want the same string, so one helper serves both; the
+    explicitly-stripped knob wins when both are declared, which keeps
+    the historical PUBLIC_PATH behaviour byte-identical.
+    """
+    return _public_path() or _mount_prefix()
+
+
 def _discovery_paths(base: str) -> tuple[str, ...]:
     """Route paths serving the ``base`` discovery document.
 
-    Bare path and its ``/mcp`` variant always serve; with
-    ``CANNBOT_MCP_PUBLIC_PATH`` set, the RFC 8414 insertion forms with
-    the proxy prefix (with and without a trailing ``/mcp``) serve too -
-    clients derive both from the issuer and from the MCP endpoint URL.
+    Bare path and its ``/mcp`` variant always serve. Prefix variants
+    serve too whenever a prefix is in play, from either knob:
+
+    - ``CANNBOT_MCP_PUBLIC_PATH`` — the gateway strips this prefix, so
+      clients derive the RFC 8414/9728 insertion form
+      ``/.well-known/<doc><prefix>`` and the gateway forwards it as a
+      root-level URL;
+    - ``CANNBOT_MCP_MOUNT_PREFIX`` (or the path of
+      ``CANNBOT_MCP_PUBLIC_URL``) — the same insertion form, because the
+      resource URL clients were given carries that path. The proxy
+      forwards it here unstripped, and the request never matches the
+      prefix rule in ``_strip_mount_prefix`` (``/.well-known/...`` is
+      not under the mount), so it arrives exactly as probed.
+
+    Both forms (with and without the trailing ``/mcp``) are served since
+    clients derive one from the issuer and the other from the MCP
+    endpoint URL.
     """
     paths = [base, f"{base}/mcp"]
-    prefix = _public_path()
-    if prefix:
+    for prefix in dict.fromkeys(
+        entry for entry in (_public_path(), _mount_prefix()) if entry
+    ):
         paths.append(f"{base}{prefix}")
         paths.append(f"{base}{prefix}/mcp")
-    return tuple(paths)
+    return tuple(dict.fromkeys(paths))
 
 
 def _public_url(scope: dict[str, Any]) -> str:

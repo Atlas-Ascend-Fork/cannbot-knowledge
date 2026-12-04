@@ -39,7 +39,6 @@ from mcp.server.auth.provider import (
     OAuthToken,
     RefreshToken,
     TokenError,
-    construct_redirect_uri,
 )
 
 import server
@@ -290,42 +289,27 @@ class CannbotAuthProvider(
     async def authorize(
         self, client: OAuthClientInformationFull, params: AuthorizationParams
     ) -> str:
-        """Mint the one-shot authorization code and hand it back.
+        """Refuse: a code may only be minted behind the human consent page.
 
-        The code, redirect_uri, code_challenge, state and resource are
-        bound into the AuthCodeStore at mint (``create``), the identity
-        is bound right away with the store's compare-and-swap ``bind``,
-        and the returned URL is the client's redirect_uri with code and
-        state appended — the same bounce the handwritten
-        /oauth/authorize/confirm allow leg produces. The SDK authorize
-        handler has already validated the client, the redirect_uri and
-        the S256 challenge before calling this, so an empty challenge
-        here is a tampered path and fails closed.
+        This method is reachable from the SDK's programmatic
+        ``POST /authorize`` route, which has no consent step. Minting a
+        code there would make the code's identity the ``client_id`` the
+        caller just registered at the anonymous ``/register`` — an
+        attacker-chosen string — and the resulting token would be
+        accepted by ``/mcp``. So no code is minted on this path at all.
+
+        The interactive flow lives in the custom ``GET /authorize``
+        consent page (server.py), which mints the code itself and binds
+        the *verified* GitCode identity when the user approves through
+        ``/oauth/authorize/confirm``. The SDK's ``/token`` handler
+        consumes that same AuthCodeStore session, so nothing here is on
+        the working path.
         """
-        if not params.code_challenge:
-            raise AuthorizeError(
-                error="invalid_request",
-                error_description="authorization request carries no PKCE code_challenge",
-            )
-        # RFC 8707: the client names the target service; trailing-slash
-        # canonicalized exactly like the handwritten authorize endpoint.
-        resource = (params.resource or "").strip().rstrip("/")
-        session = self._auth_code_store.create(
-            str(params.redirect_uri),
-            params.code_challenge,
-            params.state or "",
-            resource,
-        )
-        bound = self._auth_code_store.bind(session.code, client.client_id)
-        if bound is None:
-            raise AuthorizeError(
-                error="invalid_request",
-                error_description="authorization code could not be bound; restart the flow",
-            )
-        return construct_redirect_uri(
-            str(params.redirect_uri),
-            code=session.code,
-            state=params.state,
+        raise AuthorizeError(
+            error="access_denied",
+            error_description=(
+                "interactive consent is required; open GET /authorize in a browser"
+            ),
         )
 
     async def load_authorization_code(

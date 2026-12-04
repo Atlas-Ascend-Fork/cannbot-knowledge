@@ -162,15 +162,6 @@ sudo python3 mcp-server/analyze_logs.py --days 30 \
 
 卷名显式固定为 `cannbot-mcp-index` 与 `cannbot-mcp-logs`，不受 compose 项目名（目录名）影响，换目录不会产生新空卷。
 
-## 容量与并发
-
-实测参考（4C/3.6G 机器、7205 张卡）：
-
-- **索引卷**：常态约 0.4 GB；重建期间新旧副本并存，峰值约 0.8 GB
-- **日志卷**：实测约 0.6 KB/次调用；50 人 × 500 次/天 ≈ 15 MB/天、一年约 5.5 GB。服务器按天写 `calls-*.jsonl` 且无自动轮转，长期运行可按保留策略定期归档
-- **并发**：`CANNBOT_MCP_MAX_SUBPROCS` 默认等于 CPU 核数（`search`/`discover` 子进程闸），`search` 实测 1.7~6.3 秒/次。50 人共用一台 4C 机器在高峰会排队，建议 ≥8C/16G，或多机部署——服务 stateless，多机边界与合并分析见 [README.md](../README.md)
-- **令牌规模**：清单制令牌在约 50 人量级以上应迁移 OAuth2（README 已声明该边界）
-
 ## 故障排查
 
 | 现象 | 原因与处理 |
@@ -203,4 +194,16 @@ CANNBOT_MCP_PUBLIC_URL=https://<对外地址>[/<网关前缀>]
 - `CANNBOT_MCP_PUBLIC_URL` 为必配——缺失时进程在日志中给出诊断并 fail-closed，不会静默错配令牌受众
 - 从早期版本（令牌受众为基地址）升级后存量自签 JWT 全部失效（令牌受众变为完整端点 URL），所有用户需重新授权一次；静态令牌与 API Key 不受影响
 - 认证状态（设备码/授权码/PKCE/refresh 台账）存于 `cannbot-mcp-auth` 卷，重启不丢失，无需任何数据迁移
-- 子路径网关部署同时配 `CANNBOT_MCP_PUBLIC_PATH=/<前缀>`，发现路径支持插入式前缀
+- 子路径部署按网关行为二选一：
+  - 网关**会剥掉**前缀（`proxy_pass http://backend/;`，末尾带斜杠）：配 `CANNBOT_MCP_PUBLIC_PATH=/<前缀>`，发现路径支持插入式前缀
+  - 网关**原样透传**前缀（`proxy_pass http://backend;`，末尾不带斜杠）：无需额外配置——入口自动取 `CANNBOT_MCP_PUBLIC_URL` 的路径段作为挂载前缀剥离，也可用 `CANNBOT_MCP_MOUNT_PREFIX=/<前缀>` 显式覆盖
+
+  例：`CANNBOT_MCP_PUBLIC_URL=https://mcp.example.com/gateway`，nginx 写
+  `location /gateway/ { proxy_pass http://cannbot-mcp:8090; }`（注意**不带**末尾斜杠），
+  客户端访问 `https://mcp.example.com/gateway/mcp` 即可。此时该前缀下需要放行
+  `/mcp`、`/.well-known/oauth-protected-resource*`、`/.well-known/oauth-authorization-server*`、
+  `/authorize`、`/oauth/authorize/confirm`、`/token`、`/register`、`/oauth/gitcode/login`、
+  `/oauth/gitcode/callback`（`/health` 可选）。
+- 公网部署必须配 GitCode 应用（`CANNBOT_MCP_OAUTH_CLIENT_ID`/`_SECRET`）。未配置时授权页默认拒绝批准；
+  `CANNBOT_MCP_ALLOW_MANUAL_IDENTITY=on` 只在可信网络引导场景使用，会允许任何人以任意用户名取得身份
+- 托管型（非 loopback）客户端回调须在 `CANNBOT_MCP_REDIRECT_ALLOWLIST` 登记，否则 `/authorize` 拒绝铸码

@@ -232,6 +232,7 @@ class HandwrittenFallbackSurfaceTests(unittest.TestCase):
             server.GITCODE_VERIFY_ENV,
             server.LOG_ENV,
             PUBLIC_URL_ENV,
+            server.MANUAL_IDENTITY_ENV,
         )
         self._saved = {name: os.environ.get(name) for name in names}
         os.environ[server.AUTH_DB_ENV] = str(Path(self._tmp.name) / "auth.db")
@@ -240,6 +241,9 @@ class HandwrittenFallbackSurfaceTests(unittest.TestCase):
         os.environ[server.GITCODE_VERIFY_ENV] = "off"
         os.environ[server.LOG_ENV] = "off"
         os.environ[PUBLIC_URL_ENV] = PUBLIC_URL
+        # The handwritten consent leg binds a typed username (explicit
+        # opt-in, C3).
+        os.environ[server.MANUAL_IDENTITY_ENV] = "on"
         self.app, self.inner_calls = self._app()
 
     def tearDown(self) -> None:

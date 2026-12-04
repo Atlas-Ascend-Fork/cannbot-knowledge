@@ -134,7 +134,7 @@ MCP 客户端接入时不需要手工填任何授权地址：客户端第一次�
 
 ### Docker（一键部署，团队共享）
 
-无需宿主 Python：克隆本仓后在 `docker/` 目录生成令牌文件并 `docker compose up -d --build`，检索索引在容器内自动构建、知识更新后随容器重启自动重建。部署、运维、迁移与容量手册见 [docker/DEPLOYMENT.md](docker/DEPLOYMENT.md)。
+无需宿主 Python：克隆本仓后在 `docker/` 目录生成令牌文件并 `docker compose up -d --build`，检索索引在容器内自动构建、知识更新后随容器重启自动重建。部署、运维与迁移手册见 [docker/DEPLOYMENT.md](docker/DEPLOYMENT.md)。
 
 容器内直接启动亦可使用 `platform-start.sh`（通用容器启动入口，自定位仓库根）：先校验检索索引（缺失或过期时容器内重建，失败即退出保持 fail-closed），随后以 HTTP 传输启动服务器；配合 `index_adopt.py` 可对持久卷上的索引做内容级采纳——全新克隆重写全部文件 mtime 时，逐卡 sha256 核验一致并恢复 mtime 即可跳过重建，任何内容差异仍走重建（fail-closed 不降级）。本地冒烟可先安装依赖并设置 `CANNBOT_MCP_PUBLIC_URL`（HTTP 必配项，本地可写 `http://127.0.0.1:8090`）与 `CANNBOT_MCP_TOKENS` 后直接 `bash mcp-server/platform-start.sh`。
 
@@ -153,8 +153,12 @@ MCP 客户端接入时不需要手工填任何授权地址：客户端第一次�
 | `CANNBOT_MCP_GITCODE_VERIFY` | 开 | `off` 关闭 GitCode 验证轨（/mcp 不再外呼 GitCode 验证令牌）；自建授权服务器不受影响 |
 | `CANNBOT_MCP_AUTH_SERVER` | 开 | `off` 端到端关闭自建授权服务器：设备码/授权码/激活/`/api/keys` 端点全部 404，`/mcp` 不再接受自签 JWT 与自服务 API Key（只剩 GitCode 验证轨 + 静态令牌）；两轨都关时发现端点一并 404 |
 | `CANNBOT_MCP_GITCODE_API` | `https://api.gitcode.com` | GitCode 用户接口 base（内网代理部署可覆盖） |
-| `CANNBOT_MCP_OAUTH_CLIENT_ID` / `CANNBOT_MCP_OAUTH_CLIENT_SECRET` | 空 | 预注册 GitCode OAuth 应用凭证。仅服务端使用：作为设备码/授权码流程中 GitCode 登录腿的身份源，**绝不发给任何客户端**（`/register` 返回的是本服务公共客户端注册，无 secret）；未配置时授权页退回手填用户名（仅限可信网络引导部署） |
-| `CANNBOT_MCP_PUBLIC_URL` | 必配（HTTP 部署） | 本服务对外 URL：授权栈的 issuer/resource 身份与 JWT `aud`（完整端点 URL）由它单源推导（见「授权栈」）；**多副本部署所有节点共享同一值**，否则跨节点验证必然失败 |
+| `CANNBOT_MCP_OAUTH_CLIENT_ID` / `CANNBOT_MCP_OAUTH_CLIENT_SECRET` | 空 | 预注册 GitCode OAuth 应用凭证。仅服务端使用：作为设备码/授权码流程中 GitCode 登录腿的身份源，**绝不发给任何客户端**（`/register` 返回的是本服务公共客户端注册，无 secret）；未配置时须显式开启 `CANNBOT_MCP_ALLOW_MANUAL_IDENTITY` 才能以手填用户名授权，否则授权页直接拒绝 |
+| `CANNBOT_MCP_ALLOW_MANUAL_IDENTITY` | 关 | 未配置 GitCode 应用时的身份逃生口：`on` 才允许授权页/激活页以手填用户名作为 principal（仅可信网络引导部署）。默认关——公网部署下匿名表单字段绝不能成为身份。配置了 `CANNBOT_MCP_OAUTH_CLIENT_ID` 时该开关被忽略（GitCode 始终优先） |
+| `CANNBOT_MCP_REDIRECT_ALLOWLIST` | 空 | 授权码可回跳的非 loopback 目标（逗号分隔的 URL 前缀，按路径边界匹配）。loopback（`localhost`/`127.0.0.1`/`::1`）始终放行，无需登记；托管型客户端或内部回调须显式登记，否则 `/authorize` 拒绝铸码 |
+| `CANNBOT_MCP_PUBLIC_URL` | 必配（HTTP 部署） | 本服务对外 URL：授权栈的 issuer/resource 身份与 JWT `aud`（完整端点 URL）由它单源推导（见「授权栈」）；**多副本部署所有节点共享同一值**，否则跨节点验证必然失败。若其带路径段（如 `https://host/gateway`），该路径兼作网关挂载前缀（见下） |
+| `CANNBOT_MCP_MOUNT_PREFIX` | 空 | 网关**原样透传**、不剥掉的路径前缀（如 `/gateway`）：入口把 `<prefix>/mcp` 规范化为 `path=/mcp` + `root_path=<prefix>`，路由表与 SDK 内部路由无需感知前缀。未配置时取 `CANNBOT_MCP_PUBLIC_URL` 的路径段。与 `CANNBOT_MCP_PUBLIC_PATH`（网关**会剥掉**的前缀，仅用于发现路径拼接）语义相反，两者可同时存在 |
+| `CANNBOT_MCP_PUBLIC_PATH` | 空 | 网关**剥掉**的路径前缀（如 `/mcp/gateway/mcp-server`）：仅影响 RFC 8414/9728 发现文档的插入式路径与页面内链接前缀，不参与请求路由剥离（那一职责属于 `MOUNT_PREFIX`） |
 | `CANNBOT_MCP_STATE_BACKEND` | `sqlite` | 状态后端：`sqlite`（默认，零依赖单机）或 `redis`（多副本共享全部认证状态：设备码/授权码/PKCE/refresh 台账/限流/冷却） |
 | `CANNBOT_MCP_STATE_REDIS_URL` | 空 | `STATE_BACKEND=redis` 时的连接串（必填）；Redis 不可达时进程拒绝启动（fail-closed） |
 | `CANNBOT_MCP_LOG` / `CANNBOT_MCP_LOG_DIR` | `auto` / `~/.local/state/cannbot-knowledge/mcp` | 调用日志开关（`on`/`off`/`auto`，auto=HTTP 开、stdio 关）与目录 |

@@ -176,13 +176,16 @@ class ResourceParameterHttpTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         saved_db = os.environ.get(server.AUTH_DB_ENV)
         saved_secret = os.environ.get(server.AUTH_SECRET_ENV)
+        saved_manual = os.environ.get(server.MANUAL_IDENTITY_ENV)
         os.environ[server.AUTH_DB_ENV] = str(Path(self._tmp.name) / "auth.db")
         os.environ[server.AUTH_SECRET_ENV] = "test-secret"
-        self._saved = (saved_db, saved_secret)
+        # The consent leg binds a typed username (explicit opt-in, C3).
+        os.environ[server.MANUAL_IDENTITY_ENV] = "on"
+        self._saved = (saved_db, saved_secret, saved_manual)
         self.app = self._app()
 
     def tearDown(self) -> None:
-        saved_db, saved_secret = self._saved
+        saved_db, saved_secret, saved_manual = self._saved
         if saved_db is None:
             os.environ.pop(server.AUTH_DB_ENV, None)
         else:
@@ -191,6 +194,10 @@ class ResourceParameterHttpTests(unittest.TestCase):
             os.environ.pop(server.AUTH_SECRET_ENV, None)
         else:
             os.environ[server.AUTH_SECRET_ENV] = saved_secret
+        if saved_manual is None:
+            os.environ.pop(server.MANUAL_IDENTITY_ENV, None)
+        else:
+            os.environ[server.MANUAL_IDENTITY_ENV] = saved_manual
         self._tmp.cleanup()
 
     def _grant(self, resource: str | None) -> tuple[str, str, dict]:

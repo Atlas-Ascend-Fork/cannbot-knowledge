@@ -87,6 +87,7 @@ class SdkCustomEndpointsTests(unittest.TestCase):
                 server.LOG_ENV,
                 server.OAUTH_CLIENT_ID_ENV,
                 server.OAUTH_CLIENT_SECRET_ENV,
+                server.MANUAL_IDENTITY_ENV,
             )
         }
         os.environ[server.SDK_AUTH_ENV] = "on"
@@ -102,6 +103,8 @@ class SdkCustomEndpointsTests(unittest.TestCase):
         # client id themselves.
         os.environ.pop(server.OAUTH_CLIENT_ID_ENV, None)
         os.environ.pop(server.OAUTH_CLIENT_SECRET_ENV, None)
+        # Opt into the manual-identity bootstrap this suite drives (C3).
+        os.environ[server.MANUAL_IDENTITY_ENV] = "on"
         importlib.reload(server)
         cls.authority = server._SDK_TOKEN_AUTHORITY
         assert cls.authority is not None

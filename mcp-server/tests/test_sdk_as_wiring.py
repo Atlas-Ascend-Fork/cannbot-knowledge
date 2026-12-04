@@ -91,6 +91,7 @@ class SdkAsWiringTests(unittest.TestCase):
                 server.AUTH_DB_ENV,
                 server.GITCODE_VERIFY_ENV,
                 server.LOG_ENV,
+                server.MANUAL_IDENTITY_ENV,
             )
         }
         os.environ[server.SDK_AUTH_ENV] = "on"
@@ -101,6 +102,10 @@ class SdkAsWiringTests(unittest.TestCase):
         # gitcode_verifier=None.
         os.environ[server.GITCODE_VERIFY_ENV] = "off"
         os.environ[server.LOG_ENV] = "off"
+        # No GitCode app: the consent leg binds a typed username via the
+        # explicit manual-identity opt-in (C3).
+        os.environ.pop(server.OAUTH_CLIENT_ID_ENV, None)
+        os.environ[server.MANUAL_IDENTITY_ENV] = "on"
         importlib.reload(server)
         cls.authority = server._SDK_TOKEN_AUTHORITY
         assert cls.authority is not None

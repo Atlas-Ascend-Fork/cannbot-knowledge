@@ -82,10 +82,15 @@ class ActivationBindingTests(unittest.TestCase):
             server.AUTH_SECRET_ENV,
             server.OAUTH_CLIENT_ID_ENV,
             server.OAUTH_CLIENT_SECRET_ENV,
+            server.MANUAL_IDENTITY_ENV,
         )
         self._saved = {k: os.environ.get(k) for k in env_keys}
         os.environ[server.AUTH_DB_ENV] = str(Path(self._tmp.name) / "auth.db")
         os.environ[server.AUTH_SECRET_ENV] = "test-secret"
+        # These tests drive the manual-identity bootstrap mode; it is now
+        # an explicit opt-in (C3) and the individual tests that cover the
+        # refusal path pop this variable.
+        os.environ[server.MANUAL_IDENTITY_ENV] = "on"
         os.environ[server.OAUTH_CLIENT_ID_ENV] = "cid_test"
         os.environ[server.OAUTH_CLIENT_SECRET_ENV] = "sec_test"
         self.app = self._app()

@@ -30,11 +30,13 @@ import server
 import state_store
 from mcp.server.auth.provider import (
     AuthorizationParams,
+    AuthorizeError,
     OAuthClientInformationFull,
     TokenError,
 )
 
 PUBLIC_CLIENT_ID = sdk_auth_provider.PUBLIC_CLIENT_ID
+GRANT_SUBJECT = "demo-user"
 GRANT_TYPES = [
     "authorization_code",
     "urn:ietf:params:oauth:grant-type:device_code",
@@ -345,8 +347,27 @@ class CannbotAuthProviderAuthSeriesTests(unittest.TestCase):
         self._fixture.close()
 
     def _authorize(self, resource: str | None) -> tuple[str, str, str]:
-        """authorize() → (code, verifier, challenge); asserts the code
-        and state ride back on the client's redirect_uri."""
+        """Consent-leg grant → (code, verifier, challenge).
+
+        The provider's ``authorize`` is deliberately NOT on the working
+        path (it is reachable from the consent-less POST /authorize, so
+        it refuses — see test_authorize_refuses_programmatic_mint). The
+        interactive flow mints the code on the consent page and binds the
+        verified identity from /oauth/authorize/confirm; this helper
+        reproduces exactly that pair of store calls.
+        """
+        verifier, challenge = _pkce()
+        session = self._fixture.auth_code_store.create(
+            REDIRECT_URI, challenge, "st-1", resource or ""
+        )
+        bound = self._fixture.auth_code_store.bind(session.code, GRANT_SUBJECT)
+        self.assertIsNotNone(bound)
+        return session.code, verifier, challenge
+
+    def test_authorize_refuses_programmatic_mint(self) -> None:
+        # C1: the SDK's POST /authorize route reaches this method with no
+        # consent step; a code minted here would carry the caller's own
+        # self-registered client_id as its identity. It must refuse.
         verifier, challenge = _pkce()
         params = AuthorizationParams(
             state="st-1",
@@ -354,16 +375,11 @@ class CannbotAuthProviderAuthSeriesTests(unittest.TestCase):
             code_challenge=challenge,
             redirect_uri=REDIRECT_URI,
             redirect_uri_provided_explicitly=True,
-            resource=resource,
+            resource=None,
         )
-        url = asyncio.run(self.provider.authorize(self.client, params))
-        parsed = urllib.parse.urlsplit(url)
-        self.assertEqual("http", parsed.scheme)
-        self.assertEqual("localhost:55685", parsed.netloc)
-        self.assertEqual("/callback", parsed.path)
-        query = urllib.parse.parse_qs(parsed.query)
-        self.assertEqual(["st-1"], query.get("state"))
-        return query["code"][0], verifier, challenge
+        with self.assertRaises(AuthorizeError) as ctx:
+            asyncio.run(self.provider.authorize(self.client, params))
+        self.assertEqual("access_denied", ctx.exception.error)
 
     def _load_for_exchange(
         self, code: str, verifier: str
@@ -395,7 +411,7 @@ class CannbotAuthProviderAuthSeriesTests(unittest.TestCase):
         self.assertEqual(REDIRECT_URI, str(loaded.redirect_uri))
         self.assertEqual(challenge, loaded.code_challenge)
         self.assertEqual(resource, loaded.resource)
-        self.assertEqual(PUBLIC_CLIENT_ID, loaded.subject)
+        self.assertEqual(GRANT_SUBJECT, loaded.subject)
         self.assertGreater(loaded.expires_at, time.time())
         self.assertEqual(["mcp"], loaded.scopes)
         self.assertTrue(loaded.redirect_uri_provided_explicitly)
@@ -496,7 +512,7 @@ class CannbotAuthProviderAuthSeriesTests(unittest.TestCase):
         self.assertIsNotNone(loaded)
         self.assertEqual(PUBLIC_CLIENT_ID, loaded.client_id)
         self.assertEqual(resource, loaded.resource)
-        self.assertEqual(PUBLIC_CLIENT_ID, loaded.subject)
+        self.assertEqual(GRANT_SUBJECT, loaded.subject)
         self.assertGreater(loaded.expires_at or 0, time.time())
         refreshed = asyncio.run(
             self.provider.exchange_refresh_token(self.client, loaded, ["mcp"])
