@@ -71,7 +71,7 @@ Options:
                   Only remove or refresh the managed project instructions. Reinstall
                   reuses the mode recorded by the previous installation unless a
                   mode is explicitly provided.
-  --with-mcp <true|false>
+  --with-mcp[=true|false]
                   Also write a project-level .mcp.json that starts the knowledge
                   repository MCP server (stdio via uv) and print equivalent
                   Claude Desktop, Cursor and remote HTTP configuration
