@@ -51,7 +51,7 @@ TYPE_KEYWORDS = {
 }
 DATE_TIME_RE = re.compile(
     r"^(?P<prefix>\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2})"
-    r"(?:\.(?P<fraction>\d+))?(?P<zone>[Zz]|[+-]\d{2}:\d{2})$"
+    r"(?:\.(?P<fraction>\d+))?(?P<zone>[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
 )
 
 

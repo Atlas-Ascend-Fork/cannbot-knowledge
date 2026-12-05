@@ -2584,5 +2584,19 @@ class MarkdownAngleDestinationRegression(unittest.TestCase):
             markdown_targets(text),
         )
 
+
+class Rfc3339OffsetRegression(unittest.TestCase):
+    def test_offset_minute_and_hour_boundaries(self) -> None:
+        from governance.contracts.schema import SchemaValidator
+
+        check = SchemaValidator._is_date_time
+        for zone in ("Z", "z", "+00:00", "-03:30", "+23:59", "-23:59"):
+            with self.subTest(zone=zone):
+                self.assertTrue(check("2026-11-18T02:00:00.123" + zone))
+        for zone in ("+00:60", "-12:99", "+24:00", "-24:00", "+99:01"):
+            with self.subTest(zone=zone):
+                self.assertFalse(check("2026-11-18T02:00:00" + zone))
+
+
 if __name__ == "__main__":
     unittest.main()
