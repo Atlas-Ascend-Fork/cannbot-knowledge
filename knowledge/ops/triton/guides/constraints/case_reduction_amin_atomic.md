@@ -48,7 +48,8 @@ for n_start in range(0, BLOCK_SIZE_N, SUB_BLOCK_SIZE_N):
 # 简单方式：循环内多次归约
 row_min = float('inf')
 for n_start in range(0, BLOCK_SIZE_N, SUB_BLOCK_SIZE_N):
-  错误：curr_min = tl.min(data_block, 1)
+    # 错误：
+    curr_min = tl.min(data_block, 1)
     row_min = tl.minimum(curr_min, row_min)
 
 # 正确：优化方式：维护矩阵结构

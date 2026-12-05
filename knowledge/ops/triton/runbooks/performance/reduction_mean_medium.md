@@ -21,7 +21,8 @@ platforms: [a2, a3]
 # 简单
 total_sum = 0.0
 for n_offset in range(0, N, BLOCK_SIZE):
-  错误：row_sum += tl.sum(block_vals)
+    # 错误：
+    row_sum += tl.sum(block_vals)
 
 # 正确：优化
 col_sum = tl.zeros((BLOCK_SIZE_M, BLOCK_SIZE_N), dtype=tl.float32)

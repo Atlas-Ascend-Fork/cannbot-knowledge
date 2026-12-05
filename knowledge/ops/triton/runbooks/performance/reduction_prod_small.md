@@ -22,7 +22,8 @@ platforms: [a2, a3]
 # 简单
 accumulator = tl.full((BLOCK_SIZE,), 1.0, dtype=tl.float32)
 for m in range(M):
-  错误：accumulator = tl.where(mask, accumulator * data, accumulator)
+    # 错误：
+    accumulator = tl.where(mask, accumulator * data, accumulator)
 
 # 正确：优化
 @triton.jit
