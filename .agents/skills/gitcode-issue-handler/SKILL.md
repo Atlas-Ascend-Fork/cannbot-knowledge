@@ -70,7 +70,7 @@ batch 以命令的 `required_references` 为当前阶段清单；同会话已读
 | 恢复异常、能力或阶段故障 | [runtime-state.md](references/runtime-state.md)、[runtime-capability-checks.md](references/runtime-capability-checks.md)、[policy-error-handling.md](references/policy-error-handling.md) 对应条目 |
 | 知识检索；显式知识维护 | [runtime-knowledge.md](references/runtime-knowledge.md)；[knowledge-maintenance.md](references/knowledge-maintenance.md) |
 
-GitCode API/Token/通用接口复用同级 gitcode-toolkit。首次安装或依赖异常见 [安装指南](docs/installation-guide.md)。状态字段仅在手动维护对应状态时查 [runtime-state-schema.md](references/runtime-state-schema.md)。
+GitCode API/Token/通用接口复用同级 gitcode-toolkit。本仓副本的安装与依赖检查见 [运行时配置](references/runtime-setup.md)。状态字段仅在手动维护对应状态时查 [runtime-state-schema.md](references/runtime-state-schema.md)。
 
 ## 完成条件
 

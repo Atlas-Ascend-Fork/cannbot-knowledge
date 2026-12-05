@@ -6,7 +6,7 @@
 
 ## 安装与运行目录
 
-- `gitcode-issue-handler` 与 `gitcode-toolkit` 必须安装到同一 `skills/` 根目录；不要另建 toolkit 副本。按当前 Skill 绝对路径得到 `ISSUE_HANDLER_SKILL_ROOT`，并令 `GITCODE_TOOLKIT_ROOT="$(dirname "$ISSUE_HANDLER_SKILL_ROOT")/gitcode-toolkit"`；后者不存在即报告安装不完整。
+- 本仓内置的 `gitcode-issue-handler` 与 `gitcode-toolkit` 位于同一 `.agents/skills/` 根目录，无需另行安装；不要另建 toolkit 副本。按当前 Skill 绝对路径得到 `ISSUE_HANDLER_SKILL_ROOT`，并令 `GITCODE_TOOLKIT_ROOT="$(dirname "$ISSUE_HANDLER_SKILL_ROOT")/gitcode-toolkit"`；后者不存在即报告内置依赖不完整。
 - Python、Git、临时目录和 git author 都是按操作触发的能力，不是 Skill 加载条件；仅运行本地配置脚本时需要 Python 3.10+ 与 `yaml`（PyYAML），首次运行依赖 API 的 Python handler 脚本时再按 `requirements.txt` 验证可导入 `requests`。
 - 配置模板来自本 Skill 的 `assets/`，运行配置只写目标仓库；不改 Skill 安装目录、仓库级 `AGENTS.md`/`CLAUDE.md`，不写 Token。配置和运行树按需创建，空 `repo` 在目标确认后保存。
 - 进入仓库操作后始终以已解析仓库根为命令工作目录。依赖 Git 的操作先完成 Git 检查，写产物前确认父目录可写，再非覆盖地创建 `.cannbot/gitcode-issue-handler/{config,data,reports,logs,cache,images,repro,worktrees,tmp}`。仅在 `.git/info/exclude` 精确查重并追加 `/.cannbot/gitcode-issue-handler/`，不改 `.gitignore`。
@@ -75,4 +75,4 @@ ISSUE_HANDLER_EXCLUDE="$(git rev-parse --git-path info/exclude)"
 mkdir -p "$(dirname "$ISSUE_HANDLER_EXCLUDE")"
 grep -Fqx '/.cannbot/gitcode-issue-handler/' "$ISSUE_HANDLER_EXCLUDE" 2>/dev/null || printf '/.cannbot/gitcode-issue-handler/\n' >> "$ISSUE_HANDLER_EXCLUDE"
 ```
-Marketplace/install-helper 与 `npx skills` 安装方式见 [安装指南](../docs/installation-guide.md)。
+本裁剪副本随知识仓内置，由仓内的 [knowledge-issue-handler](../../knowledge-issue-handler/SKILL.md) 直接调用，不经 `install.sh` 安装；裁剪范围见 [Vendored 副本说明](../VENDORED.md)。
