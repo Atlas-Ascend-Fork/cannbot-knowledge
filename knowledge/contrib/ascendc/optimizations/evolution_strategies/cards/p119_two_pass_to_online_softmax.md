@@ -13,8 +13,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/120ae95ac453606fe8eb69a5d1662382d30fc315/community/ops/evolution-strategies/references/cards/P119_two_pass_to_online_softmax.md
   role: primary
+- resource: https://github.com/tile-ai/tilelang-ascend/blob/24d0bc21f1ca896616a6b6dcf12e421a8e005c24/examples/softmax/example_online_softmax.py
+  role: supporting
 created_at: '2026-10-09T00:00:00Z'
-updated_at: '2026-10-09T00:00:00Z'
+updated_at: '2026-12-01T00:00:00Z'
 platforms:
 - a2
 ---
@@ -80,6 +82,16 @@ for (int64_t s2 = 0; s2 < skv; s2 += s2Base) {           // K/V 各读一次
 - ❌ 归一化不防零：全 mask 行 `l == 0` 产生 NaN。
 - ❌ tile 内先减 tileMax 再合并：p 必须减全局 running max（m_new），只减 tile max 会溢出。
 
+## 补充实例：TileLang DSL online softmax（tilelang-ascend example_online_softmax）
+
+TileLang-Ascend 的 `examples/softmax/example_online_softmax.py` 是同一 online 思想的 DSL 表达，三点与 AscendC 侧对应：
+
+- **fp32 升精度计算**：`use_float32_compute = dtype in ["bfloat16", "float16"]`，低精度输入在搬入 UB 后 `cast_or_copy` 到 fp32 再算 max/sum/exp，收尾再降回输入 dtype——与本卡"acc 用 fp32、p cast 回输入 dtype"的 dtype 纪律一致。
+- **整行块分核 + VEC_NUM 劈半**：`sub_block_M = block_M // VEC_NUM`，每核处理一个完整行块（"One core process one block row"），两个 Vector 核按 vid 各取一半行；列方向按 `block_N` 流式扫，running max/sum 驻 UB（`prev_max/prev_sum` 初值 `-inf / 0`）。
+- **DSL 原语映射**：`T.reduce_max(a_cal, tile_max, dim=-1)` + `T.tile.max(tile_max, prev_max, ...)` 实现 running max；`T.tile.sub(tmp_exp, prev_max, tile_max)` 算 `m_old - m_new` 的 rescale 因子；`T.tile.fill(prev_max, -T.infinity)` 对应 m_old=-INF 初始化（见「常见陷阱」第二条）。
+
+取数要点：该示例是**纯向量算子**（无 Cube/PV 链接），展示的是 online softmax 状态机的最小 DSL 骨架；attention 场景下按本卡主体把 PV 的 Cube 链接上即可。
+
 ## 代码搜索关键词
 
 ```bash
@@ -88,4 +100,6 @@ grep -nE "pass|PASS|for.*S_kv|for.*skv" op_kernel/*.cpp
 grep -nE "Exp\\s*\\(|ReduceSum|WholeReduceSum|BlockReduceMax" op_kernel/*.cpp
 # 检测是否已是 online（已改写则不适用）
 grep -nE "SoftmaxFlash|online|rescale|rowMax|running" op_kernel/*.cpp
+# TileLang DSL 侧信号（补充实例）
+grep -nE "reduce_max|tile\.max|tile\.fill|use_float32_compute" *.py
 ```

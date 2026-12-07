@@ -1,11 +1,11 @@
 # 进化策略卡（P/D/A/R 系列）
 
-> 注：P148–P161 当前为 `draft`（待实际算子正确性/性能验证证据），不视为 stable 策略。
+> 注：P148–P161、P165–P167 与 P168–P172 当前为 `draft`；P162–P164 为 `stable`（均有全量 50-case 同设备背对背 A/B，证据归档未随仓提供）。P168–P172 的证据为 tilelang-ascend 开源示例（链接见各卡 sources），未经内部隔离 A/B。
 
 
-AscendC 算子性能进化优化的精选策略库，175 张卡按原文件名平铺（原 evolution-strategies `references/cards/`，文件名小写化），索引按算子族分组。
+AscendC 算子性能进化优化的精选策略库，186 张卡按原文件名平铺（原 evolution-strategies `references/cards/`，文件名小写化），索引按算子族分组。
 
-## Matmul 系（43 张）
+## Matmul 系（45 张）
 - [P151: MIX(CV) per-task 固定成本墙：优先 M 方向合批，而不是加宽 N](p151_mgroup_batching.md)：MIX(CV) kernel 中中间量经 GM ring 从 Cube 交给 Vector 时，每个 task 都要付跨核握手、L0C alloc/free、Fixpipe 发射与两侧标量链的固定成本；当该成本与 task 的有效 pipe 时间同量级时，沿天然复用的 M 轴把多行合成一个 task（mGroup）比加宽 N 更可行，因为 N 方向受 L1 tile 双缓冲容量限制。
 
 - [P102: 标量/向量模拟矩阵运算 → MIX CV 融合重写](p102_scalar_matmul_to_cv_fusion_rewrite.md)：当 kernel 用**标量循环或纯 Vector 指令模拟矩阵运算**（dot product、matmul、三角求…
@@ -51,7 +51,10 @@ AscendC 算子性能进化优化的精选策略库，175 张卡按原文件名�
 - [P92: Matmul 基本块计算访存比优化 (Matmul Base Block Compute-to-Memory Ratio)](p92_matmul_block_compute_ratio.md)：Matmul 基本块参数 `[baseM, baseN, baseK]` 直接影响 Cube 计算访存比和 MTE2…
 - [P93: Matmul K 轴错峰访问内存 (Matmul K-Axis Staggered Memory Access)](p93_matmul_k_stagger_access.md)：多核执行 Matmul 时，若输入矩阵 A 或 B 的 GM 地址相同，多核同时访问相同 GM 地址会导致地址冲突，M…
 
-## Attention 系（46 张）
+- [P168: TileLang GEMM 三级缓冲基础 tile（block 128×256、K_L1=64）+ Persistent 静态分核 + AUTO_SYNC 尾块](p168_tilelang_gemm_basic_tiles_persistent.md)：TileLang 在 Ascend 上写 GEMM 的基础配方：A/B 进 L1、fp32 累加器进 L0C，K 按 64 分段，gemm_v0 用 init=(k==0) 首段清零；Persistent 24 核静态派发任意块数；开 TL_ASCEND_AUTO_SYNC+MEMORY_PLANNING 免手写 barrier、支持任意非整除尾块。
+- [P169: TileLang int4/int8 量化 GEMM（GM nibble 打包 + CAST_RINT + L0C int32 累积 + UB per-channel scale）](p169_tilelang_int4_quant_matmul.md)：int4 仅默认 ascendc target 且 s4 加载无转置模式；GM nibble 打包（低 nibble=偶元素）；T.tile.cast(CAST_RINT) device 侧量化；int8×int8→int32 L0C 累积后经 GM workspace 中转，双 V 核（VEC_NUM=2）在 UB 内做 fp32 per-channel scale 并 CAST_RINT 出 fp16。
+
+## Attention 系（51 张）
 - [P140: MLA（kvHeads=1）的 M-tile 放大到 qHeads（UB/L0 自适应）](p140_mla_large_m_tile.md)：FA 里单个 Cube GEMM 的 M 维上限 = **共享同一份 K/V 的查询行数**。
 - [P142: Attention UB 常驻 O 累加器](p142_attention_ub_o_accumulator.md)：Flash Attention 每处理一个 KV tile 都要更新输出 O：…
 - [P143: Attention host 端 launch 合并 + per-shape tiling 缓存](p143_attention_host_launch_merge.md)：910B2C 上小 shape / fp32 路径的 attention 容易被 host 侧固定开销主导：每次调用重复 `at::empty`、workspace 清零、tiling 结构体 H2D 拷贝、多个 split kernel 独立 launch。
@@ -99,8 +102,14 @@ AscendC 算子性能进化优化的精选策略库，175 张卡按原文件名�
 - [P80: Sink Token 流水线注入与 S2 块跳过 (Sink Task Pipeline Injection and S2 Block Skip)](p80_sink_task_pipeline_injection.md)：在 Streaming LLM 的 Attention Sink 场景中，将 sink token（前 N 个 tok…
 - [P81: Resident UB/TBuf Buffer Reuse (UB/TBuf 常驻 Buffer 复用)](p81_resident_ub_tbuf_reuse.md)：将小尺寸参数、跨迭代状态、梯度累加器或迭代式中间结果一次性搬入或初始化到 UB/TBuf 常驻 buffer，并在整个…
 - [P91: Softmax 梯度预计算独立阶段 (Softmax Gradient Pre-Computation Phase)](p91_softmax_grad_precompute.md)：在 Flash Attention 反向传播中，将 softmax gradient 的计算（`sum_i = sum…
+- [P162: Decode KV-Tile 任务粒度 + Head 级 KV 复用（(b,h) → (b, kv-split) + split/merge）](p162_decode_kv_tile_head_reuse.md)：decode / 小 M attention 中 H 个 query head 共享同一份 K/V 行；按 (b,h) 发射 task 会把同一份 K/V gather H 遍，KV 流量被放大 H 倍，且每个 tile 的 gather→cast→vector 链堆满逐 head barrier。把 task 改为 (b, KV 分片)，每个 tile 只 gather 一次、G 个 head 在 UB 内复用，再用 split/merge 补并行度。
+- [P163: Attention 分阶段 Launch 的 Cube/AIV 分工（QK/PV 上 Cube、softmax 留 AIV、stream 顺序同步）](p163_attention_staged_launch_cv.md)：CV 融合 attention 若用 CrossCore flag 做单核内 AIC/AIV 流水，flag credit 会跨 launch 残留，同进程多次调用出现错乱；把 QK^T/PV 与 softmax 拆成 4 个独立 entry 顺序 launch，QK/PV 走 Cube Mmad、softmax 留 AIV、阶段间只靠同 stream 顺序同步，可获得稳定的 CV 分工。
+- [P167: 行批量化向量 softmax（R 行一次搬入 + 2D AR reduce）](p167_row_batched_vector_softmax.md)：把 softmax 的循环粒度从“一行一次”改成“R 行一批”：一次连续搬运 R 行、用 Pattern::Reduce::AR 一次算出 R 行的 max/sum，逐行只保留 mask/减 max/归一化等必要标量项，把每行的 barrier 与 GetValue 往返摊薄 R 倍。
 
-## 通用策略（28 张）
+- [P170: TileLang SFA GQA 的 REPLICATE_H 头拆分（head_kv>64 → 64/block）与 L1/L0C/UB 三级分配](p170_tilelang_sfa_gqa_replicate_h.md)：head_kv 超 64 时 REPLICATE_H=head_kv//64 复制到多核、每核 64 head（Cube M 维舒适区），V 侧再按 v_block=H/2 劈半；UB 按 32B 对齐（ub_len=max(32/elem_bytes, v_block)）；网格 batch×seq×REPLICATE_H×kv_group 四维压一维；L1 存 q/kv/acc_s、L0C 存两个 fp32 累加器、UB 存 online softmax 状态，中间量外置 4 块 workspace。
+- [P171: TileLang Lightning Indexer 手动 C/V Scope 分离 + FIX cross_flag 跨核同步 + copy 融合 ReLU](p171_tilelang_lightning_indexer_cv_split.md)：C scope 内 Q/K 进 L1、gemm_v0(transpose_B=True) 打分、T.copy(enable_relu=True) 搬运路融合 ReLU，set_cross_flag("FIX",0) 通知 V 侧；V scope wait_cross_flag(0) 后做加权/归约/topk；MEMORY_PLANNING 让生命周期不重叠的 UB buffer 复用地址。
+
+## 通用策略（32 张）
 - [P144: host 端计算全局池化与 BN 训练统计，标量传参替代设备归约/往返同步](p144_host_pool_bnstats_scalar_pass.md)：CV-Attn（CP8 门控广播）与含 `BN(training)` 的算子，其数学链常是：…
 - [P147: NPU 卷积输入 12-sig-bit 舍入模拟（host 侧复现 F.conv2d 数值）](p147_npu_conv_12sig_rounding_emulation.md)：910B2C 的 `F.conv2d` 参考实现会先把**激活与卷积核**都转成 **12 有效位（12-sig-bit, RNE）**…
 
@@ -130,6 +139,11 @@ AscendC 算子性能进化优化的精选策略库，175 张卡按原文件名�
 - [P7: 32B Alignment + DataCopyPad (数据对齐与填充)](p7_data_alignment.md)：参考实现充分利用了Ascend C的向量化指令（如Adds、Cast、Duplicate等）进行高效计算。
 - [P8: UB Memory Partitioning (UB内存分区管理)](p8_ub_memory_mgmt.md)：针对BF16（BFloat16）数据类型，参考实现采用了高精度中间计算策略。
 - [P9: Deterministic Output via Workspace (确定性输出)](p9_deterministic_output.md)：在多核并行场景下，如果多个核同时更新同一权重行，由于执行顺序不确定，最终结果虽然是正确的（原子加），但浮点累加顺序不同…
+- [P164: 静态权重/掩码的 Forward 外预处理（host 侧字节等价预构建 + 小 copy 合批）](p164_static_prep_host_offload.md)：算子每次 forward 都重复做静态权重/掩码的 pad、cat、permute、contiguous 与 mask 构建，几十个 aten 小 kernel 可占 task-time 的 35-40%；把这些"只由配置和 shape 决定"的准备在 host 侧一次性构建（逐字节等价、单次 H2D），或至少把 per-head 的 narrow+copy 合批，可把每个 shape 一次的静态开销移出热路径。
+- [P165: 纯 Cube / 纯 AIV 分段多 kernel 编排（launch 边界即同步）](p165_pure_pipe_multikernel_orchestration.md)：把整条 attention-backward 链拆成若干只含一种执行单元的 launch：GEMM 全部走 ASCENDC_CUBE_ONLY（AIV 立即退出），pack/面板/scale/unpack 全部走纯 AIV；host 顺序编排，kernel 边界提供同步，不用 MIX 跨核握手。
+- [P166: 位级精确参考序契约（在严格逐元素 gate 下，按参考的算子顺序与精度复现）](p166_bit_exact_reference_order_contract.md)：当正确性门槛是逐元素 MARE 而不是全局 MERE 时，“数值更优”的改写会被近零元素放大成失败；本策略把参考实现的 DAG 顺序、归约树和分段精度当成硬约束逐条复现——fp32 全 K、scale 后置、面板 fp32、dterm 交给 torch 自身归约。
+
+- [P172: TileLang Developer 手工 pipe 流水（stages=2 UB 双缓冲 + set_flag/wait_flag mte2→v→mte3 环形事件链）](p172_tilelang_manual_flags_pipeline.md)：UB buffer 开 stages 维双缓冲，循环外预发 mte3→mte2 信用，循环内按 cur/nxt 取模交替——wait mte3→mte2(nxt) 预取、wait mte2→v(cur) 计算、set v→mte3(cur) 搬出、set mte3→mte2(cur) 释放；事件按 pipe 对独立编号，set/wait 严格配平。
 
 ## 小族与数据通路（29 张）
 - [P146: 910B2C 非对齐 DMA 与标量通道加固套件](p146_910b2c_alignment_scalar_hardening.md)：910B2C 上小空间维（H×W ≤ 23×23）算子的搬运/标量行为与常规假设差异很大，违反即…

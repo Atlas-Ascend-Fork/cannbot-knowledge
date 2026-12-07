@@ -15,8 +15,10 @@ sources:
     role: supporting
   - resource: https://gitcode.com/liuyu15819/cannbot-skills/blob/f549d6d3320ac49e3e6e766600fd32bbaf37782a/cases/f25_quick_batch_weight_init_counted_per_case_910b2c.json
     role: evidence
+  - resource: https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p174_small_shape_benchmark_protocol.md
+    role: supporting
 created_at: "2026-10-28T00:00:00Z"
-updated_at: "2026-10-28T00:00:00Z"
+updated_at: "2026-12-03T00:00:00Z"
 platforms:
   - a2
 ---
@@ -60,6 +62,16 @@ PyTorch 参考侧（`model.py`）用同样的构造代码，**ref 与 asc 各付
 同一份**未改动**的基线内核，在不同时间点、不同 `--warm-up` 下用同一 ref 缓存测量，结果会有
 可观差异（同一份代码可差几个百分点以上）。⇒ 绝对数值不可跨时间点、跨 warm-up 比较；
 DVFS/预取状态会随 warm-up 次数变化。
+
+## 补充实例：微秒级小 shape 的冷启动/稳态档位与分组归因（2026-12-03）
+
+> 来源：z00956909 BatchMatmul 51 例 / FusionAttention 61 例实测（910B2C），经 [PR#5 p174 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p174_small_shape_benchmark_protocol.md) 提炼并入。本卡「二次陷阱」的又一实测形态。
+
+- **冷启动/稳态档位**：`msprof --quick --warm-up=3` 后的第 4 次 launch 不一定是稳态。设备空闲后的前几次 launch 是冷启动；能否在 warmup 内进入稳态取决于**同时点亮的核数**——BMM 实测 1/2/4 核始终停在 8.5 us 冷启动档，8 核能在 4.5 us 档进入稳态；同一 kernel 冷启动 8.5 us、稳态 3.1 us。
+- **「计算量更大的 shape 反而更快」多为假象**：核数不同导致的稳态进入差异，不是带宽/算力模型失效。任何改变核数/块数的对照实验，必须先确认双方处于同一状态（同为冷启动或同为稳态）。
+- **主判据**：mean speedup + geomean 耗时（辅助 median 与 `|Δ|>50%` 例数）；**不用**「比标杆快的例数」——标杆自身 ±10% 抖动即可让该计数在 15~19 间跳变。
+- **分组归因 + 天然对照组**：按路径/维度切组，保留一条"未改一行"的路径做对照——BMM 只改 Cube 路径：Cube 24 例 0.536→0.871（真信号），Vector 27 例 0.944→0.982（噪声带内）；对照组也大幅变化时先怀疑测量而不是优化。
+- **复测定稿**：首测→复测的中位差可达 7.8%，最终数字以复测为准；跨窗口只认同窗口同设备 paired 比值（X161）。
 
 ## Resolution
 

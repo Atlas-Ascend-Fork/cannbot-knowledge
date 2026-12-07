@@ -17,8 +17,10 @@ sources:
     role: supporting
   - resource: https://gitcode.com/liuyu15819/cannbot-skills/blob/f549d6d3320ac49e3e6e766600fd32bbaf37782a/cases/f19_cann_version_mismatch_aicore_exception_910b2c.json
     role: evidence
+  - resource: https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p173_ascendc_launch_env_pitfalls.md
+    role: supporting
 created_at: "2026-10-27T00:00:00Z"
-updated_at: "2026-10-27T00:00:00Z"
+updated_at: "2026-12-03T00:00:00Z"
 platforms:
   - a2
 ---
@@ -52,6 +54,14 @@ platforms:
  系统 python3 的旧版 torch 与新版 CANN 不配套时会出现符号/ABI 问题。
 4. `evaluate_ascendc.sh` 会自己 source 环境；但 `msprof_profile_run.sh` **不会** ——
  跑性能前不设 `LD_LIBRARY_PATH` 会表现为「全部 case -> ERR / Could not load this library」。
+
+## 补充实例：device 映射与基线复现诊断（2026-12-03）
+
+> 来源：z00956909 BatchMatmul/FusionAttention 两优化线实测（910B2C），经 [PR#5 p173 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p173_ascendc_launch_env_pitfalls.md) 提炼并入。
+
+- **device 映射**：进程内张量一律 `npu:0`，物理卡号经 `ASCEND_RT_VISIBLE_DEVICES` 选择；直连 `npu:N` 跑自定义 kernel 报 507035 / 507015，根因是设备映射而非代码。
+- **基线复现 = 环境证据**：首个 case 就报 507015/507014/507035，且**未改动的基线 wheel 同样复现** → 先按环境/骨架问题处理（本卡诊断模式的又一实测形态）。"原始 wheel 也复现"不是放弃理由，恰恰是环境问题而非 kernel 问题的证据。
+- **自建 launch 骨架排查顺序**：task type / 编译 arch（`dav-c220-cube` 只编 cube 指令集）→ device 映射 → sys-workspace（Matmul 高阶 API 缺 `SetSysWorkspaceForce`，见 P46）→ 指针/越界。每步用未改动基线做对照。
 
 ## 来源
 

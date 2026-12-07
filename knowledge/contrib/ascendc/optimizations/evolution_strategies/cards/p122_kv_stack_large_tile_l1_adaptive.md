@@ -13,8 +13,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/120ae95ac453606fe8eb69a5d1662382d30fc315/community/ops/evolution-strategies/references/cards/P122_kv_stack_large_tile_l1_adaptive.md
   role: primary
+- resource: https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p175_small_shape_structural_fix.md
+  role: supporting
 created_at: '2026-10-09T00:00:00Z'
-updated_at: '2026-10-09T00:00:00Z'
+updated_at: '2026-12-03T00:00:00Z'
 platforms:
 - a2
 ---
@@ -81,6 +83,7 @@ for (kvSIdx ...; kvSIdx < kvEnd; kvSIdx++) {    // 每轮 512 个 KV
 - ❌ embed > 256 时仍按 256 切 kDyn → L1 预算公式溢出为负，nDyn 算成巨大值（无符号回绕）。
 - ❌ causal 场景尾块仍按 512 满载 → 多读多算且 mask 越界；必须配合 P123 的 `noSkipKvS`。
 - ❌ 堆叠块大于实际 kvSeqlen 时不取 min → GM 越界读。
+- ❌ **适用边界（2026-12-03 补充，经 [PR#5 p175 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p175_small_shape_structural_fix.md) 并入）**：20 us 级 BNSD 小 shape 上 `blockN` 64→128 实测慢 8%~17%——每 KV tile 的跨核握手固定成本已占主导，加大 tile 的收益被握手成本抵消。launch-bound 极小 shape 保持窄 tile；大块化收益的前提是计算/搬运占主导，而非每 tile 握手占主导（z00956909 FusionAttention 优化线 61 例实测，910B2C）。
 
 ## 代码搜索关键词
 
