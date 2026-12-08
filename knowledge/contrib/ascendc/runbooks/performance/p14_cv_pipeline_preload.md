@@ -83,7 +83,9 @@ grep -n "workspace\|Workspace\|GM_ADDR.*ws" {KERNEL_DIR}/*.cpp >> /tmp/p14_locat
 
 **必须在 {NOTE_FILE} "Playbook Step 3A" 明确声明**：`form: alpha | beta | gamma`
 
-**P14 主要针对形态 α**。非 α 建议换策略。### 3B. Canonical Template（形态 α）
+**P14 主要针对形态 α**。非 α 建议换策略。
+
+### 3B. Canonical Template（形态 α）
 
 ```cpp
 // === 改造前（串行 + SyncAll）===
