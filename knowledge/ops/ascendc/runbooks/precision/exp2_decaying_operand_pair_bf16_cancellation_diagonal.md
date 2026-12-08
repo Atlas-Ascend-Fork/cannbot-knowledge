@@ -45,11 +45,14 @@ because |g| grows along the chunk.
 | `k_decayed`, `q_decayed`, `k_inv` | ~0 | -- | operands themselves correct |
 | **`mraw` = q_decayed @ k_inv^T** | **0.0959** | -- | **defect** |
 | `lraw` = k_decayed @ k_inv^T | 0.0038 | -- | ok, see why below |
+
+```text
     mraw mean |err| on the diagonal      1.8e-05      <- looks fine
     mraw mean |err| off the diagonal     8.2e+19      <- on values ~1e34, so relatively tiny
     kernel diag[0..3]  -0.000594  0.013999  -0.013990  -3.5e-05
     fp64   diag[0..3]  -0.000586  0.014017  -0.013976   +1.0e-06
                                                         ^^^^^^^ 35x wrong by row 3
+```
 **Why the sibling matmul hides it.** `L = tril(k_decayed @ k_inv^T, -1)` is STRICTLY
 lower, so it discards the diagonal, and its kept entries have `g_i - g_j < 0` and are
 exponentially small -- absolute error there is negligible. `Mqk = tril(q_decayed @

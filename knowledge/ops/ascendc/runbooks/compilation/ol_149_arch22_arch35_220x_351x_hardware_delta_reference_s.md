@@ -82,7 +82,7 @@ aliases: ["OL-149"]
 |---|---|
 | AIPP hardware instruction | ✗ **REMOVED** — software emulated; `SetAippFunctions`/`LoadImageToLocal` slower on A5 |
 | UB debug helpers (`CheckLocalMemoryIA`) | ✗ **REMOVED** — registers gone |
-| SIMT mode (up to 2048 threads, direct GM access) | ✗ | ✓ **NEW** — see OL-150 in Batch 3 |
+| SIMT mode (up to 2048 threads, direct GM access) | ✓ **NEW** — see OL-150 in Batch 3 |
 
 ### Newly supported data types
 

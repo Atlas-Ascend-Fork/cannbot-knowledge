@@ -50,7 +50,7 @@ something that already knows the right answer — which is the thing being sough
 | check narrower than conclusion | `git log @{u}..HEAD` = 0 ⇒ "the whole directory is pushed" | say WHICH scope the zero belongs to |
 | the invisible layer | `git status` hides ignored ⇒ 37G reported "clean" | `--ignored`; ref-based tools cannot see non-git dirs |
 | gate reached ≠ work completed | "only PyYAML needed to reach O2.5" ⇒ "control plane needs only PyYAML", while CPU-truth bundling needs torch | push to the TERMINAL state before concluding scope |
-| pipe eats the exit code | `cmd | head; echo $?` returns `head`'s status | read `$?` without a pipeline |
+| pipe eats the exit code | `cmd \| head; echo $?` returns `head`'s status | read `$?` without a pipeline |
 
 **Two mandatory actions**:
 1. **Positive control** — prove the check CAN produce the other verdict. An always-green gate and a

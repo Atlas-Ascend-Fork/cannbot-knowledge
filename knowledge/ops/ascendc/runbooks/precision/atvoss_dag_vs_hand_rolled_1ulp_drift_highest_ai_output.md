@@ -46,7 +46,7 @@ with the longest chained reduce/EMA/normalize sequence.
 **Concrete anchor (apply_adam_w_v2, 2026-05-14)**:
 | Output | A3 path (hand-rolled `.h`) | A5 path (atvoss DAG) | Observed drift |
 |---|---|---|---|
-| `m` (1st-moment EMA) | `apply_adam_w_v2_b16.h` → tight Cast/Mul/Sub/Add chain | DAG node `OpGradCast_ × OpBeta1Sub1` → accumulator | max |Δm| ≈ 1.5e-8 fp32 (1-ULP), 6.1e-5 fp16 (1-ULP @ scale 0.5), 4.9e-4 bf16 (sub-ULP @ scale 1.0) |
+| `m` (1st-moment EMA) | `apply_adam_w_v2_b16.h` → tight Cast/Mul/Sub/Add chain | DAG node `OpGradCast_ × OpBeta1Sub1` → accumulator | max \|Δm\| ≈ 1.5e-8 fp32 (1-ULP), 6.1e-5 fp16 (1-ULP @ scale 0.5), 4.9e-4 bf16 (sub-ULP @ scale 1.0) |
 | `v` (2nd-moment) | bespoke `.h` | DAG | **bit-exact** |
 | `var` (param) | bespoke `.h` | DAG | **bit-exact** |
 | `max_grad_norm` | bespoke `.h` | DAG | **bit-exact** |

@@ -38,7 +38,7 @@ aliases: ["DEFAULT_PROFILE_ID"]
 
 判据是 `matched = |a-g| <= atol + rtol*|g|`，再对全部元素取 `matched_ratio`，门为 `>= 0.99`。bf16 档 `atol = rtol = 2^-6 = 0.015625`。
 
-| 实例 | `max|golden|` | `atol / max|golden|` | 该档结果 |
+| 实例 | `max\|golden\|` | `atol / max\|golden\|` | 该档结果 |
 |---|---|---|---|
 | A | 约 `9e-4` | 约 `17.4` | 全档失去分辨力；`fp32` 档（`atol=2^-16`）才有信息：dq 0.88%、dk 7.97%、dv 79.3% |
 | B | `0.01809` | 约 `0.86` | **仍然无法失败**，见下表 |

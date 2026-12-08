@@ -54,7 +54,7 @@ grep -nE "beta|g\b|gate|decay|corr|kkt|qkt" \
 | 元素 | 当前值 | 目标值 | 修改位置 |
 |---|---|---|---|
 | 序列循环 | 逐 token 串行 | 三阶段 chunk-scan（C=64） | op_kernel/*.cpp:L? |
-| 块内预计算 | 无（token 级） | Stage1：KKT/QKT/cumsum/求逆|cumprod/kcumdecay/v_inner/q_prime | op_kernel/*.cpp:L? |
+| 块内预计算 | 无（token 级） | Stage1：KKT/QKT/cumsum/求逆\|cumprod/kcumdecay/v_inner/q_prime | op_kernel/*.cpp:L? |
 | 块间状态 | 逐 token 更新 | Stage2：每 chunk 一次 state 更新（(Dv,Dk) 小矩阵） | op_kernel/*.cpp:L? |
 | 输出 | 逐 token 累加 | Stage3：out = attn_inter + masked_qkt@v_new | op_kernel/*.cpp:L? |
 | chunk 边界 | 无 | C=64 + 尾块 lastChunkSize 特化 | op_kernel/*.cpp:L? |
