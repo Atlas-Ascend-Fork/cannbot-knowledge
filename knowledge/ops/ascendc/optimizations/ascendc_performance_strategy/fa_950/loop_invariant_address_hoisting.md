@@ -11,8 +11,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/FA-A5/01-loop-invariant-address-hoisting.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/vector_inner_memory_hoisting/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - '950'
 ---
@@ -302,6 +304,21 @@ source <set_env> && pytest <op>/test/test_<op>.py -q                   # 精度�
 不减少标量装载次数与搬运指令数——那是策略 02 与搬运类策略的范围。
 精度必须逐位一致；有差异即为拆分错误（首查类型转换链）。
 ```
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A5（平台 ID：950）架构范围。只批量外提前后迭代无读写依赖的向量访存，保持地址和缓冲生命周期合同。 历史参数和收益按本卡的对照口径重新标定。
+
+### 向量内循环读写批量外提以摊薄访存启动
+
+- 候选动作：仅把依赖允许的读写批量移出内循环；保持独立链数、逻辑元素数及算术顺序。
+- 边界：
+  - 证明读写外提后数据身份和值与原循环一致。保持可能别名造成的读写先后、每轮有效范围及累加顺序。
+  - 保持独立链数和算术顺序。核算批量装载后的缓冲或寄存器峰值、尾块、可见性和回收点。
+- 验证：固定输入、设备与工具链，隔离该主干预做基线对照；直接观测 `instruction_count, load_store_count, kernel_duration`（对应瓶颈 `scalar_overhead, dependency_stall`）及端到端耗时，并验证尾块、边界 shape 与数值精度无回归。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/vector_inner_memory_hoisting/strategy.md)
 
 ## 检索卡（短卡）
 

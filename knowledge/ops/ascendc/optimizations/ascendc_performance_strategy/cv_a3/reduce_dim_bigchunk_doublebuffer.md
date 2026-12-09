@@ -11,8 +11,12 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/cv-A3/07-reduce-dim-bigchunk-doublebuffer.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/iteration_boundary_drain_removal/strategy.md
+  role: supporting
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/reorder_offload_out_of_bulk_path/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - a3
 ---
@@ -200,6 +204,26 @@ platforms:
 - 第二步再上大块合并：增量收益应显著小于第一步（次要增强定位）；若增量反超大块，重新归因。
 
 回退条件：容量不够双缓冲（先缩单小块）；精度失败定位到尾块清零/偏移/累加初始化任一；常驻场景出现回退。
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A3（平台 ID：a3）架构范围。在目标搬运与片上重排能力范围内组织双缓冲，保留尾块、槽释放及归约顺序约束。 历史参数和收益按本卡的对照口径重新标定。
+
+### 按槽生命周期评估迭代边界是否可重叠
+
+- 候选动作：逐迭代排空确实压低重叠时，只删除已有可证明等价完成边覆盖的排空点。
+- 边界：逐个槽和代次证明搬入完成到首读、末读到覆写。核对空任务和首轮预置，最后只排空已发的工作。
+- 验证：覆盖多轮、槽换代、非整除尾和退出；确认读写正确后比较时间线重叠与总耗时。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/iteration_boundary_drain_removal/strategy.md)
+
+### 连续搬入后在片上重排
+
+- 候选动作：只在全局跳步搬运实测是瓶颈且目标有合法等价片上重排时，对照连续搬入加片上重排。
+- 边界：核对目标重排重载支持的 dtype、对齐、shape、临时空间和尾块。连续搬入、片上重排与写回的完成、可见性及槽生命周期分别核对。
+- 验证：覆盖目标支持与必须回退的布局。比较额外片上开销、流水资源压力和端到端，以时间线确认重叠。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/reorder_offload_out_of_bulk_path/strategy.md)
 
 ## 检索卡（短卡）
 

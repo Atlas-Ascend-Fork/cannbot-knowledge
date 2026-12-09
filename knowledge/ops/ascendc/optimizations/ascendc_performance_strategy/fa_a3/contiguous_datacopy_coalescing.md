@@ -11,8 +11,18 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/FA-A3/02-contiguous-datacopy-coalescing.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/l1_to_l0_transfer_hoist_and_merge/strategy.md
+  role: supporting
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/scattered_small_write_aggregation/strategy.md
+  role: supporting
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/boundary_axis_repair_by_layout_transform/strategy.md
+  role: supporting
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/dma_op_count_fixed_latency_budget/strategy.md
+  role: supporting
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/batch_output_transfer_coalescing/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - a3
 ---
@@ -381,6 +391,47 @@ pytest <op>/test/test_<op>_*.py        # 精度 + 性能（生成 profiling）
 读侧看 MTE2/scalar 双降；写侧看 scalar 降（MTE3 可能微变，非失效）。
 叠加 01 时，须相对"01 之后"的状态评估，避免基线错位。
 ```
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A3（平台 ID：a3）架构范围。依托数据搬运与布局变换能力合并请求，按接口的方向、步距、对齐和有效字节数实施。历史参数和收益按本卡的对照口径重新标定。
+
+### 合并可外提的 L1→L0 小搬运以减少启动条数
+
+- 候选动作：当多个 L1→L0 小搬运可由同一目标 LoadData 合法描述时，单独对照上提与合并。
+- 边界：确认源分形数据已生产完、目的区域不覆盖在用旧数据，末读后才复用 L0 槽。按两侧布局、重载、dtype、对齐和尾 K 验证地址与容量，保持 VF 分支和计算累加顺序。
+- 验证：覆盖首末 K、转置、尾分形及多轮回收，对照 DMA 次数、启动开销和总耗时。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/l1_to_l0_transfer_hoist_and_merge/strategy.md)
+
+### 聚合碎片小段写以减少写事务开销
+
+- 候选动作：小段输出实测存在写放大时，评估在片上聚合后选择合法写出。
+- 边界：逐段检查原目标地址、跨距、有效范围、尾部、容量与完成事件。按实际事务与源/目的连续性判断；跨 gap 写须保持未被本策略拥有的地址。
+- 验证：分别记录搬运指令数、实际事务字节和有效字节，验证非零间隔、尾段和哨兵，衡量端到端。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/scattered_small_write_aggregation/strategy.md)
+
+### 按下游访问约束选择布局变换放置位置
+
+- 候选动作：在操作轴的物理 stride 或对齐不满足目标重载时，对照算子边界的合法重排。
+- 边界：用可逆映射重算各路径 shape、坐标、广播、归约轴和 padding，所有逻辑索引须仍在原有效域内。对照真实布局及消费者的步长合同。
+- 验证：逐元素验证重排与恢复，覆盖尾块和带间距地址，再计入重排、补齐、下游搬运及全路径开销。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/boundary_axis_repair_by_layout_transform/strategy.md)
+
+### 小搬运指令条数与启动成本估计
+
+- 候选动作：对小搬运分别扫等字节不同条数、等条数不同字节，估算该路径发起、传输及重叠后的成本。
+- 边界：只合并由实际源/目的地址、容量和依赖可证明、且目标重载可表达的请求。实际事务和同步成本分别核算。
+- 验证：对照发起次数、实际事务字节、等待与总耗时。无法隔离时保留原路径和实际观测。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/dma_op_count_fixed_latency_budget/strategy.md)
+
+### 独立批结果攒批搬出以摊薄输出启动
+
+- 候选动作：只合并已经完成且源缓冲仍有效的独立批输出，按合法目标重载表达该输出批。
+- 边界：实际输出批数、源和目的各自的步进及有效长度保持原合同，目的区间互斥。按选定的目标重载核对字段单位与内存的生命周期，保持原输入、Bias、计算和完成语义。
+- 验证：覆盖尾批、空批、非对齐行及下游首次读取，逐批验证实际地址，再比较搬出条数与净收益。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/batch_output_transfer_coalescing/strategy.md)
 
 ## 检索卡（短卡）
 

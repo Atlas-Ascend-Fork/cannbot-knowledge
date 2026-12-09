@@ -1,7 +1,7 @@
 ---
 type: Optimization
 title: 预取深度按片上缓存余量动态定尺（加深搬运与计算的重叠窗口）
-description: 把流式操作数预取队列深度从固定值改为按「片上缓存余量−常驻操作数−安全余量」÷单槽字节动态上浮。
+description: 把流式操作数预取队列深度从固定值改为按「片上缓存总量−常驻操作数字节−安全余量」÷单槽字节动态上浮。
 tags:
 - task.optimization
 - topic.programming_model.execution_unit.cube
@@ -11,8 +11,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/cv-A5/09-prefetch-depth-adaptive.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/inflight_depth_bandwidth_latency_sizing/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - '950'
 ---
@@ -93,7 +95,7 @@ platforms:
 
 1. 队列模板上界放开（如从较小的固定级数放开到更大的模板上界）。
 2. 初始化时删除固定深度的缓冲初始化，改为先算深度、再按深度初始化。
-3. 深度算式：可用字节 = 缓存总量 > 安全余量 + 常驻操作数字节 ? 缓存总量 − 安全余量 − 常驻操作数字节 : 0；深度 = 可用字节 ÷ 单槽字节；小于下界取下界，大于上限取上限。
+3. 深度算式：可用字节 = 缓存总量 > 安全余量 + 常驻操作数字节 ? 缓存总量 − 安全余量 − 常驻操作数字节 : 0；深度 = 可用字节 ÷ 单槽字节；若可容纳的槽数小于实现所需下界，回退到已验证的低容量路径或拒绝该配置；否则取容量上限、实现上限及实测安全上限的最小值。不得向上钳位到超预算的深度。
 4. 归约循环、入队/出队/释放逻辑一字不改（深度由队列自动生效）。
 
 关键参数来源：缓存总量来自目标芯片硬件规格（不得硬编码）；安全余量来自实测的缓存占满性能悬崖；深度上限来自实测精度边界；单槽字节由分块尺寸与 dtype 派生。
@@ -128,9 +130,22 @@ platforms:
 
 回退条件：大规模行数精度损坏（深度超天花板）；性能未提升（缓存余量不足，深度无法上浮）。
 
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A5（平台 ID：950）架构范围。按片上预算和缓冲复用依赖选择预取方案，保留容量不足时的回退。 历史参数和收益按本卡的对照口径重新标定。
+
+### 用带宽时延积筛选原流式预取的可行深度
+
+- 候选动作：用同一内存路径和并发档位的目标速率乘估计服务时延，得到在途有效字节参考。先固定块形、搬运粒度、驻留侧和归约顺序，在原卡合法槽数范围内扫描。
+- 边界：用于估计的 payload 与按真实对齐、生命周期计算的容量各自记账。还须校核发布/回收、事件计数、实际提交速率与尾面板覆盖；不足以饱和时允许安全短尾，不扩大读取。改变连续段长度独立对照。
+- 验证：固定精度和工作量，采集有效在途字节、等待、稳态吞吐和整体时长。若带宽估计与测量差异由复用或反压解释，则修正归因；无法稳定获益时恢复原槽数。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/inflight_depth_bandwidth_latency_sizing/strategy.md)
+
 ## 检索卡（短卡）
 
-动作：把流式操作数预取队列深度从固定值改为按「片上缓存余量−常驻操作数−安全余量」÷单槽字节动态上浮。
+动作：把流式操作数预取队列深度从固定值改为按「片上缓存总量−常驻操作数字节−安全余量」÷单槽字节动态上浮。
 适用：一侧常驻片上、另一侧沿归约维分槽预取并逐面板累加的手写矩阵乘。
 限制：深度不得超过实测精度天花板（每核多任务大规模行数用例会输出饱和）；须留安全余量防缓存占满悬崖。
 范围：归约循环中流式操作数面板的搬运链。

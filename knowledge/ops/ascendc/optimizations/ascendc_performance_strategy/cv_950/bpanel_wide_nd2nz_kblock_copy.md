@@ -11,8 +11,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/cv-A5/29-bpanel-wide-nd2nz-kblock-copy.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/transfer_request_granularity_matching/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - '950'
 ---
@@ -84,6 +86,19 @@ platforms:
 - **零劣化判据**：单 case 最大回退 < 3% 声称阈值（实测最大回退 2.2%，case17 B_over_A=1.0225）。
 - **归因**：GM 总字节数不变、矩阵计算入参不变，收益归因于搬运指令合并 + 突发密度提升。
 - **回退**：分形重叠条件不成立、尾带精度失败或单 case 回退超阈值时，整体回退到逐带小搬运旧路径。
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A5（平台 ID：950）架构范围。使用该平台提供的 Nd2Nz 搬运接口，按其形状、对齐和事务规则选择组合。 历史参数和收益按本卡的对照口径重新标定。
+
+### 用事务填充筛选 Nd2Nz 搬运组合
+
+- 候选动作：仅在本卡非驻留面板 GM→L1 Nd2Nz 的满块快路径内，对照不同的合法突发长度和条数组合，保持 GM 数据、逻辑 dtype 和 L0 布局。按每条指令有效字节与实际事务量查发射热点，避免仅凭短请求推断冲突。
+- 边界：保留本卡的 C0 列距重叠限制、L1 槽布局与 L1→L0 寻址一致性，以及 N 尾带、K 尾清零排空旧路径。计入对齐后的槽大小和实际在途份数。更改 GM 布局或数值位宽需独立立项。
+- 验证：固定工作量，比较请求数、事务填充、MTE2 等待和完整 kernel 耗时。覆盖逐元素映射、两类尾部和交替槽；容量或精度不满足、耗时未稳定改善时回到逐带搬运。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/transfer_request_granularity_matching/strategy.md)
 
 ## 检索卡（短卡）
 

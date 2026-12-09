@@ -11,8 +11,14 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/FA-A3/01-single-shared-workspace-atomic-reduce.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/barrier_tax_core_count_scaling/strategy.md
+  role: supporting
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/two_stage_local_candidate_global_merge/strategy.md
+  role: supporting
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/deterministic_mode_cost_amortization/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - a3
 ---
@@ -220,6 +226,33 @@ pytest <op>/test/test_<op>_*.py        # 精度 + 性能
 回退条件：精度出现非 ULP 级回归（系统性偏差 → 多半是陷阱 C 双倍或陷阱 B 竞态）；FP32 bit-exact 用例间歇 mismatch（陷阱 A）；workspace 内存未下降到 ×1。
 
 与其它策略的关系：本策略把 workspace 改单份后，收尾从"单核归约 N 副本"变成"单份 Cast"；同族策略 02 进一步把单核 Cast 并行化为多核（02 依赖本策略的"单份共享"前提）。本策略与搬运批量化策略（gather/scatter 侧）正交——批量化优化"怎么搬"，本策略优化"搬到哪、怎么累加"，可叠加。
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A3（平台 ID：a3）架构范围。依托跨核汇聚和同步协议，保留局部结果边界、发布可见性与确定性顺序。 历史参数和收益按本卡的对照口径重新标定。
+
+### 按实际参与集合估算全核栅栏开销
+
+- 候选动作：将关键路径上的全核栅栏等待单列计量，扫描实际参与核数和到达偏差，再试验合法减少栅栏的方式。
+- 边界：逐道确认参与组、原数据依赖和对应完成边。所有要求参加的核按同一顺序到达，含无有效任务但仍属参与组的核。移除或延后前必须证明跨核依赖仍被覆盖。
+- 验证：覆盖空核、尾轮和最慢核，按相同测量范围比较每道栅栏和端到端耗时。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/barrier_tax_core_count_scaling/strategy.md)
+
+### 各核保留本地 Top-K 后按行归并
+
+- 候选动作：按行各核保留本地前 min(K, 有效元素数) 个候选，携带全局索引，再合并同一行的候选集合。
+- 边界：局部与全局使用同一总序，包括并列、NaN、无效元素和索引规则。局部未入选的元素至少已有 K 个更优的同分区元素。逐核候选区互斥，归并前生产写入须已完成且可见；只在实际参与者和原语满足条件时对照一次阶段同步。
+- 验证：覆盖并列、空和尾分区、候选容量及慢生产者，核对全局结果、读写和同步次数，再量归并段及总体耗时。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/two_stage_local_candidate_global_merge/strategy.md)
+
+### 保持固定归约顺序并评估按批归并
+
+- 候选动作：在已经满足确定性合同的路径逐批合并同步，扩大仅用于延迟消费的中转范围。
+- 边界：保持各贡献的原累加顺序和浮点分组，核对每批不相交容量、发布、读取和末读归还。空分片及尾批参与者按同一顺序进入实际共同栅栏。
+- 验证：以基线要求的位级或容差标准验证多轮、多次调度和短尾，然后比较同步次数、峰值和整核耗时。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/deterministic_mode_cost_amortization/strategy.md)
 
 ## 检索卡（短卡）
 

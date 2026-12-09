@@ -11,8 +11,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/cv-A5/08-reduce-dim-doublebuffer-pipeline.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/reduce_dim_transfer_coalescing/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - '950'
 ---
@@ -217,6 +219,19 @@ platforms:
 - 第二步再上大块合并：增量收益应显著小于第一步（次要增强定位）；若增量反超大块，重新归因。
 
 回退条件：容量不够双缓冲（先缩单小块）；精度失败定位到尾块清零/偏移/累加初始化任一；常驻场景出现回退。
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A5（平台 ID：950）架构范围。依托归约面板搬运与缓冲轮转，保持单槽容量、完成顺序和原归约合同。 历史参数和收益按本卡的对照口径重新标定。
+
+### 归约轴相邻小块合并搬运以减少 DMA 条数
+
+- 候选动作：相邻 K 小块的源、目的都可由同一合法搬运描述时，对照合并其搬运，不改变双缓冲深度和原计算累加顺序。
+- 边界：按实际分形布局及各子块对齐后跨度换算偏移。只有等跨度时，才可用 (globalIndex−firstIndex)×stride 作相对偏移。尾 K 按真实范围和布局处理填充；合并槽由所有原消费者读完后归还。
+- 验证：覆盖不对齐 K、首段初始化和多次槽回收，比较搬运条数、供数及端到端时间。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/reduce_dim_transfer_coalescing/strategy.md)
 
 ## 检索卡（短卡）
 

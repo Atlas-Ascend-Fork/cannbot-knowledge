@@ -11,8 +11,14 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/cv-A5/05-vec-epilogue-batched.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/fixed_segment_vector_epilogue/strategy.md
+  role: supporting
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/epilogue_block_cast_batching/strategy.md
+  role: supporting
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/epilogue_block_barrier_batching/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - '950'
 ---
@@ -197,6 +203,37 @@ for block in row_blocks(valid_rows, block_rows):
 - **依赖正确**：读 → 计算 → 写回各环节同步完整，无旧值/无效值消费。
 - **不越界**：行系数尾行截断、写回有效列字节，相邻块无污染。
 - **归因方法**：用剖析工具分别看向量核标量、搬运、计算三条管道的耗时变化，而非只看总耗时。
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A5（平台 ID：950）架构范围。可对独立行块组织批量尾处理，但须保持有效行覆盖、数据可见性及必要同步。 历史参数和收益按本卡的对照口径重新标定。
+
+### 仿射分段地址替代 Gather 索引读取
+
+- 候选动作：原索引映射可由分段仿射地址表示时，用直接加载替代 Gather，只删除没有其他读者的索引数据。
+- 边界：逐有效元素对照原索引单位、段基址、步长、重复或掩码行为及有效地址。按目标重载核对对齐和尾部；保持算术、广播、同步与输出顺序。
+- 验证：覆盖不同分段长、非整齐尾段与非零基址偏移，对照地址与输出，再测去索引后的流量和时延。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/fixed_segment_vector_epilogue/strategy.md)
+
+### 后处理类型转换按行块批量执行
+
+- 候选动作：只把逐行转换合并为行块转换；保持原舍入、dtype 顺序及其他阶段。
+- 边界：
+  - 系数按实际有效行读取，尾块以行块高与剩余行数的较小值为准。写回按有效列字节数，搬运参数按 SDK 规定的单位编码。
+  - 保持原转换顺序、舍入和饱和语义。复用缓冲前等待旧数据消费完；首个消费者读取前必须确认写入完成。
+- 验证：固定输入、设备与工具链，隔离该主干预做基线对照；直接观测 `instruction_count, vector_instruction_count, kernel_duration`（对应瓶颈 `slow_instruction_throughput, instruction_overhead`）及端到端耗时，并验证尾块、边界 shape 与数值精度无回归。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/epilogue_block_cast_batching/strategy.md)
+
+### 后处理独立行之间的屏障按块合并
+
+- 候选动作：只合并已证明无跨行依赖的重复屏障；保持搬运、算术与转换分组不变。
+- 边界：
+  - 证明块内不同行之间无真实读写依赖。合并后仍须保持写入完成、通知、首次读取和槽位回收的顺序，不能删除承载可见性或所有权的同步。
+  - 行系数按实际有效行读入，尾部写回按有效列字节数；验证不足整块、空任务和多轮槽复用。
+- 验证：固定输入、设备与工具链，隔离该主干预做基线对照；直接观测 `sync_count, sync_wait_time, kernel_duration`（对应瓶颈 `sync_overhead, handoff_overhead`）及端到端耗时，并验证尾块、边界 shape 与数值精度无回归。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/epilogue_block_barrier_batching/strategy.md)
 
 ## 检索卡（短卡）
 

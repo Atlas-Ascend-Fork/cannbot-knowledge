@@ -46,3 +46,97 @@
 - [整面板搬运与片上索引转置（逐列发射链坍缩 + 三引擎双槽流水）](whole_panel_dma_onchip_transpose.md)：把每 tile 逐列装载+逐行写坍缩为整面板通路：一笔行面板二维装载→片上每输出行索引收集转置→一笔二维面板写+尾部二维零写，双槽轮转三引擎重叠。
 - [归约循环操作数整 Tile 批量装载](whole_tile_batched_operand_load.md)：把归约循环中操作数按行带碎片的多笔 GM→片上变换合并为单笔整 Tile 变换、行带×分形双重循环装载合并为单笔显式两维步距网格装载。
 - [宽粒度索引收集与纯移位抽道](wide_gather_byte_lane_extract.md)：把字节粒度逐行收集提升四倍访问宽度：源按四字节视图重释，每四个连续输出行组一次宽粒度收集，四字节道用移位零扩展+截断窄化抽出，非整除尾部与宽类型回退。
+
+- [按工作量推导只启用 AIC 的启动核数下限，避免空 AIV 陪跑](aic_only_launch_floor.md)：小形状的纯 Cube 任务可对照原 MIX 验证纯 AIC 启动开销，保留原有供数、初始化与输出归属。
+- [把量化辅助操作数的事务利用率纳入主矩阵分块选择](auxiliary_operand_transaction_aware_tiling.md)：把 Scale、Offset 等辅助张量的事务填充率和供数等待计入矩阵分块成本，对照辅助面板合并搬运的净收益。
+- [屏障收窄到真实生产消费流水](barrier_scope_narrowing.md)：仅把宽屏障改为覆盖真实依赖的流水同步；保留同步点数量，不同时删除冗余屏障。
+- [用倍增复制把小操作数展开到大份数，复制指令数由线性降为对数](broadcast_replication_log_doubling.md)：必须物化多份片上副本时，用已写完的连续前缀倍增复制，逐段核对指令限制和总耗时。
+- [跨块部分和按二进制进位在线归并](carry_layer_online_partial_merge.md)：流式归约以进位槽合并等长的连续块区间，并按固定顺序收束非二次幂尾部。
+- [链式 GEMM 的 M-block 归属调度，第一阶段只算一次](chained_gemm_mblock_ownership.md)：将同一 M-block 的所有 N 消费块交给同一组复用第一阶段结果，并核算可用并行度。
+- [条件择一型输入按掩码只搬被选中一侧](conditional_side_selective_load.md)：按掩码仅读实际消费的输入；衡量掩码代价、复用变化和实际事务后选择模板。
+- [按消费段对齐拆分搬运，换取规则向量加载](consumer_segment_aligned_split_copy.md)：按 VF 消费段布置独立对齐的 UB 区间，显式保持有效长度和原输出布局。
+- [跨调用缓存不变操作数的预打包结果](cross_call_prepack_cache.md)：缓存跨调用不变的预打包结果，检查布局键、失效、跨流发布和回收时序。
+- [循环内多次写在末次完成后合并通知](crosscore_notification_loop_batching.md)：消费者只需一批最终可见状态时合并跨核通知，保持等待点和槽回收合同。
+- [跨核等待后移到真实首次消费点](crosscore_wait_just_in_time.md)：将同一跨核等待后移至首个依赖点，保持通知频度、代际配对与可见性。
+- [把固定置换变换改写为结构化矩阵乘](discrete_permute_as_matmul.md)：在数值合同允许时，用固定符号置换矩阵替代离散读写，并测算打包和 Cube 净成本。
+- [GLU 双投影复用同一 A tile 以减少重复加载](dual_branch_mmad_glu_fusion.md)：GLU 的两个投影共享同一 K 窗口 A tile，分别保持 gate 和 act 的累加与交接。
+- [显式移位打包替代位域参数写入](explicit_parameter_bitpacking.md)：用明确的定宽无符号移位和掩码构造原参数字，保持 ABI 并测量机器码。
+- [按实测代价选择连续读或连续写的聚集方向](gather_direction_cost_selection.md)：对照源连续和目标连续两种访问组织，保持相同的动态索引语义。
+- [分组归约轴展平与必要块对角权重映射](group_flatten_block_diagonal_weight_pack.md)：将独立小分组重表达成块对角 GEMM，计入权重打包与跨组零区成本。
+- [按同步计数上限分块推进交接循环](handoff_sync_counter_chunking.md)：按目标原语的未确认计数和现有槽容量节制交接批次，防止回绕或覆写。
+- [把走通用慢分支的高维变换拆成多次低维变换命中已优化分支](highdim_transform_decompose_to_lowdim.md)：在映射严格等价时用已有低维快路径组合实现高维变换，计入中间张量代价。
+- [缓存只依赖完整输入契约的描述符派生状态](host_descriptor_derived_state_cache.md)：复用由完整输入键决定的不可变 Host 描述符，按冷热调用验证净收益。
+- [小矩阵免 Host 零填充，改走精确向量路径](host_padding_elision_vector_small_matmul.md)：对照真实形状向量乘与原填充 Cube 路径，只有满足数值合同且端到端更快时路由。
+- [独立小批矩阵拼成较大矩阵工作块，再提取有效批结果](independent_batch_matrix_merge.md)：拼接独立小批的矩阵输入，只提取对应批块，并把跨批无效结果计入成本。
+- [按入口热点预加载指令缓存](instruction_cache_prefetch.md)：有目标取指停顿证据时，在合法热点位置试验指令预加载。
+- [消除中间缓冲的展开维度，把迭代轴交给地址偏移承接](intermediate_buffer_dimension_elision.md)：只保留同时存活的中间计算面，并用合法偏移覆盖原迭代轴。
+- [卷积转 GEMM 时联合映射 K 轴以省去权重 repack](k_axis_identity_reorder_repack_elimination.md)：对输入和权重采用同一 K 轴枚举；原生权重可按目标 GEMM 格式直接读取时省去 repack。
+- [按目标设备 L0 容量约束 MatMul 分块](l0_capacity_runtime_guard.md)：按各 L0 空间的实际字节预算筛选合法 tile，无可证合法组合时回退或失败。
+- [错开 MTE1 读取的 L1 缓冲落点](l1_bank_staggered_mte1_buffers.md)：在合法 L1 容量内对照 MTE1 相关缓冲落点，只有证据支持才归因为 bank 争用。
+- [按片内 L2 归属保持单 die 地址连续，规避组相联 set 冲突](l2_set_conflict_die_contiguity.md)：仅在目标拓扑和分析支持下对照核与地址段映射，验证提前回写是否改善。
+- [循环不变分母的倒数外提复用](loop_invariant_reciprocal_hoisting.md)：仅外提已有倒数运算，证明分母和数值模式在外提范围内稳定。
+- [按计算单元配比选择稳态块形](mixed_pipeline_tail_shaping.md)：在既有 Cube/Vector 配比与交接协议下比较稳态块形，核对对末轮拖尾的影响。
+- [原生 fp32 Cube 单 pass 替代 hi/lo 多 pass](native_fp32_cube_single_pass.md)：使用目标支持的非 HF32 原生 FP32 运算路径，验证能否替代 hi/lo 多 pass。
+- [逻辑块超过结果缓冲容量时，由矩阵乘内部切分输出](oversized_base_n_internal_split.md)：仅在目标接口支持分段输出时，将较大逻辑 N 块拆成实际容量内的物理子块。
+- [按使用阶段拆分大参数结构以减少标量访存压力](phase_local_parameter_struct_split.md)：从稳定的下发结构解析阶段专用参数视图，减少实际重复读取并保持字段语义。
+- [分开核算流水队列项、同步计数和数据槽](pipe_queue_slot_budget.md)：对照入队阻塞、事件释放和缓冲占用定位反压，再调整合法的在途深度。
+- [输出消费延后一拍以填充结果等待](pipeline_output_consume_one_round_later.md)：保持生产与计算发射规则，输出槽允许时延后一轮消费并验证收束。
+- [量化 scale 的多组计算按向量宽度批量执行](quant_scale_group_vector_batching.md)：把独立组的 scale 计算合批发射，保留原系数算法和逐组统计域。
+- [把对同一地址的重复读聚簇，让冷缺失摊薄为热命中](repeated_read_l2_reuse_clustering.md)：同一地址被多路消费者各读一次，若在时间与核上被打散，每次都是冷缺失走远层存储。把同址读聚到同一核的相邻时刻，使只有首次冷缺失、其余热命中，平均单次读耗时随复用倍数向热命中值收敛；聚簇只改调度顺序，不改依赖。
+- [标量读延迟用独立计算填充](scalar_load_latency_independent_work_overlap.md)：仅重排可证明独立的标量读写与计算；保持地址、运算和同步语义。
+- [标量主循环与尾块分离以消除热路径边界判断](scalar_main_tail_loop_separation.md)：仅拆分主循环和尾块并移出相应边界判断；保持算术指令与参数表示。
+- [按值传递或局部缓存以消除指针别名访问链](scalar_pointer_alias_chain_elision.md)：仅改已证明等价的指针访问/传参方式，检查更新与别名语义；不同时拆结构体。
+- [无副作用异常判断后移或提前退出](scalar_redundant_guard_elision.md)：仅后移或删除可证明冗余的异常准备工作，或在条件失败时提前退出；保留所有异常语义。
+- [MX Matmul 合并 Scale 小搬运](scale_panel_k_independent_coalescing.md)：排查同一矩阵乘中随 K 分块反复发起的 Scale 小搬运，验证扩大预取窗口能否降低 MTE2 等待。
+- [按场景拆分 kernel 代码以限制单路径取指足迹](scenario_kernel_code_partition.md)：仅按已冻结场景拆分 kernel 并保持 Host 选择键完整；不同时调整内联和预取。
+- [长串行链分段展开，段间用片上暂存换寄存器压力](segmented_unroll_with_ub_spill.md)：固定轮数长串行链整体展开使寄存器压力与代码体积膨胀；手动分段展开（本例四加四加二）、段间把轮中间量暂存到片上并加屏障，寄存器复用后周期数降约两成、执行指令数降约三成七。
+- [错位发送以填补在飞窗口节奏空置](send_phase_stagger_for_inflight.md)：仅改变允许独立请求的发送相位；保持缓冲深度与计数/标志协议。
+- [计数与标志解耦发送等待以减少在飞节奏空置](send_stall_source_inflight_underfill.md)：仅解耦计数与标志的发送/等待；保持发送深度和错位调度。
+- [串行边界扫描拆成与前、与后两次独立判定，使每个位置可并行](serial_scan_bilateral_boundary_test.md)：判定某位置是否为一段的首或尾时，把依赖前驱状态的串行扫描改写成与前一元素不同、与后一元素不同两次互不依赖的比较，使每个位置可独立判定并并行执行；前提是边界只由相邻元素决定。
+- [MX shared exponent、倒数与 Cast/Pack 的单条寄存器数据流融合](shared_exponent_pack_fusion.md)：MX 低比特格式需要组内共享指数：统计共享指数、构造倒数 scale、缩放与特殊值修正、最后 Pack。分步 API 会让每步中间结果落 UB，且易在边界丢失特殊值语义。把 shared-exponent 构造、倒数、特殊值修正与低比特 Pack 组织成一条寄存器数据流，只在首尾访存。边界是 Inf/NaN/0、RNE tie、lhs/rhs interleave 与最终存放属于同一精度单元，不能拆开近似或用通用 log2/pow 替换；E8M0 物理表示须由目标工具链 probe 确认。
+- [就绪计算先于可能背压的搬运发射](stage_issue_order_reschedule.md)：仅把输入已就绪的当前计算发射移到可能阻塞的下一搬运之前；保持输出消费轮次。
+- [静态 LocalTensor 布局，避免逐次通用分配头开销](static_localtensor_layout.md)：每次进入热循环都用通用接口申请 LocalTensor 时，分配头、地址派生与生命周期管理会产生固定的标量开销；在小块、多次迭代的矩阵乘后处理中，这部分开销与真实计算同量级。改为在初始化阶段一次性规划静态布局（固定偏移、固定长度、固定对齐），热循环只复用已有视图，不再逐次申请/释放。边界是静态布局的总量必须覆盖峰值同时存活集合，多个视图不得重叠；动态形状下要为每种形状族预留足够的静态容量或走回退路径。
+- [多生产者状态位改用期望值翻转协议](status_flag_toggle_protocol.md)：多个发送方经共享状态位通知同一接收方时，清零再置位让状态位在多个写者间来回迁移，本身构成可观开销；改为各发送方维护本地历史状态作为期望值、每轮只单向翻转一次，等待侧按期望值判定到齐，状态空间须各写者独占或全网统一协议。
+- [状态集合按核划分以分摊轮询工作](status_poll_partition_vector_digest.md)：仅划分状态位轮询归属；保持每组原来的标量判定及同步协议。
+- [组内状态向量聚合以减少逐项标量判定](status_poll_vector_aggregation.md)：在既定状态归属内仅改聚集和聚合判定；不同时重新分核或减少全核同步。
+- [插零膨胀的等价计算按相位拆分子核，先与非连续读写代价对账](stride_phase_split_zero_elimination.md)：按步长相位拆分插零卷积，省去可消去的结构零计算。实数域等价须以正确的相位映射为前提，浮点累加顺序与特殊值传播须按原合同验证。
+- [写出粒度不得低于写通路原生粒度——部分写补齐的时延放大](sub_native_write_fill_amplification.md)：单核写出长度低于写通路原生粒度时，写命令退化为部分写补齐慢路径，单笔写应答时延成倍上升且与数据量无关；为填满核数把输出拆得比原生粒度还碎是净负收益——须按每核写出不低于一个原生粒度重算分核，并区分时延放大发生在命令构造环节还是外存。
+- [对称结果仅算三角区域并转置回填](symmetric_matmul_triangle_compute_mirror.md)：仅在证明最终结果对称且浮点契约允许镜像时，计算单侧三角并回填另一侧，消除重复矩阵计算；保留完整输出写入与对角尾块正确性。
+- [按真实有效尺寸收缩 MatMul Tiling 覆盖](tiling_clamp_to_true_extent.md)：Host Tiling 若按填充尺寸生成无效输出块，可在保持指令对齐的前提下按真实尺寸收缩覆盖。
+- [精简 Tiling 下发结构以减少参数载荷](tiling_parameter_payload_slimming.md)：仅移出可按偏移访问的大数组或冗余字段，并同步更新 ABI；保持参数访问与下发协议。
+- [加载时完成矩阵分形转置以免预转置](transpose_on_load_fractal.md)：逻辑转置的矩阵操作数可在合法搬运路径中直接进入消费布局，减少独立预转置的读写和启动。
+- [删除无可达用途的占位变体以收敛代码体积](unused_kernel_variant_elimination.md)：仅删除可证明无调用用途的占位变体；覆盖所有有效选择键。
+- [把向量侧的轴向归约改写成与常量矩阵的一次矩阵乘](vector_reduce_as_cube_matmul.md)：长轴归约在向量单元上做，吞吐远低于矩阵计算单元，归约段因此独占大头。把归约改写成数据乘常量矩阵（求和乘全一、求均值乘归约长度倒数、平方和对角），用矩阵吞吐换归约耗时；冗余列比例必须小于两单元的吞吐比，对角结果的后处理必须批量取出否则收益反转。
+- [低比特权重反量化 Prologue 与 MMAD 的 V+C 融合](weight_dequant_prologue_fusion.md)：低比特权重参与 MMAD 前需反量化；独立 kernel 先写整份反量化权重再读回，会产生全量高精度往返、workspace 与额外 launch。把反量化放进 Prologue：AIV 按 MMAD 即将消费的 K/N 窗口读取低比特 B 与 perchannel scale/offset，反量化后写 L1，AIC 从 L1 直接读取做 MMAD。边界是仅覆盖 AIV→AIC 的 V+C 方向与 perchannel 参数，原生 A8W8/MX 路径应走 native；L1 窗口所有权、V+C 同步与 final drain 必须闭合，Epilogue 为 void。
+
+- [按负载均衡单位与搬运粒度在批处理模板与逐块模板之间路由](batch_load_unit_template_routing.md)：固定输入合同，按最忙核、有效搬运粒度与实测耗时选择按批或按块分核的合法模板。
+- [归约合并成标准形后再路由，特化模板准入显式化并保留失败穿透](canonical_shape_route_gate.md)：按可证明等价的标准形判定特化模板，未命中时使用原参数执行基线派发。
+- [参数搜索步长细化到硬件冲突周期以下，避开搜索盲区](conflict_period_aware_param_scan.md)：按对齐后的实际地址相位枚举合法候选，避免粗扫描漏掉可行的缓冲落点。
+- [向量写回以完整数据块粒度对齐，尾块走独立分支](datablock_aligned_vector_store.md)：对齐合法向量写回主块，尾块只写有效范围并以目标设备验证收益。
+- [内层循环次数退化为零或一时去掉循环壳，改为无循环直算](degenerate_trip_count_loop_removal.md)：在真实 trip count 为 0 或 1 时裁掉向量循环壳，保留空语义和单次掩码。
+- [格式转换改道前校核吞吐门槛，达标只挂瓶颈一侧、不达标回退布局重排](format_transform_throughput_gate.md)：分开测原格式转换与改道后的转换、同步和暂存时间，以完整路径净收益决定派发。
+- [调整核阵列窗口形状以改善操作数局部性](multicore_window_shape_s_walk.md)：保持块形与遍历规则，只对照二维并发窗口形状对共享面板复用的影响。
+- [量化版反而更慢时按搬出路径分解定收益上限，不划算即回退精度档](quantization_writeout_roi_decomposition.md)：分开测量化路径的中间搬出、转换、计算和净耗时，按合法精度选择方案。
+- [热点长函数取消内联以压缩取指足迹](scalar_and_icache_footprint_trim.md)：仅调整已确认膨胀热点的长函数内联边界；不同时切分 kernel、改参数或增加预取。
+- [多个逐元素缩放因子先在标量域合并成一个再乘](scale_chain_precombination.md)：按实际广播组在标量域预合并多个缩放因子，再对张量做一次乘法。
+- [跨 tile 行归约按完整行所有权分配向量核](cross_core_epilogue_row_partition.md)：有完整行统计后按行独占派发后处理，保持原统计合并、发布与缓冲契约。
+- [独立批输入攒批搬入以摊薄传输启动](hierarchical_batch_transfer_amortization.md)：对合法相邻批输入做合并搬入，保持逐批计算和原输出节奏。
+- [跨迭代前移与向量段无依赖的矩阵计算段，按轮预载掩盖变长向量](cross_iteration_cube_stage_hoist.md)：把依赖图允许的下一轮 Cube 计算前移，覆盖向量阶段暴露的 Cube 空闲。
+
+- [把广播轴在遍历序上聚拢以扩大小操作数的复用跨度，并按副作用与循环数准入](broadcast_axis_grouping_reuse_span.md)：重排外层遍历让小操作数在连续块中保持同一地址映射，同时核对输出归属和写流量。
+- [设备侧按有效工作量重分核](device_effective_workload_retiling.md)：按设备侧有效工作量重划未认领任务，使用一致的计划发布和空任务合同。
+- [减少 K 分段以降低逐段部分和交接流量](ksplit_segment_intermediate_traffic.md)：比较更长 K 段对逐段部分和交接的影响，并按实际布局和并行度重新计账。
+- [Cube 结果直达向量可见片上空间](l0c_vector_direct_handoff.md)：在目标接口与归约合同允许时，把 Cube 中间结果交接到向量可读片上槽。
+- [按并发 L2 工作集划分 Matmul 宏块](l2_live_working_set_partition.md)：用实际复用窗口估算 L2 活跃集合，比较合法宏块与分区能否减少主存流量。
+- [按固定布局选择连续基本块切分轴](layout_aware_contiguous_tile_partition.md)：保持外部布局和归约合同，按真实 stride 对照合法的连续切分轴。
+- [用存活缓冲峰值评估模板准入](live_node_budget_template_admission.md)：按真实带对齐的存活缓冲字节筛选特化模板，分别验证容量变化与派发收益。
+- [中间量可选时提供保存复用与分块重算两条等价路径](optional_intermediate_recompute_path.md)：中间量可选且输入可重放时，对照保存复用与分块重算的时间和峰值占用。
+- [二的幂量化 scale 的位域构造](power_of_two_scale_bitfield_derivation.md)：按原 ScaleRule 的阈值构造二次幂 scale 与倒数，保留异常值及溢出路径。
+- [只对不足一轮的输出任务切 K，稳态完整输出直接写回](tail_round_selective_split_k.md)：输出 tile 数不是可用核数的整倍数时，稳态整轮仍按独立输出分核，只有未铺满的末轮把每个输出的 K 分段交给多核，再合并部分和。这样将额外工作区、归约和同步成本限制在末轮，而非对全部输出执行切 K。这里的输出任务并行与模型服务的数据并行参数无关。现有 `multicore...
+- [错开单指令内的 UB 多块访问](ub_bank_staggered_instruction_access.md)：同一指令内多个 UB DataBlock 读或写集中落在同一 bank/group 时，调整访问方向或临时块间距，并由消费者恢复逻辑布局。
+- [错开 UB 流水读写缓冲的 Bank 落点](ub_bank_staggered_pipeline_buffers.md)：重叠的 UB 读写发生 Bank 冲突时，通过缓冲基址偏移或片段错位减少等待；覆盖 L0C→UB 的 Fixpipe 输出与向量读取，配套更新生产消费地址、步长和同步。
+- [增加独立向量指令链并发以覆盖依赖延迟](vector_ilp_concurrency_saturation.md)：在访存和外层循环固定的条件下扫描向量链并发数，核对真实依赖、寄存器压力与吞吐。
+
+- [前级 Matmul 尾部预载后级独立操作数](chained_matmul_next_stage_operand_preload.md)：在前级 Matmul 尾部预载后级已就绪的独立面板，以原供数和后级首算等待判断净收益。
+- [MDL 矩阵乘提前预加载下一 M/N 面板](matmul_mn_mte2_early_preload.md)：K 全载且对应方向开启双缓冲时，在 MTE2 间隙内预加载同一 Matmul 的下一 M/N 面板。
+- [Per-token 单遍 UB 量化的行级合同与容量门禁](per_token_quant_single_pass_ub_gate.md)：仅当完整逻辑行与实际在途缓冲满足 UB 和指令限制时走单次读入量化。

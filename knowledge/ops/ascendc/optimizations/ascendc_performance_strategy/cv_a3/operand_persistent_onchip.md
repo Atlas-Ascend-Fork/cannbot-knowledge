@@ -11,8 +11,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/cv-A3/02-operand-persistent-onchip.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/loop_invariant_vector_operand_reuse/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - a3
 ---
@@ -191,6 +193,22 @@ for col_block in col_blocks(cols):
 - **回退正确**：人为构造超长归约维与归约尾块用例，回退路径精度仍全部通过。
 - **不误伤**：行段数为 1（无复用收益）的形状与基线持平。
 - **归因方法**：用剖析工具对比搬运/计算两条管道的耗时变化，而不是只看总耗时。
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A3（平台 ID：a3）架构范围。利用同一核内片上复用，按实际缓冲容量和最后消费时刻确定驻留范围。 历史参数和收益按本卡的对照口径重新标定。
+
+### 循环不变向量操作数跨行块驻留复用
+
+- 候选动作：仅移动不变量的加载与释放作用域；不同时跳过全有效掩码块或调整行批。
+- 边界：
+  - 证明缓存对象在整个复用跨度内逻辑值、坐标、格式和有效区域不变。跨分组或尾形态改变时须重新装载。
+  - 核算新增存活区间与峰值容量。最后读者结束才释放，复用不得影响原事件配对。
+  - 此次保留掩码应用与行批大小。只跳过全有效掩码属于另一项改动，应各自对照。
+- 验证：固定输入、设备与工具链，隔离该主干预做基线对照；直接观测 `transfer_bytes, transfer_count, kernel_duration`（对应瓶颈 `redundant_operand_load, mte2_bound`）及端到端耗时，并验证尾块、边界 shape 与数值精度无回归。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/loop_invariant_vector_operand_reuse/strategy.md)
 
 ## 检索卡（短卡）
 

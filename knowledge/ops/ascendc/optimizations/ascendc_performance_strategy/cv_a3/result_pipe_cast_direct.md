@@ -11,8 +11,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/cv-A3/12-result-pipe-cast-direct.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/layout_transform_hoist_to_producer/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - a3
 ---
@@ -155,6 +157,19 @@ else:
 回退或缩小边界的条件：精度敏感输入超差（收窄子集或全回退）；发现子集外输入被误调度到直出（补判定条件）；耗时未降（重新归因）。
 
 与其它策略的关系：与「bias 进累加器初始值」互斥（按三分支整体调度）；与切分/加载侧优化（如右矩阵单指令加载）互不冲突，可叠加。
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A3（平台 ID：a3）架构范围。生产侧承担布局变换时，须满足目标写回接口的转换、步距与尾块约束。 历史参数和收益按本卡的对照口径重新标定。
+
+### 把布局转换上移到生产侧，删掉算子边界的独立转换
+
+- 候选动作：分别比较边界转换、生产者直接生成目标布局及目标随路转换可行性。
+- 边界：逐消费者核对坐标映射、物理 stride、padding、对齐、dtype 和精度。预转换产物若跨调用复用，按权重或描述符变化失效；保护不接受该布局的消费者。
+- 验证：固定布局语义和用例，对照每次或一次性的转换成本、下游命中及整链耗时。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/layout_transform_hoist_to_producer/strategy.md)
 
 ## 检索卡（短卡）
 

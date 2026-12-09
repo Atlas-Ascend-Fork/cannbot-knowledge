@@ -11,8 +11,12 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/FA-A3/05-vec-row-chunk-coalescing.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/vector_contiguous_axis_coalescing/strategy.md
+  role: supporting
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/row_output_burst_coalescing/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - a3
 ---
@@ -478,6 +482,28 @@ fixp_error0 info: 0xa9, fixp_error1 info: 0x1a
 - 未复制或泄漏高性能实现代码。
 - 只使用 Python 风格伪代码、抽象 helper、适用条件、收益模型、验证流程和回滚规则。
 - UB 约束公式和硬件参考值使用通用表达，不含特定算子参数。
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A3（平台 ID：a3）架构范围。沿物理连续且可按接口表示的行轴合并，保留步距、掩码和尾行边界。 历史参数和收益按本卡的对照口径重新标定。
+
+### 连续相邻轴合并以扩大单次向量覆盖
+
+- 候选动作：仅合并物理连续且语义可展平的轴；保持算术指令与布局。
+- 边界：
+  - 仅合并物理连续且逻辑语义允许展平的相邻轴。核对输入输出、广播、索引和归约轴顺序；有间隙、不同 stride 或跨段语义时保留原循环。
+  - 按合并后的真实长度计算主段、尾段和掩码，保持算术指令和舍入顺序。
+- 验证：固定输入、设备与工具链，隔离该主干预做基线对照；直接观测 `vector_lane_utilization, vector_instruction_count, kernel_duration`（对应瓶颈 `vector_lane_underutilization`）及端到端耗时，并验证尾块、边界 shape 与数值精度无回归。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/vector_contiguous_axis_coalescing/strategy.md)
+
+### 逐行输出搬运改为带重复次数的批量搬出
+
+- 候选动作：逐行写出且相邻行跨距固定时，对照按行批量执行 UB→GM 搬出，保持每行范围、先后关系和完成语义。
+- 边界：使用 [UB→GM DataCopyPad](../../../apis/simd_api/basic_api/memory_vector_compute/data_move/data_copy_pad_ub_to_gm.md) 的 DataCopyExtParams 时，blockCount 为数据块个数，blockLen 为每块有效字节，UB 侧 srcStride 按 32 B DataBlock，GM 侧 dstStride 按字节。A3 的 blockCount 上限为 4095，blockLen 需为 sizeof(T) 的整数倍。以 T=uint8_t、UB 基址合法对齐的两行各 64 B 为例，blockCount=2、blockLen=64、srcStride=1、dstStride=1；第二行从 UB 基址 +96 B、GM 基址 +65 B 开始。不规则头尾走合法独立路径。只有改 UB 源布局时才联动上游。
+- 验证：逐行验证地址及输出，覆盖非零间隔、非对齐尾行、哨兵和字段边界，再对照指令数、流量及总耗时。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/row_output_burst_coalescing/strategy.md)
 
 ## 检索卡（短卡）
 

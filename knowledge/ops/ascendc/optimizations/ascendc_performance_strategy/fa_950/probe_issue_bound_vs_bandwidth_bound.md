@@ -11,8 +11,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/FA-A5/09-probe-issue-bound-vs-bandwidth-bound.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/precision_tier_path_gating/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - '950'
 ---
@@ -222,6 +224,19 @@ diff <kernel>.h <archived>.h                   # 6. 确认无探针残留
 那条推算的隐含前提（时间正比于字节数）从未被验证，且为假。
 后续方向应聚焦发射次数与依赖链，而非数据量。
 ```
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A5（平台 ID：950）架构范围。按瓶颈档位选择路径，仅在目标数值合同允许时切换精度档。 历史参数和收益按本卡的对照口径重新标定。
+
+### 按瓶颈区间与精度档位决定是否走快路
+
+- 候选动作：分别评估窄权重的搬运和反量化开销，以及近似数学路径的指令与误差；按实际负载区间选择已获精度许可的档位。
+- 边界：固定档位须满足原有精度与确定性要求。跨档逐位一致按原合同验收。API 类型、量化参数、溢出、舍入及尾块均保留可用基线路径。
+- 验证：同口径对照流量、反量化成本、各阶段指令、精度和端到端耗时，覆盖快路不划算和必须回退的区域。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/precision_tier_path_gating/strategy.md)
 
 ## 检索卡（短卡）
 

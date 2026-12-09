@@ -11,8 +11,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/cv-A3/04-vec-epilogue-batched.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/rowblock_epilogue_handoff_granularity/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - a3
 ---
@@ -193,6 +195,19 @@ for block in row_blocks(valid_rows, block_rows):
 - **依赖正确**：读 → 计算 → 写回各环节同步完整，无旧值/无效值消费。
 - **不越界**：行系数尾行截断、写回有效列字节，相邻块无污染。
 - **归因方法**：用剖析工具分别看向量核标量、搬运、计算三条管道的耗时变化，而非只看总耗时。
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A3（平台 ID：a3）架构范围。可对独立行块组织批量尾处理，但须保持有效行覆盖、数据可见性及必要同步。 历史参数和收益按本卡的对照口径重新标定。
+
+### 按可独立消费的行块交接 Cube 与 Vector
+
+- 候选动作：对照按合法行块交付完整 Cube 结果，让 Vector 更早处理已经独立完成的行块。
+- 边界：只在该行块所需全部 K 贡献、跨核归约及行局部统计均已完成时发布就绪。需要整块或跨行域统计时保留原交付粒度。每槽核对写完可见、首次读取和末读归还。
+- 验证：覆盖行内归约、非整行尾部和跨核最后贡献慢到的场景，检查真实 Vector 启动时点、事件配对和端到端耗时。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/rowblock_epilogue_handoff_granularity/strategy.md)
 
 ## 检索卡（短卡）
 

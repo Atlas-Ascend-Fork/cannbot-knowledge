@@ -11,8 +11,12 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/FA-A5/04-chunk-granularity-adaptive-to-pipeline-steady-state.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/core_target_judgement_gap/strategy.md
+  role: supporting
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/block_aspect_resplit_for_occupancy/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - '950'
 ---
@@ -310,6 +314,26 @@ source <set_env> && pytest <op>/test/test_<op>.py -q
 合并不是越多越好——合并到单块会因 workspace 跨缓存产生双峰（见 §6）。
 所有结论必须基于重复 ≥3 次的分布，而非单次采样。
 ```
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A5（平台 ID：950）架构范围。按流水阶段与并行工作量选分块，避免核数变化掩盖块形对照。 历史参数和收益按本卡的对照口径重新标定。
+
+### 按实际任务映射估算活跃核与块大小
+
+- 候选动作：用实际任务映射比较目标核数和真正参与核数，同时核算尾核负载和搬运效率。
+- 边界：例如任务数 T、可用核数 C 均大于零，按 ceil(T/C) 连续分配时实际用核可为 ceil(T/ceil(T/C))；轮转分配为 min(T,C)。T 为零须有空任务语义。检查数据所有权与全核同步参加者。
+- 验证：覆盖空任务、少任务、非整除和块过细的形状，比较尾核关键路径和总耗时。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/core_target_judgement_gap/strategy.md)
+
+### 基本块长宽比重排：块体积不变时切细分核轴、拉长归约轴
+
+- 候选动作：分核轴偏粗且存在稳定空核时，对照较细分核轴和较长归约轴的合法块形。
+- 边界：按新 M/N/K 分别重算两路输入、结果、阶段缓冲和量化参数的对齐峰值。保持归约合法且输出不重不漏，同时核对尾块和有效任务数。
+- 验证：分别在欠铺和已铺满形状上对照空核、尾核、供数、精度及总耗时，按实际收益选块。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/block_aspect_resplit_for_occupancy/strategy.md)
 
 ## 检索卡（短卡）
 

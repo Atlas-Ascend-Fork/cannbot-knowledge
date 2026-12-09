@@ -11,8 +11,12 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/cv-A3/01-mn-multicore-partition.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/producer_partition_order_alignment/strategy.md
+  role: supporting
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/core_count_percore_bandwidth_budget/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - a3
 ---
@@ -196,6 +200,26 @@ for group in range(groups):
 - **粒度两分支都验**：细粒度与粗粒度路径精度都通过，且各自目标形状（行向任务不足 / 充足）方向性改善。
 - **无死锁**：多块长任务流不超时；空转核提前退出不影响活跃核。
 - **归因方法**：参与核数未升，说明分组数已达物理核数或行列不可再切，重新归因，不要继续调参。
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A3（平台 ID：a3）架构范围。利用独立输出块的多核分区，生产者和消费者须使用一致的归属及顺序。 历史参数和收益按本卡的对照口径重新标定。
+
+### 按目的键细分生产侧分组以减少下游重排
+
+- 候选动作：当消费者按目的键读取时，对照生产侧按原分组键与目的键直接生成目标顺序。
+- 边界：依据原组 ID 与目的区间证明有效元素不重不漏；保持量化索引和下游传参对齐。处理空组、重复目的和单组直通。只移除服务于已消除重排的同步，保留实际数据发布–读取边。
+- 验证：覆盖空组、跨组、重复目的及不同发送模式，逐元素对照布局和有效数据，按同一关键路径计时。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/producer_partition_order_alignment/strategy.md)
+
+### 按实际并发和流量估计逐核带宽预算
+
+- 候选动作：用给定并发和流量形态下测得的总带宽除以活跃核数估计平均供数，再选择候选分核与切分。
+- 边界：核间流量与等待可能不均；覆盖任务所有权、同步参与、累加次序和尾块。带宽饱和后的并行度仍按最慢核与全路径时延判断。
+- 验证：扫描 A3 核数与 tile，报告每核和总流量、实际活跃数、最重尾核耗时和端到端。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/core_count_percore_bandwidth_budget/strategy.md)
 
 ## 检索卡（短卡）
 

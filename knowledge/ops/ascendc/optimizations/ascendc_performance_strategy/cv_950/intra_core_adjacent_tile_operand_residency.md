@@ -11,8 +11,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/cv-A5/24-intra-core-adjacent-tile-operand-residency.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/singlecore_k_panel_nbuffer_schedule/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - '950'
 ---
@@ -70,6 +72,19 @@ platforms:
 - 两种来源形态的整体验证加速比分别为 `1.1079x` 和 `1.0536x`。
 - 稳定配对显示 MTE2 绑定形态一致改善，小任务和守门回退形态无稳定回退。
 - 剖析确认共享面板的实际装载次数下降，而不是仅由缓存命中掩盖。
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A5（平台 ID：950）架构范围。以 Cube 片上面板复用和分阶段供数为基础，按实际槽位容量与释放顺序排程。 历史参数和收益按本卡的对照口径重新标定。
+
+### 相邻 Tile 共用面板时的分阶段供数对照
+
+- 仅在原卡同核连续 Tile 共享完全相同的只读面板时，保持该面板驻留，对另一侧流式 K 面板调节装载时点。保持每 Tile 的归约顺序、累加器和写回；新增长 K 部分和落 GM 属独立策略。
+- 对实际重叠的驻留面板、在途流式面板、双累加器和其他队列按对齐字节求峰值。槽回收须等最后一次异步读取，首轮、短轮、M/N/K 尾部不得发布或预取不存在的任务。分别核对 MTE2 写完 L1 后才可由 MTE1 读取、MTE1 写完 L0 后 Cube 才可读取。高阶路径可对照 [NBuffer33](../../../guides/operator_practice/best_practices/matmul_tuning_cases/matmul_nbuffer33.md)，其接口条件由目标 SDK 确认，静态事件号须与原协议无冲突。
+- 在相同形状比较首算等待、稳态空泡、发射次数与端到端时间，覆盖长短序列；容量、供数协议、精度或净收益不成立时使用原调度。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/singlecore_k_panel_nbuffer_schedule/strategy.md)
 
 ## 检索卡（短卡）
 

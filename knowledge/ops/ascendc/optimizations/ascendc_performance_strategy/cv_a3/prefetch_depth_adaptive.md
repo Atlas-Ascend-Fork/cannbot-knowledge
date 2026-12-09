@@ -11,8 +11,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/cv-A3/08-prefetch-depth-adaptive.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/small_shape_fully_resident_template/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - a3
 ---
@@ -91,7 +93,7 @@ platforms:
 
 1. 队列模板上界放开（如从较小的固定级数放开到更大的模板上界）。
 2. 初始化时删除固定深度的缓冲初始化，改为先算深度、再按深度初始化。
-3. 深度算式：可用字节 = 缓存总量 > 安全余量 + 常驻操作数字节 ? 缓存总量 − 安全余量 − 常驻操作数字节 : 0；深度 = 可用字节 ÷ 单槽字节；小于下界取下界，大于上限取上限。
+3. 深度算式：可用字节 = 缓存总量 > 安全余量 + 常驻操作数字节 ? 缓存总量 − 安全余量 − 常驻操作数字节 : 0；深度 = 可用字节 ÷ 单槽字节；若可容纳的槽数小于实现所需下界，回退到已验证的低容量路径或拒绝该配置；否则取容量上限、实现上限及实测安全上限的最小值。不得向上钳位到超预算的深度。
 4. 归约循环、入队/出队/释放逻辑一字不改（深度由队列自动生效）。
 
 关键参数来源：缓存总量来自目标芯片硬件规格（不得硬编码）；安全余量来自实测的缓存占满性能悬崖；深度上限来自实测精度边界；单槽字节由分块尺寸与 dtype 派生。
@@ -125,6 +127,19 @@ platforms:
 - 若未抬升 → 单槽过大（余量除不出槽）或常驻操作数占满缓存（无余量），按泛化条件的负向边界退回。
 
 回退条件：大规模行数精度损坏（深度超天花板）；性能未提升（缓存余量不足，深度无法上浮）。
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A3（平台 ID：a3）架构范围。按片上预算和缓冲复用依赖选择预取方案，保留容量不足时的回退。 历史参数和收益按本卡的对照口径重新标定。
+
+### 整块可驻留的小规格走全驻留快模板
+
+- 候选动作：在小形状且两侧操作数、中间量能同时放入各自片上层级时，对照全驻留模板。
+- 边界：按对齐后的峰值存活量计入输入、输出、中间存储、实际双槽与预留。保留真实生产和消费、读完才覆盖及接口要求的同步。
+- 验证：比较容量门槛前、等于与后一档，确认超限走原模板，统计重复 GM 搬运、同步及整核时延。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/small_shape_fully_resident_template/strategy.md)
 
 ## 检索卡（短卡）
 

@@ -11,8 +11,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/cv-A5/28-native-cast-indexed-deinterleave.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/vector_instruction_fill_and_fold/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - '950'
 ---
@@ -70,6 +72,19 @@ platforms:
 - 来源验证整体验证加速比 `1.1214x`，全部验证形态同向改善。
 - 至少两组平衡交替配对结果一致；缓存命中路径无稳定回退。
 - 剖析确认软件位运算链和中间屏障被消除，向量流水占比下降。
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A5（平台 ID：950）架构范围。保持目标 Cast 的类型和舍入合同，只使用接口支持的向量布局和有效通道。 历史参数和收益按本卡的对照口径重新标定。
+
+### 在原生 Cast 与解交错路径提高向量覆盖率
+
+- 候选动作：仅对原卡固定交错输入的 Cast/Gather 链调整目标指令合法的 mask、repeat 与步距，提高有效覆盖，不改索引组织和数值转换。
+- 边界：检查有效源、目标和所有 Gather 偏移，包括被屏蔽但接口仍会取址的尾项；若 Cast 或 Gather 原语不支持拟议组合，保留旧路径。寄存器溢出、临时区重叠或新尾部非法时回退。
+- 验证：固定舍入、布局、指令种类及并发链数，测实发指令、有效 lane 和总耗时。覆盖交错长度边界、低精度特殊值和缓存两路径。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/vector_instruction_fill_and_fold/strategy.md)
 
 ## 检索卡（短卡）
 

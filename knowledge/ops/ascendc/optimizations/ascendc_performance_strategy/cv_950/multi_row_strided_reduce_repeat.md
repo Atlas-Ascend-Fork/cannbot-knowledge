@@ -11,8 +11,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/cv-A5/26-multi-row-strided-reduce-repeat.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/reduce_direction_dn_for_rowwise/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - '950'
 ---
@@ -68,6 +70,19 @@ platforms:
 - 全量精度通过，覆盖单行、尾列、最大批次和跨批边界。
 - 来源验证整体验证加速比 `1.0662x`，两组平衡交替配对同向。
 - 剖析确认归约指令数与屏障数按行块收缩，标量发射占比下降。
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A5（平台 ID：950）架构范围。按向量归约接口支持的通道、步距、掩码和数值次序组织行。 历史参数和收益按本卡的对照口径重新标定。
+
+### 同一行归约的通道组织对照
+
+- 候选动作：对原卡支持的独立固定行距输入，在接口允许的范围内比较通道映射，让各并行通道分别维护独立行统计。保持原归约域、后续除法、并发发射方式与接口布局。
+- 边界：图示上的按列组织不能把不同逻辑行归约到一起。核对每行有效长度、独立结果槽和后续广播索引；浮点计算顺序如变，按原精度/确定性合同验收。若必须额外转置改变输入布局，脱离此处单项对照。
+- 验证：测实发归约指令、依赖停顿和完整耗时，覆盖长短行、尾列与特殊值；原布局或精度不满足、净收益不稳定时保持原 repeat 路径。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/reduce_direction_dn_for_rowwise/strategy.md)
 
 ## 检索卡（短卡）
 

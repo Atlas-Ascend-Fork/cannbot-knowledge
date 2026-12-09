@@ -11,8 +11,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/FA-A3/07-redundant-sync-elimination-compact.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/redundant_barrier_elision/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - a3
 ---
@@ -489,6 +491,19 @@ LLM 完成后必须输出：环境和 baseline 摘要；全部同步点清单及
 8. TQue: https://www.hiascend.com/document/detail/zh/canncommercial/900/API/ascendcopapi/atlasascendc_api_07_0137.html
 9. TBuf: https://www.hiascend.com/document/detail/zh/canncommercial/80RC2/apiref/opdevgapi/atlasascendc_api_07_0155.html
 10. TQueSync: 以项目 CANN 版本对应官方同步控制文档为准。
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A3（平台 ID：a3）架构范围。仅在已有完成顺序覆盖原依赖和可见性时删除重复同步。 历史参数和收益按本卡的对照口径重新标定。
+
+### 删除已有完成顺序充分覆盖的重复屏障
+
+- 候选动作：仅在已有可证明等价的完成顺序覆盖原屏障时，对照删去冗余屏障。
+- 边界：为每条删除项标出生产完成到发布及首读、最后访问到回收及覆写，核对 RAW、WAR、WAW 与跨核可见性。地址不重叠本身不提供流水完成顺序。保留承载真实依赖的原语及对应参与范围。
+- 验证：覆盖慢消费者、跨代复用、最后一轮和空尾，核对事件计数及逐元素输出，再比较等待、重叠和总耗时。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/redundant_barrier_elision/strategy.md)
 
 ## 检索卡（短卡）
 

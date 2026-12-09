@@ -11,8 +11,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/cv-A5/35-occupancy-adaptive-tile-and-core-cap.md
   role: primary
+- resource: https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/core_count_coupled_gating_predicates/strategy.md
+  role: supporting
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-09T02:08:45Z"
 platforms:
 - '950'
 ---
@@ -85,6 +87,19 @@ platforms:
 - **性能**：平衡交替配对 geomean 超噪声底（实测 1.7516x / 1.1509x / 1.0556x / 1.0435x）；提升集中在目标人群。
 - **零劣化判据**：恒等人群逐 case |delta| ≤ 0.30%（实测）；跨对符号不一致者判噪声而非收益。
 - **回退**：占用率反推使块数或块高越界、恒等人群出现稳定回退、或带宽饱和时，回退原档位/原核数上限。
+
+## 策略候选增补（来源：CV 策略库）
+
+> 以下候选整理自 CV 策略库。机制分析和历史案例的证据以各条来源为准。本次增补未在原卡适用的目标设备和算子上验证这些候选。候选不属于原卡的 `stable` 已验证结论，采用前须按各条边界复核正确性、精度及性能。
+
+以下增补沿用本卡的 A5（平台 ID：950）架构范围。按实际启动配置和有效核数选块，保留尾块覆盖。 历史参数和收益按本卡的对照口径重新标定。
+
+### 用实际 launch 配置校核核数分档
+
+- 候选动作：原卡按占用率选块时，分开记录目标可用核数、计划启核和实际有效任务核，用对应量计算派发阈值、每核负载和数组范围。
+- 边界：Host 派发前使用已知可用上限与候选块对应的计划启核，不能等待事后 profile 才决定。同一分档若读取设备实际值，应校核 Host 与 Device 接口字段契约；静态数组容量须证明能覆盖所有索引，可用受支持的编译期上界。
+- 验证：扫描真实支持的核数组合，检查块形、实际启核、数组索引、输出覆盖和各档耗时。有意的档位差异逐一记录；不合法或异常时回到原派发。
+- [机制来源](https://gitcode.com/greatsunmoon/ascendc-causal-strategy-harvest/blob/da8be857f5e1e88fead00462de39e1d66ddb285b/knowledge/strategy_library/strategy_libraries/cv/strategies/common/core_count_coupled_gating_predicates/strategy.md)
 
 ## 检索卡（短卡）
 
