@@ -129,6 +129,7 @@ import sys
 
 raise SystemExit(0 if sys.version_info >= (3, 10) else 1)
 PY
+  export PYTHONUTF8=1
 }
 
 canonical_path() {
@@ -311,6 +312,7 @@ prepare_search_index() {
 skill_is_selected() {
   local expected="$1"
   local selected
+  [[ "${#skills[@]}" -gt 0 ]] || return 1
   for selected in "${skills[@]}"; do
     [[ "$selected" == "$expected" ]] && return 0
   done
@@ -354,6 +356,7 @@ preflight_managed_skill_removals() {
   [[ "${#managed_skill_removal_paths[@]}" -eq \
      "${#managed_skill_removal_targets[@]}" ]] || \
     fail "internal error: incomplete managed Skill removal plan"
+  [[ "${#managed_skill_removal_paths[@]}" -gt 0 ]] || return 0
   for index in "${!managed_skill_removal_paths[@]}"; do
     path="${managed_skill_removal_paths[$index]}"
     expected="${managed_skill_removal_targets[$index]}"
@@ -366,19 +369,39 @@ preflight_managed_skill_removals() {
 remove_unselected_managed_skills() {
   local path
 
+  [[ "${#managed_skill_removal_paths[@]}" -gt 0 ]] || return 0
   for path in "${managed_skill_removal_paths[@]}"; do
     rm -- "$path"
   done
 }
 
+quote_shell_word() {
+  local quoted
+
+  # Keep the generated assignment on one physical line.
+  if [[ "$1" == *$'\n'* || "$1" == *$'\r'* ]]; then
+    LC_ALL=C printf '%q' "$1"
+    return
+  fi
+  quoted="$(
+    "$PYTHON_BIN" - "$1" <<'PY'
+import os
+import shlex
+import sys
+
+sys.stdout.buffer.write(os.fsencode(shlex.quote(sys.argv[1])))
+PY
+  )" || fail "failed to quote shell word: $1"
+  [[ -n "$quoted" ]] || fail "failed to quote shell word: $1"
+  printf '%s' "$quoted"
+}
+
 write_project_env() {
   local target="$1"
-  local profile="$2"
-  local platform="${3:-}"
+  local root_replacement="$2"
+  local profile_replacement="$3"
+  local platform_replacement="$4"
   local tmp
-  local root_replacement
-  local profile_replacement
-  local platform_replacement=""
   local line
   local trimmed
   local root_found=0
@@ -390,11 +413,6 @@ write_project_env() {
   fi
   mkdir -p "$(dirname "$target")"
   tmp="$(mktemp "${target}.tmp.XXXXXX")"
-  printf -v root_replacement 'export CANNBOT_KNOWLEDGE_ROOT=%q' "$KNOWLEDGE_ROOT"
-  printf -v profile_replacement 'export CANNBOT_KNOWLEDGE_PROFILE=%q' "$profile"
-  if [[ -n "$platform" ]]; then
-    printf -v platform_replacement 'export CANNBOT_KNOWLEDGE_PLATFORM=%q' "$platform"
-  fi
   if [[ -f "$target" ]]; then
     while IFS= read -r line || [[ -n "$line" ]]; do
       trimmed="${line#"${line%%[![:space:]]*}"}"
@@ -409,7 +427,7 @@ write_project_env() {
           profile_found=1
         fi
       elif [[ "$trimmed" =~ ^(export[[:space:]]+)?CANNBOT_KNOWLEDGE_PLATFORM= ]]; then
-        if [[ -n "$platform" && "$platform_found" -eq 0 ]]; then
+        if [[ -n "$platform_replacement" && "$platform_found" -eq 0 ]]; then
           printf '%s\n' "$platform_replacement" >> "$tmp"
           platform_found=1
         elif [[ "$platform_found" -eq 0 ]]; then
@@ -423,7 +441,7 @@ write_project_env() {
   fi
   [[ "$root_found" -eq 1 ]] || printf '%s\n' "$root_replacement" >> "$tmp"
   [[ "$profile_found" -eq 1 ]] || printf '%s\n' "$profile_replacement" >> "$tmp"
-  if [[ -n "$platform" && "$platform_found" -eq 0 ]]; then
+  if [[ -n "$platform_replacement" && "$platform_found" -eq 0 ]]; then
     printf '%s\n' "$platform_replacement" >> "$tmp"
   fi
   if [[ -f "$target" ]]; then
@@ -438,34 +456,145 @@ PY
   mv "$tmp" "$target"
 }
 
-effective_mcp_platform() {
-  if [[ -n "$knowledge_platform_input" ]]; then
-    printf '%s\n' "$knowledge_platform_input"
-    return 0
-  fi
-  "$PYTHON_BIN" - "$knowledge_env" <<'PY'
+read_project_env_key() {
+  local target="$1"
+  local key="$2"
+  "$PYTHON_BIN" - "$target" "$key" <<'PY'
 import shlex
 import sys
 from pathlib import Path
 
+
+def decode_ansi_c_chunk(text: str, start: int) -> tuple[bytes, int]:
+    out = bytearray()
+    i = start
+    n = len(text)
+    escapes = {
+        "a": b"\a", "b": b"\b", "e": b"\x1b", "E": b"\x1b",
+        "f": b"\f", "n": b"\n", "r": b"\r", "t": b"\t",
+        "v": b"\v", "\\": b"\\", "'": b"'", '"': b'"', "?": b"?",
+    }
+    while i < n:
+        ch = text[i]
+        if ch == "'":
+            return bytes(out), i + 1
+        if ch != "\\":
+            out.extend(ch.encode("utf-8", "surrogateescape"))
+            i += 1
+            continue
+        i += 1
+        if i >= n:
+            raise ValueError("unterminated ANSI-C escape")
+        esc = text[i]
+        if esc in escapes:
+            out.extend(escapes[esc])
+            i += 1
+        elif esc in "01234567":
+            end = i
+            while end < min(n, i + 3) and text[end] in "01234567":
+                end += 1
+            out.append(int(text[i:end], 8) & 0xFF)
+            i = end
+        elif esc == "x":
+            end = i + 1
+            while end < min(n, i + 3) and text[end] in "0123456789abcdefABCDEF":
+                end += 1
+            if end == i + 1:
+                raise ValueError("invalid \\x escape")
+            out.append(int(text[i + 1 : end], 16))
+            i = end
+        elif esc in ("u", "U"):
+            width = 4 if esc == "u" else 8
+            j = i + 1
+            while j < min(n, i + 1 + width) and text[j] in "0123456789abcdefABCDEF":
+                j += 1
+            if j == i + 1:
+                raise ValueError(f"invalid \\{esc} escape")
+            out.extend(chr(int(text[i + 1 : j], 16)).encode("utf-8", "surrogateescape"))
+            i = j
+        else:
+            out.extend(("\\" + esc).encode("utf-8", "surrogateescape"))
+            i += 1
+    raise ValueError("unterminated ANSI-C string")
+
+
+def split_env_tokens(line: str) -> list[str]:
+    if "$'" not in line:
+        return shlex.split(line, comments=True, posix=True)
+    tokens: list[str] = []
+    buf: bytearray | None = None
+    i = 0
+    n = len(line)
+    while i < n:
+        ch = line[i]
+        if buf is None:
+            if ch.isspace():
+                i += 1
+                continue
+            if ch == "#":
+                break
+            buf = bytearray()
+        if ch.isspace():
+            tokens.append(buf.decode("utf-8", "surrogateescape"))
+            buf = None
+            i += 1
+        elif line[i : i + 2] == "$'":
+            chunk, i = decode_ansi_c_chunk(line, i + 2)
+            buf.extend(chunk)
+        elif ch == "'":
+            end = line.find("'", i + 1)
+            if end == -1:
+                raise ValueError("no closing quotation")
+            buf.extend(line[i + 1 : end].encode("utf-8", "surrogateescape"))
+            i = end + 1
+        elif ch == '"':
+            i += 1
+            while i < n and line[i] != '"':
+                if line[i] == "\\" and i + 1 < n and line[i + 1] in ('"', "\\", "$", "`"):
+                    buf.extend(line[i + 1].encode("utf-8", "surrogateescape"))
+                    i += 2
+                else:
+                    buf.extend(line[i].encode("utf-8", "surrogateescape"))
+                    i += 1
+            if i >= n:
+                raise ValueError("no closing quotation")
+            i += 1
+        elif ch == "\\" and i + 1 < n:
+            buf.extend(line[i + 1].encode("utf-8", "surrogateescape"))
+            i += 2
+        else:
+            buf.extend(ch.encode("utf-8", "surrogateescape"))
+            i += 1
+    if buf is not None:
+        tokens.append(buf.decode("utf-8", "surrogateescape"))
+    return tokens
+
+
 path = Path(sys.argv[1])
+key = sys.argv[2]
 if not path.is_file():
-    raise SystemExit(0)
-for raw in path.read_text(encoding="utf-8").splitlines():
+    raise SystemExit(1)
+for raw in path.read_bytes().decode("utf-8", "surrogateescape").split("\n"):
     try:
-        tokens = shlex.split(raw, comments=True, posix=True)
+        tokens = split_env_tokens(raw)
     except ValueError:
         continue
     if tokens and tokens[0] == "export":
         tokens = tokens[1:]
     for token in tokens:
-        if token.startswith("CANNBOT_KNOWLEDGE_PLATFORM="):
-            value = token.split("=", 1)[1]
-            if value:
-                print(value)
+        if token.startswith(f"{key}="):
+            sys.stdout.buffer.write((token.split("=", 1)[1] + "\n").encode("utf-8", "surrogateescape"))
             raise SystemExit(0)
-raise SystemExit(0)
+raise SystemExit(1)
 PY
+}
+
+effective_mcp_platform() {
+  if [[ -n "$knowledge_platform_input" ]]; then
+    printf '%s\n' "$knowledge_platform_input"
+    return 0
+  fi
+  read_project_env_key "$knowledge_env" CANNBOT_KNOWLEDGE_PLATFORM || true
 }
 
 write_mcp_config() {
@@ -1018,28 +1147,12 @@ fi
 if [[ "$prompt_action" == "reinstall" ]]; then
   [[ -f "$project_path/.agents/skills/knowledge-query/SKILL.md" ]] || \
     fail "knowledge-query is not installed at $project_path/.agents/skills/knowledge-query"
-  prompt_knowledge_root="$("$PYTHON_BIN" - "$knowledge_env" <<'PY'
-import shlex
-import sys
-from pathlib import Path
-
-path = Path(sys.argv[1])
-if not path.is_file():
-    raise SystemExit(2)
-for raw in path.read_text(encoding="utf-8").splitlines():
-    try:
-        tokens = shlex.split(raw, comments=True, posix=True)
-    except ValueError:
-        continue
-    if tokens and tokens[0] == "export":
-        tokens = tokens[1:]
-    for token in tokens:
-        if token.startswith("CANNBOT_KNOWLEDGE_ROOT="):
-            print(Path(token.split("=", 1)[1]).expanduser().resolve(strict=False))
-            raise SystemExit(0)
-raise SystemExit(2)
-PY
-)" || fail "cannot resolve the installed knowledge root from $knowledge_env"
+  raw_prompt_root="$(read_project_env_key "$knowledge_env" CANNBOT_KNOWLEDGE_ROOT)" || \
+    fail "cannot resolve the installed knowledge root from $knowledge_env"
+  [[ -n "$raw_prompt_root" ]] || \
+    fail "cannot resolve the installed knowledge root from $knowledge_env"
+  prompt_knowledge_root="$(canonical_path "$raw_prompt_root")" || \
+    fail "cannot resolve the installed knowledge root from $knowledge_env"
   is_knowledge_root "$prompt_knowledge_root" || \
     fail "invalid installed knowledge root: $prompt_knowledge_root"
   manage_prompt reinstall "$prompt_file" "$profile" "$prompt_kind" "$prompt_knowledge_root" || \
@@ -1107,6 +1220,17 @@ if [[ "$skip_resources" != "true" ]]; then
   CANNBOT_PYTHON="$PYTHON_BIN" bash "$KNOWLEDGE_ROOT/get_resources.sh"
 fi
 prepare_search_index
+
+# Format every assignment before adding or removing project Skill links.
+root_replacement="export CANNBOT_KNOWLEDGE_ROOT=$(quote_shell_word "$KNOWLEDGE_ROOT")" || \
+  fail "failed to format CANNBOT_KNOWLEDGE_ROOT"
+profile_replacement="export CANNBOT_KNOWLEDGE_PROFILE=$(quote_shell_word "$profile")" || \
+  fail "failed to format CANNBOT_KNOWLEDGE_PROFILE"
+platform_replacement=""
+if [[ -n "$knowledge_platform_input" ]]; then
+  platform_replacement="export CANNBOT_KNOWLEDGE_PLATFORM=$(quote_shell_word "$knowledge_platform_input")" || \
+    fail "failed to format CANNBOT_KNOWLEDGE_PLATFORM"
+fi
 preflight_managed_skill_removals
 remove_unselected_managed_skills
 for skill in "${skills[@]}"; do
@@ -1117,7 +1241,8 @@ for skill in "${skills[@]}"; do
     install_link "$canonical_path" "$adapter_root/$skill"
   fi
 done
-write_project_env "$knowledge_env" "$profile" "$knowledge_platform_input"
+write_project_env "$knowledge_env" "$root_replacement" "$profile_replacement" \
+  "$platform_replacement"
 manage_prompt install "$prompt_file" "$profile" "$prompt_kind" "$KNOWLEDGE_ROOT" || \
   fail "prompt install failed"
 

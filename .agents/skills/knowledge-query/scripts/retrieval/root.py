@@ -95,9 +95,115 @@ def extract_knowledge_root(argv: Iterable[str]) -> tuple[list[str], str | None]:
     return cleaned, roots[0] if roots else None
 
 
+def _decode_ansi_c_chunk(text: str, start: int) -> tuple[bytes, int]:
+    """Decode a Bash $'...' ANSI-C quoted segment starting after $'."""
+    out = bytearray()
+    i = start
+    n = len(text)
+    escapes = {
+        "a": b"\a", "b": b"\b", "e": b"\x1b", "E": b"\x1b",
+        "f": b"\f", "n": b"\n", "r": b"\r", "t": b"\t",
+        "v": b"\v", "\\": b"\\", "'": b"'", '"': b'"', "?": b"?",
+    }
+    while i < n:
+        ch = text[i]
+        if ch == "'":
+            return bytes(out), i + 1
+        if ch != "\\":
+            out.extend(ch.encode("utf-8", "surrogateescape"))
+            i += 1
+            continue
+        i += 1
+        if i >= n:
+            raise ValueError("unterminated ANSI-C escape")
+        esc = text[i]
+        if esc in escapes:
+            out.extend(escapes[esc])
+            i += 1
+        elif esc in "01234567":
+            end = i
+            while end < min(n, i + 3) and text[end] in "01234567":
+                end += 1
+            out.append(int(text[i:end], 8) & 0xFF)
+            i = end
+        elif esc == "x":
+            end = i + 1
+            while end < min(n, i + 3) and text[end] in "0123456789abcdefABCDEF":
+                end += 1
+            if end == i + 1:
+                raise ValueError("invalid \\x escape in ANSI-C string")
+            out.append(int(text[i + 1 : end], 16))
+            i = end
+        elif esc in ("u", "U"):
+            width = 4 if esc == "u" else 8
+            j = i + 1
+            while j < min(n, i + 1 + width) and text[j] in "0123456789abcdefABCDEF":
+                j += 1
+            if j == i + 1:
+                raise ValueError(f"invalid \\{esc} escape in ANSI-C string")
+            out.extend(chr(int(text[i + 1 : j], 16)).encode("utf-8", "surrogateescape"))
+            i = j
+        else:
+            out.extend(("\\" + esc).encode("utf-8", "surrogateescape"))
+            i += 1
+    raise ValueError("no closing quotation for ANSI-C string")
+
+
+def _split_env_tokens(line: str) -> list[str]:
+    if "$'" not in line:
+        return shlex.split(line, comments=True, posix=True)
+    tokens: list[str] = []
+    buf: bytearray | None = None
+    i = 0
+    n = len(line)
+    while i < n:
+        ch = line[i]
+        if buf is None:
+            if ch.isspace():
+                i += 1
+                continue
+            if ch == "#":
+                break
+            buf = bytearray()
+        if ch.isspace():
+            tokens.append(buf.decode("utf-8", "surrogateescape"))
+            buf = None
+            i += 1
+        elif line[i : i + 2] == "$'":
+            chunk, i = _decode_ansi_c_chunk(line, i + 2)
+            buf.extend(chunk)
+        elif ch == "'":
+            end = line.find("'", i + 1)
+            if end == -1:
+                raise ValueError("no closing quotation")
+            buf.extend(line[i + 1 : end].encode("utf-8", "surrogateescape"))
+            i = end + 1
+        elif ch == '"':
+            i += 1
+            while i < n and line[i] != '"':
+                if line[i] == "\\" and i + 1 < n and line[i + 1] in ('"', "\\", "$", "`"):
+                    buf.extend(line[i + 1].encode("utf-8", "surrogateescape"))
+                    i += 2
+                else:
+                    buf.extend(line[i].encode("utf-8", "surrogateescape"))
+                    i += 1
+            if i >= n:
+                raise ValueError("no closing quotation")
+            i += 1
+        elif ch == "\\" and i + 1 < n:
+            buf.extend(line[i + 1].encode("utf-8", "surrogateescape"))
+            i += 2
+        else:
+            buf.extend(ch.encode("utf-8", "surrogateescape"))
+            i += 1
+    if buf is not None:
+        tokens.append(buf.decode("utf-8", "surrogateescape"))
+    return tokens
+
+
 def _project_env_value(path: Path, key: str = ENV_KEY) -> str | None:
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = path.read_bytes().decode("utf-8", "surrogateescape").split("\n")
     except OSError as exc:
         raise ValueError(f"cannot read knowledge-root config {path}: {exc}") from exc
     for raw in lines:
@@ -105,7 +211,7 @@ def _project_env_value(path: Path, key: str = ENV_KEY) -> str | None:
         if not stripped or stripped.startswith("#"):
             continue
         try:
-            tokens = shlex.split(stripped, comments=True, posix=True)
+            tokens = _split_env_tokens(stripped)
         except ValueError as exc:
             raise ValueError(f"invalid shell syntax in {path}: {exc}") from exc
         if tokens and tokens[0] == "export":

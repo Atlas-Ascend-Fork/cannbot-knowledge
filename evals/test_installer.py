@@ -1071,6 +1071,155 @@ class InstallerTests(unittest.TestCase):
             self.assertFalse((project / ".mcp.json").exists())
             self.assertEqual([], list(project.iterdir()))
 
+    def check_env_round_trip(self, shell: str, directory_name: str) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary).resolve()
+            root = base / directory_name
+            self.create_repository_fixture(root)
+            project = base / "project"
+            project.mkdir()
+
+            env = {**os.environ, "LC_ALL": "C", "CANNBOT_PYTHON": sys.executable}
+            env.pop("CANNBOT_KNOWLEDGE_ROOT", None)
+            command = [shell, str(root / "install.sh"), "codex", str(project)]
+            result = subprocess.run(
+                [*command, "consumer", "--skip-resources"], env=env, capture_output=True
+            )
+            self.assertEqual(result.returncode, 0, os.fsdecode(result.stderr))
+            skills = project / ".agents/skills"
+            query = skills / "knowledge-query"
+            self.assertTrue(query.is_symlink())
+            self.assertEqual(query.resolve(), root / ".agents/skills/knowledge-query")
+            self.assertEqual(
+                set(p.name for p in skills.iterdir()),
+                {"knowledge-query", "ascendc-api-knowledge-query", "runtime-api-knowledge-query"},
+            )
+
+            env_file = project / ".cannbot/knowledge.env"
+            env_text = env_file.read_bytes()
+            self.assertEqual(len(env_text.split(b"\n")), 3)
+            self.assertIn(b"export CANNBOT_KNOWLEDGE_ROOT=", env_text)
+            self.assertIn(b"export CANNBOT_KNOWLEDGE_PROFILE=consumer\n", env_text)
+            sourced = subprocess.check_output(
+                [shell, "-uc", 'source "$1"\nprintf "%s" "$CANNBOT_KNOWLEDGE_ROOT"', "bash", env_file],
+                env=env,
+            )
+            self.assertEqual(sourced, os.fsencode(root))
+
+            query_script = ROOT / QUERY_RELATIVE
+            resolve = [
+                sys.executable,
+                "-c",
+                "import os, sys\n"
+                "from pathlib import Path\n"
+                "sys.path.insert(0, str(Path(sys.argv[1]).parent))\n"
+                "from retrieval.root import resolve_root\n"
+                "sys.stdout.buffer.write(os.fsencode(resolve_root(None, sys.argv[1])))\n",
+                str(query_script),
+            ]
+            self.assertEqual(
+                subprocess.check_output(resolve, cwd=project, env=env), os.fsencode(root)
+            )
+
+            legacy = subprocess.check_output(
+                [shell, "-c", 'printf "%q" "$1"', "bash", root], env=env
+            )
+            self.assertTrue(legacy.startswith(b"$'"), legacy)
+            env_file.write_bytes(
+                b"export CANNBOT_KNOWLEDGE_ROOT=" + legacy + b"\n"
+                b"export CANNBOT_KNOWLEDGE_PROFILE=consumer\n"
+            )
+            self.assertEqual(
+                subprocess.check_output(resolve, cwd=project, env=env), os.fsencode(root)
+            )
+            refreshed = subprocess.run(
+                [*command, "--prompt-action", "reinstall"], env=env, capture_output=True
+            )
+            self.assertEqual(refreshed.returncode, 0, os.fsdecode(refreshed.stderr))
+
+    def test_first_consumer_install_with_chinese_path_in_c_locale(self) -> None:
+        for name in ("中文 知识库", "中文\n知识库"):
+            with self.subTest(name=name):
+                self.check_env_round_trip("bash", name)
+
+    def test_bash_32_first_consumer_install_with_chinese_path(self) -> None:
+        shell = os.environ.get("CANNBOT_TEST_BASH32")
+        if shell is None:
+            if sys.platform != "darwin":
+                self.skipTest("set CANNBOT_TEST_BASH32 to a Bash 3.2 executable")
+            shell = "/bin/bash"
+        version = subprocess.check_output(
+            [shell, "-c", 'printf "%s.%s" "${BASH_VERSINFO[0]}" "${BASH_VERSINFO[1]}"'],
+            env={**os.environ, "LC_ALL": "C"},
+        )
+        self.assertEqual(version, b"3.2")
+        self.check_env_round_trip(shell, "中文 知识库")
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "requires Linux byte paths")
+    def test_project_env_round_trips_non_utf8_path(self) -> None:
+        self.check_env_round_trip("bash", os.fsdecode(b"knowledge-\xff"))
+
+    def test_quote_failure_leaves_project_unchanged(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary).resolve()
+            root = base / "repo"
+            self.create_repository_fixture(root)
+            for name in ("knowledge-ingest", "knowledge-lint", "ops-knowledge-vv-ingest", "ops-knowledge-cv-ingest"):
+                skill = root / ".agents/skills" / name
+                skill.mkdir()
+                (skill / "SKILL.md").write_text("fixture\n", encoding="utf-8")
+
+            python_wrapper = base / "python"
+            python_wrapper.write_text(
+                "#!/usr/bin/env python3\n"
+                "import os, subprocess, sys\n"
+                "python = os.environ['TEST_REAL_PYTHON']\n"
+                "args = sys.argv[1:]\n"
+                "if args and args[0] == '-':\n"
+                "    script = sys.stdin.buffer.read()\n"
+                "    if b'shlex.quote(sys.argv[1])' in script:\n"
+                "        sys.exit(37)\n"
+                "    sys.exit(subprocess.run([python, *args], input=script).returncode)\n"
+                "os.execv(python, [python, *args])\n",
+                encoding="utf-8",
+            )
+            python_wrapper.chmod(0o755)
+            normal_env = {**os.environ, "CANNBOT_PYTHON": sys.executable}
+            failing_env = {
+                **normal_env,
+                "CANNBOT_PYTHON": str(python_wrapper),
+                "TEST_REAL_PYTHON": sys.executable,
+            }
+
+            for installed_profile in (None, "contributor"):
+                with self.subTest(installed_profile=installed_profile):
+                    project = base / (installed_profile or "fresh")
+                    project.mkdir()
+                    command = ["bash", str(root / "install.sh"), "claude", str(project)]
+
+                    if installed_profile:
+                        installed = subprocess.run(
+                            [*command, installed_profile, "--skip-resources"],
+                            env=normal_env,
+                            capture_output=True,
+                        )
+                        self.assertEqual(installed.returncode, 0, installed.stderr)
+
+                    paths = set(project.rglob("*"))
+                    original_links = {p: os.readlink(p) for p in paths if p.is_symlink()}
+                    original_files = {p: p.read_bytes() for p in paths if not p.is_symlink() and p.is_file()}
+
+                    failed = subprocess.run(
+                        [*command, "consumer", "--skip-resources"],
+                        env=failing_env,
+                        capture_output=True,
+                    )
+                    self.assertEqual(failed.returncode, 2, failed.stderr)
+                    self.assertIn(b"failed to format CANNBOT_KNOWLEDGE_ROOT", failed.stderr)
+                    self.assertEqual(set(project.rglob("*")), paths)
+                    self.assertEqual({p: os.readlink(p) for p in original_links}, original_links)
+                    self.assertEqual({p: p.read_bytes() for p in original_files}, original_files)
+
 
 if __name__ == "__main__":
     unittest.main()
