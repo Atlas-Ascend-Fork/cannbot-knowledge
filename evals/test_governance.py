@@ -42,6 +42,7 @@ from governance.contracts.checks import (  # noqa: E402
     Document,
     RunContext,
     body,
+    conflict_markers,
     platforms,
     sources,
 )
@@ -2748,6 +2749,235 @@ class Rfc3339OffsetRegression(unittest.TestCase):
         for zone in ("+00:60", "-12:99", "+24:00", "-24:00", "+99:01"):
             with self.subTest(zone=zone):
                 self.assertFalse(check("2026-11-18T02:00:00" + zone))
+
+
+class ConflictMarkerCheckTests(unittest.TestCase):
+    """The rule must separate a leftover marker from a card that writes ABOUT one.
+
+    Both inputs below were taken from the real corpus rather than invented:
+    `logs/2026-11-01.md` carried a real `>>>>>>>` leftover for 23 days, and five
+    runbook cards carry bare `=======` lines that are Markdown setext headings or
+    separator bars in pasted tool output.
+    """
+
+    def _root(self, temporary: str) -> Path:
+        root = Path(temporary)
+        shutil.copytree(ROOT / "governance", root / "governance")
+        (root / "knowledge").mkdir()
+        (root / "logs").mkdir()
+        return root
+
+    def test_flags_a_leftover_marker_in_a_log(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._root(temporary)
+            (root / "logs/2026-11-01.md").write_text(
+                "# 2026-11-01\n\n## [06:45] verify | 标题\n\n### Summary\n\n"
+                "- 一条记录\n"
+                ">>>>>>> chore(mcp): 设计规格文档移出 core 分支\n",
+                encoding="utf-8",
+            )
+            found = conflict_markers.check_repository(Contract(root))
+            self.assertEqual(
+                ["conflict_marker.unresolved"], [issue.code for _, issue in found]
+            )
+            self.assertEqual([8], [issue.line for _, issue in found])
+
+    def test_does_not_flag_a_bare_separator_outside_a_conflict(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._root(temporary)
+            (root / "knowledge/setext.md").write_text(
+                "# 卡片\n\n二级标题\n=======\n\n正文。\n\n"
+                "```\nsome tool output\n=======\n```\n",
+                encoding="utf-8",
+            )
+            self.assertEqual([], conflict_markers.check_repository(Contract(root)))
+
+    def test_does_not_flag_a_card_that_documents_markers_inline(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._root(temporary)
+            (root / "knowledge/writes_about.md").write_text(
+                "# 讲冲突标记的卡\n\n"
+                "冲突块以 `<<<<<<<` 开始、`=======` 分隔、`>>>>>>>` 结束。\n\n"
+                "```\n<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> other\n```\n",
+                encoding="utf-8",
+            )
+            self.assertEqual([], conflict_markers.check_repository(Contract(root)))
+
+    def test_flags_the_separator_only_between_open_and_close(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._root(temporary)
+            (root / "knowledge/real_conflict.md").write_text(
+                "# 卡片\n\n<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> other\n",
+                encoding="utf-8",
+            )
+            found = conflict_markers.check_repository(Contract(root))
+            self.assertEqual([3, 5, 7], [issue.line for _, issue in found])
+
+    def test_does_not_flag_a_separator_after_an_unclosed_opening_marker(self) -> None:
+        """An isolated `<<<<<<<` must not turn a later setext underline into a defect.
+
+        Reported on MR !314 by zhanghz1. The first version tracked only `inside_conflict`,
+        so an opening marker with no matching close left the flag true and the next bare
+        `=======` was reported -- but a bare `=======` on its own is a valid Markdown
+        setext H2 underline, which is exactly what the module docstring says must never be
+        flagged alone. The sibling test above only ever exercised a COMPLETE block, so its
+        name claimed "only between open and close" while verifying "inside a closed block";
+        this case is the half its name promised and did not cover.
+        """
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._root(temporary)
+            (root / "knowledge/unclosed.md").write_text(
+                "<<<<<<< HEAD\n\n标题\n=======\n", encoding="utf-8"
+            )
+            found = conflict_markers.check_repository(Contract(root))
+            self.assertEqual([1], [issue.line for _, issue in found])
+
+    def test_drops_unclosed_candidates_when_a_second_block_opens(self) -> None:
+        """A new opening marker discards the previous block's buffered separators."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._root(temporary)
+            (root / "knowledge/two_blocks.md").write_text(
+                "<<<<<<< HEAD\n标题\n=======\n"            # 1-3: never closed
+                "<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> other\n",  # 4-8: complete
+                encoding="utf-8",
+            )
+            found = conflict_markers.check_repository(Contract(root))
+            self.assertEqual([1, 4, 6, 8], [issue.line for _, issue in found])
+
+    def test_does_not_flag_an_example_inside_a_nested_fence(self) -> None:
+        """A four-backtick block wrapping a three-backtick one must stay silent.
+
+        Reported on MR !314: the first version toggled one boolean on every fence
+        line, so the inner ``` closed the outer block and the example inside it was
+        reported as three leftovers. The corpus really contains this shape --
+        `knowledge/model/inference/runbooks/compilation/qwen3_5_padv3_negative_padding_export.md`
+        wraps an inner fence in a four-backtick block -- so it is not a theoretical edge.
+        """
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._root(temporary)
+            (root / "knowledge/nested_fence.md").write_text(
+                "# 讲冲突标记的卡\n\n"
+                "````markdown\n```cpp\n"
+                "<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> other\n"
+                "```\n````\n",
+                encoding="utf-8",
+            )
+            self.assertEqual([], conflict_markers.check_repository(Contract(root)))
+
+    def test_still_flags_a_leftover_after_a_nested_fence_block(self) -> None:
+        """The control for the test above: skipping nested fences must not disarm the rule.
+
+        A fix that simply stopped scanning after the first fence would pass the
+        nested-fence test and silence every real leftover that follows one, so this
+        asserts the marker after the outer fence closes is still reported, by line.
+        """
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._root(temporary)
+            (root / "knowledge/nested_then_real.md").write_text(
+                "# 卡片\n\n"
+                "````markdown\n```cpp\n"
+                "<<<<<<< HEAD\nmine\n=======\ntheirs\n>>>>>>> other\n"
+                "```\n````\n\n"
+                "正文继续。\n"
+                ">>>>>>> chore(mcp): 设计规格文档移出 core 分支\n",
+                encoding="utf-8",
+            )
+            found = conflict_markers.check_repository(Contract(root))
+            self.assertEqual(
+                ["conflict_marker.unresolved"], [issue.code for _, issue in found]
+            )
+            self.assertEqual([14], [issue.line for _, issue in found])
+
+    #: Characters ``str.splitlines()`` treats as line breaks while ``mask_code``'s
+    #: ``blank()`` keeps only ``"\n"`` and turns these into spaces. ``"\r"`` is absent on
+    #: purpose: ``Path.read_text`` decodes in universal-newline mode, so a carriage return
+    #: has already become ``"\n"`` before the scan sees it, and both sides agree. These
+    #: eight reach the scanner intact and are the ones that could misalign it.
+    _EXTRA_BREAKS = ("\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029")
+
+    def test_a_break_character_inside_a_fence_does_not_shift_line_numbers(self) -> None:
+        """Reported on MR !314 by dqllys, with a reproduction; verified before fixing.
+
+        The scan compared the document against its masked copy line by line. Both
+        sides were cut with ``str.splitlines()``, which breaks on nine characters
+        besides ``"\n"``, while ``mask_code`` preserves only ``"\n"`` and blanks the
+        rest to spaces. One such character inside a fenced block left the masked copy
+        one line short, so every line after it was compared against the wrong mask:
+        the prose line was reported as a leftover marker and the real marker below it
+        was never reported at all -- a false positive and a false negative from one
+        character. No file in `knowledge/` or `logs/` trips it today, so the defect was
+        latent rather than active, and this pins all eight reachable characters rather
+        than the one reported example.
+
+        Measured while confirming the report: the carriage return it also named does
+        **not** reach this code path, because ``Path.read_text`` normalises it to
+        ``"\n"`` first -- see
+        :meth:`test_a_carriage_return_is_normalised_by_the_reader_not_this_check`.
+        """
+        for char in self._EXTRA_BREAKS:
+            with self.subTest(char=repr(char)):
+                with tempfile.TemporaryDirectory() as temporary:
+                    root = self._root(temporary)
+                    (root / "knowledge/break_in_fence.md").write_text(
+                        "# 卡片\n\n"
+                        "```cpp\n"
+                        "int x;\n"
+                        f"a{char}b\n"
+                        "```\n\n"
+                        "正文继续。\n"
+                        ">>>>>>> chore: 残留\n",
+                        encoding="utf-8",
+                    )
+                    found = conflict_markers.check_repository(Contract(root))
+                    self.assertEqual(
+                        ["conflict_marker.unresolved"],
+                        [issue.code for _, issue in found],
+                    )
+                    self.assertEqual([9], [issue.line for _, issue in found])
+                    self.assertEqual(
+                        [">>>>>>> chore: 残留"],
+                        [issue.details for _, issue in found],
+                    )
+
+    def test_a_carriage_return_is_normalised_by_the_reader_not_this_check(self) -> None:
+        """A ``"\r"`` inside a fence becomes a real line, so nothing misaligns.
+
+        Pinned because the !314 report offered it as an equivalent reproduction of the
+        misalignment above. It is not one on this path: ``check_repository`` reads with
+        ``Path.read_text``, whose universal-newline decoding turns the carriage return
+        into ``"\n"`` before the scan, so the document genuinely gains a line and the
+        marker genuinely sits one line lower. Asserting the shifted number keeps a later
+        change to the reader from silently moving reported line numbers.
+        """
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._root(temporary)
+            (root / "knowledge/carriage_return.md").write_text(
+                "# 卡片\n\n```cpp\nint x;\n"
+                "progress 10%\rprogress 20%\n"
+                "```\n\n正文继续。\n>>>>>>> chore: 残留\n",
+                encoding="utf-8",
+            )
+            found = conflict_markers.check_repository(Contract(root))
+            self.assertEqual(
+                ["conflict_marker.unresolved"], [issue.code for _, issue in found]
+            )
+            self.assertEqual([10], [issue.line for _, issue in found])
+
+    def test_a_break_character_inside_a_fence_alone_reports_nothing(self) -> None:
+        """The control for the test above: the character itself must not raise a finding.
+
+        Without this, a fix that reported something for every such line would pass the
+        test above by accident while flagging every card that pastes terminal output.
+        """
+        for char in self._EXTRA_BREAKS:
+            with self.subTest(char=repr(char)):
+                with tempfile.TemporaryDirectory() as temporary:
+                    root = self._root(temporary)
+                    (root / "knowledge/break_only.md").write_text(
+                        "# 卡片\n\n```cpp\n" f"a{char}b\n" "```\n\n正文继续。\n",
+                        encoding="utf-8",
+                    )
+                    self.assertEqual([], conflict_markers.check_repository(Contract(root)))
 
 
 if __name__ == "__main__":

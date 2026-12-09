@@ -20,6 +20,7 @@ from typing import Any, Literal
 from ..knowledge import Contract, Issue, PathInfo
 from . import (
     body,
+    conflict_markers,
     images,
     index_entry_description,
     index_sync,
@@ -140,6 +141,11 @@ CHECKS: tuple[Check, ...] = (
         repository=local_sources.check_repository,
     ),
     Check("links", "P0", document=links.check),
+    Check(
+        "conflict_markers",
+        "P0",
+        repository=conflict_markers.check_repository,
+    ),
     Check("logs", "P0", repository=logs.check_repository),
     Check("log_order", "P1", repository=logs.check_order),
     Check(
