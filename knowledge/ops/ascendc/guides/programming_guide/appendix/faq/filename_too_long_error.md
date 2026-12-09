@@ -40,7 +40,7 @@ platforms: []
 
     ```
     ERROR: failed to create temporary archive: /tmp/mkself133003.tar
-    CMake Error at /root/r00882787/Customproj/addcustom/cmake/makeself.cmake:12 (message):
+    CMake Error at ~/Customproj/addcustom/cmake/makeself.cmake:12 (message):
       CPack Command error: 1
     
       Header is 672 lines long

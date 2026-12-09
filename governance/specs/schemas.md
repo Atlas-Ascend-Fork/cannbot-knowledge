@@ -40,6 +40,8 @@ Contract 直接消费这些声明，只保留现有的可加载性和 `okf_type`
 
 文档归档 `mirror` 的转换策略同样由 Registry 声明。当前 `navigation_policy: index_only` 表示 README、发布占位、纯链接目录和接口清单不形成 Concept，来源链接改到最近的有效目录 `index.md`；`omit_section_title_contains` 声明只进入结构化元数据、不在知识正文重复保留的章节标题片段。
 
+`body_redactions` 按来源文件声明正文脱敏。每项由相对 `source_root` 的 `source`、正则 `pattern` 和 `replacement` 组成，只作用于该来源去掉 Frontmatter 后的正文，并同时作用于由正文推导的标题、描述与平台；条目按 `source`、`pattern` 排序且唯一。同步与复验共用同一替换，任一项在所属来源零命中或来源不是生成的镜像卡时失败，以便上游修正后及时移除规则。模式只描述待脱敏文本的形态，不得写出被脱敏的原文，否则 Registry 自身就会泄露该内容。
+
 `api_operator_display_limit` 是正整数，只限制按需 API 引用建议的展示数量。完整调用证据保存在由 Git 忽略的审计报告中，不限制现有正文链接或图谱边。同步器和 Lint 必须共同消费这些声明，不能各自维护隐藏例外。
 
 Contract 对 API/Guide 的归档镜像识别只采用 `primary` 来源；未声明 `role` 的旧来源保留原有匹配行为。显式标为 `supporting`、`example` 等非主来源的归档引用不把整张蒸馏卡变成镜像：卡片仍遵守普通正文约束，也不从辅助文档推导整卡平台。镜像可以保留原文多个 H1，但无 H1 仍失败。正文、平台和文档回归共同调用这一判定；实际镜像的来源绑定、正文保真和元数据仍由文档归档复验检查，不通过改写来源角色跳过复验。

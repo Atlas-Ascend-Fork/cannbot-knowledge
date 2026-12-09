@@ -82,7 +82,7 @@ int32_t nBaseTail = N - (nTotalCnt - 1) * singleCoreN;
 
 ## 补充实例：小 shape 固定开销主导与适用边界（BMM，2026-12-03）
 
-> 来源：z00956909 BatchMatmul 优化线 51 例实测（910B2C），经 [PR#5 p175 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p175_small_shape_structural_fix.md) 提炼并入。
+> 来源：BatchMatmul 优化线 51 例实测（910B2C），经 [PR#5 p175 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p175_small_shape_structural_fix.md) 提炼并入。
 
 - **每块固定开销不可摊薄**：每块 `SetSingleShape + IterateAll` 约 1~2 us；`[8,64,128]` 从 8 块加到 128 块，耗时 4.5 → 17.4 us。最优 `totalBlock` 因此常**显著小于** `aicCoreNum`——quick harness（空闲后第 4 次 launch）口径下实测最优为 **8 块**，不是 24 核。8 与 24 都不是普适常数：24 是背靠背稳态口径的 re-grid 目标（X35/X40 语境），换口径必须重测。
 - **本卡扩展循环的失效形态**：当 `singleCoreM == baseM == M` 时"对半缩小"循环恒假，`totalBlock ≡ batch`——先打印 tiling 的 `mCnt/nCnt/totalBlock` 确认处于哪种形态，再决定扩核还是反解。

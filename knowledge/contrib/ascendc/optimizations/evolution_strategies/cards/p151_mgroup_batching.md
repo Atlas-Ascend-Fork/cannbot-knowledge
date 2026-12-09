@@ -62,7 +62,7 @@ MIX_AIC_1_2 kernel 里，一个 task = 一次 AIC 产中间量 + 一次 GM ring 
 
 ## 补充实例：小 shape FA 的跨核握手回本边界（2026-12-03）
 
-> 来源：z00956909 FusionAttention 优化线 61 例实测（910B2C），经 [PR#5 p175 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p175_small_shape_structural_fix.md) 提炼并入。
+> 来源：FusionAttention 优化线 61 例实测（910B2C），经 [PR#5 p175 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p175_small_shape_structural_fix.md) 提炼并入。
 
 - **握手成本与 case 总耗时同量级时 MIX ring 不回本**：FA 每个 KV tile 要付 3 段跨核握手；20 us 量级的 case 握手约 ~8 us，无法被计算收益覆盖——25 例 BNSD 小 shape 从 19.6~20.5 us 退步到 25~29 us。这正是本卡「固定成本与有效 pipe 时间同量级」判据的实测形态：此时不应合批，应评估独立 AIC-only 单核分支。
 - **M 方向优先的旁证**：同块数下 BMM 切 M 比切 N 快 12%~25%（B 复用更好），与本卡「沿天然复用轴合批、不加宽受容量限制的维」一致。

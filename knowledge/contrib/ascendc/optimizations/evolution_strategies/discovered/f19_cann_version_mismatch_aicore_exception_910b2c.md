@@ -57,7 +57,7 @@ platforms:
 
 ## 补充实例：device 映射与基线复现诊断（2026-12-03）
 
-> 来源：z00956909 BatchMatmul/FusionAttention 两优化线实测（910B2C），经 [PR#5 p173 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p173_ascendc_launch_env_pitfalls.md) 提炼并入。
+> 来源：BatchMatmul/FusionAttention 两优化线实测（910B2C），经 [PR#5 p173 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p173_ascendc_launch_env_pitfalls.md) 提炼并入。
 
 - **device 映射**：进程内张量一律 `npu:0`，物理卡号经 `ASCEND_RT_VISIBLE_DEVICES` 选择；直连 `npu:N` 跑自定义 kernel 报 507035 / 507015，根因是设备映射而非代码。
 - **基线复现 = 环境证据**：首个 case 就报 507015/507014/507035，且**未改动的基线 wheel 同样复现** → 先按环境/骨架问题处理（本卡诊断模式的又一实测形态）。"原始 wheel 也复现"不是放弃理由，恰恰是环境问题而非 kernel 问题的证据。

@@ -21,7 +21,7 @@ aliases: ["cyclic_repeat", "block_repeat", "group_quantization", "scale_broadcas
 
 - **工程形态**：AscendC kernel 直调（`.asc`），用 element-wise API `Muls(dst, src, scalarOrTensor, count)` 把 per-group 缩放因子作用到分组数据上。
 - **API 路径**：AscendC `Muls<T>`（vector element-wise 标量或张量广播乘）。
-- **验证过的平台与 CANN 版本**：Ascend950（Ascend950PR × 4）；CANN 路径 `/home/d00657570/Ascend/cann`（版本号未记录）。
+- **验证过的平台与 CANN 版本**：Ascend950（Ascend950PR × 4）；CANN 路径 `~/Ascend/cann`（版本号未记录）。
 - **适用粒度**：`operator_family` —— 任何需要把 per-group/per-block scale 广播到连续数据块的 AscendC kernel（group quantization / block-wise scaling / per-head scale）。
 - **路线优先级**：`recommended_fastpath` —— 当 scale 张量短于数据张量且需要 block repeat 时，必须先展开 scale 为 groupSize 个连续副本再做 Muls，不得直接对短张量调 Muls。
 - **不适用或未验证场景**：scale 与数据等长（无需广播）的逐元素乘不涉及；非 AscendC element-wise API（如 SIMT 循环手写乘法）的广播由作者自己控制，不触发本判别；a2/a3 未验证（推断可迁，见 ## 失效边界）。

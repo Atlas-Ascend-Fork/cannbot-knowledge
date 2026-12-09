@@ -55,7 +55,7 @@ platforms:
 
 ## 补充边界：PRELAUNCH 降档同样被证伪（2026-12-03）
 
-> 来源：z00956909 FusionAttention 优化线实测（910B2C），经 [PR#5 p175 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p175_small_shape_structural_fix.md) 提炼并入。
+> 来源：FusionAttention 优化线实测（910B2C），经 [PR#5 p175 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p175_small_shape_structural_fix.md) 提炼并入。
 
 本卡给出的是上限（`PRELAUNCH <= k_slots - 1`）；实测**下限同样收紧**：`prelaunch` 2→1 慢 6%~33%，2 已是该流水最优点。加深受上限约束、降档因流水变浅而亏——PRELAUNCH 在 `RING=3 / PRELAUNCH=2` 形态下几乎无调参空间，不要把它当调节杠杆。
 

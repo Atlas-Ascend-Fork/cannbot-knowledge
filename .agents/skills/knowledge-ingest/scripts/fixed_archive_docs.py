@@ -328,6 +328,20 @@ def strip_configured_sections(
     return body, len(ranges)
 
 
+def apply_body_redactions(body: str, entries: list[dict[str, object]]) -> tuple[str, int]:
+    """Apply declared per-source redactions, rejecting entries that match nothing."""
+
+    applied = 0
+    for entry in entries:
+        body, count = re.subn(str(entry["pattern"]), str(entry["replacement"]), body)
+        if count == 0:
+            raise ValueError(
+                f"body_redactions entry matched nothing in {entry['source']}: {entry['pattern']}"
+            )
+        applied += count
+    return body, applied
+
+
 def _local_document_link_count(body: str) -> int:
     count = 0
     masked = mask_code(body)
@@ -948,9 +962,18 @@ def expected_cards(
     source_documents = selected_sources(root, definition, mirror)
     navigation_policy = str(mirror["navigation_policy"])
     omitted_titles = [str(value) for value in mirror["omit_section_title_contains"]]
-    source_bodies = {
-        source: strip_source_frontmatter(read_utf8(source)) for source in source_documents
-    }
+    redactions_by_source: dict[str, list[dict[str, object]]] = {}
+    for entry in mirror.get("body_redactions", []):
+        redactions_by_source.setdefault(str(entry["source"]), []).append(entry)
+    source_bodies: dict[Path, str] = {}
+    redactions_applied = 0
+    for source in source_documents:
+        body, count = apply_body_redactions(
+            strip_source_frontmatter(read_utf8(source)),
+            redactions_by_source.get(source.relative_to(source_root).as_posix(), []),
+        )
+        source_bodies[source] = body
+        redactions_applied += count
     curated_bodies: dict[Path, str] = {}
     section_counts: dict[Path, int] = {}
     for source, source_body in source_bodies.items():
@@ -977,6 +1000,12 @@ def expected_cards(
     }
     if len(paths) != len(set(paths.values())):
         raise ValueError("fixed archive source paths collide after snake_case normalization")
+    rendered_sources = {source.relative_to(source_root).as_posix() for source in paths}
+    for redaction_source in sorted(redactions_by_source):
+        if redaction_source not in rendered_sources:
+            raise ValueError(
+                f"body_redactions source must be a rendered mirror document: {redaction_source}"
+            )
     retained_directories: set[Path] = set()
     for output in paths.values():
         boundary = (
@@ -1054,6 +1083,7 @@ def expected_cards(
         "selected": len(sources),
         "navigation_documents_skipped": len(navigation_sources),
         "sections_omitted": sum(section_counts[source] for source in sources),
+        "body_redactions_applied": redactions_applied,
         "api_cards": sum("/apis/" in path.as_posix() for path in rendered),
         "guide_cards": sum("/guides/" in path.as_posix() for path in rendered),
         "link_targets_rewritten": rewrites,

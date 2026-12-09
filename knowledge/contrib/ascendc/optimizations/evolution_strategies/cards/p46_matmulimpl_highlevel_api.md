@@ -52,7 +52,7 @@ mm.IterateAll<true>(yGm[yOffset], false);
 ⚠️ 依赖框架 MatmulImpl 版本，API 变更需跟进
 ⚠️ MDL 配置参数（depthA1/depthB1/stepKa/stepKb）需要根据 K 维大小调优
 ⚠️ 部分极端场景（非标准 layout）可能需要回退到手写
-⚠️ **自建 launch stub 下 sys-workspace 未设置（2026-12-03 补充，经 [PR#5 p173 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p173_ascendc_launch_env_pitfalls.md) 并入，z00956909 BatchMatmul/FusionAttention 两优化线实测）**：`REGIST_MATMUL_OBJ(&pipe, GetSysWorkSpacePtr(), ...)` 依赖 `SetSysWorkspaceForce`；框架 launch 路径会代调，自建 `aclrtlaunch_*` stub 不会代调（stub 注释"wrapper 已调"不可信）→ 507015。处理二选一：kernel 首行手动 `SetSysWorkspaceForce(workspace)`；或改用 raw Mmad（不依赖 sys-workspace，并可自由区分 AIC/AIV）。鉴别：507015 出现在高阶 API 路径且补 sys-ws 后变 507014 超时 → 同时核对 `KERNEL_TASK_TYPE_*` 与编译 arch（`dav-c220-cube` 只编 cube 指令集，AIC-only 声明里出现向量运算同样表现为 507015）。
+⚠️ **自建 launch stub 下 sys-workspace 未设置（2026-12-03 补充，经 [PR#5 p173 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p173_ascendc_launch_env_pitfalls.md) 并入，BatchMatmul/FusionAttention 两优化线实测）**：`REGIST_MATMUL_OBJ(&pipe, GetSysWorkSpacePtr(), ...)` 依赖 `SetSysWorkspaceForce`；框架 launch 路径会代调，自建 `aclrtlaunch_*` stub 不会代调（stub 注释"wrapper 已调"不可信）→ 507015。处理二选一：kernel 首行手动 `SetSysWorkspaceForce(workspace)`；或改用 raw Mmad（不依赖 sys-workspace，并可自由区分 AIC/AIV）。鉴别：507015 出现在高阶 API 路径且补 sys-ws 后变 507014 超时 → 同时核对 `KERNEL_TASK_TYPE_*` 与编译 arch（`dav-c220-cube` 只编 cube 指令集，AIC-only 声明里出现向量运算同样表现为 507015）。
 
 ## 代码搜索关键词
 

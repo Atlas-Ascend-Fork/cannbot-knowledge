@@ -36,13 +36,13 @@ CANN 9.2.0 的 `TBuf<TPosition>` 不暴露 `SetAddr`（L1/L0 的固定硬件地�
 1. **触发（tool_observed 编译错）**：编译报 `error: no member named 'SetAddr' in 'AscendC::TBuf<AscendC::TPosition::VECCALC>'` 指向 `buf.SetAddr(...)` 行；或 `LocalTensor<T>(addr)` 触发 `tPos`/`BaseTensorTraitTensor` 缺成员。即命中本规则。原始报错（verbatim）：
 
 ```
-/home/w00955510/MC2/Sources/01.04/matmul_all_gather/include/block/simple_block_mmad.h:254:13: error: no member named 'SetAddr' in 'AscendC::TBuf<AscendC::TPosition::VECCALC>'
+~/MC2/Sources/01.04/matmul_all_gather/include/block/simple_block_mmad.h:254:13: error: no member named 'SetAddr' in 'AscendC::TBuf<AscendC::TPosition::VECCALC>'
         buf.SetAddr(__cc__ T*, pingPong * HALF_L0C * sizeof(T));
         ~~~ ^
-/home/w00955510/MC2/Sources/01.04/matmul_all_gather/include/block/simple_block_mmad.h:254:21: error: expected expression
+~/MC2/Sources/01.04/matmul_all_gather/include/block/simple_block_mmad.h:254:21: error: expected expression
         buf.SetAddr(__cc__ T*, pingPong * HALF_L0C * sizeof(T));
                     ^
-/home/w00955510/Ascend/cann-9.2.0/tools/bisheng_compiler/lib/clang/15.0.5/include/__clang_cce_defines.h:65:16: note: expanded from macro '__cc__'
+~/Ascend/cann-9.2.0/tools/bisheng_compiler/lib/clang/15.0.5/include/__clang_cce_defines.h:65:16: note: expanded from macro '__cc__'
 #define __cc__ __attribute__((cce_cube_c))
                ^
 8 errors generated.

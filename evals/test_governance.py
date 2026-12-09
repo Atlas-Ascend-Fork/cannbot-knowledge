@@ -13,6 +13,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -164,6 +165,28 @@ class RouteContractTests(unittest.TestCase):
             ["产品支持情况"], mirror["omit_section_title_contains"]
         )
 
+    def test_fixed_archive_mirror_declares_a_scoped_body_redaction(self) -> None:
+        mirror = self.contract.local_sources["cann_docs_raw"]["mirror"]
+        self.assertEqual(1, len(mirror["body_redactions"]))
+        entry = mirror["body_redactions"][0]
+        self.assertEqual(
+            "guide/programming_guide/appendix/faq/filename_too_long_error.md",
+            entry["source"],
+        )
+        pattern = str(entry["pattern"])
+        self.assertIsNone(re.search(r"[a-z][0-9]{8}", pattern))
+        tail = "Customproj/addcustom/cmake/makeself.cmake"
+        self.assertIsNotNone(re.search(pattern, f"/root/z12345678/{tail}"))
+        self.assertIsNone(re.search(pattern, f"~/{tail}"))
+        self.assertIsNone(re.search(pattern, f"/root/user/{tail}"))
+        card = (
+            ROOT
+            / "knowledge/ops/ascendc/guides/programming_guide/appendix/faq/filename_too_long_error.md"
+        )
+        text = card.read_text(encoding="utf-8")
+        self.assertIsNone(re.search(pattern, text))
+        self.assertIn(f"CMake Error at ~/{tail}:12 (message):", text)
+
     def test_archive_source_roles_distinguish_mirrors_from_references(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -239,6 +262,39 @@ class RouteContractTests(unittest.TestCase):
             )
             with self.assertRaisesRegex(ValueError, "sorted list of unique"):
                 Contract(root)
+
+    def test_invalid_fixed_archive_body_redactions_are_rejected(self) -> None:
+        valid = {
+            "source": "guide/example.md", "pattern": "x", "replacement": "y",
+        }
+        invalid = {
+            "not_a_list": {"source": valid["source"]},
+            "missing_replacement": [{"source": valid["source"], "pattern": "x"}],
+            "unknown_field": [{**valid, "note": "n"}],
+            "absolute_source": [{**valid, "source": "/etc/passwd"}],
+            "parent_source": [{**valid, "source": "../secret.md"}],
+            "backslash_source": [{**valid, "source": "guide\\example.md"}],
+            "empty_pattern": [{**valid, "pattern": ""}],
+            "uncompilable_pattern": [{**valid, "pattern": "("}],
+            "non_string_replacement": [{**valid, "replacement": None}],
+            "unsorted_entries": [{**valid, "source": "b.md"}, {**valid, "source": "a.md"}],
+            "duplicate_entries": [valid, {**valid, "replacement": "z"}],
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            shutil.copytree(ROOT / "governance", root / "governance")
+            registry = root / "governance/schemas/registries.yaml"
+            original = registry.read_text(encoding="utf-8")
+            for name, value in invalid.items():
+                with self.subTest(case=name):
+                    payload = yaml.safe_load(original)
+                    payload["local_sources"]["cann_docs_raw"]["mirror"]["body_redactions"] = value
+                    registry.write_text(
+                        yaml.safe_dump(payload, allow_unicode=True, sort_keys=False),
+                        encoding="utf-8",
+                    )
+                    with self.assertRaisesRegex(ValueError, "body_redactions"):
+                        Contract(root)
 
     def test_fixed_archive_platforms_only_include_supported_product_rows(self) -> None:
         body = """# API
@@ -1057,6 +1113,25 @@ class FixedArchiveHeaderTests(unittest.TestCase):
             "---\n- one\n- two\n---\n# Title\n",
             module.strip_source_frontmatter("---\n- one\n- two\n---\n# Title\n"),
         )
+
+    def test_body_redactions_rewrite_only_the_declared_source_and_must_match(self) -> None:
+        module = self.load_module()
+        entry = {
+            "source": "guide/example.md",
+            "pattern": r"/root/[a-z][0-9]{8}/Customproj/addcustom",
+            "replacement": "~/Customproj/addcustom",
+        }
+        clean = "    CMake Error at /addcustom/cmake/makeself.cmake:12\n"
+        leaked = "    CMake Error at /root/z12345678/Customproj/addcustom/cmake/makeself.cmake:12\n"
+        body, applied = module.apply_body_redactions(leaked + clean, [entry])
+        self.assertEqual(1, applied)
+        self.assertEqual(
+            "    CMake Error at ~/Customproj/addcustom/cmake/makeself.cmake:12\n" + clean,
+            body,
+        )
+        self.assertEqual((clean, 0), module.apply_body_redactions(clean, []))
+        with self.assertRaisesRegex(ValueError, "matched nothing in guide/example.md"):
+            module.apply_body_redactions(clean, [entry])
 
     def test_archive_sync_preserves_supporting_guide_and_verify_checks_expected_cards(self) -> None:
         module = self.load_module()

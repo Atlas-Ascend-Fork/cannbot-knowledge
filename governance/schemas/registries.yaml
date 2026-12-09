@@ -311,6 +311,10 @@ local_sources:
       navigation_policy: index_only
       api_operator_display_limit: 10
       omit_section_title_contains: [产品支持情况]
+      body_redactions:
+        - source: guide/programming_guide/appendix/faq/filename_too_long_error.md
+          pattern: '/root/[a-z][0-9]{8}/Customproj/addcustom/cmake/makeself\.cmake'
+          replacement: '~/Customproj/addcustom/cmake/makeself.cmake'
       upstream_repository: https://gitcode.com/cann/asc-devkit
       upstream_revision: 639b2b5c1031188107d23d785d52b935f1b4f13b
       ambiguous_relation_symbols:

@@ -50,7 +50,7 @@ platforms:
 
 ## 补充实例：增量编译产出损坏 .o（2026-12-03）
 
-> 来源：z00956909 BatchMatmul/FusionAttention 两优化线实测（910B2C），经 [PR#5 p173 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p173_ascendc_launch_env_pitfalls.md) 提炼并入。
+> 来源：BatchMatmul/FusionAttention 两优化线实测（910B2C），经 [PR#5 p173 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p173_ascendc_launch_env_pitfalls.md) 提炼并入。
 
 改头文件后直接 `make` 增量编译会产出损坏 `.o`，链接报 `ld.lld: unknown file type`。这与本卡的构建缓存陷阱同源：必须 `rm -rf` 全量重编并校验产物（md5 比对 `build/*.so` 与 site-packages 内 `.so`，评测前打印模块 `__file__` 确认加载路径）。`ld.lld: unknown file type` 是该陷阱的症状签名——看到它直接全量重编，不要去查链接脚本。
 

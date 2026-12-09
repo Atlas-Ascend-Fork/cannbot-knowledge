@@ -27,7 +27,7 @@ NPU function error: device error type 3, error code is 507035
 
 - **工程形态**：ops-direct-invoke 直调算子（在 `*_torch.cpp` host 代码里手动 `aclrtMemcpyAsync` host→device）。
 - **API 路径**：`aclrtMemcpyAsync(devPtr, size, hostPtr, size, ACL_MEMCPY_HOST_TO_DEVICE, stream)`；判别对照 API 为同步 `aclrtMemcpy`（去掉 stream 参数）。
-- **验证过的平台与 CANN 版本**：Ascend950（deepseek-v4 `ci_950` 配置，CANN tools 路径 `/home/d00657570/Ascend/cann`）；a2/a3 未验证。
+- **验证过的平台与 CANN 版本**：Ascend950（deepseek-v4 `ci_950` 配置，CANN tools 路径 `~/Ascend/cann`）；a2/a3 未验证。
 - **适用粒度**：`operator_family`——所有在 host 代码里对**局部变量/栈变量**做 `aclrtMemcpyAsync` 的直调算子通用。
 - **路线优先级**：`diagnostic_only`——本卡确认 host 源生命周期违反异步调用约束；不把它等同于整起推理崩溃的闭环根因。
 - **不适用/未验证场景**：a2/a3 平台未验证，推断可迁移（aclrtMemcpyAsync 语义跨 Ascend 平台一致）；纯 device→device 拷贝不涉及 host 生命周期，不在本卡范围。

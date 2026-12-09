@@ -127,7 +127,7 @@ for each T1 chunk (BLOCK_T1=16):
 import os as _os
 import sys as _sys
 _here = _os.path.dirname(_os.path.abspath(__file__))
-for _cand in ("/home/l30083907/megablock_env_extract",
+for _cand in (_os.path.expanduser("~/megablock_env_extract"),
               _os.path.join(_here, "..", "pylibs"),
               _os.path.join(_here, "pylibs")):
     _cand = _os.path.abspath(_cand)

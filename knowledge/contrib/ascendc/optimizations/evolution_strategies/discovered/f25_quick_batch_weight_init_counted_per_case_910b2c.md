@@ -65,7 +65,7 @@ DVFS/预取状态会随 warm-up 次数变化。
 
 ## 补充实例：微秒级小 shape 的冷启动/稳态档位与分组归因（2026-12-03）
 
-> 来源：z00956909 BatchMatmul 51 例 / FusionAttention 61 例实测（910B2C），经 [PR#5 p174 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p174_small_shape_benchmark_protocol.md) 提炼并入。本卡「二次陷阱」的又一实测形态。
+> 来源：BatchMatmul 51 例 / FusionAttention 61 例实测（910B2C），经 [PR#5 p174 卡](https://gitcode.com/sijiaali/cannbot-knowledge/blob/8f482589ce19111c9021dbdc9c56a12f581681d6/knowledge/contrib/ascendc/optimizations/evolution_strategies/cards/p174_small_shape_benchmark_protocol.md) 提炼并入。本卡「二次陷阱」的又一实测形态。
 
 - **冷启动/稳态档位**：`msprof --quick --warm-up=3` 后的第 4 次 launch 不一定是稳态。设备空闲后的前几次 launch 是冷启动；能否在 warmup 内进入稳态取决于**同时点亮的核数**——BMM 实测 1/2/4 核始终停在 8.5 us 冷启动档，8 核能在 4.5 us 档进入稳态；同一 kernel 冷启动 8.5 us、稳态 3.1 us。
 - **「计算量更大的 shape 反而更快」多为假象**：核数不同导致的稳态进入差异，不是带宽/算力模型失效。任何改变核数/块数的对照实验，必须先确认双方处于同一状态（同为冷启动或同为稳态）。

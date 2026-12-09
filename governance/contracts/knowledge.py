@@ -389,6 +389,54 @@ class Contract:
                     f"local_sources.{source_id}.mirror.omit_section_title_contains "
                     "must be a non-empty, sorted list of unique heading fragments"
                 )
+            redactions = mirror.get("body_redactions", [])
+            if not isinstance(redactions, list):
+                raise ValueError(
+                    f"local_sources.{source_id}.mirror.body_redactions must be a list"
+                )
+            redaction_keys: list[tuple[str, str]] = []
+            for item in redactions:
+                if not isinstance(item, dict) or set(item) != {"source", "pattern", "replacement"}:
+                    raise ValueError(
+                        f"local_sources.{source_id}.mirror.body_redactions entries "
+                        "must declare exactly source, pattern and replacement"
+                    )
+                redaction_source = item["source"]
+                if (
+                    not isinstance(redaction_source, str)
+                    or not redaction_source
+                    or redaction_source != redaction_source.strip()
+                    or Path(redaction_source).is_absolute()
+                    or ".." in Path(redaction_source).parts
+                    or "\\" in redaction_source
+                ):
+                    raise ValueError(
+                        f"local_sources.{source_id}.mirror.body_redactions.source "
+                        "must be a safe relative path"
+                    )
+                if not isinstance(item["pattern"], str) or not item["pattern"]:
+                    raise ValueError(
+                        f"local_sources.{source_id}.mirror.body_redactions.pattern "
+                        "must be a non-empty regular expression"
+                    )
+                try:
+                    re.compile(item["pattern"])
+                except re.error as exc:
+                    raise ValueError(
+                        f"local_sources.{source_id}.mirror.body_redactions.pattern "
+                        f"does not compile: {exc}"
+                    ) from exc
+                if not isinstance(item["replacement"], str):
+                    raise ValueError(
+                        f"local_sources.{source_id}.mirror.body_redactions.replacement "
+                        "must be a string"
+                    )
+                redaction_keys.append((redaction_source, item["pattern"]))
+            if redaction_keys != sorted(set(redaction_keys)):
+                raise ValueError(
+                    f"local_sources.{source_id}.mirror.body_redactions "
+                    "must be sorted by source and pattern with unique entries"
+                )
             ambiguous_symbols = mirror.get("ambiguous_relation_symbols")
             if (
                 not isinstance(ambiguous_symbols, list)
