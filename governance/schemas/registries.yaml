@@ -32,6 +32,10 @@ domains:
   runtime:
     description: CANN Runtime、API 与故障诊断
     direct_types: [concepts, apis, runbooks]
+  communication:
+    description: 集合通信库与通信算子知识
+    direct_types: []
+    defer_materialization: true
 
 technologies:
   ascendc:
@@ -70,6 +74,14 @@ technologies:
     type: engine
     description: Graph Engine 图执行与优化技术栈
     domains: [graph]
+  hccl:
+    type: library
+    description: HCCL 集合通信库，提供集合通信与点对点算子接口
+    domains: [communication]
+  hcomm:
+    type: library
+    description: HCCL 下层依赖的通信基础库，提供通信域与通信资源管理及通信算子开发接口
+    domains: [communication]
 
 scopes:
   shared:

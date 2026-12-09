@@ -390,6 +390,83 @@ class RouteContractTests(unittest.TestCase):
     def test_current_index_tree_is_complete(self) -> None:
         self.assertEqual(self.contract.validate_index_tree(), [])
 
+    def test_communication_routes_accept_their_own_domain_only(self) -> None:
+        for route in ("hccl", "hcomm"):
+            with self.subTest(route=route):
+                path = self.contract.derive_card_path(
+                    Path(f"knowledge/communication/{route}/apis/example.md")
+                )
+                self.assertEqual(path.domain, "communication")
+                self.assertEqual(path.route, route)
+                with self.assertRaisesRegex(ValueError, "is not allowed under domain ops"):
+                    self.contract.derive_card_path(
+                        Path(f"knowledge/ops/{route}/apis/example.md")
+                    )
+        with self.assertRaisesRegex(ValueError, "does not allow direct type"):
+            self.contract.derive_card_path(Path("knowledge/communication/apis/example.md"))
+
+    def test_deferred_domain_requires_normal_navigation_once_created(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            shutil.copytree(ROOT / "governance", root / "governance")
+            registry_path = root / "governance/schemas/registries.yaml"
+            registry = yaml.safe_load(registry_path.read_text(encoding="utf-8"))
+            registry["domains"] = {
+                "communication": {
+                    "description": "通信",
+                    "direct_types": ["apis"],
+                    "defer_materialization": True,
+                },
+                "runtime": {"description": "运行时", "direct_types": ["apis"]},
+            }
+            registry["scopes"] = {}
+            registry["technologies"] = {}
+            registry["scope_schemas"] = {}
+            registry["paths"].pop("forbidden_sections", None)
+            registry_path.write_text(yaml.safe_dump(registry), encoding="utf-8")
+            contract = Contract(root)
+            knowledge = root / "knowledge"
+            domain = knowledge / "communication"
+            runtime = knowledge / "runtime"
+            runtime.mkdir(parents=True)
+            (runtime / "index.md").write_text("# 运行时\n", encoding="utf-8")
+            index = knowledge / "index.md"
+            root_index = "---\nokf_version: '0.2'\n---\n# 知识\n\n- [运行时](runtime/index.md)\n"
+            index.write_text(root_index, encoding="utf-8")
+            self.assertEqual(contract.validate_index_tree(), [])
+            self.assertIn(Path("knowledge/runtime"), contract.structural_directories())
+
+            domain.mkdir()
+            self.assertEqual(
+                {issue.code for path, issue in contract.validate_index_tree() if path == domain},
+                {"index.missing"},
+            )
+            domain_index = domain / "index.md"
+            domain_index.write_text("# 通信\n", encoding="utf-8")
+            index.write_text(root_index + "- [通信](communication/index.md)\n", encoding="utf-8")
+            self.assertIn("index.empty", {issue.code for _, issue in contract.validate_index_tree()})
+
+            apis = domain / "apis"
+            apis.mkdir()
+            (apis / "example.md").write_text("# 接口\n", encoding="utf-8")
+            (apis / "index.md").write_text("# 接口\n\n- [示例](example.md)\n", encoding="utf-8")
+            domain_index.write_text("# 通信\n\n- [接口](apis/index.md)\n", encoding="utf-8")
+            self.assertEqual(contract.validate_index_tree(), [])
+
+            for settings, message in (
+                ({"defer_materialization": "true"}, "defer_materialization must be a boolean"),
+                ({"precreate_routes": True}, "cannot defer materialization and precreate routes"),
+            ):
+                with self.subTest(settings=settings):
+                    modified = {**registry, "domains": dict(registry["domains"])}
+                    modified["domains"]["communication"] = {
+                        **registry["domains"]["communication"],
+                        **settings,
+                    }
+                    registry_path.write_text(yaml.safe_dump(modified), encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, message):
+                        Contract(root)
+
     def test_index_paragraph_links_reach_canonical_bundle_entries(self) -> None:
         from governance.contracts.checks.navigation import validate_index_links
 

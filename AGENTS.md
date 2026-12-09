@@ -59,7 +59,7 @@ Schema、Profile、Registry、Contract、Spec、Skill 或测试若互相矛盾�
 
 ## 目录与导航
 
-- 文件名使用小写 `snake_case`，自由主题的集合目录使用复数；Registry 控制的 Operator 源码分类保持其注册 ID。Registry 中注册的所有 domain 根目录必须保留 `index.md`；只有 `ops` 和 `model` 预建注册 route，其他领域的下一层目录随首张真实知识创建。
+- 文件名使用小写 `snake_case`，自由主题的集合目录使用复数；Registry 控制的 Operator 源码分类保持其注册 ID。已物化的 domain 根目录必须保留 `index.md`；只有显式声明延迟物化的新增 domain 可以暂缺根目录，首批知识合入时移除标记。只有 `ops` 和 `model` 预建注册 route，其他领域的下一层目录随首张真实知识创建。
 - Operator 和 Runbook 只能使用 Registry 中声明的附加层级；`concepts`、`apis`、`examples`、`guides` 和 `optimizations` 可增加小写 `snake_case` 主题层级，其他路径 Profile 默认直接放卡片。
 - 附加层级还须遵守 Registry `paths.forbidden_sections` 的 domain/route/Profile 约束；模型推理 Guide 与 Optimization 不再创建 `experience` 层，其他领域不自动继承此限制。
 - `index.md` 只存在于 `knowledge/`。每个目录都必须有一个索引，完整且无重复地列出直接子目录和直接知识卡，并为每项提供摘要；domain 根和 `ops`/`model` 预建 route 可只有 index，且不表示已有知识覆盖。

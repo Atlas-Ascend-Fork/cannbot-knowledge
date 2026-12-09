@@ -243,7 +243,11 @@ def validate_index_tree(contract: Contract) -> list[tuple[Path, Issue]]:
 
 
 def structural_directories(contract: Contract) -> set[Path]:
-    result = {Path("knowledge") / domain for domain in contract.domains}
+    result = {
+        Path("knowledge") / domain
+        for domain, definition in contract.domains.items()
+        if not definition.get("defer_materialization", False)
+    }
     precreated_domains = {
         domain
         for domain, definition in contract.domains.items()

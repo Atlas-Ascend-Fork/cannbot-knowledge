@@ -22,17 +22,23 @@ Contract 直接消费这些声明，只保留现有的可加载性和 `okf_type`
 
 ## Registry 分区
 
-`registries.yaml` 是多个消费者共享的小型受控词表。“已注册”表示工具能识别，不表示 `knowledge/` 必须预建对应路径或已有 Concept。Contract 只强制 domain 根和 `ops`/`model` 的注册 route 作为协作骨架。
+`registries.yaml` 是多个消费者共享的小型受控词表。“已注册”表示工具能识别，不表示已有 Concept。Contract 默认强制 domain 根和 `ops`/`model` 的注册 route 作为协作骨架，显式延迟物化的 domain 见[路径规范](paths.md#domain-与-route)。
 
 | 分区 | 保存内容 | 主要用途 |
 |---|---|---|
-| `domains` | 顶层领域、允许直辖的 `direct_types` 及是否 `precreate_routes` | 路径校验、domain 过滤、协作骨架 |
-| `technologies` | DSL、语言、框架或引擎及允许的 domain | route、technology 和跨技术端点校验 |
+| `domains` | 顶层领域、允许直辖的 `direct_types`、`precreate_routes` 与 `defer_materialization` | 路径校验、domain 过滤、协作骨架 |
+| `technologies` | DSL、语言、框架、引擎或库及允许的 domain | route、technology 和跨技术端点校验 |
 | `scopes` | `shared`、平台、工具链、推理/训练等非技术 route | route、scope 和 shared 过滤 |
 | `scope_schemas` | 场景 Scope namespace、绑定路由、维度类型、规范值和确定性别名 | 适用条件校验、三态匹配和显式查询过滤；与路径 route 的 `scopes` 分区独立 |
 | `paths` | Operator call mode、family→category 映射、Runbook area 和按 domain/route/Profile 绑定的 `forbidden_sections` | 受控附加层级与已停用 section 校验 |
 | `platforms` | 卡片适用平台 ID | Frontmatter 校验和 platform 过滤 |
 | `tags` | task、topic、paradigm 三个维度的规范标签 | 标签校验、任务映射、过滤和召回 |
+
+`technologies` 与 `scopes` 都产生 route。注册时按知识的主要对象区分：
+
+- 围绕一个明确命名的软件技术及其接口、语法或执行模型的内容归 `technologies`，例如 HCCL 的集合通信接口或 Triton 的编程模型。
+- 跨组件的环境配置、平台、工具链和使用场景归 `scopes`，例如 CANN 工具链的安装与构建配置。提到某个工具的接口也可以是这类内容的一部分，归属仍按主要对象判断。
+- 同一个域可以有两类 route，例如 `ops` 下的 `ascendc`（technology）和 `shared`（scope）。同一个 route ID 只在 Registry 的一个分区注册。
 
 `local_sources` 以 `kind: git` 声明固定源码资源，包含安全的仓库相对 `root`、可执行 `fetch_script`、规范 `repository` 和非空、去重、排序的 40 位 `revisions`。Git 根可多级组织，根之间必须唯一且无祖先/后代重叠；规范仓库身份也不能重复，且不得使用知识或治理设施目录。
 
@@ -46,7 +52,7 @@ Contract 直接消费这些声明，只保留现有的可加载性和 `okf_type`
 
 Contract 对 API/Guide 的归档镜像识别只采用 `primary` 来源；未声明 `role` 的旧来源保留原有匹配行为。显式标为 `supporting`、`example` 等非主来源的归档引用不把整张蒸馏卡变成镜像：卡片仍遵守普通正文约束，也不从辅助文档推导整卡平台。镜像可以保留原文多个 H1，但无 H1 仍失败。正文、平台和文档回归共同调用这一判定；实际镜像的来源绑定、正文保真和元数据仍由文档归档复验检查，不通过改写来源角色跳过复验。
 
-technology 与 scope 的 ID 不得重叠；每个 route 必须声明允许出现的 domain；`precreate_routes` 只能是布尔值；标签 ID 前缀必须与其维度一致。完整结构由 Contract 在加载时检查。
+technology 与 scope 的 ID 不得重叠；每个 route 必须声明允许出现的 domain；`precreate_routes` 和 `defer_materialization` 都是默认关闭的布尔值，不可同时启用；标签 ID 前缀必须与其维度一致。完整结构由 Contract 在加载时检查。
 
 新增注册值必须同时满足：现有值无法准确表达需求、归属和语义明确、有真实知识或确定性消费者即将使用，并在同一变更补充接受/拒绝测试和检索回归。若属于 `ops` 或 `model`，还要同步其 route 结构入口；其他领域由维护者随真实内容创建路径。不要只为来源别名、任意占位或一次性任务扩充 Registry。
 

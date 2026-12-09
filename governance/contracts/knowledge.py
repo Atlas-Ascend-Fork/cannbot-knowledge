@@ -248,6 +248,15 @@ class Contract:
                 raise ValueError(
                     f"domains.{domain_id}.precreate_routes must be a boolean"
                 )
+            deferred = domain.get("defer_materialization", False)
+            if not isinstance(deferred, bool):
+                raise ValueError(
+                    f"domains.{domain_id}.defer_materialization must be a boolean"
+                )
+            if deferred and domain.get("precreate_routes", False):
+                raise ValueError(
+                    f"domains.{domain_id} cannot defer materialization and precreate routes"
+                )
         for profile_id, profile in self.profiles.items():
             if (
                 not isinstance(profile, dict)

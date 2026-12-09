@@ -20,7 +20,7 @@ OKF 规定通用交换格式；CANNBot Profile 规定本仓允许哪些路径、
 
 `knowledge/` 是本仓唯一的 OKF Knowledge Bundle 根目录，其下所有知识卡共享同一个 Concept ID 命名空间。
 
-`common/`、`ops/`、`graph/`、`model/` 和 `runtime/` 只是 Bundle 内的知识分类，不是独立 Bundle，也不重复声明 `okf_version`。仓库根目录不是 Bundle root；`governance/`、`.agents/`、`evals/` 和 `logs/` 属于生产、消费与治理设施，其中的 Markdown 不作为 OKF Concept。
+Registry 的 `domains` 分区登记的顶层目录用于 Bundle 内的知识分类，共用 `knowledge/` 这一个 Bundle 根和它的 `okf_version`。仓库根目录不是 Bundle root；`governance/`、`.agents/`、`evals/` 和 `logs/` 属于生产、消费与治理设施，其中的 Markdown 不作为 OKF Concept。
 
 | 本仓对象 | OKF 对应 | 约定 |
 |---|---|---|
