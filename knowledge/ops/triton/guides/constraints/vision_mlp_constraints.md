@@ -9,13 +9,13 @@ sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/docs/zh/triton_api/index.md
   role: supporting
 created_at: '2026-08-20T00:00:00Z'
-updated_at: '2026-09-08T09:05:00Z'
+updated_at: '2026-12-08T06:48:00Z'
 platforms: [a2, a3]
 ---
 
 # vision_mlp 类算子设计约束（视觉 MLP）
 
-> 跨类别通用约束见 [global_constraints.md](global_constraints.md)（GC-1~GC-15）；
+> 跨类别通用约束见 [global_constraints.md](global_constraints.md)（GC-1~GC-16）；
 > 与其他类别共用的通用约束见 [tensor_transform_constraints.md](tensor_transform_constraints.md)（G1 动态 num_cores / G2 pow2 BLOCK / G4 grid 不超核数 / G7 contiguous）等，此处只写本类别特有。
 
 本类别的核心优化哲学是 **"host 只做布局路由，device 侧模式特化转置 + 纯 GEMM 分带 tile + 小 softmax 消费端内联"**。生成时**禁止混用**其他类别的经验（如不要套用 attention 的在线 softmax 分块、不要套用搬运类的逐元素 gather）。

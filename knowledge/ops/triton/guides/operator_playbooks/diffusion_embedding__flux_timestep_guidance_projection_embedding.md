@@ -9,7 +9,7 @@ sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/docs/zh/triton_api/Indexing_Ops/gather.md
   role: primary
 created_at: '2026-08-31T00:00:00Z'
-updated_at: '2026-09-08T09:05:00Z'
+updated_at: '2026-12-08T06:48:00Z'
 platforms: [a2]
 ---
 # FluxTimestepGuidanceProjectionEmbedding 算子（diffusion-embedding） 实现手册
@@ -22,6 +22,8 @@ platforms: [a2]
 **算子类别**: `diffusion-embedding`（F1-F6 全命中）
 **典型特征**: timestep[B] ×1000 → 外积 freqs[384] → sin/cos concat 得 [B,768]；Linear(768→3072)+SiLU+Linear(3072→768) 全程 fp32；pooled[B,3072]@Wt^T；两路相加 cast 回输入 dtype。B∈[1,384]，60 case，dtype ∈ {fp16, bf16, fp32} × bias {fp32, lowp}
 **性能基准**: 60/60 pass，几何平均 **1.4083x** vs torch（target 5.0 未达；7 轮迭代后确认平台期，~±0.2 点为同代码 run-to-run 噪声带）
+
+> **注意口径差异**：本卡为 910B2 / 60 case 的实测；同算子在 910B2C / 43 case 下另有实测 **2.3834x**（含 split-K 与 BK=256 统一等机制），见 [flux_timestep_guidance_projection_embedding](../../runbooks/performance/flux_timestep_guidance_projection_embedding.md)。两者芯片与 case 集都不同，不能直接互比。
 
 > 本节的常量（HALF=384 / TD=768 / INNER=3072 / 档位边界 128、17、96）是**本例的标定值**。新算子入类时：宽度替换为该算子的模型超参；档位边界按其 B 分布重新 probe 标定（DE5 的 law 形式不变）。
 
@@ -175,4 +177,4 @@ def _vec_dual_linear_add_cast_kernel(a1_ptr, w1_ptr, bias1_ptr,   # 路 A（MLP 
 2. 最大 B 段可能结构性回归（向量外积吞吐 < aclnn Cube 路径 + tf32 降级）；若新算子的 B 上界更大，突破需另寻非 tl.dot 的 Cube 路径，不要在 tile 上消耗 round。
 3. 迭代史（7 轮）：R1 融合框架 1.2063 → R3 pass-merge 1.3579 → R4 tier law 1.3939 → R6 边界 32→17 **1.4083**（新 champion，两次 run 认证）；R5/R7 为 recipe 复推 + 结构 probe（嵌入段融合进 MLP 段被证伪回退，见 DE2）——**最后一个有效 lever 往往是 tier 边界而非新结构**。
 4. 同代码不同轮 geomean 差 ~±0.2 点属 profiler 方差（DE10），平台期判定前先排除。
-5. 1.39-1.41x 是本例 recipe 在 910B1 的实际天花板；新算子的天花板由其权重流量下限决定，勿直接沿用该数值作预期。
+5. 1.39-1.41x 是本例 recipe 在 910B2 的实际天花板；新算子的天花板由其权重流量下限决定，勿直接沿用该数值作预期。

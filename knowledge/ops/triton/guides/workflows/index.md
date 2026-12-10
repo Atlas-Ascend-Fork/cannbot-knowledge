@@ -9,6 +9,7 @@
 - [profiling](profiling.md)：msprof 采集/解析、关键指标解读与瓶颈判定
 - [profiling_guide](profiling_guide.md)：msProf 上板与仿真流水图采集命令、op_summary 指标判读、理论耗时计算与六大性能反模式
 - [shape_router](shape_router.md)：形状驱动算子决策树：从 PyTorch 算子代码自动路由到 ops/techniques/experiences
+- [triton_frontend_interface](triton_frontend_interface.md)：Triton-Ascend 接入 AscendNPU-IR 的入口：环境版本约束、Kernel 调用方式、Op 映射与扩展操作导览
 
 ## GPU→NPU 迁移
 
@@ -17,6 +18,10 @@
 - [migration_code_patterns](migration_code_patterns.md)：9 类代码改写模式 before/after（设备替换、Grid 对齐、care_padding 等）
 - [migration_common_issues](migration_common_issues.md)：迁移常见问题 Q&A：UB 溢出、coreDim 超限、精度差异、标量退化
 - [block_pointer_migration](block_pointer_migration.md)：make_block_ptr/advance 迁移差异：stride/order 规则、编译限制与检查清单
+
+## 编译与预热
+
+- [kernel_warmup](kernel_warmup.md)：kernel.warmup 只编译不执行：dtype 占位、Autotune 逐配置编译与 FutureKernel、缓存命中验证
 
 ## 调试
 

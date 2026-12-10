@@ -1,14 +1,14 @@
 ---
 type: Guide
 title: Triton Ascend 全局设计约束
-description: 跨全部算子类别复用的 15 条设计期硬约束，覆盖并行配置、编译期常量化、精度提升、访存与平台限制；各类别约束卡只写本类别特有条款并链接引用本卡。
+description: 跨全部算子类别复用的 16 条设计期硬约束，覆盖并行配置、编译期常量化、精度提升、访存与平台限制；各类别约束卡只写本类别特有条款并链接引用本卡。
 tags: [task.design, topic.tiling, topic.compilation, topic.precision, topic.implementation.masking, topic.implementation.memory_management]
 status: stable
 sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/docs/zh/triton_api/index.md
   role: supporting
 created_at: '2026-08-12T00:00:00Z'
-updated_at: '2026-09-08T09:05:00Z'
+updated_at: '2026-12-09T01:52:49Z'
 platforms: [a2, a3]
 ---
 
@@ -295,6 +295,36 @@ for i in range(NUM_BLOCK):
   → Ascend `linalg_to_bin` / bishengir-compile pass 崩溃，全 case
   `MLIRCompilationError`。改用编译期 `tl.constexpr` 分支，或双命名累加器 +
   无条件 `dot`；运行时边界只能靠 `tl.load` 的 `mask` / `boundary_check` 处理。
+
+---
+
+## GC-16 地址向量只能「标量基址 + 常量向量」，边界靠回退对齐而非逐元素钳位（4 类）
+
+- **必须** 所有 load/store 地址写成 `标量基址 + 常量向量 × 1`；tile 基址与循环偏移一律为标量。
+- **禁止** 对 tile 的行/列地址向量做 `tl.minimum` / `tl.maximum` / `tl.where`
+  （`rows = m0 + arange(BM); tl.minimum(rows, S-1)`）——地址从仿射退化为逐元素，
+  访存按标量逐元素发射。
+- **禁止** 指望 `mask=` 兜住越界：掩码是「先算地址再丢弃 lane」，越界地址照算。
+- 尾块三种合法出路，按优先级选：
+
+| 情形 | 做法 |
+|---|---|
+| 能在 host 侧多分配 | 全局零填充 workspace + 末端 `narrow` 零拷贝切片，全程无 mask、全仿射 |
+| 不能改分配且 `S ≥ BLOCK` | **末块标量回退**：`base = min(m0, S - BLOCK)`（标量），地址向量恒仿射；前提 `S ≥ BLOCK` 保证整块落在 `[0, S)` 内 |
+| 小索引向量（≤64，head/分组/表项偏移） | 可钳位后再 mask 丢行——此时**不是** tile 地址向量 |
+
+`S < BLOCK`（整条维度不足一个 tile）时末块标量回退不存在：`base = min(m0, S - BLOCK)` 得负下标
+（如 `S=33, BLOCK=64` 时覆盖 `[-31, 32]`），任何仿射的 `BLOCK` 长地址向量都无法完整落入 `[0, S)`。
+此场景只能走「host 侧多分配」，或把 `BLOCK` 收到 `S` 以内。
+
+- **回退对齐的强制配套**（不满足则静默算错）：重叠区每个元素会被算 ≥2 次 ⇒
+  ① 累加型输出（attention 的 dq/dk/dv 等）必须在累加循环内排除重叠列/行；
+  ② 重叠区的 store 必须**写相同值**，不得依赖「最后一次写」；
+  ③ `delta` 一类中间量在重叠行上不得被清零写回。
+- **Why**：Ascend DMA 只对 affine 地址向量生成连续/跨步搬运，退化为逐元素后每次访存变成
+  标量发射——编译器行为，调参救不回来。
+- **判据**：kernel 内 `tl.minimum(` / `tl.where(` 的操作数是 `[BLOCK]` 及以上地址向量 ⇒ 违规。
+  作用于**值**的掩码（softmax NEG、列有效性）不受此限。
 
 ---
 

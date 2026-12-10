@@ -79,5 +79,5 @@ RMSNorm 中 `1/sqrt(x)` 优先用 `tl.rsqrt`，比 `1/tl.sqrt(x)` 精度更好�
 | `tensor[i]` | `tl.load(ptr + i)` |
 | `tl.swizzle2d` | `grouped_launch_diagonal` |
 | int64 CMP/ADD | 转 fp32 或 int32 |
-| 负数偏移 | `tl.maximum(offset, 0)` + mask |
+| 负数偏移 | 标量基址回退对齐（GC-16）；≤64 的小索引向量可 `tl.maximum(offset, 0)` 后再 mask |
 

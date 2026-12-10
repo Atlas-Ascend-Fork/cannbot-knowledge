@@ -10,7 +10,7 @@ sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/third_party/ascend/tutorials/03-matrix-multiplication.py
   role: example
 created_at: '2026-08-12T00:00:00Z'
-updated_at: '2026-09-08T09:05:00Z'
+updated_at: '2026-12-08T06:48:00Z'
 platforms: [a2]
 ---
 # GroupedMatmulSwigluQuant 算子（grouped-matmul-swiglu-quant） 实现手册
@@ -24,9 +24,11 @@ platforms: [a2]
 **典型特征**: `x` int8 `[M,K]`，`weight` 为长度 E 的 tensor list（每 expert 独立 int8 `[K,N]` + fp32 `weight_scale[e]` `[N]`），fp32 per-row `x_scale` `[M]`，`group_list` `[E]` 变长行分组（前缀和定界，允许空 expert）；计算链 = int8 grouped GEMM（int32 acc）→ 两级反量化（×ws → fp16 → ×xs → fp16）→ SwiGLU → per-token 动态量化（int8 + f32 scale 输出）
 **性能基准**: 60/60 verify pass，几何平均加速比 **1.3202x** vs torch（相对 Phase 3 基线 0.7978x 提升 1.6548x；impl avg 0.1010ms；E=2~8 / M=100~4096 / K=1024~8192 / N=256~4096；终态为 opt_iter_11）
 
+> **更新（2026-11）**：该基准已被后续实测取代——同一芯片（910B2C）、同一 CANN 8.5.1、同样 60 case 下独立审计实测达 **1.9744x**（含 split-K 等新机制；臂内自锚读数 2.0322x 按验收口径不作准），见 [grouped_matmul_swiglu_quant](../../runbooks/performance/grouped_matmul_swiglu_quant.md)；下文「理论上限 1.3995、勿再硬攻」的结论同时被推翻，不再作为当前有效上限。
+
 > **硬件 / 工具链绑定**: Ascend **910B2C**（24 cube / 48 vector cores）/ CANN 8.5.1。L0C 128KB 档位、UB 192KB、MTE pipe 画像均与该 SKU 绑定，跨芯片外推前必须重验。
 >
-> **方案演进说明**: 本算子 2026-08-12 曾归档一版 3-kernel 串行方案（gmm_dot → swiglu_fp16 → dquant，1.0283x，见 §3.6 历史方案）。终态优化（2026-08，opt_iter_11）将架构收敛为 **persistent 双 kernel**（K1 Cube gmm_dequant + K2 AIV swiglu_dquant，1.3202x）。**下文 §3.1-§3.5 为终态方案，是当前唯一有效架构；历史方案的 Layer 1 约束已被取代，仅供复盘，新实现不得按 §3.6 生成**。
+> **方案演进说明**: 本算子 2026-08-12 曾归档一版 3-kernel 串行方案（gmm_dot → swiglu_fp16 → dquant，1.0283x，见 §3.6 历史方案）。终态优化（2026-08，opt_iter_11）将架构收敛为 **persistent 双 kernel**（K1 Cube gmm_dequant + K2 AIV swiglu_dquant，1.3202x）。**下文 §3.1-§3.5 为 2026-08 终态方案；历史方案的 Layer 1 约束已被取代，仅供复盘，新实现不得按 §3.6 生成**。2026-11 的后续实测在同一分解上加入 split-K 等机制达到 1.9744x（见上方更新说明），§3.1-§3.5 的结构描述仍然有效，基准数字以 runbook 为准。
 >
 > **与 quant 类卡 §3 / §4 的关系**: 本算子是 §4（int8 weight GEMM + 反量化）的 grouped 变长分组形态 + §3（SwiGLU + 动态量化）的尾部融合。**K2 量化段的数值链约束与 §3 完全同源**（手写 sigmoid / round-half-away-from-zero / int32 阶段 clip / vector scale），可复用；**K1 GEMM 段的调参与解耦经验不通用**——§4 的 dequant workspace 解耦 / N-strip chunking 在 grouped 变长分组下不适用（见 §3.4 失败方向表）。
 
@@ -213,7 +215,7 @@ tl.store(out_s_ptr + row_idx + r1, (max_abs / 127.0) + r1 * 0.0)
 
 **关键结论**:
 1. **host 调度是 grouped 变长分组的第一瓶颈**：per-expert launch + 逐次 D2H 使 speedup 随 E 单调恶化（E=8 时 0.472x）；persistent + meta 打包一步修复（+37.4%）。
-2. **修复后瓶颈立即转移到 weight 搬运链**：simulator 实测（真实配置 BN256）K1 Cube 核 **MTE1 44.2%（L1→L0 2D transpose）+ MTE2 23.9%（GM→L1 ND2NZ）= 68.1%**，MMAD 仅 6.4%（三组 shape 稳定 5.5~6.4%）。非计算 bound，但 #7/#21/#10 核对不适用（单 pass GEMM / 无重复 gather / 无循环不变量），增大 tile 与 bf16 化不可行 → 属 int8 grouped GEMM 结构性搬运代价。**终态 1.3202x（opt_iter_11）已达理论上限 1.3995 的 94.4%**；向量化/autotune/融合/de-mix/方形 tile/weight-stationary/tile 序/fp32 mask 全部证伪。**后续同类算子不要按"计算/调度"方向继续硬攻**。
+2. **修复后瓶颈立即转移到 weight 搬运链**：simulator 实测（真实配置 BN256）K1 Cube 核 **MTE1 44.2%（L1→L0 2D transpose）+ MTE2 23.9%（GM→L1 ND2NZ）= 68.1%**，MMAD 仅 6.4%（三组 shape 稳定 5.5~6.4%）。非计算 bound，但 #7/#21/#10 核对不适用（单 pass GEMM / 无重复 gather / 无循环不变量），增大 tile 与 bf16 化不可行 → 属 int8 grouped GEMM 结构性搬运代价。~~终态 1.3202x（opt_iter_11）已达理论上限 1.3995 的 94.4%~~（**已于 2026-11 被推翻**：上限结论只覆盖当时的分解方案，后续 split-K 等机制实测达 1.9744x（独立审计），见 [grouped_matmul_swiglu_quant](../../runbooks/performance/grouped_matmul_swiglu_quant.md)）。向量化/autotune/融合/de-mix/方形 tile/weight-stationary/tile 序/fp32 mask 的证伪结论在当时分解内仍有效。
 3. **IR 结构瓶颈必须配分段流量账**：见失败表 de-mix 行。simulator 小 shape 会高估 SCALAR / 低估搬运（K64 时 SCALAR 60.2%，K1024 真实配置下 21%）——诊断必须用接近线上的 shape + BLOCK 配置扫描。
 4. **§4 的解耦/N-strip 经验对本算子不适用**：dequant 已在 K1 epilogue 单次执行（无跨 M-tile 重复 dequant 问题）；workspace/N-strip 与 expert 变长分组边界冲突，K1/K2 融合类方向全部实测劣化。
 5. **benchmark 环境污染判定法（共享 NPU 服务器必读）**：framework（sha256 冻结的 PyTorch 参考）延迟漂移 >50% 即为争用铁证（framework 代码不变，波动只能来自环境）；impl 绝对延迟 per-case 对比不受 framework 噪声影响，可作交叉验证。被污染的 run 必须重测，不可用修正值充当官方结果。

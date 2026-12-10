@@ -49,9 +49,12 @@
 - [single_kernel_feasibility](single_kernel_feasibility.md)：单 launch 可行性体系：分阶段门、交接形态谱与实测、失败归因、并行度下限、UB 预算、launch 计数与融合税分解
 - [scalar_degradation_avoidance](scalar_degradation_avoidance.md)：标量降级（Scalar Lowering）触发条件与规避模式，910_95 Reg-based vs 910B Mem-based
 - [where_optimization](where_optimization.md)：单位置 False 的 tl.where 退化规避：get_element + insert_slice
+- [cv_pipelining_modes](cv_pipelining_modes.md)：CV 流水两种模式的选择：Unroll 与 Preload（Skew）的适用场景、编译选项与写 kernel 约束
+- [ascend_ir_best_practices](ascend_ir_best_practices.md)：官方最佳实践改写集：逻辑核收敛、cmp 向量化、卡死隔离选项、UB 浪费成因与访存写法
 
 ## 编译参数与扩展
 
 - [compile_params](compile_params.md)：NPUOptions 编译参数全表、按算子类型配置模板与 910_95 差异
 - [compile_hint_extension](compile_hint_extension.md)：compile_hint 与 Ascend 扩展 API 速查（slice/PropagateNan/sub_vec/custom）
 - [autotune_on_npu](autotune_on_npu.md)：NPU autotune 与 GPU 差异（Config 仅 Tiling 参数）、AutoTilingTuner 与候选空间
+- [max_autotune](max_autotune.md)：max_autotune 调优空间展开：参数取值优先级、配置数量公式、kernel_type 支持矩阵与不支持参数被静默忽略的边界

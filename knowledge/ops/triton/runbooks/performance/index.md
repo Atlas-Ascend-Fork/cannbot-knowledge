@@ -18,3 +18,5 @@
 - [ChunkKdaFwd MFU 优化实测（分块 KDA 前向，1.995% → 5.152%）](chunk_kda_fwd_mfu.md)：12_ChunkKdaFwd 在 910B2C 上的 MFU 优化轨迹：起点 11.610 ms/1.995% 到 4.497 ms/5.152%，含逐项收益、kernel 拆解、求逆截断与守卫快速路径的实测数据与验证信号。
 - [BlockSparseAttentionGrad 算子优化](block_sparse_attention_grad_optimization.md)：BlockSparseAttentionGrad 的 Triton-Ascend 优化：在 device 侧转置块掩码并构建 kv 主序选择表，避免 strided gather；dk/dv 使用连续写回与 0 轴归约，tile 按 UB 和 L0C 容量独立选取
 - [SparseFlashAttentionGrad 算子优化](sparse_flash_attention_grad_optimization.md)：SparseFlashAttentionGrad 的 Triton-Ascend 优化：先用微基准区分 gather 带宽与 dot 形状瓶颈，再用重数矩阵把梯度展开为大 GEMM；中间量按连续布局存放，tile 兼顾 L0C 容量与核间并行
+- [GroupedMatmulSwigluQuant 实测优化经验（910B2C）](grouped_matmul_swiglu_quant.md)：910B2C 上的实测轨迹：两 kernel 分解 + 三条 dispatch 路径、K1 tile 面 rate 定律与 (BM,BN) 不变量、BK=256 内点、num_stages 死旋钮与融合编译级不可行等已封死轴，含逐 case 数字与复刻口径。
+- [FluxTimestepGuidanceProjectionEmbedding 实测优化经验（910B2C）](flux_timestep_guidance_projection_embedding.md)：910B2C 上的实测轨迹：embed→gemm1+SiLU→SPLIT_DUAL→split-K combine 最优结构与 2.3834x 复核实测，BK 统一 256、hi/lo 双段 dot 精度门禁与 FUSE_EMB 判死等已封死轴，含逐 kernel 台账与复刻口径。

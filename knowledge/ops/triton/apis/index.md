@@ -8,6 +8,10 @@ Triton Ascend API 速查与参考。
 - [api_support_matrix](api_support_matrix.md)：全部 Triton Python API 在 Ascend NPU 上的支持状态矩阵（8 大类 + 通用约束）
 - [data_type_matrix](data_type_matrix.md)：数据类型在 load/store/dot/数学/归约/cast/原子操作上的支持矩阵与选型建议
 
+## Ascend 后端运行时
+
+- [max_autotune_kernel_type](max_autotune_kernel_type.md)：max_autotune 按 kernel_type（cube/mix/vector）划分的调优参数支持矩阵。
+
 ## 核心 API（tl.*）
 
 - [内存操作 API（tl.load / tl.store / block_ptr）](tl_memory_ops.md)：Triton-Ascend 内存操作 API：tl.load、tl.store、tl.make_block_ptr、tl.advance 的签名、参数语义、dtype 支持与 NPU 特有差异（care_padding、离散访存）。

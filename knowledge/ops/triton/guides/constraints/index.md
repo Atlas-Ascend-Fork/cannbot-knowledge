@@ -35,7 +35,7 @@
 - [`DC-7` normalization 类算子设计约束](normalization_constraints.md)：normalization 类算子的适用范围、类别专属设计约束与常见陷阱；跨类别通用条款见 global_constraints.md。
 - [`DC-8` object_detection 类算子设计约束](object_detection_constraints.md)：object_detection 类算子的适用范围、类别专属设计约束与常见陷阱；跨类别通用条款见 global_constraints.md。
 - [`DC-9` quantization 类算子设计约束](quantization_constraints.md)：quantization 类算子的适用范围、类别专属设计约束与常见陷阱；跨类别通用条款见 global_constraints.md。
-- [`GC` Triton Ascend 全局设计约束](global_constraints.md)：跨全部算子类别复用的 15 条设计期硬约束，覆盖并行配置、编译期常量化、精度提升、访存与平台限制；各类别约束卡只写本类别特有条款并链接引用本卡。
+- [`GC` Triton Ascend 全局设计约束](global_constraints.md)：跨全部算子类别复用的 16 条设计期硬约束，覆盖并行配置、编译期常量化、精度提升、访存与平台限制；各类别约束卡只写本类别特有条款并链接引用本卡。
 - [`DC-31` Attention 家族写法分类](attention_writing_classification.md)：attention 家族按「写法」（kernel 骨架）分类的唯一入口：判别表、叠加优先级、无 template 子类的处置与新增子类规矩；命中 attention 家族时先读本卡确定写法类。
 - [`DC-32` mha 类算子设计约束](mha_constraints.md)：MHA / SelfAttention / CrossAttention（4 个 nn.Linear 投影 + softmax(QKᵀ)@V）及相邻写法（反传链、单头大 C SDPA）；投影段约束 M1~M4 与多算子实证。
 - [`DC-33` gqa 类算子设计约束](gqa_constraints.md)：GQA/MQA head 共享、router 选路、含投影 GQA，及与块跳过/页表寻址叠加形态；任务单元按 kv_head 分组、掩码在 scores 上、tile 禁切片。

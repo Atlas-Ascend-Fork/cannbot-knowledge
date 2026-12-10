@@ -17,7 +17,7 @@ sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/9b3769d9a26804e77e631fb3783741349c2cb2d9/ops/triton-latency-optimizer/references/operators/sparse-flash-attention-optimization.md
   role: evidence
 created_at: '2026-08-20T00:00:00Z'
-updated_at: '2026-10-28T09:04:33Z'
+updated_at: '2026-12-08T01:45:00Z'
 platforms: [a2, a3, '950']
 ---
 
@@ -237,6 +237,10 @@ pv = tl.dot(ph, v) + tl.dot(pl, v)      # 代价：PV 的 Cube 工作量 ×2
 实测表现：`matched_ratio=0.558 / max_abs_diff=5.0 / MERE=0.43` + NaN 位置断言同时触发——看起来完全像"精度不够"，实际是覆盖不全。**判据：只要输出用 `torch.empty` 且不是被 kernel 全覆盖，先怀疑覆盖率，不要先怀疑精度。**
 
 ### L1.6 ★ masked load/store 仍然会算出越界地址
+
+**作用域**：本条只适用于 ≤64 的**小索引向量**（head / 分组 / 表项偏移）。tile 的行/列地址
+向量**禁止**做 `tl.minimum` / `tl.where` 钳位——那会让地址从仿射退化为逐元素，
+边界应改用标量基址回退对齐，见 [GC-16](global_constraints.md)。
 
 ```python
 # ❌ GP = max(16, next_power_of_2(G)) 时 (hk*G + offs_g) 会越过 Hq，

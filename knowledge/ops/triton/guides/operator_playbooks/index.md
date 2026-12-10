@@ -4,9 +4,10 @@
 关键 kernel 与性能基准；跨类别通用约束见
 global_constraints.md（`../constraints/global_constraints.md`）。
 
-## attention（1 张）
+## attention（2 张）
 
 - [MultiHeadAttention 算子（mha） 实现手册](attention__multiheadattention.md)：典型特征: queryB,S_Q,D / key,valueB,S_K,D，n_heads 为 attr。
+- [decoder_mha_attention 算子 NPU 优化手册](attention__decoder_mha_attention.md)：decode 阶段 MHA（page size=1）聚焦 KV cache 读取：BLOCK_N 与 UB 容量、index_select_simd 的离散外层/连续尾轴约束、stage1/stage2 分核与 num_kv_splits 动态选取。
 
 ## convolution（5 张）
 
@@ -53,9 +54,11 @@ global_constraints.md（`../constraints/global_constraints.md`）。
 
 - [ChunkKdaFwd 算子（分块 KDA 前向） 实现手册](kda__chunk_kda_fwd.md)：典型特征: q/k/v/g [B,T,H,K] + beta [B,T,H]，C=64 分块，块内 Aqk/L 两个 gram + (I+L)⁻¹ + w/u 求解，块间 [K,V] 状态 scan；实测 MFU 1.995% -> 5.152%。
 
-## linear_recurrent（1 张）
+## linear_recurrent（3 张）
 
 - [FusedRecurrentGatedDeltaRule 算子（Gated Delta Rule） 实现手册](linear_recurrent__fused_recurrent_gated_delta_rule.md)：典型特征: 每 (b,vh) 一套 [K,V] fp32 状态，T 步串行递推，delta rule rank-1 修正，状态驻留 UB 单融合 persistent kernel。
+- [causal_conv1d_update 算子 NPU 优化手册](linear_recurrent__causal_conv1d_update.md)：SSM decode 的 conv1d state 更新：batch 维分核 + 通道维核内循环、大块连续 load 去 mask、align_val=16 分块转置、slice 替代 where+masked store。
+- [chunk_scaled_dot_kkt 算子 NPU 优化手册](linear_recurrent__chunk_scaled_dot_kkt.md)：FLA chunk 算法的 beta·K·Kᵀ：chunk 维单维分核收敛 B*H 串行、beta 行缩放外提、去冗余边界 mask、safe_exp 与 [H,B,T] 预 permute。
 
 ## math_compute（3 张）
 
@@ -74,10 +77,11 @@ global_constraints.md（`../constraints/global_constraints.md`）。
 
 - [MLA 类算子（MultiHeadLatentAttention） 实现手册](mla__multi_head_latent_attention.md)：典型特征: ckv 同时作 K 与 V 的矩阵吸收，q 拆 nope/pe 双 dot + 分页间接寻址。
 
-## normalization（2 张）
+## normalization（3 张）
 
 - [AdaptiveInstanceNorm2DBackward 算子（norm-backward / backward） 实现手册](normalization__adaptiveinstancenorm2dbackward.md)：算子类别: normbackward（反向多粒度归约）。
 - [GroupNormSwish 算子（norm-fused / forward） 实现手册](normalization__groupnormswish.md)：算子类别: normfused（分组归一化 + Swish 激活融合）；融合搜索最优 **1.4031x**（kernel `e9bbf874`，结构基因 G013/G015 + 参数 FP16_BLOCK=16384/NUM_WARPS=1）。
+- [norm_gated 算子 NPU 优化手册](normalization__norm_gated.md)：带门控的 Group 归一化四种写法：grp_block_id 核内循环替代 grid 展开、reshape 规则 group 视图按轴 reduce、一次遍历同出输出与 Mean/Rstd、编译期分支共存两种 gate 位置。
 
 ## object_detection（2 张）
 
@@ -144,6 +148,8 @@ global_constraints.md（`../constraints/global_constraints.md`）。
 ## transformer_training（1 张）
 
 - [FusionAttention 算子（attention） 实现手册](transformer_training__fusionattention.md)：算子类别: attention（标准稠密 MHA / FlashAttentionScore）。
+
+## 设计走查（23 张）
 
 - [Elemwise Broadcast 2D 设计走查](elemwise_broadcast_2d.md)：2D广播除法优化：小维度完整处理不切分（循环外加载复用），通过固定NUM_BLOCKS实现核间并行（40核），核内SUB_M控制粒度平衡UB利用率，适用于broadcast轴大但非broadcast轴小的2D场景
 - [Elemwise Broadcast 3D 设计走查](elemwise_broadcast_3d.md)：跨轴3D广播优化（最后一维很小）：采用两阶段kernel策略（先broadcast展开+reshape为2D，再标准多核处理）提升向量化效率，适用于跨轴broadcast且最后一维特别小（<20）导致向量化效果差的场景

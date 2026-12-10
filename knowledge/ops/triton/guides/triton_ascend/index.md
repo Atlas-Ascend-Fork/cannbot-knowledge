@@ -18,3 +18,4 @@
 - [Grid 启动限制与核心数查询](grid_launch_limits.md)：import triton.runtime.driver as driver。
 - [Triton Ascend 基础知识参考手册（全量）](programming_basics_full.md)：**canonical**；自 `cannbot-skills` `triton-ascend-fundamentals.md` verbatim 归档的全量版（编程基础 + API 参考 + Grid 策略 + 内存访问 + 性能优化）。
 - [编程基础：核心概念与标准 Kernel 结构](programming_basics.md)：`programming_basics_full.md` §1 的提炼摘要与导航入口，正文见全量卡。
+- [950 系列的 SIMT 编译模式选择（compile_mode）](simt_compile_mode_950.md)：Ascend 950PR/950DT 上含离散访存的 kernel 的编译路径选择：compile_mode 三取值与分流差异、混合模式只对离散访存走 SIMT 的规则、DynamicCV 回退语义。
