@@ -1,7 +1,7 @@
 ---
 type: API
 title: acltdtReceiveTensor
-description: "通过已创建通道将 Device 数据接收到 Host 的 Dataset；timeout=-1 阻塞、0 非阻塞，正值指定毫秒超时。"
+description: "在 Host 将 Device 发来的数据接收到 Dataset。CreateChannel 通道只支持阻塞等待，WithCapacity 通道还支持非阻塞和毫秒超时。"
 tags:
 - task.lookup
 - topic.data_movement
@@ -17,12 +17,19 @@ sources:
 source_headers:
 - include/external/acl/acl_tdt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: '2026-12-10T12:06:18Z'
 platforms:
 - '950'
 - a3
 - a2
 - '910'
+aliases:
+- 张量通道
+- 接收张量
+- 数据传输通道
+- tensor channel
+- TDT
+- Tensor Data Transfer
 ---
 # acltdtReceiveTensor
 
@@ -41,8 +48,8 @@ aclError acltdtReceiveTensor(const acltdtChannelHandle *handle, acltdtDataset *d
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | handle | 输入 | 通道。需提前创建。 |
-| dataset | 输出 | 接收的数据。 |
-| timeout | 输入 | -1 阻塞，0 非阻塞，>0 毫秒。 |
+| dataset | 输出 | 首次接收前用 [acltdtCreateDataset](../operation_apis/acltdt_create_dataset.md) 创建空 Dataset，接收成功后用 [acltdtGetDataItem](../operation_apis/acltdt_get_data_item.md) 逐项读取。`acltdtCreateChannel` 创建的通道每次接收都须传入空 Dataset。`acltdtCreateChannelWithCapacity` 创建的通道可复用上次接收填充的 Dataset。复用前须用完上次取得的 DataItem，需要保留的数据应提前复制。 |
+| timeout | 输入 | `acltdtCreateChannel` 创建的通道只接受 `-1`（阻塞等待）。`acltdtCreateChannelWithCapacity` 创建的通道支持 `-1`（阻塞等待）、`0`（非阻塞）或正数（等待超时时间，单位为毫秒）。 |
 
 ## 返回值说明
 

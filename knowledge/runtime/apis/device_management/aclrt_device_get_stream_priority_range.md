@@ -1,7 +1,7 @@
 ---
 type: API
 title: aclrtDeviceGetStreamPriorityRange
-description: 查询 Stream 优先级的取值范围；固定实现直接返回常量（最低 7、最高 0），允许传入空指针并跳过对应输出，不向硬件发起查询。
+description: 查询 Device 支持的 Stream 最低和最高优先级。
 tags:
 - task.lookup
 - topic.implementation.resource_query
@@ -21,7 +21,7 @@ sources:
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-28T07:09:42Z'
-updated_at: '2026-10-29T08:46:01Z'
+updated_at: '2026-12-10T09:23:09Z'
 platforms:
 - '950'
 - a3

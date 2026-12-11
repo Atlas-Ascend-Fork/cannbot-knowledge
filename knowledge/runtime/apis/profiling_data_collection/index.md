@@ -4,7 +4,7 @@
 
 - [aclprof_init.md](aclprof_init.md)：在 aclInit 之后初始化 Profiling 并设置数据保存路径，须与 Finalize 配对；不能与算子订阅流程交叉调用。
 - [aclprof_set_config.md](aclprof_set_config.md)：在 Profiling Start 前配置额外采集参数，扩展 CreateConfig 的配置项；支持多次调用，配置字符串最长 256 字节。
-- [aclprof_start.md](aclprof_start.md)：按配置使能 Profiling，采集调用之后的数据，须在模型执行前调用；连续 Start 指定重复 Device 会报错。
+- [aclprof_start.md](aclprof_start.md)：在模型执行前启动 Profiling，采集调用之后的数据。重复 Start 不用于扩展采集设备或更新配置，需 Stop 后按目标配置重新 Start。
 - [aclprof_stop.md](aclprof_stop.md)：按与 Start 一致的配置停止本次 Profiling 采集，与 Start 配对；初始化生命周期结束另用 Finalize。
 - [aclprof_finalize.md](aclprof_finalize.md)：结束 Profiling 初始化生命周期，与 aclprofInit 配对，建议只调用一次；与单次采集的 Stop 区分。
 - [aclprof_create_stamp.md](aclprof_create_stamp.md)：在 Profiling Start 之后创建 msproftx Stamp，供瞬时标记或时间区间打点使用，须与 DestroyStamp 配对。

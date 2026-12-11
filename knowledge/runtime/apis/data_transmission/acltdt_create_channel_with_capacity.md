@@ -17,12 +17,19 @@ sources:
 source_headers:
 - include/external/acl/acl_tdt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: '2026-12-08T00:00:00Z'
 platforms:
 - '950'
 - a3
 - a2
 - '910'
+aliases:
+- 张量通道
+- 张量数据通道
+- 数据传输通道
+- tensor channel
+- TDT
+- Tensor Data Transfer
 ---
 # acltdtCreateChannelWithCapacity
 

@@ -18,5 +18,5 @@ Device 指定、查询与 Reset 相关接口。
 - [aclrtDeviceGetHostAtomicCapabilities](aclrt_device_get_host_atomic_capabilities.md)：查询指定 Device 与 Host 之间支持的原子操作详情；capabilities 为位掩码数组，实现先把数组清零再按 operations 索引填充，不支持（拓扑非 UB 或驱动不支持查询）时返回成功但数组保持全 0。
 - [aclrtDeviceGetLimit](aclrt_device_get_limit.md)：获取当前进程的 Device 资源限制；ACL 层要求 value 非空且 limit 在 [0,4]，查询的是进程内瞬时配置（不一定等于已生效值），不支持的资源类型返回 ACL_ERROR_RT_FEATURE_NOT_SUPPORT。
 - [aclrtDeviceGetP2PAtomicCapabilities](aclrt_device_get_p2p_atomic_capabilities.md)：查询同一 AI Server 内两个 Device 之间支持的原子操作详情；实现先清零 capabilities 再按 operations 索引填充，仅当两 Device 拓扑为 HCCS/SIO/HCCS_SW/UB 时视为支持，拓扑查询失败会直接报错。
-- [aclrtDeviceGetStreamPriorityRange](aclrt_device_get_stream_priority_range.md)：查询 Stream 优先级的取值范围；固定实现直接返回常量（最低 7、最高 0），允许传入空指针并跳过对应输出，不向硬件发起查询。
+- [aclrtDeviceGetStreamPriorityRange](aclrt_device_get_stream_priority_range.md)：查询 Device 支持的 Stream 最低和最高优先级。
 - [aclrtDeviceSetLimit](aclrt_device_set_limit.md)：设置当前进程的 Device 资源限制（SIMT 栈空间、Printf 维测空间等）；ACL 层校验 limit 在 [0,4] 且 value 不超过 UINT32_MAX，内部固定用 Device0 设置，不支持的资源类型返回 ACL_ERROR_RT_FEATURE_NOT_SUPPORT。

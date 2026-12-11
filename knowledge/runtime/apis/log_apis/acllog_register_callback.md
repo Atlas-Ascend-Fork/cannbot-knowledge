@@ -1,7 +1,7 @@
 ---
 type: API
 title: acllogRegisterCallback
-description: 注册设备 plog 日志回调函数，支持最多 16 个回调。
+description: 注册设备 plog 日志回调函数，支持最多 16 个回调；仅对设备 plog report 上报链路生效，不覆盖 Host 侧 AlogRecord/DlogRecord 日志。
 tags:
 - task.lookup
 - task.debugging
@@ -14,10 +14,12 @@ sources:
   role: primary
 - resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/dfx/base/acl_log.h
   role: header
+- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/dfx/log/liblog/slog/plog/plog_callback.cpp
+  role: implementation
 source_headers:
 - include/dfx/base/acl_log.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-30T07:10:24Z'
+updated_at: '2026-12-10T09:18:18Z'
 platforms:
 - '950'
 - 'a3'
@@ -31,7 +33,9 @@ platforms:
 
 ## 功能说明
 
-注册设备 plog 日志回调函数。注册后设备侧上报的 plog 在落盘前触发回调。最多支持 16 个回调，回调返回值不影响落盘及其他回调。
+注册设备 plog 日志回调函数。与注册类型匹配的日志在落盘前触发回调。最多支持 16 个回调，回调返回值不影响落盘及其他回调。
+
+注意：回调仅覆盖设备侧上报的 `DEBUG_LOG` 和 `RUN_LOG`。即使注册 `OUTPUT_TYPE_BOTH`，设备侧 `SECURITY_LOG` 也不会触发回调。Host 侧 `AlogRecord`/`DlogRecord` 日志不在回调范围内。
 
 ## 函数原型
 

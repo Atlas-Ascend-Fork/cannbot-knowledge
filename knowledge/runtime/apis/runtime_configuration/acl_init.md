@@ -17,7 +17,7 @@ sources:
 source_headers:
 - include/external/acl/acl.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-29T08:46:01Z'
+updated_at: '2026-12-08T08:38:35Z'
 platforms:
 - '950'
 - 'a3'
@@ -50,8 +50,8 @@ aclError aclInit(const char *configPath);
 
 | 内部错误/返回值 | 触发点 | 调用方处理 |
 | --- | --- | --- |
-| `ACL_ERROR_REPEAT_INITIALIZE` | 已初始化（aclInitRefCount > 0），增加计数后返回 | 若已知已初始化可忽略该错误 |
-| `ACL_ERROR_INVALID_PARAM` | 配置文件内容与首次调用不一致（hash 校验失败） | 修正配置内容一致后再重试 |
+| `ACL_ERROR_REPEAT_INITIALIZE` | 已初始化（`aclInitRefCount > 0`）：自增计数后**立即返回，不再读取或校验配置** | 若已知已初始化可忽略该错误；采用引用计数管理时需对应释放本次引用 |
+| `ACL_ERROR_INVALID_PARAM` | 配置内容与已记录的首次配置不一致（hash 校验失败）。固定实现中该校验位于上一行提前返回**之后**，**仅在计数为 0 时可达**（全部去初始化后再次 Init）；进程内计数 > 0 的重复 Init 不会返回该错误 | 修正配置内容一致后再重试 |
 | `ACL_ERROR_INTERNAL_ERROR` | SoC 版本获取失败（socName == nullptr） | 检查驱动/固件安装 |
 | `ACL_GET_ERRCODE_RTS(rtErr)` | Dump/DefaultDevice 等内部 RTS 操作失败 | 按日志中内部错误码排查 |
 
@@ -60,9 +60,9 @@ aclError aclInit(const char *configPath);
 ## 约束说明
 
 - 一个进程内支持多次调用 aclInit，但需与 [aclFinalize](acl_finalize.md) 或 [aclFinalizeReference](acl_finalize_reference.md) 配对去初始化。
-- 重复调用时配置必须保持一致，否则首次有效、后续返回 ACL_ERROR_INVALID_PARAM。
-- 重复调用 aclInit 返回 ACL_ERROR_REPEAT_INITIALIZE，可忽略继续业务。
-- 多线程场景由调用方保证适当的同步（接口内部使用 `std::recursive_mutex`）。
+- 配置必须保持一致、首次有效，但两条路径的返回码不同，不要混用：进程内计数 > 0 的重复调用直接返回 `ACL_ERROR_REPEAT_INITIALIZE` 且**不校验配置**；只有全部去初始化后计数归零再次 Init，配置不一致才返回 `ACL_ERROR_INVALID_PARAM`。
+- 重复调用 aclInit 返回 `ACL_ERROR_REPEAT_INITIALIZE`，可忽略继续业务；该次调用仍会增加引用计数，使用 [aclFinalizeReference](acl_finalize_reference.md) 管理引用计数时也需对应释放。
+- 固定实现中 `aclInitImpl` 全程持有进程级 `std::recursive_mutex`（`GetAclInitMutex()`），计数自增与配置校验均在锁内完成，并发 Init 不会竞争计数；但哪个线程成为"首次"从而决定生效配置由调用方时序决定，需要确定性配置时应由调用方串行化首次初始化。
 
 ## 最小调用示例
 

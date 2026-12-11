@@ -1,7 +1,7 @@
 ---
 type: API
 title: acltdtGrantQueue
-description: "向其他进程授予队列管理、入队或出队权限，可组合权限位；固定来源版本尚无支持产品。"
+description: "向其他进程授予队列管理、入队或出队权限，可组合权限位；来源文档列出的产品均不支持。"
 tags:
 - task.lookup
 - topic.implementation.cross_process
@@ -17,7 +17,7 @@ sources:
 source_headers:
 - include/external/acl/acl_tdt_queue.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: "2026-12-10T09:23:09Z"
 platforms: []
 ---
 # acltdtGrantQueue
@@ -47,4 +47,4 @@ aclError acltdtGrantQueue(uint32_t qid, int32_t pid, uint32_t permission, int32_
 
 ## 约束说明
 
-所有平台均不支持（当前版本无产品落地）。
+该版本文档列出的产品均不支持本接口。

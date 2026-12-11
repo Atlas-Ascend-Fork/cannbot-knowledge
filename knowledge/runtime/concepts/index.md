@@ -1,6 +1,6 @@
 # 概念
 
-CANN Runtime 核心层的架构与机制概念卡，基于固定来源提交的源码核验（设计文档作导读，冲突以源码为准）。
+CANN Runtime 核心层的架构与机制概念卡。实现行为以卡片引用的源码为准，设计文档仅作导读。
 
 - [Runtime 分层架构与进程/对象模型](layered_architecture.md)：API/Feature/Core/Driver 四层结构、rt*/aclrt*/aclmdlRI* 三类接口前缀，Runtime 单例→Device→Context→Stream 对象模型；Primary Context 与 Device 按 [Device][TS] 维护，"每个设备一个 Primary Context"仅为单 TS 简化。
 - [Stream SQ/CQ 异步执行与任务回收机制](stream_sqcq_async_mechanism.md)：按平台、发送回收模式与绑定状态区分等待路径，说明 Stars 的 SQ head 轮询、关注任务回收及正常 Event 的 CQE。

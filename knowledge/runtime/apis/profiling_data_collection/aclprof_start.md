@@ -1,7 +1,7 @@
 ---
 type: API
 title: aclprofStart
-description: "按配置使能 Profiling，采集调用之后的数据，须在模型执行前调用；连续 Start 指定重复 Device 会报错。"
+description: "在模型执行前启动 Profiling，采集调用之后的数据。重复 Start 不用于扩展采集设备或更新配置，需 Stop 后按目标配置重新 Start。"
 tags:
 - task.lookup
 - topic.performance.analysis
@@ -12,10 +12,14 @@ sources:
   role: primary
 - resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_prof.h
   role: header
+- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/dfx/msprof/collector/dvvp/profimpl/adapter/src/msprofiler_acl_api.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/dfx/msprof/collector/dvvp/msprof/engine/src/prof_acl_mgr.cpp
+  role: implementation
 source_headers:
 - include/external/acl/acl_prof.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: '2026-12-10T09:16:22Z'
 platforms:
 - '950'
 - 'a3'
@@ -49,8 +53,9 @@ aclError aclprofStart(const aclprofConfig *profilerConfig)
 
 ## 约束说明
 
-- 与 [aclprofStop](aclprof_stop.md) 配对使用。
-- 连续多次 Start 指定重复 Device 会返回报错。
+- `aclprofStart` 与 [aclprofStop](aclprof_stop.md) 配对使用。需要变更采集设备或配置时，先调用 `aclprofStop`，再按目标配置调用 `aclprofStart`。
+- 在版本 `b523035a` 中，重复 Start 通过前置检查后，只比较本次指定且有采集记录的 Device 的采集开关（`profSwitch`）。没有记录的 Device 会被跳过。任一开关不一致时返回 `ACL_ERROR_INVALID_PROFILING_CONFIG`。
+- 如果没有发现不一致，接口返回 `ACL_SUCCESS`，即使本次指定的 Device 全都被跳过。此时不会启动新的 Device 采集，也不会应用本次配置。
 
 ## 最小调用示例
 

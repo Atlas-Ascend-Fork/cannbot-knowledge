@@ -1,6 +1,6 @@
 # ACL Graph（流捕获）
 
-ACL Graph 特性的概念卡：将 Stream 任务序列捕获为可复用图、下沉 Device 执行以减少 Host 下发开销。基于固定来源提交的源码核验（设计文档作导读，冲突以源码为准）。
+ACL Graph 特性的概念卡：将 Stream 任务序列捕获为可复用图、下沉 Device 执行以减少 Host 下发开销。实现行为以卡片引用的源码为准，设计文档仅作导读。
 
 - [ACL Graph 捕获-执行分离模型与整体架构](overview.md)：捕获-构建-执行三阶段分离、价值与收益、核心对象（CaptureSession 捕获入口/CaptureModel/Stream captureStatus/级联流/TaskGroup/Notify）。
 - [ACL Graph 单流捕获与级联流机制](stream_capture_mechanism.md)：说明捕获期任务记录、级联流的资源容量限制，以及 Software SQ 的按需绑定、回放复用与条件释放。

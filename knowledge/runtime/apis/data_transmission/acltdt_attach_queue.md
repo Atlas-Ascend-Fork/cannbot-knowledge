@@ -1,7 +1,7 @@
 ---
 type: API
 title: acltdtAttachQueue
-description: "由被授权进程按队列 ID 确认访问权限，支持等待超时；固定来源版本尚无支持产品。"
+description: "由被授权进程按队列 ID 确认访问权限，支持等待超时；来源文档列出的产品均不支持。"
 tags:
 - task.lookup
 - topic.implementation.cross_process
@@ -17,7 +17,7 @@ sources:
 source_headers:
 - include/external/acl/acl_tdt_queue.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: "2026-12-10T09:23:09Z"
 platforms: []
 ---
 # acltdtAttachQueue
@@ -46,4 +46,4 @@ aclError acltdtAttachQueue(uint32_t qid, int32_t timeout, uint32_t *permission)
 
 ## 约束说明
 
-所有平台均不支持（当前版本无产品落地）。
+该版本文档列出的产品均不支持本接口。

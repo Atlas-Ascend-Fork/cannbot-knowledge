@@ -1,7 +1,7 @@
 ---
 type: API
 title: acltdtDequeue
-description: "从队列取出共享 Buffer，支持阻塞、非阻塞及毫秒超时；固定来源版本尚无支持产品。"
+description: "从队列取出共享 Buffer，支持阻塞、非阻塞及毫秒超时；来源文档列出的产品均不支持。"
 tags:
 - task.lookup
 - topic.data_movement
@@ -17,7 +17,7 @@ sources:
 source_headers:
 - include/external/acl/acl_tdt_queue.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: "2026-12-10T09:23:09Z"
 platforms: []
 ---
 # acltdtDequeue
@@ -46,4 +46,4 @@ aclError acltdtDequeue(uint32_t qid, acltdtBuf *buf, int32_t timeout)
 
 ## 约束说明
 
-所有平台均不支持（当前版本无产品落地）。
+该版本文档列出的产品均不支持本接口。

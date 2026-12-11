@@ -2,6 +2,8 @@
 
 CANN Runtime Operation 数据对象与配套接口：aclDataBuffer 内存描述、Profiling 配置对象（aclprof*）、自定义 Allocator（aclrtAllocator*）、Stream 配置对象（aclrtStreamConfigHandle）以及 TDT 数据对象（acltdt*DataItem/Dataset/QueueAttr/QueueRoute 等）。该类接口多为 Create/Set/Get/Destroy 配对的资源管理接口。
 
+在 TDT 流程中，本模块提供 Dataset/DataItem 的构造、属性读取与销毁接口；把 Dataset 在 Host 与 Device 之间搬运的通道与队列接口在 [数据传输](../data_transmission/index.md)。
+
 ## 数据内存描述（aclDataBuffer）
 
 - [aclCreateDataBuffer](acl_create_data_buffer.md)：将已有内存地址和大小封装为 aclDataBuffer 描述对象，底层 Host/Device 内存由用户自行申请、释放；空描述要求 data=NULL 且 size=0。
