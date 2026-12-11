@@ -1,7 +1,7 @@
 ---
 type: Optimization
 title: 宽 dtype 操作数 hi/lo 分解 + 多项补偿 Mmad（用窄 dtype 速率替代 fp32 速率）
-description: 把 fp32 操作数拆成 hi/lo 两个窄面板，每 K 块发 3 项 Mmad（hi·hi+hi·lo+lo·hi）累加进同一 fp32 L0C、K 序不变。
+description: "把 fp32 操作数拆成 hi/lo 两个窄面板，每 K 块发 3 项 Mmad（hi·hi+hi·lo+lo·hi）累加进同一 fp32 L0C、K 序不变。 两个 FP32 操作数均拆成 hi/lo 时，在同一 FP32 L0C 中按 K 序累加三项 Mmad。另在 A5（950DT）固定 FP16 A，单独拆分由 INT8 设备反量化得到的 B，用高低两次 Mmad 核对相消与舍入边界上的输出精度。"
 tags:
 - task.optimization
 - topic.programming_model.execution_unit.cube
@@ -12,7 +12,7 @@ sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/cv-A5/33-hi-lo-split-compensated-narrow-mmad.md
   role: primary
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: "2026-12-03T07:20:00Z"
 platforms:
 - '950'
 ---
@@ -65,6 +65,21 @@ platforms:
 4. C0 每 K 块发 3 条 Mmad 累加进同一 fp32 L0C，保持 K 序与首步语义；按 L0 预算调 baseK/槽排布。
 5. 逐 dtype 分组验收：fp32 case 提速、窄 dtype case 逐字节不变。
 6. 平衡交替配对测量；若精度不过，按红线 4 的顺序逐级回退而不是放宽阈值。
+
+V220 的反量化 B 若由 FP32 物化到 FP16，可先锁定已是 FP16 的 A、同一 K 分块及输出阈值。用 CPU 同时算 A × B 和 A × fp16(B)，在相同失败坐标比较两者与单路设备输出，判断误差是否首先出现在 B 的物化。若试验 hi/lo，只分解 B：hi 为舍入后的 B，lo 为 B 减去提升到 FP32 的 hi 后再舍入。两次 Mmad 写同一 FP32 L0C；首次按该 tile 的起始状态初始化，第二次保留已有和。记录额外的 Mmad、缓冲区、近零误差和同负载耗时，依据该产品的实测决定是否采用。
+
+### 仅分解 B 的设备对照
+
+在 950DT、CANN 9.1.0 上，固定 16×16 的 FP16 A。把 FP32 的 B 拆成两个 FP16 面板，第二个面板存放第一次舍入后剩下的值。两个 K 分块向同一 FP32 L0C 累加，第一次初始化，第二次保留已有结果。在这个仅有两个分块的算例里，实际修复恢复了循环上界。
+
+```diff
+- 累加项只有 A × 高位面板
++ 先以 A × 高位面板初始化，再在同一 FP32 累加器加入 A × 残差面板
+```
+
+正常、漏掉第二块、修复后的最大相对误差，相消输入为 0.000149 → 1 → 0.000149，靠近舍入边界的输入为 0.00009934 → 0.220743 → 0.00009934。两组仅在漏掉第二块时超过 0.009765625。精确对照三次都得到 0.5。每种路径的 256 个设备输出均与只改变 B 舍入的 CPU 模拟逐位一致。
+
+每块 16×16 的 B 残差额外占 512 B，增加一次 Mmad。首次对照在 Host 生成面板。随后在同一型号 950DT 的 AIV 上，由 INT8 权重、逐列 FP32 offset 和 scale 算出 `B=(weight+offset)*scale`、`hi=fp16(B)`、`lo=fp16(B-fp32(hi))`，再把两个面板直接交给 Cube。九次运行中，FP32 的 B 及两个 FP16 面板逐位匹配 CPU。相消组和舍入边界组超线的输出个数均为 0 → 256 → 0，精确组始终为 0。以相消组为例，一批发射 32 次，含主机发射与等待的平均时间为 11.08 → 10.30 → 10.67 微秒。迁移到其他产品时，需重新测量同输入的精度和整算子耗时。
 
 ## LLM 前置问题（应用前必须自问）
 

@@ -1,15 +1,15 @@
 ---
 type: Runbook
 title: "TBuf 切片越界 2KB 污染相邻 S 镜像行块"
-description: '多个逻辑张量用切片共用一个大 TBuf 时，容量按元素总数手算写错 4×128 元素，尾切片越界 2KB 写进相邻 TBuf 的首 8 行，表现为该区出现 1.25~1.45 的伪浮点。'
+description: "多个逻辑张量用切片共用一个大 TBuf 时，容量按元素总数手算写错 4×128 元素，尾切片越界 2KB 写进相邻 TBuf 的首 8 行，表现为该区出现 1.25~1.45 的伪浮点。 310P 分块扫描的切片容量核算；950DT 上 Softmax 输入 score 正常、Brcb 广播后输出行和异常时，对照广播前与归一化消费时的行最大值和指数和。"
 tags: [task.debugging, topic.implementation.memory_management, topic.memory]
 status: stable
 sources:
   - resource: https://gitcode.com/cann/asc-devkit/blob/8746f7ced6cef47e3fd7abd64c0eb827e28e2b56/docs/zh/api/SIMD-API/basic_api/resource_management/TBuf/TBuf_intro.md
     role: constraint
 created_at: "2026-10-28T09:51:47Z"
-updated_at: "2026-10-28T09:51:47Z"
-platforms: ["310p"]
+updated_at: "2026-12-03T11:26:31Z"
+platforms: ["310p", "950"]
 ---
 
 # TBuf 切片越界 2KB 污染相邻 S 镜像行块
@@ -39,6 +39,8 @@ nonzero rows: [0, 1, 2, 3, 4, 5, 6, 7] count 8
 **另一条独立轨迹（310P，CANN 9.1.0）**观察到同类"单 buffer 手算偏移少算容量"的另一种表现：标量区按 `14 * 128` 声明为 7KB，而最后一个 `[64,8]` f32 子视图需要到 8KB，**越界 1KB** 覆盖紧随其后的状态缓冲；该轨迹先尝试扩容到 16×128，症状未消失。症状是"末行前缀和差约 6%"（`gk[63]` 内核值 −159.0 vs 参考 −169.06），前几行完全正确；强门控用例显现，弱门控用例因末行累积值小而被门限淹没。同一处越界同时造成"末行读到邻居数据"与"状态缓冲被写坏"两个看似无关的现象。
 
 ## 适用场景
+
+Ascend950DT、CANN 9.1.0 的 Softmax 用例比较两份独立分配的广播与统计空间。归一化需要保留每行的最大值和指数和，直到所有概率写出。下列条目描述原 310P 分块扫描用例。
 
 - 工程形态：Kernel 直调（AscendC，`TPosition::VECCALC` TBuf 手工布局）。
 - API 路径：`TPipe::InitBuffer` + `TBuf::Get<T>()` 的"多逻辑张量共用一 TBuf + 偏移切片"布局；`DataCopy` 把 GM 块搬进切片。
@@ -137,6 +139,8 @@ betaBlk = zerosF[T64] 起于 1152、长 T64*H = 64×16 = 1024
 
 ## 验证信号
 
+950DT 的原始设备读回经 CPU 逐项复算，两组变化输入各有 64 个概率在提前复用后超差，修复后均为 0；三版恒定输入都通过。（来源平台：950；证据等级：tool_observed）
+
 来源：分块扫描 kernel（310P）kernel 重写期间的精度排查。以下均为本轨迹内的工具输出。
 
 - 失败签名：`B_ST` 槽首 8 行非零（行 0~7，值 1.25~1.45，只落奇数 f16 下标），行 32 起全零（来源平台：310P；证据等级：tool_observed）。
@@ -146,7 +150,80 @@ betaBlk = zerosF[T64] 起于 1152、长 T64*H = 64×16 = 1024
 - 另一条同族轨迹（310P，CANN 9.1.0）：修复前 `gk[63]` 内核值 −159.0 vs 参考 −169.06（约 6% 偏差），前几行精确，且同期状态输出饱和/乱序；把标量区从 14×128 扩到 16×128 后，该轨迹用例仍 `0/1 PASS`、末行误差仍在——说明单纯扩容不是充分修复（来源平台：310P；证据等级：tool_observed）。
 - 该轨迹后来的全量 50/50 出现在另一套 gk 打包（packed gkp）重写之后，与本卡的 msBuf 容量修复无因果关系，**不能**作为本卡第二条独立闭环（来源平台：310P；证据等级：tool_observed）。
 
+### 950DT 上的 Softmax 统计量复用
+
+在 Ascend950DT、CANN 9.1.0 上，Softmax 的输入 score 正常，归一化后每行概率和却偏离 1。可以先保存每行的最大值与指数和，再和归一化实际使用的两个值逐项比较。实测使用两个容量均为 64 个 FP32 的数组，修复版保留独立的统计数组。以下片段取自三版对照的正常程序。
+
+```cpp
+    auto broadcast = alloc.Alloc<float, kCount>();
+    auto savedStats = alloc.Alloc<float, kCount>();
+    auto sourceA = alloc.Alloc<float, kRows>();
+    auto sourceB = alloc.Alloc<float, kRows>();
+    auto trace = alloc.Alloc<float, kOutput>();
+    auto stats = kReuseLiveStats ? broadcast : savedStats;
+```
+
+先保存每一行的最大值与指数和。设备输出的 64–71 项存最大值、72–79 项存指数和。
+
+```cpp
+        stats.SetValue(8 + r, highest);
+        sourceA.SetValue(r, highest);
+        sourceB.SetValue(r, highest);
+        trace.SetValue(64 + r, highest);
+```
+
+```cpp
+        stats.SetValue(16 + r, total);
+        trace.SetValue(72 + r, total);
+```
+
+换入两份等值的广播源，分别读回归一化将要使用的值。输出的 80–87 项是最大值，88–95 项是指数和。
+
+```cpp
+    auto source = sourceNumber == 0 ? sourceA : sourceB;
+    AscendC::Brcb(broadcast, source, 1, {1, 8});
+    AscendC::PipeBarrier<PIPE_ALL>();
+    for (uint32_t r = 0; r < kRows; ++r) {
+        trace.SetValue(80 + r, stats.GetValue(8 + r));
+        trace.SetValue(88 + r, stats.GetValue(16 + r));
+```
+
+概率写入 128–191 项，行和写入 112–119 项。读回的 192 个 FP32 和同一输入的 CPU 参考逐项核对，概率和行和的绝对误差门限都是 0.00002。
+
+```cpp
+    for (uint32_t r = 0; r < kRows; ++r) {
+        float probabilitySum = 0.0f;
+        for (uint32_t c = 0; c < kCols; ++c) {
+            uint32_t i = r * kCols + c;
+            float probability = exponentials.GetValue(i) / stats.GetValue(16 + r);
+            trace.SetValue(128 + i, probability);
+            probabilitySum += probability;
+        }
+        trace.SetValue(112 + r, probabilitySum);
+        trace.SetValue(120 + r, sourceNumber == 0 ? sourceB.GetValue(r) : sourceA.GetValue(r));
+    }
+    AscendC::PipeBarrier<PIPE_ALL>();
+    AscendC::DataCopy(y, trace, kOutput);
+```
+
+正常版本用独立空间保留统计量，直到该行归一化结束。提前将它复用于广播目的时，首行原有的最大值 3、指数和 3.9089863，在消费时变为 3.375、3.75，该行概率和变为 0.7164278。修复只改变统计量是否保留在独立空间，首行概率和恢复到 1。
+
+```diff
+-constexpr bool kReuseLiveStats = true;
++constexpr bool kReuseLiveStats = false;
+```
+
+| 固定输入，每组 8 行 × 8 列 | 正常版错数 | 提前复用后错数 | 修复后错数 |
+| --- | ---: | ---: | ---: |
+| 第一组，概率 / 行和 | 0 / 0 | 64 / 8 | 0 / 0 |
+| 排列不同的第二组，概率 / 行和 | 0 / 0 | 64 / 8 | 0 / 0 |
+| 恒定输入，概率 / 行和 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+两份独立广播源保存相同数值。分别换入两份源，每一版的原始输出都逐字相同。这个对照把差异定位到统计量的保存和消费之间。上述数值只适用于本次 950DT 的 8×8 FP32 用例。
+
 ## 失效边界
+
+950DT 的 Softmax 读回覆盖 8×8 FP32、两种等值广播源以及三组输入。恒定输入会掩盖提前复用统计量的问题。以下条件限于 310P 分块扫描的切片布局。
 
 - 依赖"邻居 TBuf 紧随其后且其头部先被使用"这一布局事实；若 `TPipe` 分配顺序或 TBuf 声明顺序变化，受害区会换位置——**症状漂移不是修复有效的证据**，必须回到"切片需求总量 vs InitBuffer 容量"这条不变量。
 - 只适用于手工算偏移的 TBuf 切片；用 `LocalTensor` 的子视图 API（带越界检查的实现）时表现不同。

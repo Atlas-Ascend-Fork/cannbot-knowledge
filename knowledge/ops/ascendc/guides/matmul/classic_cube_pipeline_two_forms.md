@@ -16,7 +16,7 @@ sources:
 - resource: https://gitcode.com/cann/asc-devkit/blob/92ab0ff5fcdc0c5d8bb48be128b2c6a77654acde/examples/01_simd_cpp_api/03_basic_api/03_matrix_compute/fixpipe_l0c2gm/fixpipe_l0c2gm.asc
   role: supporting
 created_at: '2026-10-10T06:41:29Z'
-updated_at: '2026-10-10T09:52:36Z'
+updated_at: "2026-12-03T03:50:22Z"
 platforms:
 - '950'
 - a2
@@ -81,6 +81,13 @@ __global__ __cube__ void mmad_custom(__gm__ uint8_t* a, __gm__ uint8_t* b, __gm_
 1. **TPosition-层级绑定**：A1/B1↔L1、A2/B2↔L0A/L0B、CO1/CO2↔L0C——`Alloc` 的模板参数与分配器层级必须配对，错配在编译期或运行期失败。
 2. **三段事件链方向固定**：`MTE2_MTE1`（LoadData 等 DataCopy）→ `MTE1_M`（Mmad 等 LoadData）→ `M_FIX`（Fixpipe 等 Mmad）；方向反写会读到未完成数据。
 3. **Nd2Nz 参数语义**：`{ndNum, nValue, dValue, srcNdMatrixStride, srcDValue, dstNzC0Stride, dstNzNStride, dstNzMatrixStride}`——源按 ND 布局步进、目的按 NZ 布局步进，base 块形状（baseM/baseK/baseN）同时决定 DataCopy 与 LoadData 的切分参数。
+
+   对下文 FP32 预转置路径，取逻辑元素 B[k,n]。用 j 表示当前 N 块内的列号，用 r 表示当前 L1 块内的 K 行号，用 P 表示 N 方向对齐后的行数。GM 预转置视图按 n 选行、k 选列，相对当前块起点的元素偏移是 j × GM 行距 + r。Nd2Nz 的 nValue 和 dValue 分别取本块有效 N 和本 L1 块有效 K，srcDValue 取 GM 行距，dstNzC0Stride 取 P，dstNzNStride 取 1。一个 C0 行含 8 个 FP32，L1 中的元素偏移为 `(r//8)*P*8 + j*8 + r%8`。
+
+   设当前 L0B 子面板从本 L1 块第 s 个 K 位置开始，s 按 8 对齐。源起点相对 L1 块首前进 s × P 个元素，面板内的 K 坐标为 u = r − s。此例的 LoadData 以 srcStride=1、dstGap=0 连续搬运，ifTranspose=false。第 `(u//8)*(P//16) + j//16` 个分形包含该值；仅在这个 512 B 分形内，FP32 元素偏移为 `(j%16)*8 + u%8`。Mmad 在局部列 j 的第 u 个归约步应读到 B[k,n]。
+
+   核验时，可让 A 的同一行分别只在两个不同的 k 上取 1，B 用可精确表示的非对称坐标标签。逐次核对输出列 n 是否读到 `B[k,n]`，并保留正常供给作对照。下文三阶段设备实测仅读回最终 GM 输出。上述 L1 和 L0B 地址由源码参数推导。
+
 4. **预算→分块→布局自洽**：baseM/baseK/baseN 必须装得进 L1/L0 预算（自排流水手工核算），分块参数又决定 LoadData/Fixpipe 的步进与 repeat。
 5. **LoadData 的 arch 变体**：2201 用逐 16 块循环 + `LoadData2DParams{startIndex, repeatTimes, srcStride, sid, dstGap, ifTranspose, addrMode}`；3510 用整块 + `LoadData2DParamsV2{mStartPosition, kStartPosition, mStep, kStep, srcStride, dstStride, ifTranspose, sid}`。官方样例分成两支：`#if defined(__NPU_ARCH__) && (__NPU_ARCH__ == 2201)` 与 `#elif defined(__NPU_ARCH__) && (__NPU_ARCH__ == 3510)`。
 
@@ -96,3 +103,22 @@ __global__ __cube__ void mmad_custom(__gm__ uint8_t* a, __gm__ uint8_t* b, __gm_
 - 分核对拍：单核（M ≤ singleCoreM）先过，再多核对拍；
 - 事件链压力：base 块调大观察 LoadData 死等（MTE1_M 提前等待未完成搬运）；
 - Fixpipe 布局对拍：cGM 输出与参考矩阵按 NZ→ND 还原后比较。
+
+### B 操作数供给的修复前后对照
+
+在此方形 FP32 对照中，Host 从逻辑形状 [K,N] 的 B 填充 GM。消费侧按 [N,K] 的行距读取 GM，经 Nd2Nz 和 LoadData 送入 L0B。在相同的方形输入上，逐个坐标比较填入 GM 的值。
+
+```diff
+- GM 的第 n 行第 k 列取 B[n,k]
++ GM 的第 n 行第 k 列取 B[k,n]
+```
+
+在 Ascend950DT、CANN 9.1.0 上，三个阶段分别运行原版、注入版、应用上述修复后重建的版本。每阶段使用相同的三组 32×32 FP32 输入。下表列出最终 GM 读回与 CPU 的 A×B 参考相比的不同元素数。
+
+| 输入 | 正常 | 注入后（修复前） | 修复后 |
+| --- | ---: | ---: | ---: |
+| 非对称坐标编码 | 0/1,024 | 992/1,024 | 0/1,024 |
+| 稀疏位置标记 | 0/1,024 | 6/1,024 | 0/1,024 |
+| 对称 B | 0/1,024 | 0/1,024 | 0/1,024 |
+
+注入版的三个 GM 读回均与 CPU 的 A×Bᵀ 逐位一致。对称 B 在两种供给方式下输出相同，可作对照。坐标例的首个 Host 供给差异出现在 GM 视图的第 0 行第 1 列，正常值为 8，注入值为 −3。该地址差异由源码和输入推导。设备实测来自最终 GM，适用范围为上述方形 FP32 路径。

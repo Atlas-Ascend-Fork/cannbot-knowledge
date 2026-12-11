@@ -6,7 +6,7 @@ tags: ["task.debugging", "topic.precision", "topic.data_movement.data_copy", "to
 status: stable
 sources: []
 created_at: "2026-08-14T03:13:06Z"
-updated_at: "2026-08-24T00:00:00Z"
+updated_at: '2026-12-03T05:08:00Z'
 platforms: ["950"]
 ---
 
@@ -185,6 +185,8 @@ supports: `srcStride=ubGapBlocks` 让 scatter 从固定 `rowBytesT_` 的下一�
 - 必测 `tileA0Clamped == tileA0_` 与 `tileA0Clamped < tileA0_`；尾 tile 最窄时最容易暴露跨行错位。
 - 当 queue 按最大 tile 分配时，不要据此假设 `DataCopyPad(dstStride=0)` 会自动占满最大行距。
 
+逐行 Cast 时，先让第 0 行单独经过与原实现相同的搬运和转换，再放开第 1 行。按字节列出两行的源、目的起址和分配终点。16-bit 数据的第 r 行从 base + 2 × r × pitchElements 开始，输入、输出 dtype 不同时分别换算。逐项对照 DataCopyPad 写入的下一行地址和 Cast 读取的下一行地址。128 B 和 256 B 都能被 32 整除，仅凭名义行距无法定位错行。统一容量、DMA 间隙和消费偏移后，先检查 507015，再逐行比较 validN 个结果；运行结束只证明该次调用返回。
+
 ## 验证信号
 
 来源说明：一次 AscendC Softmax 直调开发会话先在标准评测中定位两个窄尾 tile 失败，再同时修正 GM→UB 和 UB→GM 的 UB gap，真实重编译后运行定向 probes、原失败场景与完整评测。
@@ -195,7 +197,49 @@ supports: `srcStride=ubGapBlocks` 让 scatter 从固定 `rowBytesT_` 的下一�
 - 修复后的大输入 bf16 定向验证 `max_err=0.001953125`，无 NaN 且归约轴求和检查通过（来源平台：950；证据等级：tool_observed）。
 - 完整标准评测由 18/20 提升到 20/20（来源平台：950；证据等级：tool_observed）。
 
+### 两行 Cast 的有界行距对照
+
+Ascend950DT、CANN 9.1.0 的诊断构建从已通过精度检查的 FP32 ring 读取两行，在独立 UB 中物化为 FP16，再用 Memory Cast 转 FP32。源分配 512 B，目的分配 1024 B，目的行距 512 B。窄尾的生产行距为 256 B，另设一个合法的 128 B 消费行距；两种行距都满足 32 B 对齐。给源间隙填入 −123，未写目的区填入 −777。在同一输入上依次运行三种模式：
+
+```cpp
+const uint32_t consumerPitch = mode == 2U ? producerSrcPitch : nominalSrcPitch;
+const uint32_t writeRows = mode == 0U ? 1U : 2U;
+for (uint32_t row = 0; row < writeRows; ++row) {
+    AscendC::Cast(dst[row * dstPitch], src[row * consumerPitch],
+                  AscendC::RoundMode::CAST_NONE, validN);
+}
+```
+
+下表为 validN=49 时的第 1 行，偏移以字节计，bad 为与本模式预期不符的有效元素数。第 0 行的生产与消费起点都是 0。
+
+| 模式 | 生产偏移 | 消费偏移 | 目的偏移 | 首元素 | bad |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 仅第 0 行 | 256 | 128（未发射） | 512 | −777 | 0 |
+| 两行用 128 B 消费行距 | 256 | 128 | 512 | −123 | 49 |
+| 两行用匹配行距 | 256 | 256 | 512 | −12.679688 | 0 |
+
+validN=48 的错行模式有 48 个坏值，匹配模式为 0。validN=64 的生产与消费行距同为 128 B，两种逐行模式均为 0 个坏值。三例在源、目的分配内完成，证实对齐地址仍可能读错行。这个有界诊断没有复现 507015；它不能确定旧异常的故障地址。（来源平台：950；证据等级：tool_observed）
+
+### 行距错误怎样传到算子输出
+
+在 Ascend950DT、CANN 9.1.0 上，把两行已初始化的 FP16 数据接入原算子的 bias、Sigmoid 和求和计算。读第 1 行时，`consumerPitch` 的单位是 FP16 元素。固定取 64 个元素相当于 128 B，窄尾用例的生产行距却是 256 B。注入版本读到间隙中的有限值 −16。恢复生产者的实际行距后重新编译，三例最终输出均与正常版逐位一致。
+
+```diff
+-const uint32_t consumerPitch = 64U;
++const uint32_t consumerPitch = producerPitch;
+```
+
+| 末块有效列 | 第 1 行正常输出 | 注入后 | 修复后 |
+| ---: | ---: | ---: | ---: |
+| 49 | 505.75 | 478.75 | 505.75 |
+| 48 | 504.75 | 478.75 | 504.75 |
+| 64 | 241.25 | 241.25 | 241.25 |
+
+前两例各有一行超过原容差。64 列时生产行距为 128 B，两种读法取到相同的值。这里测的是有界读错行造成的数值变化；历史异常码的故障地址仍需现场记录。（来源平台：950；证据等级：tool_observed）
+
 ## 失效边界
+
+行距调整后应分别记录设备完成状态和数值对照。核对当前行、下一行、有效末地址和相邻守卫，以判断故障来自哪一次读写。
 
 - 若计算/Cast 本身也使用 `Align32(actualBytes)` 的动态行距，则不应再补到完整 `rowBytesT_`；生产者与消费者必须采用同一物理布局。
 - `ubGapBlocks` 要求差值非负且是 32B 的整数倍；若 buffer 布局不是 32B 对齐，须重新设计而不是截断除法。

@@ -7,7 +7,7 @@
 
 - [CPU ACL hybrid 实际选择与跨 K 块累加状态判别](cpu_acl_hybrid_selected_provider_accumulator_persistence.md)：固定原 CPU FP32 合同时，透明观察实际 factory/config 与 balanced K 状态延续，保留完整修复和混合 dtype 转移失败的边界。
 
-- [950 mix(1,2) mode=2 漏 AIV1 flag 致全零](950_mix_1_2_mode_2_aiv1_flag.md)：DAV_3510 (Ascend 950) 上 __mix__(1,2) 双 AIV kernel 若沿用 A2/A3 的 CrossCoreSetFlag mode=2，AIC 发出的 flag 只路由到 AIV0，AIV1 永不收到，AIC↔AIV1 同步链断裂致输出全零。判别要点是查 mode 模板参数与 AIV1 flagId+16 偏移。
+- [950 MIX 1:2 核对 mode2 与 mode4 的握手](950_mix_1_2_mode_2_aiv1_flag.md)：Ascend 950 的 1C2V mode2 需两条 AIV 回程。
 - [950 循环内 ReduceMin 取索引致 vector core 异常](950_reducemin_vector_core.md)：950(arch3510) 上 for 循环内反复调用 ReduceMin(calIndex=true)+reinterpret_cast 取最小值索引触发非确定 vector core exception(error 264/retCode 0x31)，崩溃率随循环次数升高(numSeqs>=12 全崩)；所有 Vector 路线修复(buffer 增大/WholeReduceMin/PipeBarrier/改同步)的 vec error info 全同 0x41003810003106ea，换 Scalar 循环 120/120 PASS。判据：vec error info 跨所有 Vector 修复一致 + numSeqs 相关 + Scalar 绕开即愈 -> Reg::ReduceMin 循环调用级问题，非软件层。
 - [Abs 原地取绝对值后量化丢符号致 int8 坍缩](abs_inplace_overwrites_signed_source_before_quant.md)：动态量化 kernel 先 Abs(yNormFp32, yNormFp32) 原地取绝对值再 Muls(1/scale) 量化，会丢失符号、量化的是绝对值，导致 int8 输出坍缩为 ±1 量级、约 50% mismatch；须把 Abs 写入独立 buffer、Muls 作用在原始带符号 tensor 上。
 - [aclnn 黑盒 numel 不符：输出取自 CSV y 不被算子覆盖](aclnn_numel_csv_y.md)：TTK aclnn 黑盒把 CSV tensor_view_shapes 的 y 当作输出 numel，算子 infershape 在该路径不覆盖调用方输出 shape，致全量用例 numel 与 golden 系统性不符。
@@ -32,7 +32,7 @@
 - [B16 结果大幅偏差 — UNPACK 后补 Reg Cast](b16_unpack_requires_numeric_cast_before_fp32_compute.md)：Reg 的 B16 UNPACK/PACK 只改变寄存器布局，不替代数值格式转换；显式使用预定义 CastParam trait 完成 B16↔fp32。
 - [B16 比较先升到 B32 锁定索引 lane](b16_value_and_b32_index_masks_need_common_b32_compute.md)：cummin/argmin 前缀扫描同时更新 B16 值与 int32 索引时，128-lane 比较 mask 不能驱动 64-lane 索引 Select；先升 float 统一 B32 lane。
 - [半精度索引错位—拆分双 int32 掩码](b16_value_mask_must_split_for_two_int32_index_registers.md)：16 位 value 一寄存器对应两组 32 位 index，复用单掩码会漏写半区；用 UnPack 拆高低掩码并双寄存器更新。
-- [bf16 扩精度 Cast 误用 CAST_RINT 产垃圾值判别](bf16_cast_cast_rint.md)：AscendC Level-2 Cast 的 RoundMode 语义按方向区分：扩精度（half/bfloat16→float，位数增加无舍入）一律 CAST_NONE；缩精度（float→half/bfloat16，位数减少须舍入）才用 CAST_RINT。把 "bf16 不支持 CAST_NONE" 这条缩精度约束误用到 bf16→fp32 扩精度方向、对 bf16 扩精度取 CAST_RINT，不产生精度漂移而直接产生符号翻转/量级错误的垃圾输出。判别=同实现下 fp16 全过、bf16 全错且为 garbage（非小 diff），唯一变量是 widenMode。
+- [bf16 扩精度 Cast 误用 CAST_RINT 产垃圾值判别](bf16_cast_cast_rint.md)：按转换方向检查 BF16 舍入，在 950DT 用中点及相邻值核对截断和最近偶数。
 - [bf16 边缘失败用 fair-oracle 探针判 oracle 不公](bf16_fair_oracle_oracle.md)：bf16 路径部分用例在容差边缘失败（diff 略超 tolerance）而 fp16/fp32 同实现全过时，用 dtype 量化输入的 fair-oracle 探针区分'kernel 计算错'与'测试 oracle 用 fp32 输入对 bf16 不公'；探针复现测试 RNG，分别以 fp32 输入 oracle 与 bf16 量化输入 oracle 算期望值，对照 kernel 应产生输出。
 - [BF16 gamma Cast 分阶段编排导致随机 NaN](bf16_gamma_cast_must_share_ordered_compute_stage.md)：BF16 gamma Cast 与输入 Cast 分处 LoadGamma/Compute 时出现随机坏行；在同一 MTE2 屏障后顺序发射两次 Cast 可消除竞态。
 - [bf16 多 matmul 链累积漂移判别](bf16_matmul.md)：direct-launch 融合算子 plugin 用 torch::matmul/torch::einsum 直接消费 bf16 输入时，每个 matmul 边界把中间结果量化回 bf16（尾数 8 位、ULP≈3.9e-3），误差沿多步 matmul 链累积放大，最终 query 输出 max_diff=0.125、allclose(1e-2)=False。判别=逐步探针把全链拆成 Step1..Step4 逐段对比 NPU vs CPU fp32 golden，定位累积起点在 matmul 边界量化而非单步 einsum。
@@ -213,7 +213,7 @@
 - [V351 forward FA — cube-MatmulImpl P@V is required to match CANN precision; vec-only scalar-broadcast P@V drifts +5-25pp mare at large n_kv_tile](ol_186_v351_fa_cube_matmul_pv_required.md)：CANN V351 FA runs P·V on the cube unit with an fp32 fused-MAC accumulator;
 - [port_a3 V220-pure — emit ALL host-dispatched algorithm variants and replicate the dispatch rule; single-variant ports leak shape-dependent sub-LSB diffs that mimic hw-floor](ol_187_port_a3_emit_all_tiling_dispatch_variants.md)：V220-pure port_a3: when upstream host-tiling selects one of N sibling kernel headers, emit ALL variants and replicate t…
 - [Every code change MUST be followed by BOTH precision AND performance verification](ol_18_every_code_change_must_be_followed_by_both_precisi.md)：Every code change MUST be followed by BOTH precision AND performance verification
-- [Magnitude test-inputs must be dtype-aware, and nan/inf-reference cases are DEGENERATE (unscoreable), not FAIL](ol_191_magnitude_test_inputs_must_be_dtype_aware_and_nan.md)：applies_to: soc=all; cann=all; bisheng=n/a; op_class=all (test-infra: case generation + scoring)
+- [按 dtype 生成极值用例并检查非有限参考](ol_191_magnitude_test_inputs_must_be_dtype_aware_and_nan.md)：按用例合同检查有限值，在 950DT 比较设备逐项交叉熵、CPU FP16 求和与 FP32 求和。
 - [V220→V351 port discipline — explicit `V→MTE3` sync required between Cast/V-compute and DataCopy store; `PipeBarrier<PIPE_V>` is NOT sufficient](ol_193_v220_v351_port_discipline_explicit_v_mte3_sync_req.md)：applies_to: soc=Ascend950PR (V351); cann=9.0.0; bisheng=n/a;
 - [When a generation step's correct output value is fixed by an upstream design artifact, ENFORCE it with a deterministic post-emit gate — do not rely on the (LLM) generator reproducing it](ol_199_when_a_generation_step_s_correct_output_value_is_f.md)：<!-- applies_to_backend: all -->
 - [Never mark issues "confirmed safe" without code change](ol_1_never_mark_issues_confirmed_safe_without_code_chan.md)：Never mark issues "confirmed safe" without code change
@@ -307,7 +307,7 @@
 - [ST造BF16输入误取fp32低16位致MERE=0.149](bf16_host_conversion_low_16bits.md)：C++ 测试造 BF16 输入时 memcpy 取 round 后 fp32 位型的低 16 位而非高 16 位，喂给 kernel 的输入整体错误（MERE=1.49e-01）；改为 rounded>>16 后 BF16 用例通过。
 - [黑盒 bf16-only 精度失败：dtype 分层判别](blackbox_dtype_stratified_precision_triage.md)：TTK aclnn 黑盒全量跑批出现部分 FAIL 时，先按输入 dtype 分层统计通过率：fp16/fp32 100% 而 bf16 85% 即锁定 bf16 特有精度问题；再按失败用例的 shape/range 聚簇，小动态范围也失败可证伪单纯 exp 溢出假设。
 - [双边广播输出错乱：合轴 stride 误用输出维度累乘](broadcast_collapse_stride_must_accumulate_per_input.md)：广播合轴后用单一 stride 变量按合轴输出维度统一累乘再分给两个输入，非广播轴 stride 被相邻广播轴放大（如 [1,512,1] 的 axis1 stride 算成 4 而非 1），kernel 读越界输出垃圾（MARE 3.12e+04）；须按各输入自身非广播轴分别累乘。
-- [int8 量化尾段 Cast 走固定 half 两步中转](cast_int8_output_two_step_half_pivot.md)：Cast 支持表按产品线分表：Atlas A3（Ascend950）上 float→int8_t 不在表内却编译通过、运行期静默错乱（y 全错 max_diff=255 而 scale 全对）；两步 Cast 的中间类型还必须固定为 half——用输入 dtype（bfloat16_t）作中间时 bf16 用例仍大量错值。判别=scale 全对 y 全错的分叉 + 查 Cast 支持表；修复=fp32→half(CAST_ROUND)→int8(CAST_NONE)，并复用 absBuf/reduceTmpBuf 控 UB 预算。
+- [int8 量化尾段 Cast 走固定 half 两步中转](cast_int8_output_two_step_half_pivot.md)：Ascend950PR 量化尾段用固定 half 中转。950DT 的 int8 数据已搬回 GM 时，用双哨兵和 half 对照判断 float 或 BF16 路径实际有没有写结果；量化整数输出在半整数附近差 1 时，逐跳读回以定位舍入方式。
 - [Chebyshev 系数与 Clenshaw 约定不符输出小 4 个量级](chebyshev_coefficients_clenshaw_convention_mismatch.md)：分段 Chebyshev 逼近 kernel 的系数数组与 Clenshaw 递推的消耗约定不匹配，上板输出比期望小 4~5 个数量级；用对递推本身最小二乘拟合的系数替换并离线验证后修复。
 - [比对阈值随 golden dtype 漂移：按算子输出 dtype 取阈](compare_threshold_bound_to_output_dtype.md)：精度阈值的语义是"允许算子输出相对参考的偏差上限"，应由算子输出 dtype 决定；比较器按 golden.dtype 取阈时，golden 上提 fp32（或未按输出 dtype 返回）会把 fp16 用例的阈值静默漂到 2^-13（收严 8 倍）整批假 FAIL。两条独立轨迹修复：golden 按契约返回目标 dtype / 比较器显式 threshold_dtype 参数。
 - [CopyOut 改 blockCount 批量搬运回归回退](copyout_blockcount_batch_regression.md)：fp32/fp16/bf16 的 UB→GM CopyOut 由逐行 DataCopyPad 改为 DataCopyExtParams blockCount=rows 批量模式（srcStride 按 32B 块计 UB 行 padding 间隙）后通过率 71.4%→64.3%，L1_017/L1_023 重新失败；机制未定位即回退，批量模式在此场景判不可用（banned）。
@@ -517,3 +517,14 @@
 - [910B2 上 DataCopyPad 的 blockCount 超过 4095 时静默少搬](datacopypad_block_count_wrap.md)：Ascend910B2 的 GM→UB 多行搬运在 blockCount=4096 时零行到达，4097 时只到达一行。用带行号的输入和带哨兵的 UB 验证边界，并按合同拆批。
 
 - [跨机复现 torch 输入失败时先查 ATEN_CPU_CAPABILITY（x86_64 两构建实测）](aten_cpu_capability_input_reproduction.md)：同一 seed、同一 torch.randn，跨机生成不出逐位相同输入时的一条排查路径：在 import torch 之前设 ATEN_CPU_CAPABILITY=default 再比对 sha256。本组实测环境（x86_64，torch 2.11.0+cu130 对 2.7.1+cpu，单算子 50 例/150 输入）下，标量路径取得 150/150 而 avx2 为 129/150，且两个 torch 版本在标量路径下结果相同；据此在该环境中把能力派发而非版本号作为首查项。avx512 只抽查了 1 例（最小一档，不含最大 case）。样本中 rand/randint 稳定、randn 不稳定。另记一个实操坑：能力标签拼法逐版本不同（2.11 为 DEFAULT，2.7.1 为 NO AVX），据该字符串设门会误拒，应按数据 sha256 判定。
+
+- [分组反量化出现 NaN 时检查段首 scale](pergroup_scale_missing_at_lane_segment_head.md)：分组反量化部分输出出现 NaN 时，记录各 AIV lane 的段首 K、组号和 scale 装载次数，区分首次装载、跨组刷新和对齐用例的假阴性。
+- [DataCopyPad 非对齐尾块经 Sigmoid 后行求和偏大](sigmoid_tail_in_rowsum.md)：逐行读取 Sigmoid 后的填充列与 FP32 部分和，判断 ReduceSum 连续 mask 是否误用了对齐行距，再以有效宽度和对齐行对照。
+- [手写 Mmad 首 K 段的 C2 Bias 核对](mmad_c2_bias_missing_on_first_k.md)：Ascend950DT 手写 Mmad 有 bias 时出现失配，先核对首 K 段的 C2 bias 重载。
+- [2B 转置装载 L0B 错列的步距与间隔判别](loaddata_transpose_2b_l0b_stride_gap_diagnostic.md)：转置搬运后尾块错列时，以 GM 坐标标记和 L0C 输出核对 L1 到 L0B 的 srcStride、dstGap 和实际地址。
+
+- [融合 GroupNorm 的 FP16 小组超差时如何核对减法所用均值](groupnorm_low_precision_materialization_diagnostic.md)：950DT 上融合 GroupNorm 只有 FP16 组宽 2 超差时，固定输入和 CPU 参考，在方差、分母相同的情况下定位减法实际读取的均值，恢复 FP16 写出后的回读并用两组对照验证。
+
+- [首次带偏置的矩阵乘失准时核对布局和生产流](first_bias_fp32_layout_and_stream_readiness.md)：将最终 BF16 输出分别与按物理步长读偏置、使用旧偏置的预测逐位比较，区分密集 FP32 接口的布局错误与跨流数据尚未就绪。
+- [RegBase VF 的 FP32 转 FP16 写回只更新前 64 项](fp32_to_fp16_single_register_cast_tail.md)：按 FP32 向量长度分段，核对 RegBase VF 的掩码、Cast 分布和 FP16 打包存储，定位从第 65 个元素起保持输出初值的漏写。
+- [矩阵乘读到旧副本时核对设备地址表](matmul_input_copy_and_consumer_identity.md)：用单位矩阵让设备输出直接显示它读到的输入，核对连续视图的逻辑指针与存储起点，再用同一消费者对照 D2D、H2D 和用例顺序。

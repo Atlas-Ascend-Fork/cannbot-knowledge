@@ -1,12 +1,12 @@
 ---
 type: "Runbook"
 title: golden 归约顺序与 kernel 不一致放大 near-zero MARE
-description: PyTorch golden 用 torch.nn.functional.conv2d（im2col+GEMM 归约顺序），与 kernel/C++ golden 的 (ci,kh,kw) 逐项累加顺序不同：输入数据完全一致时，near-zero 输出因 fp32 舍入路径不同产生 ~3e-5 绝对差，MARE 放大到 3.1e-2 超阈。显式按 kernel 累加顺序重写 golden 后同一批用例全部通过。
+description: "PyTorch golden 用 torch.nn.functional.conv2d（im2col+GEMM 归约顺序），与 kernel/C++ golden 的 (ci,kh,kw) 逐项累加顺序不同：输入数据完全一致时，near-zero 输出因 fp32 舍入路径不同产生 ~3e-5 绝对差，MARE 放大到 3.1e-2 超阈。显式按 kernel 累加顺序重写 golden 后同一批用例全部通过。 卷积 FP16 的 MERE 合格但 near-zero MARE 超限时，核对 PyTorch golden 与 kernel 的归约顺序。量化 epilogue 在近零点只有微小绝对误差时，逐步核对 FP32 乘法分组和高精度参考的真实执行分支。"
 tags: [task.testing, topic.precision, topic.compute.neighborhood.convolution]
 status: stable
 sources: []
 created_at: '2026-09-17T00:58:06Z'
-updated_at: '2026-09-17T00:58:06Z'
+updated_at: "2026-12-03T04:35:26Z"
 platforms: ["950"]
 ---
 
@@ -47,6 +47,19 @@ Top 5 MARE positions (epsilon=9.765625e-04):
 对量级正常（|golden|≈O(1)~O(100)）的输出元素，~1e-5 的绝对差产生 ≤1e-3 的相对误差，不超阈；但 near-zero 输出（golden≈4.14e-5）本身就是大数相消的产物，两条舍入路径的差 3.16e-5 在分母 (|golden|+epsilon≈9.8e-4) 下被放大为 rel_err=3.16e-5/9.8e-4≈3.2e-2——正是观测的 MARE=3.10e-2。累加次数越多（L0-007 每元素 1152 次），相消出 near-zero 的概率越大，所以失败集中在计算量大的用例。
 
 与库内相邻根因的区分：[大归约维 fp32 golden 顺序累加致假精度失败卡](fp32_golden.md)是 golden 自身累加精度不足（顺序 fp32 vs 树形，需 double 累加修复）；本卡是两条"各自都足够准"的路径因**归约顺序不同**在 near-zero 处分歧（需按 kernel 顺序重写修复）。[fp16 次正规 1-ULP 差被 mare 放大判别卡](fp16_subnormal_1ulp_mare_amplification_diagnosis.md)则是硬件 1-ULP 差被 FLOOR 分母放大，属非缺陷；本卡的差异来自 golden 实现选择，可消除。
+
+FP32 乘法分组也会改变 epilogue 的末位。在同一坐标保存 acc、scale、tokenScale、logit 的原始位型，分别计算 (acc × scale) × (tokenScale × logit) 和 ((acc × scale) × tokenScale) × logit；每步按实际 FP32 物化。固定输出 dtype，在同一组失败与正常坐标并列最终绝对误差、相对误差和中间乘积。同时记录高精度参考实际接收的属性、返回 dtype 和执行分支，用显式 FP64 调用交叉核对。若高精度钩子回落到普通参考，先修正比较器，再判断是否需要改 kernel 的乘法顺序。
+
+在 950DT、CANN 9.1.0 上，用三组各 32 个 FP32 值检查这两种分组。下面是实际修复的一行。行宽为 `kRow`，输入依次存放 acc、scale、tokenScale、logit。输出的第 0 行是 acc × scale，第 1 行是 tokenScale × logit，第 3 行是 (acc × scale) × tokenScale，第 4 行保存选用的结果。
+
+```diff
+-    AscendC::Mul(out[4 * kRow], out[0], out[kRow], kRow);
++    AscendC::Mul(out[4 * kRow], out[3 * kRow], in[3 * kRow], kRow);
+```
+
+与原生顺序的 FP32 参考逐位比较，近零组和普通组的错误数均为 0 → 10 → 0，能精确表示乘积的对照组始终为 0。两种分组相对精确 FP64 参考的最大相对误差均低于 1e-6。此试验验证了当前设备上的舍入顺序。历史 A3 整算子的 MARE 需用该算子的失败输入单独核验。
+
+在同一份量化融合 CPU 模型上核对参考入口。固定上述 96 个输出的输入和完整属性，实际验收器在缺少高精度钩子时回到模型，返回 FP32。给钩子传入不受支持的行数关键字，也会先抛出签名错误再走同一 FP32 分支。恢复约定的参数名后，三组均实际执行 FP64 钩子，96 个值与独立有理数乘积舍入逐位一致。前两种调用可由实际返回 dtype、回退说明和模型调用次数识别。这里的独立 FP64 钩子只覆盖一行一组、恒等路由的三个冻结输入。
 
 ## 解决配方
 
@@ -139,6 +152,10 @@ for (int n = 0; n < N; ++n) {
 - 性能代价：循环次数 C_in×K_h×K_w（最大约 4608 次），大 C_in 用例 golden 计算分钟级——测试工程可接受；若成瓶颈，备选是保存 C++ golden 二进制离线比对（未采用，破坏自包含性）。
 
 ## 验证信号
+
+设备端的位型与本次固定输入的 FP32 参考逐项比较。
+
+- 仅改变乘法分组，近零组和普通组各有 10/32 个 FP32 结果与原生分组不同，恢复后均为 0/32。另在 Host 同模型验收器修复 FP64 钩子的调用后，96 个 FP64 结果均与独立有理数舍入结果逐位一致。（来源平台：Ascend950DT，CANN 9.1.0；参考钩子在 Host CPU 执行；证据等级：artifact_verified）
 
 来源说明：以下信号来自该算子 PyTorch ST 的 golden 顺序对齐闭环。
 

@@ -53,7 +53,7 @@
 - [LoadNdGmToNzL1 for Cube-side strided GM→L1 with dimension-aware tiling](loadndgmtonzl1_cube_strided_gm_l1.md)：LoadNdGmToNzL1 for Cube-side strided GM→L1 with dimension-aware tiling
 - [MLA split-key architecture — Q/K decomposed into nope (position-independent) + rope (position-dependent) for KV cache compression](mla_split_key_nope_rope_architecture.md)：MLA split-key architecture — Q/K decomposed into nope (position-independent) + rope (position-dependent) for KV cache compression
 - [Multi-output backward dispatch — single fused bwd kernel produces all primary input gradients (dq, dk, dv) in one pass via shared recompute + per-output cube ladder, NOT three independent backward launches](multi_output_backward_dispatch_single_fused_kernel.md)：Multi-output backward dispatch — single fused bwd kernel produces all primary input gradients (dq, dk, dv) in one pass via shared recompute + per-output cube ladder, NOT three independent backward launches
-- [PageAttention block-table KV cache addressing — physical-block indirection for paged LLM inference](pageattention_block_table_kv_cache_addressing.md)：PageAttention block-table KV cache addressing — physical-block indirection for paged LLM inference
+- [PageAttention block-table KV cache addressing — physical-block indirection for paged LLM inference](pageattention_block_table_kv_cache_addressing.md)：每段重新查物理页，并用请求余量、逻辑长度和本页可用行数裁剪本次搬运。
 - [Paged-attention scatter-cache via single DataCopy per token — block-index decomposition, no per-token loop on cube side](paged_attention_scatter_cache_single_datacopy.md)：Paged-attention scatter-cache via single DataCopy per token — block-index decomposition, no per-token loop on cube side
 - [Separate Cube/Vector class architecture with MTE2_MTE1 sync boundary](separate_cube_vector_class_architecture.md)：Separate Cube/Vector class architecture with MTE2_MTE1 sync boundary
 - [Whole-VEC barrier for cross-partition stage transitions when consecutive vec stages have different core-partitionings](whole_vec_barrier_cross_partition_stage_transition.md)：Whole-VEC barrier for cross-partition stage transitions when consecutive vec stages have different core-partitionings
@@ -145,3 +145,5 @@
 
 - [VectorPadding 是 DataBlock 内邻近值填充：不能做 16→32 零扩展](vectorpadding_is_block_padding_not_zero_extension.md)：VectorPadding 在 310P + CANN 9.1.0 实测可用，语义是 DataBlock 内邻近值复制/镜像/偏移对称，不含 16→32 位零扩展——零扩展用途必然无效果，改用 Gather + host 交织表；曾据六组输出相同误判“空操作”，干净复验已作废该判定。
 - [同ID重复set单wait致MTE1定序失效或EE9999挂死](ee9999_token_set_wait_unpaired_mte1.md)：每轮 SetFlag/WaitFlag 必须一一配对，重复 set 后仅一次 wait 不能提供逐份 L1 定序——表型为静默错值或 EE9999 aicpu exception 挂死，逐轮配对的 K2 重写版 48/50。
+
+- [Host tiling 列宽正确，Vector stage 为什么只算了前 16 列？](device_stage_tiling_snapshot_extent_alias.md)：同一 tile 对照 Host、设备 caller、stage Init 返回后和实际消费点的列宽。调用者推进到下一 tile 时，让未完成的 stage 继续使用自己的值快照。

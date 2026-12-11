@@ -1,12 +1,13 @@
 ---
 type: "Runbook"
 title: arch35 RegBase VF 逐元素算子完整实现模式
-description: ascend950/arch35 RegBase VF 逐元素算子完整骨架：TPipe/TQue 三级流水 + asc_vf_call/__VEC_SCOPE__ 调 VF body，窄类型 LoadAlign(UNPACK_B16)+Cast 到 fp32 计算再 Cast 回，ASCENDC_TPL 模板参数 3 dtype × 双缓冲组合；从 FP32 直算扩展全 dtype 时 if constexpr 编译期分发 + tiling 按 dtype 选 TYPE_SIZE；UT/ST 与 PyTorch 张量级比对验证。
+description: "ascend950/arch35 RegBase VF 逐元素算子完整骨架：TPipe/TQue 三级流水 + asc_vf_call/__VEC_SCOPE__ 调 VF body，窄类型 LoadAlign(UNPACK_B16)+Cast 到 fp32 计算再 Cast 回，ASCENDC_TPL 模板参数 3 dtype × 双缓冲组合；从 FP32 直算扩展全 dtype 时 if constexpr 编译期分发 + tiling 按 dtype 选 TYPE_SIZE；UT/ST 与 PyTorch 张量级比对验证。 Ascend950 的 RegBase 逐元素 VF 用 RegTensor 和 MaskReg，在 __VEC_SCOPE__ 或 __simd_vf__ 中完成窄类型加载、FP32 计算与写回。共享 TU 若 Device 编过而 host_bisheng_obj 报 no member named 'MicroAPI'，检查 Host 预处理结果及 include 路径，按首次诊断区分名称查找和编译器崩溃。"
+aliases: ["arch35 RegBase VF 逐元素实现与 Host 编译分流"]
 tags: [task.implementation, topic.compute.elementwise.activation]
 status: stable
 sources: []
 created_at: '2026-09-16T10:22:16Z'
-updated_at: '2026-09-17T00:58:06Z'
+updated_at: '2026-12-03T05:20:00Z'
 platforms: ["950"]
 ---
 
@@ -496,6 +497,8 @@ TilingKey 六组合声明与本卡第 4 节同型（D_T_X 三 dtype × BUFFER_MO
 
 ## 验证信号
 
+对于同一份 dav-3510 翻译单元，CANN 9.1.0 与 9.2.0 各自的 Host 端在 Reg、MicroAPI、恢复 Reg 三次编译中分别退出 0、1、0，Device 端三次均退出 0。首条诊断和两端预处理的区别见「Host 编译找不到 MicroAPI」。（来源平台：950；证据等级：tool_observed）
+
 以下信号来自该算子从骨架搭建到联调验证的完整开发会话（Ascend950PR，CANN 9.1.0）。
 
 - 编译：`bash build.sh --soc=ascend950 -j8` 完整通过，3 个 dtype 变体 kernel 二进制生成（`BenchNoHarnessSigmoid_*.o` × 3）与自定义算子包 `custom_opp_ubuntu_x86_64.run`（来源平台：950；证据等级：tool_observed）。
@@ -533,6 +536,20 @@ TilingKey 六组合声明与本卡第 4 节同型（D_T_X 三 dtype × BUFFER_MO
 
 - `UpdateMask(sreg)` 的引用递减机制未读实现验证，建议下个迭代读头文件确认。
 - Reg::Duplicate 的 VF 白名单标注矛盾（文档标 No、SDK 在用）建议向上游求证。
+
+### Host 编译找不到 MicroAPI
+
+共享翻译单元分别编译 Host 和 Device 两个对象。保留首条诊断及对象名，若 host_bisheng_obj 报 no member named MicroAPI，而 Device 编译成功，分别导出两条命令的 include 搜索顺序、SDK 版本及目标宏，核预处理结果中 AscendC::Reg 和 AscendC::MicroAPI 的实际声明。在原 SDK 上仅替换可见的命名空间，分别重编两个对象，再做链接。命名空间查找错误和编译器进程异常退出需要不同证据。
+
+在 CANN 9.1.0 与 9.2.0 上分别指定 dav-3510 的公开最小对照中，同一源文件同时定义设备入口和主机包装。只改共享寄存器参数的一个命名空间，实际结果如下。
+
+```diff
+-__simd_callee__ inline void KeepRegister(AscendC::MicroAPI::RegTensor<float>& value)
++__simd_callee__ inline void KeepRegister(AscendC::Reg::RegTensor<float>& value)
+```
+
+分别用 bisheng 的 `--cce-host-only`、`--cce-aicore-only` 编译。正常、注入 MicroAPI、恢复 Reg 的 Host 退出码依次是 0、1、0，Device 三次都是 0。Host 首错为 `no member named 'MicroAPI' in namespace 'AscendC'`。两端实际包含同一份 `asc/include/kernel_operator.h`。Device 有 `__NPU_ARCH__=3510`，预处理后可见 `namespace MicroAPI = Reg;`。Host 没有该架构宏，只见 Reg。遇到相同现象时，同时比对目标宏和头文件路径。两版都复现了该命名空间首错。归档工程的其他编译阶段仍需各自的原始命令和输出。
+
 ## 坏实践
 
 - 用废弃的 `TILING_KEY_IS`/`BEGIN_TILING_DATA_DEF` 宏（模板编译会拒绝）。

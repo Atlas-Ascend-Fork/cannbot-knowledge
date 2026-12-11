@@ -321,3 +321,4 @@ Atlas A2系列产品
 - [QuantBatchMatmulInplaceAdd 950 ACLNN 算子知识](../../../../../operators/aclnn/nn/matmul/quant_batch_matmul_inplace_add_950.md)
 - [FlashAttentionUnpaddingScoreGrad A2/A3 ACLNN 算子知识](../../../../../operators/aclnn/transformer/attention/flash_attention_unpadding_score_grad.md)
 - [RotateQuant 950 ACLNN 算子知识](../../../../../operators/aclnn/nn/matmul/rotate_quant_950.md)
+- [手写 Mmad 首 K 段的 C2 Bias 核对](../../../../../runbooks/precision/mmad_c2_bias_missing_on_first_k.md)

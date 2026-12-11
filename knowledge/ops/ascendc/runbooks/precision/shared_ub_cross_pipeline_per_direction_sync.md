@@ -12,7 +12,7 @@ sources:
   - resource: https://gitcode.com/cann/asc-devkit/blob/8746f7ced6cef47e3fd7abd64c0eb827e28e2b56/docs/zh/api/SIMD-API/basic_api/sync_control/intra_core_sync/SetFlag_WaitFlag_ISASI.md
     role: constraint
 created_at: '2026-09-16T11:08:02Z'
-updated_at: '2026-10-28T09:51:47Z'
+updated_at: "2026-12-03T08:17:00Z"
 platforms: ["950", "310p"]
 ---
 
@@ -38,7 +38,7 @@ Ascend950（arch35/DAV_3510）上多个相互独立的算子开发会话出现�
 - 验证过的平台与 CANN 版本（补充）：Ascend310P3（dav-m200 / DAV_2002），CANN 9.1.0（另一条独立轨迹，单算子 kernel 直调，验证方向为 V→MTE3）。
 - 适用粒度：platform_wide——该平台 AIV 流水线模型的架构性约束，与算子无关。
 - 路线优先级：recommended_fastpath（正确性必需，无替代）。
-- 明确不适用 / 未验证场景：使用 TQue（EnQue/DeQue）且队列方向恰好覆盖实际数据流方向时的自动同步路径；Cube/Mix 模式未验证；其他架构未验证（推断可迁移）。
+- 明确不适用 / 未验证场景：使用 TQue（EnQue/DeQue）且队列方向恰好覆盖实际数据流方向时的自动同步路径；下文的 MIX 对照只覆盖同一 AIV 的暂存块，Cube 内的事件与其他架构须另行验证。
 
 ## 根因
 
@@ -306,6 +306,18 @@ __aicore__ inline void BenchNoHarnessGqa<D_T_Q, IS_CAUSAL, SCALE_MODE>::StoreHal
 - 探针三（读 kernel 源查三件事）：buffer 声明是 `TBuf` 还是 `TQue`；段间有无 `PipeBarrier`/`EnQue`/`DeQue`；同一段 UB 是否先后被 VEC 指令与 DMA 读写。任一为否即高度命中。
 - 探针四（逐段双视角对照，310P 轨迹补充）：在一个跨管边界的前后，分别从**生产者视角**和**消费者视角**各取一次同一缓冲的摘要（如按行求和），同时刻打印。生产者视角新鲜、消费者视角陈旧 ⇒ 该边界缺一对事件。此探针比"逐段加 PIPE_ALL 试探"定位更快，且不引入全管停顿。
 - 验证性实验：在疑似边界各加 `PipeBarrier<PIPE_ALL>()` 或事件对重建上板——输出恢复精确即证实同步根因。
+- MIX 的两条消费链若在同一个 AIV 上复用 UB scratch，先比较实际地址区间。用不同数值标记两条链，固定其他输入并一次只改一处目的偏移。将消费者采样与两条链的参考中间乘积对照，查第一条链是否读到第二条链的数据。若后一链由 MTE2 覆写，检查前一链 V 读完成到 MTE2 能写入之间的 `V_MTE2` 反向依赖。DumpTensor 可能让错误转移到另一个 lane，去掉探针后复跑同一用例。AIC↔AIV 的 GM 交接仍需独立核对槽位和发布条件。
+
+### 从两支计算的乘积定位同址暂存区的错读
+
+在 950DT、CANN 9.1.0 的 MIX 算子上，固定同一个 AIV 的 Act 与 Gate 两支输入、临时块容量和设备上实际消费的列。两支都按「本支原始累加值 × 行尺度 × 本支列尺度」计算。将 Gate 的一次提前搬运送到 Act 后续要读取的块，既有正反向事件照常配对。复核两支的中间值、最终量化输出和行尺度。修复只改变本次搬运的目的地。
+
+```diff
+- auto prefetchDst = tmpI;
++ auto prefetchDst = spare;
+```
+
+块容量为 16384 字节。首块 Act 的暂存偏移为 32768；Gate 的提前搬运在正常、错值、修复版分别写到 65536、32768、65536。多列块用例的 Act 首值从 0.00390625 变为 0.01171875，恰好符合「Gate 原始累加值 × 行尺度 × Act 列尺度」。Gate 首值 0.0234375 保持正确。窄尾的 561 个量化值中错 479 个，多列块的 6192 个量化值中错 5308 个；修复均恢复为零。两半原始乘积相同的对照三版全对。移除探针后，各版全部量化值和行尺度逐位相同。本实验确认两支串值的诊断方法。要判定旧程序中缺少哪次反向等待，仍需同次运行里的读写时序。
 
 ## 设计决策
 

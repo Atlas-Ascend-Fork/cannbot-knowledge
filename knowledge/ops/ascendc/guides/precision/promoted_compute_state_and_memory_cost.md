@@ -27,7 +27,7 @@ sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/502e3ed33f1440aa01bdc5a5bd396e4bf539c9ea/plugins-community/ops-perf-evolution/skills/evolution-strategies/references/preconditions/D2.yaml
   role: supporting
 created_at: '2026-09-11T01:26:08Z'
-updated_at: '2026-09-11T01:26:08Z'
+updated_at: "2026-12-03T04:29:54Z"
 platforms: []
 ---
 
@@ -46,3 +46,24 @@ platforms: []
 舍入不能仅按“上提/下落”套一个跨所有类型的模式：FP16/BF16 的有限值拓宽到 FP32 可精确表示，而 INT32/INT64 转浮点可能丢有效位。选用目标重载实际支持、并与 oracle 一致的模式；来源中所有 FP16 运算必须升精度、BF16 总可保持原类型、BF16 固定容差 1e-2 的说法均不是通用合同。参见[转换链与存储约束](conversion_chain_and_storage.md)。
 
 验证包含长累计、抵消、大均值小差值、舍入中点、各 dtype 的尾块和特殊值；同时检查存活状态和 UB 峰值。输入本来已是 FP32 时，重复上提没有价值，但仍可能存在不稳定的算法或错误的舍入点。
+
+目标 dtype 缺少可用的原生二元运算重载时，先确认参考在哪一步把结果物化为低精度。若该步有可观察舍入，先拓宽操作数、执行这一运算，再用约定的 Cast 模式回窄，后继步骤读取回窄后的值；参考连续在宽域计算时则沿用宽域。冻结同一组输入和中间量，比较原计算链、全 FP32 链与逐段回窄链。逐段记录实际重载、舍入模式和落地元素的位表示，从首次分歧处对照参考确定应保留的舍入点。
+
+### 保留 BF16 反量化的两个舍入点
+
+对参考语义 `(BF16(weight + offset) * scale).bfloat16()`，先在 FP32 做 Add，再以 `CAST_RINT` 写出 BF16 并回宽给 Mul，最后按 `CAST_RINT` 写最终 BF16。下面仅修正 Mul 的读取，Mul 前的诊断读回和最终 Cast 保持。
+
+```diff
+- Mul(product, sum, scaleFloat, kCount);
++ Mul(product, sumRounded, scaleFloat, kCount);
+```
+
+950DT／CANN 9.1.0 上，触发例的 `weight=1`、`offset=1/256`、`scale=1.5`。Add 的宽域结果为 `1.00390625`，首个 BF16 回宽为 `1.0`，正确最终结果为 `1.5`。略过首个 BF16 舍入后最终读回 `1.5078125`，恢复后为 `1.5`。三组各 32 项的实测如下。
+
+| 组别 | 实际 FP32 乘积错值，正常→注入→修复 | 最终 BF16 错值，正常→注入→修复 |
+| --- | --- | --- |
+| 正负中点，非单位 scale | `0→32→0` | `0→32→0` |
+| 正负中点，单位 scale | `0→32→0` | `0→0→0` |
+| 可精确表示的整数对照 | `0→0→0` | `0→0→0` |
+
+单位 scale 的差异在最终 BF16 处消失。检查中间 BF16 和 FP32 乘积才看得到首次分歧。实测限当前设备的 Vector 反量化段。

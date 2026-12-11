@@ -198,3 +198,5 @@
 - [310P depthwise：flat Axpy + mask hoist](310p_depthwise_flat_axpy_mask_hoist.md)：310P depthwise 的墙是每 tap 每行一次小向量调用；Level-2 Axpy 每次 75–90 scalar cycles。padded 窗口与 acc 同 stride → 单 tap 一次 flat Axpy（K·K·R→K·K），mask 每 task 一次，padded 输出消 flush；逐 tap 源起址在 fp32 下按 4B 平移，K≥2 时不可能全部 32B 对齐，310P 实测过门但非契约保证的通用 fast path。
 - [310P GM→L1 Nd2Nz 软件模拟，改单条 DataCopy](310p_gm_to_l1_nd2nz_software_emulation_single_dma.md)：310P 的 GM→L1 Nd2Nz 走 GM→UB 8KB→TransND2NZ→UB→L1 软件模拟，每 8KB 一轮流水同步；GM 已是 L1 镜像布局时改用 DataCopy(L1,GM) 单条 DMA，同轮单 case 快 1.8–3.5×。
 - [310P im2col：V2Pro/多块 V1 的 s>1+f>1 全零](310p_im2col_stride_gt1_filter_gt1_silent_zero.md)：310P 硬件 im2col 在 V2Pro（mode 0）与 V1 多块（mode 3）下，stride>1+filter>1 静默全零；V1 单块（mode 1）在 M=16 prepad 用例上曾 PASS，最终探针未复跑，不能把 V1 整体判死。
+
+- [性能回退报告误判时核对同轮对照和独立参照](performance_regression_control_group_and_timing_window.md)：候选程序变慢时，核对同一轮分块参数未变的用例，再检查独立参照的计时窗口；判别共同漂移、需要重测的窗口和只发生在处理组的回退。

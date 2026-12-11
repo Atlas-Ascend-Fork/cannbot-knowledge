@@ -217,3 +217,5 @@
 
 - [Mmad 与 MmadMx 边界值输入验收与失败归类](mmad_boundary_value_input_acceptance.md)：Mmad/MmadMx 在 inf、nan、dtype 极值、零维与量化类型入参下的期望输出口径不同：两族加法阶段的正负 inf 相加结果相反，量化类型会在入参侧折叠 inf/nan。本卡给出按接口族与饱和模式分列的判定步骤、双 oracle 校验法与四类失败归因顺序；来源限定 Mmad 为 950/A3/A2、MmadMx 为 950。
 - [Memory/Reg 矢量接口边界值输入验收（含原子操作与掩码）](vector_interface_boundary_value_acceptance.md)：Memory 与 Reg 矢量接口、原子操作、Mask 四份边界值来源的平台范围与表列口径各不相同：Memory/Reg 与原子按「INF/NAN 模式 / 饱和模式」双列，Mask 则只给 isSetMask 支持矩阵。本卡给出逐族取期望的判定步骤、按产品、模式和具体接口表取期望的校验法、Normal 连续/逐比特与 Counter 模式的区分，以及「先小数组后真实 shape」的验收顺序。
+
+- [按 dtype 和 bias 核对 workspace 申请量与写入需求](host_kernel_workspace_predicate_divergence.md)：Host 与 Kernel 的 bias 分支不一致时，用足额缓冲区对照声明、设备所需字节和预检结果，区分条件漏配与真实越界写入。

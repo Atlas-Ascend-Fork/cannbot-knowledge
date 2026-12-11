@@ -12,7 +12,7 @@ sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/caff8714bf2ad1daef619df998a08e17eb3e9bf9/ops/ascendc-performance-strategy-engine/strategy/cv-A5/13-aiv-chunk-double-buffer-pipeline.md
   role: primary
 created_at: '2026-11-13T07:22:04Z'
-updated_at: '2026-11-13T07:22:04Z'
+updated_at: '2026-12-03T07:20:00Z'
 platforms:
 - '950'
 ---
@@ -74,6 +74,33 @@ platforms:
 5. 将段内不变系数提升到外层，并为尾部清零增加精确谓词。
 6. 保持逐元素指令、跨核协议、AIC 侧和 workspace 地址契约不变。
 7. 覆盖首尾 Chunk、奇数 Chunk 数、尾行尾列、最大容量和不同 dtype。
+
+### 逐块额外围栏的对照
+
+在 950DT 上，如果 AIV 双缓冲每处理一块都额外排空流水，先确认各块相互独立，两个队列的深度均为 2，每个槽位的入队、出队和释放均已配平。固定输入、块大小、发射核数和队列操作，只切换相邻块之间的一次额外全围栏。下面两版都保留输出槽的写回与释放。
+
+```cpp
+// 注入后：本块写回，还有下一块时额外等待全部管道。
+DataCopy(dst[offset], ready, tileSize);
+out.FreeTensor(ready);
+if (tile + 1 < tiles) PipeBarrier<PIPE_ALL>();
+
+// 修复后：队列继续约束槽位复用，下一块可以开始。
+DataCopy(dst[offset], ready, tileSize);
+out.FreeTensor(ready);
+```
+
+同一份 FP32 输入分别运行正常、注入和修复版本。先逐元素比对输出，再交替按正序、反序提交三个版本，每轮每版本连续发射 32 次，等流完成后记录平均每次耗时。以单块为对照，此时新增围栏执行 0 次。多块若持续变慢，修复后又回到原耗时，再检查设备任务与各单元活动记录。
+
+Ascend 950DT、CANN 9.1.0 的独立用例用 8 个核，每核每块 4096 个 FP32 元素。每种块数采 16 轮，三种长度的三个版本逐元素比对均通过。
+
+| 每核块数 | 正常（µs） | 注入后（µs） | 修复后（µs） |
+| ---: | ---: | ---: | ---: |
+| 1 | 4.10 | 4.06 | 4.09 |
+| 32 | 8.48 | 17.58 | 8.62 |
+| 96 | 30.84 | 70.84 | 30.65 |
+
+表中是包含主机提交与同步的中位数。32 块与 96 块各有 16/16 轮在注入后变慢。另行采集的设备记录含 VEC、MTE2、MTE3 的活动计数。96 块时三个版本的设备任务耗时中位数依次为 31.19、73.03、31.37 µs。单元累计活动时间不足以推算各管道的精确重叠区间。该用例只测 AIV 的块间等待。
 
 ## 6. LLM 前置问题
 

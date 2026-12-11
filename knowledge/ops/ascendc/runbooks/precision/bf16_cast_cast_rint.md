@@ -1,12 +1,12 @@
 ---
 type: "Runbook"
 title: "bf16 扩精度 Cast 误用 CAST_RINT 产垃圾值判别"
-description: "AscendC Level-2 Cast 的 RoundMode 语义按方向区分：扩精度（half/bfloat16→float，位数增加无舍入）一律 CAST_NONE；缩精度（float→half/bfloat16，位数减少须舍入）必须 CAST_RINT。两个方向都已实测闭环：扩精度误用 CAST_RINT 直接产生符号翻转/量级错误的垃圾输出；缩精度（FP32→BF16）误用 CAST_NONE 在 arch35 上静默产出全 0/垃圾值（cast_none 支持列表不含该方向，reg_compute 实现部分组合静态断言、部分静默转 CAST_RINT）。判别=同实现下 fp16 全过、bf16 全错且为 garbage（非小 diff）。"
+description: "按转换方向诊断 BF16 Cast。旧例记录扩为 FP32 时的异常和缩精度误用 CAST_NONE 的现象。A5（950DT）用同组输入核对 FP32 转 BF16 的 CAST_TRUNC 与 CAST_RINT，按最近偶数参考比较中点位型，并用 FP16 旁路作对照。"
 tags: ["task.debugging", "topic.precision", "topic.compute.elementwise.type_conversion"]
 status: stable
 sources: []
 created_at: "2026-08-18T16:12:00Z"
-updated_at: "2026-09-17T01:58:00Z"
+updated_at: "2026-12-03T07:20:00Z"
 platforms: ["950"]
 ---
 
@@ -67,9 +67,21 @@ fp16 与 bf16 共用同一 `ProcessFp16Bf16` 实现、同一 4 buffer 布局、�
 - kernel 源码 `ProcessFp16Bf16::widenMode` 声明为按 dtype 条件三元：`std::is_same_v<T, half> ? CAST_NONE : CAST_RINT`（bf16→fp32 扩精度取 CAST_RINT），`narrowMode` 为 `CAST_RINT`（来源平台：950；证据等级：artifact_verified）
 - CANN 官方 kernel `top_k_top_p_sample.h:619` 对 `half/bfloat16 -> float32` 扩精度用 `RoundMode::CAST_NONE`，注释明示 CAST_NONE 对 bf16→fp32 扩精度合法（来源平台：950；证据等级：artifact_verified）
 
+### 合法缩精度模式在中点两侧的区别
+
+在 Ascend950DT、CANN 9.1.0 上，使用按元素个数的 Memory Cast 重载，把 FP32 缩为 BF16。若下游按最近偶数舍入验收，截断会改变部分中点和中点上侧的结果。在同一份输入上，恢复舍入模式并重新构建：
+
+```diff
+-AscendC::Cast(rint, source, AscendC::RoundMode::CAST_TRUNC, kCount);
++AscendC::Cast(rint, source, AscendC::RoundMode::CAST_RINT, kCount);
+```
+
+- 混合符号与负数中点两组各有 16 个 FP32。正常、截断、修复三版与 BF16 最近偶数参考的位型差异均依次为 0、6、0 个。例如负数中点 `0xbf818000` 分别得到 `0xbf82`、`0xbf81`、`0xbf82`。（来源平台：950DT，CANN 9.1.0；证据等级：tool_observed）
+- 精确可表示值和中点下侧的对照组三版均有 0/16 个 BF16 位型偏离参考。三版 FP16 旁路均与 FP16 参考一致；各次 BF16 回扩成 FP32 的结果均精确表示当次已舍入的 BF16 值。（来源平台：950DT，CANN 9.1.0；证据等级：tool_observed）
+
 ## 失效边界
 
-- 本卡仅验证 bf16→fp32（扩精度）方向；fp32→bf16（缩精度）必须 `CAST_RINT`，不得用 `CAST_NONE`，否则同样可能产生错误（本开发会话未对缩精度方向做 CAST_NONE 误用实测）。
+- 旧构建给出的设备证据覆盖 bf16→fp32。上述 950DT 对照另覆盖 fp32→bf16 的 TRUNC 与 RINT；两种模式的实测结果不能确证旧环境中 CAST_NONE 首次出错的位置。选择缩精度模式前查对应 SDK 的支持表。
 - 其他 dtype 组合（bf16↔int32、fp32→half、uint8↔bf16 等）的 RoundMode 未验证，不得直接套用本卡结论；`kernel_operator_vec_vconv_intf_impl.h` / `cast_impl.h` 中对各 (src,dst) 组合有按方向的 SupportedRoundMode 校验，需逐组合查证。
 - a2/a3（AscendC 其他 arch）平台未验证，推断可迁移（Cast Level-2 API 跨 arch 行为一致），但未实测——不得写入 `platforms`。
 
@@ -149,3 +161,5 @@ Cast(yOutLocal, yFp32, RoundMode::CAST_NONE, D);     // 降精度 FP32→INPUT_T
 - `conditionNoneToRint` 分支会在部分类型/布局组合下把 CAST_NONE 静默转为 CAST_RINT——即同一段代码在不同条件下可能"碰巧正确"，不能依赖。
 - 后续整体重写的 kernel 若再引入 FP32→BF16 的 CAST_NONE，同样的全 0 会复现（该会话最终阶段即复现一次并按同一根因修复）。
 - CAST_RINT 与 CAST_ROUND 在 BF16 降精度上的精度差异未做定量对比。
+
+排查 A3 的 FP16 正常、BF16 异常分支时，记录 FP32→BF16 使用的 Memory Cast 重载、编译目标和该 SDK 产品表。保留同一批 FP32 输入，包含两个相邻 BF16 表示的中点及其两侧。按该产品支持的缩精度模式比较 BF16 原始位型和回扩值，FP16 支路用原参数复验。只有同构建、同输入的成对记录才能将变化归给 RoundMode；950 上的全零现象不能直接外推到 A3。
