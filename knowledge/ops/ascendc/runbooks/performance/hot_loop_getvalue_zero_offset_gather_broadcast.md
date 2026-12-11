@@ -10,7 +10,7 @@ sources:
   - resource: https://gitcode.com/cann/asc-devkit/blob/8746f7ced6cef47e3fd7abd64c0eb827e28e2b56/docs/zh/api/SIMD-API/basic_api/data_structures/LocalTensor/GetValue.md
     role: supporting
 created_at: "2026-10-28T10:00:08Z"
-updated_at: "2026-10-28T10:00:08Z"
+updated_at: '2026-12-04T03:49:25Z'
 platforms: ["310p"]
 ---
 
@@ -26,7 +26,7 @@ platforms: ["310p"]
 
 - 工程形态：AscendC 单核/AIV 纯向量 kernel，tile 循环内需要对“整条向量乘同一个标量”的语义做广播（门控系数、β、缩放因子等按 token 变化的标量）。
 - API 路径：`LocalTensor::GetValue` / `Muls` / 事件 `SetFlag<HardEvent::MTE2_S>`；替代路径 `Gather(dst, src, offsetTable, srcBaseOffset, count)` + `Mul`。
-- 验证过的平台与 CANN 版本：310P（Ascend310P3，dav-m200 / DAV_2002）+ CANN 9.1.0。
+- 验证过的平台与 CANN 版本：310P（Ascend310P3，dav-m200 / DAV_2002）+ CANN 9.1.0；另有一条 310P/CANN 9.0.0 的 SlaFwd 附加应用（见下文验证信号）。
 - 适用粒度：单 kernel 的热循环体（tile 级）。
 - 路线优先级：`recommended_fastpath`（既过形态硬门，又去掉标量可见性依赖）。
 - 明确不适用 / 未验证场景：需要标量参与**分支控制**（if/while 条件）时不能换成向量广播——那类标量读无法用向量指令替代，只能靠 per-launch 低频设计规避；910B 等其它平台未在本轨迹验证。
@@ -46,6 +46,35 @@ platforms: ["310p"]
 把“逐 token 标量广播”改成“向量广播”：host 侧多下发一张**全零字节偏移表**，核内用 `Gather` 以 `srcBaseOffset = t*4`（字节）取整条同值向量，再用 `Mul` 取代 `Muls`。之后热循环里不再有标量读，配套的 MTE2→S fence 也随之删除（只剩下 `PipeBarrier<PIPE_ALL>` 保证 MTE2→V 可见性）。
 
 核心改动只有三处：删 fence、`eg` 广播、`β` 广播；入参/缓冲/建表见“完整代码”。
+
+### 扩展：Level-2 归约结果按 32B slot 存放（SlaFwd，CANN 9.0.0）
+
+另一条 310P 轨迹把同一机制用在**逐行归约结果 → 整行广播**上：`ReduceMax/ReduceSum` 的结果写到 `t*8`（32B slot 起点，1 个 float + 7 个填充），再用**零偏移表** `tabZ` + `srcBaseAddr = t*8*4`（字节）把该 slot 的第 0 个元素复制到 `DP` 个 lane，替代 `GetValue + Duplicate`：
+
+```cpp
+// before（每行一次 V→S 同步 + GetValue + 广播）
+ReduceMax(red, row, w1, DP);
+SetFlag<HardEvent::V_S>(0);
+WaitFlag<HardEvent::V_S>(0);
+const float mx = red.GetValue(0);
+Adds(row, row, -mx, DP);
+
+// after（归约结果只写 32B slot，零偏移 Gather + 字节 base 广播）
+for (int32_t t = 0; t < rt; ++t) {
+    ReduceMax(mVals[t * 8], sBuf[t * DP], scratch, DP);
+}
+PipeBarrier<PIPE_V>();
+for (int32_t t = 0; t < rt; ++t) {
+    Gather(work[t * DP], mVals, tabZ, static_cast<uint32_t>(t * 8 * sizeof(float)),
+           static_cast<uint32_t>(DP));
+}
+Sub(sBuf, sBuf, work, rt * DP);   // x - max
+```
+
+关键点：`Gather` 的 offset 与 `srcBaseAddr` 都是**字节**；slot 起点 `t*8*4` 天然 32B 对齐；零偏移表只建一次。该轨迹的 R1 全量精度 50/50、确定性 5/5，fmap mode0/1/2 直检 `maxabs 5.960e-08 / 5.960e-08 / 0`；相对入口基线（同算子、同一 13 例）asc 改善 +44.2%（与行批处理叠加，未拆单变量；来源平台：310p；证据等级：tool_observed）。
+
+边界：该轨迹的 rowdot 曾把零偏移表与恒等字节表混用，导致 ksum 广播 denom 平均偏差 ~1（相对 ~6%）——零偏移表语义是「标量广播」，恒等字节表是「向量复制」，不可互换。
+
 
 ## 完整代码
 
@@ -229,18 +258,23 @@ platforms: ["310p"]
 本卡结论来自一次 310P 上逐 token 递推向量算子的性能验收会话；下列均为该会话工具实测。
 
 - 静态检查（来源平台：310P；证据等级：tool_observed）：改造前 `grep -n "GetValue\|SetValue"` 命中循环体内两处逐 token 读（`egT.GetValue(tt)`、`beT.GetValue(tt)`）与一条 `SetFlag/WaitFlag<MTE2_S>`；改造后同一 grep 只剩注释行与一处 launch 参数常量的 `Muls`，实读为 0。
-- 精度回归（来源平台：310P；证据等级：artifact_verified，绑定最终 `build/lib<generic>_ops.so`）：改造后抽检 8 例全部 PASS，且每一例的误差值与改造前**逐位相同**（如 0.000e+00 / 1.907e-06 / 1.526e-05 等成对一致）——说明向量广播与标量广播数值等价。
+- 精度回归（来源平台：310P；证据等级：tool_observed，绑定最终构建；本卡未记录二进制 hash）：改造后抽检 8 例全部 PASS，且每一例的误差值与改造前**逐位相同**（如 0.000e+00 / 1.907e-06 / 1.526e-05 等成对一致）——说明向量广播与标量广播数值等价。
 - 确定性（来源平台：310P；证据等级：artifact_verified）：同一输入双跑，输出位级一致（bit_exact=True，max_diff=0.000e+00）。
 - 全量精度门（来源平台：310P；证据等级：artifact_verified）：50/50 通过、N_FAIL=0、NaN/Inf 为 0，其中 11 例位级一致。
-- 性能门（来源平台：310P；证据等级：artifact_verified）：13/13 有效用例几何平均远超门限（≥1.0×），逐例最低仍 >1.9×；改造前后同一口径可成对比较（见“性能影响”）。
+- 性能门（来源平台：310P；证据等级：artifact_verified）：13/13 有效用例通过该算子既定性能门；绝对分数只留 manifest，正文只保留同算子内成对相对代价（见「性能影响」）。
+
+- 310P/CANN 9.0.0 SlaFwd 轨迹的 Level-2 归约 slot 广播：fmap mode0/1/2 直检 `maxabs 5.960e-08 / 5.960e-08 / 0`；R1 全量精度 50/50、确定性 5/5；相对入口基线（同算子、同一 13 例）asc 改善 +44.2%（与行批处理叠加，来源平台：310p；证据等级：tool_observed）。
 
 ## 失效边界
 
 - `Gather` 的偏移表必须是 host 侧常量且与 UB 装载长度一致；`srcBaseOffset` 上界必须落在已装载的 32 元素 tile 内，否则会读到相邻 tile 的数据（本轨迹靠“门控表恒按 32 装载”保证，换成动态装载长度即失效）。
 - 需要标量参与控制流（条件分支/循环次数）的场景无解，只能按 per-launch 低频设计；本卡不适用。
-- 平台范围只到 310P/CANN 9.1.0；其它平台 `Gather` 的 count/偏移语义未在本轨迹验证。
+- 平台范围：主验证为 310P/CANN 9.1.0；另有一条 310P/CANN 9.0.0 的 SlaFwd 附加应用（见验证信号）；其它平台 `Gather` 的 count/偏移语义未在本轨迹验证。
 - 未决项：本次改造后几何平均略低于改造前基线（见“性能影响”），未进一步定位是 `Gather` 本身还是 UB 预算变化带来的次生影响；若后续要追回这部分，应优先看 VS 小档（向量做不满一个 repeat）的每 token 开销。
 - 未决项：标量广播改为向量广播后，形态硬门的“≤7 次低频标量”上限未被本轨迹的压力用例触发验证（当前实现实读为 0）。
+
+- Level-2 归约结果需要放在 32B 对齐的 slot 起点（`t*8` 个 float）；`Gather` 的 `srcBaseAddr`/offset 单位是字节。若归约 API 的 dst 布局不是「element 0 起」（例如 Level-0 repeat 归约的成对写），不能直接套用。
+- 零偏移表与恒等字节表不可混用：前者广播标量、后者复制向量（SlaFwd rowdot 曾因此产生 ~6% 的 denom 偏差）。
 
 ## 坏实践
 
@@ -248,6 +282,8 @@ platforms: ["310p"]
 - **为了过形态门去放宽/绕过检查**（改检查脚本、把标量读挪到看起来不在循环体的宏里）：测试侧放水，不构成解。
 - **把 `Muls` 一律删掉**：launch 参数常量用 `Muls` 合法且更省一条 `Gather`；要区分“按 token 变化的标量”与“每 launch 恒定的标量”。
 - **改 kernel 入参顺序却漏改 host 实参**：多算子共享 `lib<generic>_ops.so` 时表现为运行期读到错位指针（垃圾/崩溃），编译期不报错。
+
+- 用零偏移表当「向量复制表」（或反之）——语义不同，数值错但不会报错。
 
 ## 误诊
 

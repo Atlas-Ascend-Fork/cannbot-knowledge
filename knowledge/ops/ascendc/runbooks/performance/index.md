@@ -1,5 +1,3 @@
-# performance
-
 - [逐 block 串行启动退化多核并行](block.md)：Ascend950 上按行切分多核的算子，若 launch 函数用 host 侧 for 循环逐 block 调 <<<1, nullptr, stream>>>，多核并行会退化为'启动开销 × block 数'的串行链；改单次 <<<numBlocks>>> + kernel 内 GetBlockIdx/GetBlockNum 自算行区间后，case1 耗时 42866µs→705µs（约 60× 相对）、20/20 精度不变。
 - [block 数应覆盖可用 Vector 核](block_count_uses_all_available_vector_cores.md)：Host 的固定 block 上限低于目标设备实测 Vector Core 数；把上限绑定到同设备探针结果后，配对端到端性能改善且正确性未退化。
 - [blockLength 对齐 slice 致 numBlocks 塌缩单核](blocklength_slice_numblocks.md)：SwiGlu host tiling 把 blockLength 对齐到 slice 边界后，当 totalSlices < coreNum（极端 totalSlices=1）时 numBlocks=min(coreNum,totalSlices/minSlicesPerCore) 塌缩为 1，整 block 串行单核，大 shape case 退化约一个数量级；判别方法：对齐版大 slice case 成对耗时远高于不对齐版即命中。
@@ -24,9 +22,7 @@
 - [删 smalle slim TU 致 e≤32 decode icache 税](smalle_slim_tu_e_32_decode_icache.md)：对 moe_topk_softmax 去重重构尝试删 smalle slim TU（base 并入 full 大 TU，4→2），msprof N=9 interleaved 18 档实测 full 入口相对 smalle 在 e≤32 decode 全 FAIL（+2.53%~+15.38%），门未过→保 smalle（4→3）；记录 banned 删除路线与 icache 取指税边界。
 - [通算流水 tileCnt>1 性能反降 banned](tilecnt_1_banned.md)：matmul_reducescatter 通算流水 tileCnt>1 即使精度通过、死锁解除，端到端耗时随 tileCnt 反增；根因为 fixpipe 固定开销随 Blaze 调用次数线性累积 + Pattern B 依赖链限制流水窗口。tileCnt>1 路线 banned。
 - [按行均分 tiling 致 nnz 倾斜时约半数核空闲](tiling_nnz.md)：稀疏算子 Host 按行数均分多核（不按 nnz），nnz 前重后轻时后半核约半数空闲，逐核 cycle 差距 20×+；用 msprof sample-based + ai_vector_core.db task_cyc 判别。
-
 - [MLA Prolog decode 950 tile 调优配方](mla_prolog_decode_950_tile_tuning_recipe.md)：950/Ascend950 上 mla_prolog_quant_d decode 算子通过 4 项独立 tile_config 旋钮调优 (pre_quant_cube_tile k=256 / q_vec/k_vec 翻倍 / cube_wuk_tile k=64 / stitch_function_max_num=128) 使 E2E 相对初始 baseline 约 0.85x，精度全 PASS。
-
 - [launch floor触底目标不可达：pipe body标定偏低](launch_floor_bottomed_target_unreachable_on_device.md)：理论评估 pipe body 全部低于设备 launch floor 使目标一律触底 1.6μs；上板实测 pipe body 全部超 floor 标定区间上沿、达成率 19%–58% 全未达标——触底口径仅在真实 body < floor 时有效。
 - [上板首跑warmup偏慢：TTK取后N-1次中位数](task_prof_warmup_first_run_median_of_rest.md)：TTK kernel 模式 --task-prof 上板实测中首跑系统性偏慢（相对稳态中位数 +24%～+69%）；bin_perf_us 的口径=丢弃首跑、取其余 N-1 次 Task Duration 的中位数——单跑或含首跑会高估耗时。
 - [理论MTE3 bound落空：半精度链Scalar pipe被低估](theory_bound_missing_scalar_pipe_candidate.md)：ascendc-performance-evaluation 预测 MTE3 写侧 bound，上板 msprof 实测 7/7 落空——fp32 实测 Vector 主导、半精度 Cast 链 Scalar 主导（占比最高 53%），Scalar 是理论遗漏的 bound 候选。
@@ -58,12 +54,10 @@
 - [Always verify expert claims with hardware test](ol_7_always_verify_expert_claims_with_hardware_test.md)：Always verify expert claims with hardware test
 - [msprof scalar_ratio > 0.9 = scalar pipe saturated → replace with VEC instructions](ol_82_msprof_scalar_ratio_0_9_scalar_pipe_saturated_repl.md)：the scalar pipe (S pipe) processes 1 element per issue; the VEC pipe processes 64-256 elements per cycle.
 - [Oversubscription helps unsorted bwd (-28%) but hurts sorted bwd (+17%)](ol_8_oversubscription_helps_unsorted_bwd_28_but_hurts_s.md)：Block oversubscription (nblk=448 vs 56) reduced unsorted backward time by 28% by dispersing atomicAdd contention across…
-
 - [Chunked cat (dim>0, small inner): 2D strided DataCopyParams amortizes per-row MTE2→MTE3 sync](chunked_cat_2d_strided_datacopyparams.md)：Chunked cat (dim>0, small inner): 2D strided DataCopyParams amortizes per-row MTE2→MTE3 sync
 - [Copy engines with multiple copy modes have opposite tile-size optima per mode — one TILE_BYTES serves neither](copy_mode_specific_tile_budget.md)：Copy engines with multiple copy modes have opposite tile-size optima per mode — one TILE_BYTES serves neither
 - [Shared-A5 run variance for us-scale kernels is ±15% of mean ratio — report the band](shared_a5_run_variance_band.md)：Shared-A5 run variance for us-scale kernels is ±15% of mean ratio — report the band
 - [Small-case cat/copy overhead on A5 is launch-WIDTH, not pipeline ceremony](small_case_copy_overhead_is_launch_width.md)：Small-case cat/copy overhead on A5 is launch-WIDTH, not pipeline ceremony
-
 - [TTK kernel 模式不可用时 aclnn 采集 AiCore 实测耗时](aclnn_task_prof_fallback_collection.md)：kernel 直调模式对某算子全 shape 失败时，改用 ttk aclnn --task-prof 采集真实上板耗时的完整配方：aclnn 口径 CSV 写法（含输出张量与 ABI 属性名）、采集命令、op_perf_us/api_perf_us 指标口径与 msprof 限制。
 - [aclnn 带宽计时用事件法剔除 host 开销](aclnn_timing_aclrtevent_kernel_only.md)：aclnn 两段式接口的端到端 per-call 计时把 GetWorkspaceSize/描述符创建/workspace 分配/同步的 host 开销摊进内核时间，带宽被系统性低估（本例约 6%），足以翻转"≥80% 峰值"类阈值判定；应预构建 executor 并用 aclrtEvent 只计 device 段，msprof aiv_time 交叉印证。
 - [纯AIV内积matmul大batch超时507035](aiv_vec_matmul_large_batch_timeout_507035.md)：纯 AIV 内积法 VEC matmul（逐输出列 DataCopyPad+Cast+Mul+ReduceSum）在大 batch（B=128）下 kernel 执行超时，npuSynchronizeDevice 报 device error type 3, error code 507035；该路线对大规模 matmul banned，需 Cube Matmul 路线。
@@ -85,7 +79,6 @@
 - [tile级合并DMA消除MTE2逐行发射bound](tile_merged_dma_eliminate_mte2_issue_bound.md)：逐行小片段（约 256B/行）GM↔UB 搬运使 MTE2 发射/描述符成为瓶颈（利用率 0.78）；base 路径加 host 门控连续快路：tile 级合并 DataCopyPad（单 tensor 单描述符）+ gamma UB 常驻 + x tile 复用 + 合并写回 + 双 MTE2_V 事件依赖解耦，同算子同协议相对原始基线 6.18x，精度 18/18 strict 通过。
 - [TQue 深度 1 带宽减半：fp32 双缓冲修复](tque_depth1_bandwidth_double_buffer.md)：逐元素 tile-loop kernel 的 TQue 队列深度 1 串行化 CopyIn/Compute/CopyOut，有效带宽约为推断 HBM 峰值一半（≈49.7%）；fp32 路径启用深度 2 双缓冲并让 tiling bufferDivisor 同步乘 depthFactor 重算 ubFormer 后，带宽仅升至推断峰值的 ≈52~53%（纯拷贝变体 ≈57%），≥80% 目标未达成——双缓冲是必要修改但非充分解，剩余缺口根因待查。
 - [VF收拢与lane累加消除scalar共bound](vf_lane_accumulate_row_loop_consolidation.md)：向量函数内每 chunk 一次 ReduceSum（单发射）+ 循环携带 Add 链与逐行 VF 调用使 scalar/发射成为共 bound（利用率 0.33、深度 1 流水）；改 lane 级 Add 累加 + 行末一次 ReduceSum、行循环收进单 VF（32→1 调/tile）、常量外提、full/tail 分离，在合并 DMA 快路之上同算子同协议再获约 1.48x（合计 9.16x），精度 18/18+239/239 strict 通过。
-
 - [A block-split gate for batched/per-sample ops must key on per-batch starvation, never on total problem size](block_split_gate_keys_on_per_batch_starvation.md)：A block-split gate for batched/per-sample ops must key on per-batch starvation, never on total problem size
 - [The tested BMM1 UB-resident-C variant is a large net loss on this SoC, even though the API supports it](bmm1_ub_resident_c_variant_net_loss_on_soc.md)：The tested BMM1 UB-resident-C variant is a large net loss on this SoC, even though the API supports it
 - [Collapse per-tile V→S sync into a single end-of-pass V→S sync via per-tile UB result slots](collapse_per_tile_v_s_sync_end_of_pass.md)：Collapse per-tile V→S sync into a single end-of-pass V→S sync via per-tile UB result slots
@@ -138,7 +131,6 @@
 - [In a two-arm control neither arm is exempt — get a value from outside both; a broken reference arm ran faster and framed the correct arm as wrong](two_arm_control_needs_value_from_outside_both.md)：In a two-arm control neither arm is exempt — get a value from outside both; a broken reference arm ran faster and framed the correct arm as wrong
 - [UB buffers reserved from a MAX_ constant instead of the value actually used: a recurring, compounding over-reservation](ub_buffers_reserved_from_max_constant_over_reservation.md)：UB buffers reserved from a MAX_ constant instead of the value actually used: a recurring, compounding over-reservation
 - [Brent-Kung / Blelloch work-efficient scan LOSES to Hillis-Steele on an ISSUE-BOUND A5 vector unit — op-issue-count dominates total element-work](work_efficient_scan_loses_on_issue_bound_vector_unit.md)：Brent-Kung / Blelloch work-efficient scan LOSES to Hillis-Steele on an ISSUE-BOUND A5 vector unit — op-issue-count dominates total element-work
-
 - [逐行 DataCopyPad 落在 UB 偏移 0 可消除内维对齐问题，无需 GM 补齐中转](per_row_datacopypad_at_ub_offset_zero_removes_inner_extent_alignment.md)：内维 N 全部 32B 不友好时，按 [Ct, N] 块布局会让多数行落在非对齐 UB 偏移；逐行拷入恒从偏移 0 起的缓冲使所有向量操作数对齐，并省掉一遍 GM 补齐中转。
 - [on a 220x→dav-m200 port, the upstream #if __CCE_AICORE__ < 220 branches ARE the vendor's own 200x design — rea](ol_405_on_a_220x_dav_m200_port_the_upstream_if_cce_aico.md)：220x→dav-m200 移植时，上游 #if __CCE_AICORE__ < 220 分支就是厂商自己的 200x 设计——设计前先读它们（含 tiling 常量与 workspace 布局）
 - [index/metadata stable at kernel launch (host-written or prior stream-ordered op) needs NO in-kernel MTE2_S syn](ol_409_index_metadata_stable_at_kernel_launch_host_writ.md)：host 写入或前序流序算子准备好的 index/元数据，kernel 标量侧直接读 __gm__ 是安全的，不需要 EC-73 的 in-kernel MTE2_S 同步——那条 fence 只对 kernel 自己 DMA 进 UB 的数据必须
@@ -169,18 +161,14 @@
 - [Multi-core data-movement partitioning — K-aligned row groups + DataCopy-only stores (NO scalar GM store)](p_p277_multi_core_data_movement_partitioning_k_aligned.md)：dav-m200 多核搬运 kernel 的铁律是零标量 GM 写、全走对齐 DataCopy；推论是每个核的输出范围必须按 32B 块整数倍对齐切分（K 对齐行组）
 - [Slab-window k-partition for dn>=1 scatter/gather-class ops](p_p279_slab_window_k_partition_for_dn_1_scatter_gather.md)：连续内存上 dn≥1 的 scatter/gather，利用地址可计算性让每个输出窗口只扫自己重叠的 k 区间——省掉全 K×核数重复扫描和逐命中 GM RMW，单所有者天然确定性
 - [Host-precompute dim-only fp64 tables and carry them via a tiling data array — never compute dim-only pow/exp tables on-device in fp32 when a Ratio-vs-fp32-competitor gate applies](p_p280_host_precompute_dim_only_fp64_tables_and_carry_t.md)：参考实现里 fp64 精度的逐维常数表（如 sinusoidal 频率表）在设备上用 fp32 现算会差 1 ulp 并被大角度放大——解法是 host 侧 fp64 算好单次转 fp32 经 tiling 数组带进 kernel
-
 - [显式负指数链未降低 Sigmoid 调用成本](sigmoid_explicit_no_cost_advantage.md)：独立构建和等值输入测量表明，当前绑定下展开负指数基础链未形成高阶显式 scratch Sigmoid 的完整调用成本优势。
-
 - [索引预取同时保留消费关系与下一批边界](bounded_index_prefetch_consumption.md)：预加载的索引值应进入真实地址计算；首批、下一批和标量尾部各有边界，源码可证消费关系，缓存命中与性能需另证。
 - [索引 Gather 的独立 load 展开与标量尾部](independent_index_load_mlp.md)：把索引、数据和输出分组展开，显式保留地址独立性与短尾回退；展开宽度是候选参数，不能从源码断言硬件重叠或提速。
 - [完整工作集驻留 UB 前核对分配账与流式回退](resident_working_set_and_streaming_fallback.md)：从固定 GroupNorm 源码整理驻留工作集、dtype 条件暂存和流式分支参数区的完整静态账目，明确驻留条件与超预算停止边界。
 - [短向量链先固定数值与存储合同，再消除重复工作](semantic_vector_pass_reduction.md)：用普通 Sigmoid 的原位短链和常驻 ones 展示可审阅的中间存储与重复初始化模式；不把实数恒等式、源码 pass 数或整算子成绩当作单机制收益。
-
 - [Cube B 暂存布局：配对验证 ND 随路转换与 AIV 预分形](cube_b_nd_staging_paired_validation.md)：Ascend950DT、CANN 9.2 的 MLA decode fp32 B 操作数中，比较 GM 暂存 plain ND 加 GMToL1 ND2NZ 与 AIV 预写 NZ；保留八轮配对观测、二进制身份修正和精度波动边界，不外推收益。
-
 - [注意力在线累加的矢量成本与固定参考最大值](attention_vector_cost_fixed_frame_950dt.md)：在Ascend950DT注意力内核中以成本探针定位逐tile输出重缩放，并记录固定参考最大值的有界替代、回退门和两条实测失败路线；保留跨时段与未复现边界。
-- [bf16 转换落 AI_CPU：改 AI core 位级 cvt](bf16_cast_aicpu_dispatch_to_aicore_cvt.md)：310P 上 torch_npu 的 bf16 转换派发到 AI_CPU（Cast10），每次固定开销约主 kernel 单次的一成；改用 AI core 位级 cvt kernel 并批处理对齐尾部即可消除，尾段偏移须按源/目的元素字节数分侧计算。
+- [bf16 转换落 AI_CPU：改 AI core 位级 cvt](bf16_cast_aicpu_dispatch_to_aicore_cvt.md)：310P 上 torch_npu 的 bf16 转换派发到 AI_CPU（Cast10），每次固定开销约主 kernel 单次的一成；CANN 9.0.0 可用 host 侧 bf16→fp16 直转（完整函数）消除双跳；CANN 9.1.0 的 AI core 位级 cvt 方向仅有 host 侧与 profile 证据，kernel 源码不可核、标 deferred。
 - [Cube 操作数 GM 中转按半片粒度使 MTE2 成首瓶颈](cube_operand_gm_relay_packing_granularity.md)：核内算出的 cube 操作数按“每操作数半片”各自往返 GM，MTE2 占掉 kernel 三成时间；把带因子打包成单张交错 tile、单次线性推 + 单次 Nd2Nz 读，kernel 自身加速约 2.15x。
 - [热循环 GetValue 触发形态硬门 - 零偏移表 Gather 广播](hot_loop_getvalue_zero_offset_gather_broadcast.md)：逐 token 用 GetValue 取门控标量做 Muls 命中形态硬门；改为全零偏移表 Gather 生成同值向量再 Mul，热循环零标量读，时延约为改造前的 0.93x。
 - [输出暂存 + host gather 改为核内 2D 散射直存](kernel_2d_scatter_store_replaces_host_gather.md)：kernel 先把每块结果整块写进暂存区、再由 host 按索引重排，需要数十 MB 索引 H2D 与逐元素 gather；让 MTE3 直接按目标行主序散射写出，整条辅助链消失。
@@ -193,10 +181,33 @@
 - [向量指令按行发散改为行块化，仅限等长逐元素链](vector_row_loop_block_batching_equal_length.md)：每行 5 条向量指令、64 行下来一段因子构建要 320 次调用；把 64 行合成 2×32 行块可降到 10 次，但只在“所有操作数等长、无标量参照”的纯逐元素链上安全。
 - [负结果：m200 的向量转置不能替代立方转置取操作数](whole_block_transpose_stays_on_cube.md)：Transpose 只吃连续 16×16 tile、v4dtrans 输出交错、BinaryRepeatParams 行广播被忽略——整块 [64,64] 转置仍应交给立方。
 - [墙钟比 kernel 慢 10 倍：按算子拆账，别猜 host 物化](per_operator_kernel_details_accounting_before_optimizing.md)：端到端墙钟约为自研 kernel 的 10 倍时，把这 9 成差额归因于 host 侧标量物化只是猜测；逐算子拆账显示大头是 host 预处理链引入的元级小算子。
-
 - [转置卷积等价标准卷积：零插值 32B 粒度免费](310p_convtranspose2d_zero_insert_standard_conv_equivalence.md)：转置卷积 = 零插值上采样 + 翻转权重 + pad'=k-1-p 的标准卷积；310P 的 16 通道 block = 32B，列插零就是 block 间隔 1，xrepack 一套 DataCopy 即可表达，之后复用 conv2d 硬件 im2col。
 - [310P depthwise：flat Axpy + mask hoist](310p_depthwise_flat_axpy_mask_hoist.md)：310P depthwise 的墙是每 tap 每行一次小向量调用；Level-2 Axpy 每次 75–90 scalar cycles。padded 窗口与 acc 同 stride → 单 tap 一次 flat Axpy（K·K·R→K·K），mask 每 task 一次，padded 输出消 flush；逐 tap 源起址在 fp32 下按 4B 平移，K≥2 时不可能全部 32B 对齐，310P 实测过门但非契约保证的通用 fast path。
 - [310P GM→L1 Nd2Nz 软件模拟，改单条 DataCopy](310p_gm_to_l1_nd2nz_software_emulation_single_dma.md)：310P 的 GM→L1 Nd2Nz 走 GM→UB 8KB→TransND2NZ→UB→L1 软件模拟，每 8KB 一轮流水同步；GM 已是 L1 镜像布局时改用 DataCopy(L1,GM) 单条 DMA，同轮单 case 快 1.8–3.5×。
 - [310P im2col：V2Pro/多块 V1 的 s>1+f>1 全零](310p_im2col_stride_gt1_filter_gt1_silent_zero.md)：310P 硬件 im2col 在 V2Pro（mode 0）与 V1 多块（mode 3）下，stride>1+filter>1 静默全零；V1 单块（mode 1）在 M=16 prepad 用例上曾 PASS，最终探针未复跑，不能把 V1 整体判死。
-
 - [性能回退报告误判时核对同轮对照和独立参照](performance_regression_control_group_and_timing_window.md)：候选程序变慢时，核对同一轮分块参数未变的用例，再检查独立参照的计时窗口；判别共同漂移、需要重测的窗口和只发生在处理组的回退。
+- [AscendC 高阶 SoftMax API 替代逐行归约](ascendc_highlevel_softmax_api_replaces_row_reduction.md)：用 SoftMax<float> 高阶 API + host GetSoftMaxMaxTmpSize/SoftMaxTilingFunc 替换逐行 ReduceMax/Gather/ReduceSum 链。
+- [每核一次 IterateAll 的 host 分块多核 linear](chunked_multicore_linear_one_iterateall_per_core.md)：把 M 方向切片按核数分块、每次 launch 每核只做一次 IterateAll，既避开多 tile 复用又摊销 launch 开销；310P 上 C1 路线相对入口约 1.61×。
+- [PSA conv GEMM 单核 K 分块 — 264 launch](conv_gemm_kchunk_single_core_diagnosis.md)：310P PSA 的 conv GEMM 按 KC_CHUNK=512 分块且 M pad 到 64，blockDim=ceil(M/64)=1；case0 每 forward 264 次单核 GEMM launch，性能门 0.05×。
+- [CrissCross 59 kernel/forward 布局融合优先](crisscross_kernel_count_and_mask_softmax_fusion.md)：CrissCrossAttention 每 forward 59 个 kernel，7 个 cc_gemm 只占约 36% 时间，52 个框架布局/搬运 kernel 占约 64%；权重 pad 缓存只带来约 3–5% 相对收益，真正的杠杆是把 transpose+pad+cast 融合进 1–2 个自研 prep kernel；已实现 cc_softmax 把对角掩码+concat+softmax+拆分融为 1 launch（可融合 shape 约 2.0–2.3×，非同 shape 配对）。
+- [DoubleAttention 重关联 convD(GD@V) 的条件](double_attention_conv_reassociation.md)：1×1 convD(GD@V) 可重关联为 (Wd·GD)@V+bd，把 c²·N 降为 c²·cn；fp16/bf16 且 2·cn<N 时启用，fp32 保持原序。
+- [gather 逐行 Cast 拖慢，批量 cast 更优](gather_per_row_cast_slower_than_batch_cast.md)：把 im2col/gather 改成逐行 Cast 直写 fp16 后，mid-size、小 k 的用例候选侧相对耗时上升（同 case 约 1.2–1.6×），整体净负并随算子回退；批量 cast 优于在 gather 热循环内逐行 cast。
+- [Halo KV 逐像素投影再 gather — 行数降 K²/block²](halo_kv_per_pixel_projection_gather.md)：逐 patch 做 KV 线性投影会重复计算同一像素 K²/block² 次；改为对 pad 后每个像素投影一次、再用 Tensor.unfold 视图 gather patch 行，逐位等价且大幅降 GEMM 行数。
+- [host pad 用 constant_pad_nd 避开 AI_CPU](host_pad_aicpu_viewcopy.md)：310P 上 at::zeros + narrow.copy_ 做行/列 padding 会被派发到 AI_CPU 的 ViewCopy；改用 constant_pad_nd 留在 AIV，小 shape 例的耗时明显下降。补充实例：side<8 的 host pad 落 AI_CPU，改为 kernel 掩码
+- [联合 DFT 矩阵折叠批维 — 11× 于分离式拼接](joint_dft_matrix_batch_fold.md)：小张量的 rfft2/irfft2 由启动/拷贝主导；用 precomputed 联合 R/T 矩阵把批维折到列上，前向/逆向各一组 matmul，相对分离式拼接约 11×。
+- [同一 MatmulImpl 每核多次 IterateAll 致系统性错](matmulimpl_multi_iterateall_per_core_systematic_error.md)：单次 launch 内让每个核连续多次 IterateAll（多 M-tile）并把 tiling 加宽到 128，9 个 case 出现系统性错误；逐次 PIPE_ALL 不能修复。
+- [54 use_rope 时 golden 先算死 QK，迁移可跳过](ofa_dead_qk_before_rope_skip.md)：OptimizedFlashAttention 的 golden 在 use_rope 时先算 matmul(q,k^T)*scale 再被 RoPE 后的结果覆盖；跳过这组死工作可省一整次 [b,n,S,S] 计算/读写。
+- [F.fold(Col2im) 占 79% — k² 次切片累加替代](outlook_fold_col2im_tap_sum.md)：310P 上 vendor Col2im 在重叠 fold 上极慢（kernel 级占 79%）；改成 k² 次 strided 切片累加后与 vendor fold 逐位一致，kernel 2.6×、整算子 1.06×→2.01×。
+- [BsaGemm 忽略 blockIdx 致单核 — 任务表分块](per_head_gemm_blockdim_single_core_task_table.md)：BlockSparseAttnBwd 的三类 GEMM 只做一次全 shape IterateAll 且 host blockDim 多为 1；改为 (M-tile×N-tile) 任务表后 12 例 geomean 1.150×、精度 50/50。
+- [PPA sp_wq：先求均值再 1×1 conv，fp32 不可用](ppa_conv_algebraic_collapse_fp32_gate.md)：1×1 conv + 全局池化可交换为“先空间均值再 1×1 conv”，fp16/bf16 可省 b·c2·c·hw 的 MAC；fp32 因均值多一次 fp16 取整而挂门。补充实例：PPA channel 分支 conv@softmax 折叠为 W@(x@s)
+- [PSA 去 clone + stack 化 — 消掉拼接侧拷贝开销](psa_remove_clone_slice_writeback.md)：golden 为 slice 回写而 clone 全尺寸张量；conv 并不改输入，可对 view 切片直接算、stack 收集结果，precision 保持逐位一致且 kernel 口径 3.05×。
+- [逐行 kernel 2D 行批处理替代逐行发射](row_kernel_2d_tile_batching.md)：把 fmap/rowdot/div/qpad/fuse 的逐行循环改为 R×D 2D 搬运与整块向量运算，消除每行发射与 barrier。
+- [同 V 管依赖链冗余 PipeBarrier 可去除](same_v_pipe_redundant_pipebarrier_removal.md)：V 按发射序执行，Bf16Round 与 rowsum/blockmean 的逐指令/逐行 PipeBarrier<PIPE_V> 属冗余，去除后精度与确定性不变。
+- [单次 IterateAll 全覆盖大 M 的 linear 既慢又错](single_iterateall_whole_m_linear_negative.md)：把整个 M 交给单核、一次 IterateAll 的 linear 只省 launch 不省计算，路线相对入口更慢，且大 M case 反复整片损坏。
+- [小例融合优化收益证伪：地板仅 10–16%](small_case_kernel_fusion_floor_negative.md)：detailed profile 显示小例发射地板仅 10–16%、65–75% 为核内计算；rowdot+div 融合实测 +0.68%，低于阈值回退。
+- [小 shape 融合 LN+ReLU 比 vendor 慢 — 默认回退](small_shape_elementwise_fusion_slower_than_vendor.md)：小 shape 上自研 LN+ReLU 融合 kernel 比两条 vendor launch 慢约 15–18%（vendor 路径快 1.17–1.22×）；默认回退 vendor，融合仅保留为 opt-in；补充实例：小行宽 scaled-softmax 融合同 case 配对慢约 1.40×。
+- [softmax 批式 Gather 广播收益不一致](softmax_batched_gather_broadcast_negative.md)：把 2×R 次逐行 Gather 合并为每 tile 两次整块 Gather：case0/3/5 改善 4–6%，case7 回退 9%，整体 geomean <1% 回退。
+- [源像素 scatter im2col 替代逐 patch 零填充 gather](source_scatter_im2col_replaces_patch_gather.md)：per-patch gather 每个输出行都要读源行并零填充；改成每源像素读一次、把该行写到 k² 个 tap，配合 host zeros，310P 上同 case 路线约 1.8×。
+- [gather_pack 合并 host 稀疏布局链](sparse_branch_gather_pack_host_layout_fusion.md)：用核内 LUT 索引 + 连续块搬运的 gather_pack 替代 host 端 gather/transpose/cast 小算子链，并让 softmax 直出 fp16。
+- [topk 向量化 rank-count 在 m200 不收敛](topk_vectorized_rank_count_banned.md)：逐元素 topk 改向量 rank-count 时，f32→s32 CAST_NONE 静默不转换、float 张量 Select 不可编译、ReduceSum 切片不可观测，两次探针失败后回退。
+- [310P 纯 vendor 重组只有 ~1.09×](vendor_recomposition_kernel_floor.md)：小 shape attention 的 golden 约 96 kernel/forward、一半是 Cast/TransData/Transpose；只重排 vendor 算子无法稳定过 1.0× 门，需要融合 kernel 或结构折叠。

@@ -1059,10 +1059,10 @@ auto fn = [](int value) { return value; };
         from governance.contracts.checks import Document, RunContext, body
 
         relative = Path("knowledge/ops/ascendc/apis/synthetic.md")
-        for sources in (None, 1, "invalid", {"resource": "invalid"}):
-            metadata = dict(SYNTHETIC_API_METADATA, sources=sources)
+        for source_value in (None, 1, "invalid", {"resource": "invalid"}):
+            metadata = dict(SYNTHETIC_API_METADATA, sources=source_value)
             document = Document.create(self.contract, ROOT / relative, relative, "", metadata, "# First\n\n# Second\n")
-            with self.subTest(sources=sources):
+            with self.subTest(sources=source_value):
                 issues = body.check(self.contract, document, RunContext())
                 self.assertIn("body.h1_count", {issue.code for issue in issues})
 
@@ -1557,15 +1557,15 @@ class FixedArchiveHeaderTests(unittest.TestCase):
 
     def test_metadata_rejects_transferring_enrichment_to_another_source(self) -> None:
         module = self.load_module()
-        for sources in (
+        for source_value in (
             None, [], "not-a-list",
             [{"resource": "cann-docs-raw/source/api/Other.md", "role": "primary"}],
             [{"resource": "cann-docs-raw/source/api/Probe.md", "role": "supporting"}],
         ):
-            with self.subTest(sources=sources):
+            with self.subTest(sources=source_value):
                 old = self.metadata(module)
                 old["source_headers"] = ["include/basic_api/probe.h"]
-                old["sources"] = sources
+                old["sources"] = source_value
                 with self.assertRaisesRegex(ValueError, "source_headers source changed"):
                     self.metadata(module, old=old)
 
@@ -1722,9 +1722,9 @@ class IngestContractTests(unittest.TestCase):
                 ("a2",),
             ),
         }
-        for name, (extra, tags, platforms) in cases.items():
+        for name, (extra, tags, platform_list) in cases.items():
             with self.subTest(case=name):
-                result = self.run_ingest(extra, tags=tags, platforms=platforms)
+                result = self.run_ingest(extra, tags=tags, platforms=platform_list)
                 self.assertEqual(result.returncode, 2, result.stdout)
 
     def test_verified_actor_contract(self) -> None:

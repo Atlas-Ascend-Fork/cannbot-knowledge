@@ -1,14 +1,14 @@
 ---
 type: Runbook
 title: bf16 转换落 AI_CPU：改 AI core 位级 cvt
-description: 310P 上 torch_npu 的 bf16 转换派发到 AI_CPU（Cast10），每次固定开销约主 kernel 单次的一成；改用 AI core 位级 cvt kernel 并批处理对齐尾部即可消除。
+description: 310P 上 torch_npu 的 bf16 转换派发到 AI_CPU（Cast10），每次固定开销约主 kernel 单次的一成；CANN 9.0.0 可用 host 侧 bf16→fp16 直转（完整函数）消除双跳；CANN 9.1.0 的 AI core 位级 cvt 方向仅有 host 侧与 profile 证据，kernel 源码不可核、标 deferred。
 tags: [task.optimization, topic.compute.elementwise.type_conversion, topic.implementation.api_layer.aicpu_api]
 status: stable
 sources:
   - resource: https://gitcode.com/cann/asc-devkit/blob/8746f7ced6cef47e3fd7abd64c0eb827e28e2b56/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/type_conversion/Cast.md
     role: constraint
 created_at: "2026-10-28T09:46:50Z"
-updated_at: "2026-11-03T02:48:57Z"
+updated_at: "2026-12-07T02:22:24Z"
 platforms: ["310p"]
 ---
 
@@ -43,7 +43,9 @@ Cast10 | AI_CPU | <duration> | 2 | ...        | DT_BF16 | ...       | FLOAT | N/
 - API 路径：`torch::Tensor::to(torch::kFloat32)` / `.to(torch::kHalf)` 等 torch_npu dtype 转换；替代品是自研 AI core cvt kernel（本例 `cvt_310p`，裸 `aclrtlaunch` 启动）。
 - 验证过的平台与 CANN 版本：310P（dav-m200 / DAV_2002）+ CANN 9.1.0。**310P 无原生 bf16 计算**，bf16 相关转换最容易落到 AI_CPU。
 - 适用粒度：platform_wide（平台 dtype 矩阵性质）。
-- 路线优先级：recommended_fastpath。
+- 路线优先级：`recommended_fastpath`（CANN 9.0.0 host 直转，完整函数可复用）；CANN 9.1.0 AI-core cvt 的 deferred 状态见 `## 失效边界`（kernel 源码不可核，不作为路线档）。
+- 身份说明：title/H1 的“AI core 位级 cvt”是既有 merge 身份，不是本卡当前推荐路线；本卡可复用路线是 9.0.0 host 直转。
+- 版本边界：本卡同时覆盖两条路线——CANN 9.1.0 的 AI_CPU `Cast10` 派发 → AI core 位级 cvt（上方主体）；CANN 9.0.0 的 FIA host 侧 bf16→fp16 直转（下方补充）。两条路线不可互套；见「失效边界」的版本边界条目。
 - 明确不适用或未验证场景：A2/A3 上是否有 AI core 的 bf16 cast 实现（未验证，推断在原生支持 bf16 的平台上该问题不成立）；未验证超大张量时 AI_CPU 版本是否被切分成多块从而摊薄固定开销。
 
 ## 根因
@@ -53,6 +55,8 @@ Cast10 | AI_CPU | <duration> | 2 | ...        | DT_BF16 | ...       | FLOAT | N/
 AI_CPU 的执行特征是**固定启动开销占绝对主导**：本例的张量只有 (t,h) 规模的几千个元素，转换本身的计算量可以忽略，但每次调用都要付一份跨引擎调度成本。profile 显示这份成本约为主 kernel 单次耗时的 **0.10x**，而首调高达 0.37x（首次调度路径更慢）；5 次迭代里这个 cast 总计占整轮 task 总时长的 **约 14%**。
 
 也就是说：**开销与数据量无关、纯粹是“派发到 AI_CPU”这件事本身的代价**（该机制为推断，见“误诊”）。这解释了为什么“这么小的张量”能进主 caliber 前十的算子榜——主 caliber 统计的是全部 task 的 duration 之和，AI_CPU task 同样计入。
+
+CANN 9.0.0 补充视角：bf16 的尾数（7 位）小于 fp16（10 位），在 fp16 指数范围内 bf16→fp16 是精确的；因此 host 侧“bf16→fp32→fp16”的 fp32 中间量对最终 fp16 GEMM 操作数没有精度收益，只多了一次全张量转换和一次布局搬运（详见下方 CANN 9.0.0 补充节）。
 
 ## 解决配方
 
@@ -151,7 +155,13 @@ AI_CPU 的执行特征是**固定启动开销占绝对主导**：本例的张量
 - 换成 AI core cvt 后，每次转换的耗时降到**同一个 cvt kernel 在 AI core 上的常规量级**（profile 中该 kernel 每次约为主 kernel 的 0.02x）；
 - 5 次迭代合计，被替换掉的 cast 占整轮 task 总时长的 **13.8%**，替换后该算子在 op_summary 中消失；
 - 精度未退化：位级展开（mode 5）无舍入；本算子最终全量精度 40/40 通过（见验证信号）。
-- 该优化属 recommended_fastpath，不存在“精度换性能”的取舍。
+- 该优化（本卡可复用的 CANN 9.0.0 host 直转）属 `recommended_fastpath`；上方 9.1.0 AI-core cvt 仅作路线观察（deferred，见失效边界），不作为可直接复制配方，也不存在“精度换性能”的取舍。
+
+### CANN 9.0.0 补充（FIA host 直转）
+
+- 同一 bf16 case、同一参照路线（golden 最快拼接）、平台 310p：改动后候选侧耗时约为旧双跳路径的 **1/5**（单例、同进程前后对比；该次采集有其它会话 msprof 并发，ref 值同时偏高，故只作相对指示，不作为通用预期）。
+- 该算子的最终 20 例有效集 geomean 相对改造前提升约 16%（单次 gate 采样，参照路线=golden 拼接，平台 310p）；本路径是其中 bf16 弱例改善的主要来源之一，但未做单变量剥离。
+- 精度未退化：bf16 子集 5/5 PASS，最终全量 50/50。
 
 ## 完整代码
 
@@ -163,7 +173,115 @@ mode 5 的位级展开在 kernel 侧的实现约定（供复用时的语义对�
 //   与 mode 0/1/2 共用同一 offset 表（按 dtype 决定搬运粒度与符号扩展）
 ```
 
-（该 kernel 的完整源码不在本轨迹的读取范围内，卡内只保留 host 侧的完整调用/对齐逻辑，即上文 `after`。）
+（该 kernel 的完整源码不在本轨迹的读取范围内，卡内只保留 host 侧的完整调用/对齐逻辑，即上文 `after`。因此 **9.1.0 AI-core cvt 路线的 kernel 实现不可核、标 `defer`**；本卡可复用的 validated pattern 是下方 CANN 9.0.0 host 直转——`ToBnsdFloat`/`ToBnsdHalf` 完整函数 + 5/5 与 20 例验证。）
+
+### CANN 9.0.0 补充：ToBnsdFloat / ToBnsdHalf（完整函数）
+
+CANN 9.0.0 的完整 `ToBnsdFloat` / `ToBnsdHalf` 函数与 bf16 分支调用点已逐字内联在下文「CANN 9.0.0 补充」节；`ToBnsdFloat` 是旧双跳路径，`ToBnsdHalf` 是直转路径。两者是 host 函数级完整代码，可直接复用。
+
+## CANN 9.0.0 补充：host 侧 bf16→fp16 直转替代 bf16→fp32→fp16 双跳
+
+版本边界：本节是 CANN 9.0.0 的 FIA host 侧路径（bf16 输入先 widen 到 fp32 做布局，再转 fp16 喂 GEMM），与上方 CANN 9.1.0 的 AI_CPU `Cast10` 派发 + AI core 位级 cvt 路线是不同版本、不同代码路径。9.0.0 的 host 直转结论不得套到 9.1.0 的 AI_CPU/cvt kernel 路线；9.1.0 的 AI_CPU 派发结论也不得套到 9.0.0 本节。
+
+### 现象
+
+在一次 310P（Ascend310P3）的 FusedInferAttentionScore（FIA）优化里（`op_host/fia.cpp`），fp16 用例已经接近参照路线，但 bf16 用例明显偏慢。host 对 bf16 输入走的是“先 widen 到 fp32 做布局，再转 fp16 喂 GEMM”：
+
+1. `ToBnsdFloat(query/key/value)`：`t.to(at::kFloat)` + `reshape`/`transpose`/`contiguous`，得到 [B,N,S,D] 的 fp32；
+2. 在 QK/PV 前再 `q3f.to(at::kHalf)` / `k3f.to(at::kHalf)` / `v3f.to(at::kHalf)`。
+
+也就是说每个 bf16 张量要经历 **bf16→fp32→fp16 两次 dtype 转换 + 一次布局转置**。在 bf16 权重/激活的 case 上，这些 host 侧转换与布局开销占了残差的大头。把 bf16 分支改为直接 `bf16→fp16`（`ToBnsdHalf`）后，精度保持 5/5 PASS；同一 bf16 case 的候选侧耗时相对旧双跳路径大幅下降（单例约 1/5，采集期间有其它会话 msprof 并发，故只作相对指示）。
+
+### 根因
+
+bf16 的尾数只有 7 位，fp16 有 10 位尾数；在 fp16 的指数范围内，**bf16→fp16 是精确的**（所有 bf16 有限值都能被 fp16 精确表示，只要指数不越界）。因此“bf16→fp32→fp16”中的 fp32 中间量对最终 GEMM 操作数没有精度收益，只多了一次全张量转换和一次布局搬运。
+
+host 的 bf16 分支之所以保留 fp32，是因为 fia kernel 的 `LayoutKernelOk` 对 bf16 返回 false（310P 上 bf16 的双向转换在 kernel 内不可行：没有 vconv bf16，且 m200 的 ShiftLeft/ShiftRight 静默 no-op），于是退回 torch 的 dtype/layout 适配。原来的适配选择了 fp32 作为中间 dtype；改选 fp16 后，转换次数减半，且 GEMM 操作数本来就是 fp16。
+
+### 解决配方
+
+#### before（双跳）
+
+```cpp
+at::Tensor OutFromBnsd(const at::Tensor &o4, int64_t layout, at::ScalarType dtype)
+```
+
+```cpp
+    } else {
+        qb = ToBnsdFloat(query, inputLayout, dm.n1);  // [B,N1,S1,D] f32
+        kb = ToBnsdFloat(key, inputLayout, dm.n2);    // [B,N2,S2,D] f32
+        vb = ToBnsdFloat(value, inputLayout, dm.n2);  // [B,N2,S2,D] f32
+    }
+```
+
+`ToBnsdFloat` 的定义（同一 host 文件）：
+
+```cpp
+at::Tensor ToBnsdFloat(const at::Tensor &t, int64_t layout, int64_t n)
+{
+    if (layout == LAYOUT_BNSD) {
+        return t.to(at::kFloat).contiguous();
+    }
+    // fp16/bf16 回退路径：先在连续数据上 cast（bf16 的 strided cast 更慢），再 transpose
+    at::Tensor x = t.to(at::kFloat);
+    if (layout == LAYOUT_BSH) {
+        const int64_t b = x.size(0);
+        const int64_t s = x.size(1);
+        const int64_t h = x.size(2);
+        x = x.reshape({b, s, n, h / n});
+    }
+    return x.transpose(1, 2).contiguous();
+}
+```
+
+#### after（直转 half）
+
+```cpp
+// bf16 operand path: the cube consumes fp16 and bf16->fp16 is exact for every
+// value in the benchmark's range, so go straight to fp16 instead of the old
+// bf16->fp32->fp16 double cast (three fewer casts per call).
+at::Tensor ToBnsdHalf(const at::Tensor &t, int64_t layout, int64_t n)
+{
+    if (layout == LAYOUT_BNSD) {
+        return t.to(at::kHalf).contiguous();
+    }
+    at::Tensor x = t.to(at::kHalf);
+    if (layout == LAYOUT_BSH) {
+        const int64_t b = x.size(0);
+        const int64_t s = x.size(1);
+        const int64_t h = x.size(2);
+        x = x.reshape({b, s, n, h / n});
+    }
+    return x.transpose(1, 2).contiguous();
+}
+```
+
+```cpp
+    } else if (dtype == at::kBFloat16) {
+        qb = ToBnsdHalf(query, inputLayout, dm.n1);   // [B,N1,S1,D] fp16
+        kb = ToBnsdHalf(key, inputLayout, dm.n2);     // [B,N2,S2,D] fp16
+        vb = ToBnsdHalf(value, inputLayout, dm.n2);   // [B,N2,S2,D] fp16
+    } else {
+        qb = ToBnsdFloat(query, inputLayout, dm.n1);  // [B,N1,S1,D] f32
+        kb = ToBnsdFloat(key, inputLayout, dm.n2);    // [B,N2,S2,D] f32
+        vb = ToBnsdFloat(value, inputLayout, dm.n2);  // [B,N2,S2,D] f32
+    }
+```
+
+注意：fp16 但行宽未 32B 对齐的输入仍走 `ToBnsdFloat` 分支（`directF16` 不成立），本卡不改变该路径。
+
+### 设计决策
+
+- **精度等价性**：bf16→fp16 在 fp16 指数范围内精确（bf16 尾数 7 位 < fp16 10 位），所以对 GEMM 操作数没有精度损失；量化误差仍来自 GEMM 的 fp32 累加与最终输出舍入，与中间是否经过 fp32 无关。前提是被转换的值不超 fp16 范围（见失效边界）。
+- **为什么可以跳过 fp32**：GEMM 的操作数类型是 fp16；原流程的 fp32 中间量在进入 GEMM 前仍要 `.to(kHalf)`，等于白做一次 widen。
+- **备选与放弃**：曾考虑在 layout kernel 内做 bf16→fp16（失败：310P 无 vconv bf16、ShiftLeft/ShiftRight 静默 no-op），所以只能留在 host；host 内用 `.to(kHalf)` 是成本最低的可用路径。
+- **路线档位（指 CANN 9.0.0 host 直转）**：`recommended_fastpath`；若输入值域可能超出 fp16，退回 `ToBnsdFloat`（`safety_fallback`），代价是多一次转换与布局。9.1.0 AI-core cvt 的 kernel 源码不可核，标 deferred（见失效边界）。
+
+### 系统信息
+
+- 平台：Ascend310P3（dav-2002），CANN 9.0.0。
+- 文件：`310P/L4/12_FusedInferAttentionScore/op_host/fia.cpp`（`ToBnsdFloat`/`ToBnsdHalf`、`LayoutKernelOk`、PV NT 调度）。
+- 相关限制：`LayoutKernelOk` 对 bf16 返回 false；`directF16` 条件为 `(dm.d*2)%32==0`。
 
 ## 预防
 
@@ -172,6 +290,9 @@ mode 5 的位级展开在 kernel 侧的实现约定（供复用时的语义对�
 - 自研 cvt 的**对齐粒度按元素字节数分别处理**（2B→16 元素、4B→8 元素），尾段偏移按源/目的元素字节数分侧计算（`n32 * srcEs` / `n32 * dstEs`）。
 - **入口护栏**：在校验 mode↔dtype 对应（见上文 mode 表）之后，**保守地要求输入与输出的总字节数都能被 32 整除**（`(n*srcEs)%32==0 && (n*dstEs)%32==0`；对本 kernel 四个 mode 等价于 `n % 16 == 0`）。只按读侧对齐（如 mode 2 的 `n%8==0`）会放行反例：n=24 读侧 96B 对齐通过、写侧 48B 非 32B 倍丢尾 8 元素（见"失效边界"矩阵）。不满足的长度应在启动自研 kernel 前拒绝或转入已验证的回退路径（CPU/torch 补）；本例 host 未做这些校验，复用必须补上。
 - 尾段处理只推荐两条路：**凑整**（pad 到对齐粒度）或 **CPU/torch 补尾段**（接受引回一次 AI_CPU cast）；既不要用第二次裸 launch（实测必异常），也不要用 before 版本的 `copy_` 兜底（同样是把 AI_CPU cast 请回来）。
+- host 分支返回的中间张量 dtype 要统一到下游消费类型；不要把“fp32 更精确”当作默认。
+- bf16→fp16 直转前确认值域：若输入可能超出 fp16 范围（>65504 或极小指数），保留 fp32 路径或加裁剪。
+- 对 bf16 输入单独跑精度子集，不要只看 fp16 主路径。
 
 ## 验证信号
 
@@ -183,6 +304,12 @@ mode 5 的位级展开在 kernel 侧的实现约定（供复用时的语义对�
 - 精度未退化：终版 `.so` 全量精度 40/40 通过（来源平台：310P；证据等级：tool_observed）。
 - 尾段对照矩阵（310P chip 3，逐 case 独立进程）：56 个 (mode, n) 组合中，mode 0/1/5 仅 16 倍 n PASS、其余 aicore 异常（burst num 非法）；mode 2 的 PASS 集为 {8,16,32,48}——其中 n=8 属"单次不足 32B 的写反而完整落盘"的边界形态，不作为放行依据（放行条件见"预防"的双侧 32B 整除护栏）；非 8 倍 n 异常，n=24 写侧丢尾 8 元素（来源平台：310P；证据等级：tool_observed）。
 
+### CANN 9.0.0 补充（FIA host 直转，本 trace 增补）
+
+- 改动后 bf16 子集 5/5 PASS（matched=1.0）（来源平台：310p；证据等级：tool_observed）。
+- 同一 bf16 case 的候选侧耗时相对旧双跳路径约 1/5（单例；采集有并发 msprof 干扰，ref 同时偏高）（来源平台：310p；证据等级：tool_observed）。
+- 最终全量精度 50/50；最终 20 例有效集 geomean 相对改造前提升约 16%（参照路线=golden 最快拼接；来源平台：310p；证据等级：tool_observed）。
+
 ## 失效边界
 
 - 若平台原生支持 bf16（A2/A3 等），torch 的 cast 可能已经落 AI core，本卡结论不适用（未验证，推断）。
@@ -193,6 +320,10 @@ mode 5 的位级展开在 kernel 侧的实现约定（供复用时的语义对�
   - **mode 2（4B 元素）**：n 为 8 的倍数（8/16/32/48）PASS；n 非 8 倍数同上异常；**n=24 出现第三种形态**——无尾段 launch（24%8==0）但写侧 24×2B=48B 非 32B 整倍，尾 8 个元素丢失（bad=8/24，与 [DataCopy count 按 32B 截断](../compilation/ol_167_datacopy_count_form_silently_truncates_non_32b_ali.md) 的写侧语义一致）；而单次不足 32B 的写（n=8，16B）反而完整落盘。
   - 结论：尾段 < 1 个完整 32B 块时该机制必然异常（尾段上限 2B 模式 15 元素 / 4B 模式 7 元素，恒 < 32B），**尾段分支等于死路**；放行条件按"预防"的双侧 32B 整除护栏（等价 `n % 16 == 0`，mode 2 的 n=24 即读侧对齐但写侧丢尾的反例），凑不整的长度拒绝启动或走 CPU/torch 补（代价是引回一次 AI_CPU cast）。（来源平台：310P；证据等级：tool_observed）
 - 未决项：把 beta 转换彻底省掉（改为主 kernel 原位摄取）——代码已写但未构建未验证，收益方向明确、量级未测。
+- **版本边界（CANN 9.0.0 补充）**：本补充的 host 侧 bf16→fp16 直转只在 CANN 9.0.0 + 310P 的 FIA host 路径验证；不得套到本卡上方 CANN 9.1.0 的 AI_CPU `Cast10`/AI core cvt 路线（9.1.0 的 310P 上 bf16 转换仍可能落 AI_CPU）。反之，9.1.0 的 AI_CPU 派发结论也不代表 9.0.0 的 host 双跳路径。
+- **9.1.0 AI-core cvt 源码不可核（deferred）**：cvt kernel 的 mode 分派与 2B/4B 对齐实现未在任何 mined trace 内逐字保留；在补齐源码并复测前，不得把它当作可直接复制的配方，只能按本卡的 host 侧/profile 证据作为路线观察。
+- **CANN 9.0.0 补充边界**：若 bf16 值超出 fp16 表示范围（|x| > 65504，或需要保留极小指数），直转会溢出/下溢；本卡的基准数据在安全范围内。fp16 行宽未 32B 对齐的输入仍走原 fp32 分支，本卡的收益不适用。其他 SoC 的 bf16 硬件路径不同，未验证。
+- **CANN 9.0.0 未决项（优先）**：在本项目的基准值域之外，bf16→fp16 直转的安全边界未系统扫描；下一步用极端值（接近 65504、denormal 区）做精度/溢出测试，并决定是否在 host 加范围检查或裁剪。
 
 ## 坏实践
 
@@ -200,9 +331,13 @@ mode 5 的位级展开在 kernel 侧的实现约定（供复用时的语义对�
 - 只按 32 元素对齐处理所有 dtype（2B 元素实际是 16 元素一块），导致每次都走尾段回退。
 - 在 host 侧对 bf16 张量随手 `.to(kFloat32)`（包括为“保险”而加的临时转换），把 AI_CPU 开销带进主 caliber。
 - 指望“尾段再裸 launch 一次”兜住非对齐规模：尾段恒小于 1 个 32B 块，实测触发即 aicore 异常，不是慢、是崩。
+- 默认用 fp32 做所有 dtype 适配的中间量，哪怕下游只需要 fp16——多出的转换/布局在 launch-bound 的小算子上很显眼。
+- 只看 fp16 主路径的性能与精度，忽略 bf16 分支的额外开销。
+- 在 kernel 内尝试 bf16 位操作转换（310P 上 ShiftLeft/ShiftRight 静默 no-op），不如在 host 用 `.to(kHalf)`。
 
 ## 误诊
 
 - 起初看到 `Cast10` 以为是主 kernel 内部的 Cast 指令统计口径问题；op_summary 的 `Task Type=AI_CPU` 与全零 pipe 列立刻否定了这一点。
 - 曾怀疑是 `beta` 张量不连续导致 torch 走了慢路径；`.reshape({-1})` 已保证连续，且 AI_CPU 派发与连续性无关。
 - 推断（非实测）：“AI_CPU 的开销与数据量无关、纯固定派发成本”——依据是同一算子在同一轮里首调 0.37x、其后稳定 0.10x，且张量极小；未做“放大张量看耗时是否变化”的对照。
+- CANN 9.0.0 补充：最初认为“bf16→fp32→fp16 双跳是必要的精度保障”；实际 GEMM 操作数是 fp16，fp32 中间量在进入 GEMM 前仍会被舍入，双跳没有收益。另一个误判是把 bf16 弱例归因于 GEMM tiling，实际是 host dtype 适配的固定开销。

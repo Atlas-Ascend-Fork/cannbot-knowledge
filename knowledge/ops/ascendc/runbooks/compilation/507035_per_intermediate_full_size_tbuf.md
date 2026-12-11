@@ -6,8 +6,8 @@ tags: [task.debugging, topic.memory, topic.implementation.memory_management]
 status: stable
 sources: []
 created_at: '2026-09-17T01:47:15Z'
-updated_at: '2026-09-17T01:47:15Z'
-platforms: ["950"]
+updated_at: '2026-12-07T03:06:41Z'
+platforms: ["950", "310p"]
 ---
 
 # 507035：每中间量全尺寸 TBuf 总量超 UB
@@ -30,6 +30,7 @@ ACL error 507035 at .../tests/aclnn/test_aclnn.cpp:351: aclrtSynchronizeStream(s
 - 适用粒度：platform_wide（UB 容量是平台行为，与具体算子无关；192KB ubSize 由 tiling 平台参数给出）。
 - 路线优先级：recommended_fastpath（正确性修复，实测通过；性能代价未测量）。
 - 明确不适用/未验证：性能敏感场景（本轨迹无 profiling 信号，标量路径代价未测）；其他 ubSize 不同的平台需按本文算式重算（未验证，推断可迁移）。
+- 增量平台与版本（batch3 310p 变体）：Ascend310P3（dav-m200）+ CANN 9.0.0（507015 形态）；与 frontmatter `platforms` 中的 310p 一致。
 
 ## 根因
 
@@ -179,6 +180,11 @@ __aicore__ inline T BesselI1eScalar(T x)
 - 根因量化：ubSize=196608B、ubFormer=24576、bufBytes=98304B，19 buffer 共 1867776B≈1824KB（来源平台：950；证据等级：tool_observed——TilingUT 与 kernel 源码共同确认）。
 - 修复后：重建（`rm -rf build && cmake .. && make -j binary package`）+ 安装 + 重跑 ST，`PASS: 14 | SKIP: 0 | FAIL: 0 | ERROR: 0 | TOTAL: 14`（来源平台：950；证据等级：tool_observed）。
 
+增量（310P 507015 变体）：
+- 310P 静态缓冲版：`M=16 N=16 K=16` 首次同步即报 `error code is 507015` / `AclrtSynchronizeDeviceWithTimeout`（来源平台：310p；证据等级：tool_observed）。
+- 310P 改为按 M/N/K 动态分配后，同一 shape 不再出现 507015；设备侧错误变为后续“MatmulImpl 未 Init 导致挂死”的另一类问题，说明 UB 超限这一层已经消除（来源平台：310p；证据等级：tool_observed）。
+- 310P 在补齐 companion 修复后，`M=64 N=64 K=64` / `128x64x64` / `64x128x64` / `256x64x64` / `64x256x64` 均返回 `maxabs 7.6e-6 ~ 1.1e-5 OK`（来源平台：310p；证据等级：tool_observed）。
+
 ## 失效边界
 
 - 本算式基于 ubSize=196608B（192KB）的平台；其他平台按 `ubSize/(bufferNum×elemBytes)` 重算（未验证，推断机制可迁移）。
@@ -186,10 +192,92 @@ __aicore__ inline T BesselI1eScalar(T x)
 - 标量路径的性能代价未测量（本轨迹无 profiling 数据，不能给出相对倍数）；性能敏感场景需另行评估。
 - 未验证：队列 buffer 子区域 overlay（`SetBuffer`）等"保留向量化但压缩中间量"的替代方案。
 
+- 310P 实例只解决“UB 容量超限”这一类 507015；若 `InitBuffer` 总量未超但仍报 507015，需查 tiling、地址对齐、未初始化 MatmulImpl 等其他原因（不同根因同码，见 [507015 device workspace 预写不可见卡](507015_device_workspace_prewrite_invisible.md)）。
+- 310P 每个 AIV 核 UB 预算按 245,760 B 估；不同 CANN/工程预留会变，须按实际 `ubSize` 重算。
+
 **未决项**：
 
 - 标量逐元素路径相对向量路径的性能代价未测量（下一测量点：同 shape 双路径对比）。
 - "2 队列 buffer + 子区域 overlay 保留向量化"的方案未尝试，可作为性能恢复方向。
+
+## 310p 变体：MAXD=512 静态 UB 超限的 507015
+
+### 现象
+
+在 310P 上写 `50_HaloAttention/probes/mm_probe` 探针，用于测量 MatmulImpl（VECCALC/ND）的 UB 包络。kernel 的 `Init` 为“支持最大 512×512”，按常量上界一次性分配 UB 缓冲：
+
+```cpp
+constexpr int32_t MAXD = 512;
+...
+pipe_->InitBuffer(bNd2Nz_, 8192);
+pipe_->InitBuffer(bTiling_, 256);
+pipe_->InitBuffer(bA_, MAXD * MAXD * sizeof(half));
+pipe_->InitBuffer(bB_, MAXD * MAXD * sizeof(half));
+pipe_->InitBuffer(bC_, MAXD * MAXD * sizeof(float));
+pipe_->InitBuffer(bWs_, 32 * 1024);
+```
+
+最小的 `M=16 N=16 K=16 transB=0` 首次同步即报：
+
+```text
+M=  16 N=  16 K=  16 transB=0  EXC RuntimeError: npuSynchronizeDevice:
+../torch_npu/csrc/core/npu/NPUStream.cpp:576 NPU function error:
+AclrtSynchronizeDeviceWithTimeout, error code is 507015
+```
+
+换任何 shape 都一样；错误发生在第一次 kernel 同步，尚未进入 matmul 结果比较。
+
+### 根因
+
+`bA_ = 512*512*2 = 524,288 B`、`bB_ = 524,288 B`、`bC_ = 512*512*4 = 1,048,576 B`，加 nd2nz 8 KiB、tiling 256 B、workspace 32 KiB，合计约 `2.09 MB`。310P 每个 AIV 核 UB 只有约 192–240 KiB（工程内其他算子按 245,760 B 预算），约 8–10 倍超限。
+
+`InitBuffer` 在超过 UB 容量时不返回错误，kernel 执行时才触发设备异常并上报 `507015`，所以现象与“shape 太小/太大”无关。这与本卡 950 实例的 `507035` 是**不同错误码、同类根因**（每中间量/整块按上界全尺寸分配，总量超 UB）：950 的 BesselI1e 实例走 `aclrtSynchronizeStream` 报 507035，310P 的 MatmulImpl 探针走 `npuSynchronizeDevice` 报 507015。
+
+### 解决配方
+
+before（静态上界，超 UB）：
+
+```cpp
+constexpr int32_t MAXD = 512;
+...
+pipe_->InitBuffer(bNd2Nz_, 8192);
+pipe_->InitBuffer(bTiling_, 256);
+pipe_->InitBuffer(bA_, MAXD * MAXD * sizeof(half));
+pipe_->InitBuffer(bB_, MAXD * MAXD * sizeof(half));
+pipe_->InitBuffer(bC_, MAXD * MAXD * sizeof(float));
+pipe_->InitBuffer(bWs_, 32 * 1024);
+```
+
+after（按本次调用的 M/N/K 动态分配，32B 对齐）：
+
+```cpp
+pipe_ = pipe;
+auto align32 = [](int64_t v) { return static_cast<uint32_t>((v + 31) / 32 * 32); };
+pipe_->InitBuffer(bNd2Nz_, 8192);
+pipe_->InitBuffer(bTiling_, 256);
+pipe_->InitBuffer(bA_, align32(M * K * sizeof(half)));
+pipe_->InitBuffer(bB_, align32(N * K * sizeof(half)));
+pipe_->InitBuffer(bC_, align32(M * N * sizeof(float)));
+pipe_->InitBuffer(bWs_, 32 * 1024);
+```
+
+设计规则：
+
+- VECCALC/ND 路径的 UB 预算 = `A(M*K) + B(K*N) + C(M*N) + nd2nz + tiling + workspace`，必须小于 UB 上限（310P 按 245,760 B 预算）。
+- 大 shape 不要靠“加大静态缓冲”覆盖，改用 GM 操作数（MatmulImpl 从 GM 经 L1 流式读取）或按 M/N/K 分块。
+- `InitBuffer` 的 size 是运行时参数，可以按实际 shape 计算，但要 32B 对齐。
+
+### 设计决策
+
+- 选择动态 size 而不是把 MAXD 调小：探针要测 16..512 的包络，固定 MAXD 要么覆盖不了大 shape，要么小 shape 也占满 UB；动态 size 让每个测试用实际需要的量。
+- 没有改成 GM-fed：这一轮探针的目标就是测 VECCALC/ND 的 UB 路径；GM-fed 是后续单独验证的路线。
+
+### 预防（310p 变体）
+
+- 在写 `InitBuffer` 前先算总字节数，并留出 nd2nz/tiling/workspace 的余量；310P 按 245,760 B 预算。
+- 探针/算子第一次跑就报 507015 时，先打印所有 `InitBuffer` 的 size 之和，而不是先怀疑 tiling 或数据。
+- 大 shape 的 GEMM 优先用 GM 操作数，避免 UB 容量成为隐性上限。
+
 ## 坏实践
 
 - 为算法每个中间张量无脑开一个全尺寸 `TBuf`，不做 `Σ InitBuffer ≤ ubSize` 预算。

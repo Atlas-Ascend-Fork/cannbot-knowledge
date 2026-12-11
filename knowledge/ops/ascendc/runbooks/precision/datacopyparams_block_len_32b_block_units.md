@@ -6,8 +6,8 @@ tags: [task.debugging, topic.data_movement, topic.alignment]
 status: stable
 sources: []
 created_at: '2026-09-16T11:20:30Z'
-updated_at: '2026-09-17T00:58:06Z'
-platforms: ["950"]
+updated_at: '2026-12-07T03:06:41Z'
+platforms: ["950", "310p"]
 ---
 
 # DataCopy blockLen 以 32B 块计非字节
@@ -24,6 +24,7 @@ platforms: ["950"]
 - 适用粒度：platform_wide——所有用 `DataCopyParams` 整块搬运且按"元素数×dtype 大小"思考长度的 AscendC kernel。
 - 路线优先级：recommended_fastpath。
 - 明确不适用 / 未验证场景：`DataCopyPad` 搭配 `DataCopyParams` 的调用形态——同日另一轨迹（arch35/CANN 9.1.0）实测该组合下 blockLen 按字节解释（见失效边界）；`DataCopyExtParams`（blockLen 为字节数的另一族接口）；非 32B 块对齐约束的架构（其他 arch 的块大小常量不同，须按头文件核对）。
+- 增量触发面（batch3）：同一 `DataCopyParams` 用于 fp32 源和 half 目的端；目的端 `blockLen` 必须按目的 dtype 的 `sizeof` 计算，源/目的各建一组 params（见「增量实例」节）。
 
 ## 根因
 
@@ -118,7 +119,11 @@ platforms: ["950"]
 - 修正后恒等搬运探针（Compute 旁路 `y=x`）：`got 0.327972412`，与该用例输入完全一致（该输入下期望输出 i1e(0.328)≈0.1197，旁路探针只验证搬运）（来源平台：950；证据等级：tool_observed）。
 - 修正后全量白盒 ST：14/14 PASS，含 `01_f32_normal_128x256`（32768 元素、多 UB 块搬运）与 `0-D_f32_single_element`（单元素 4 字节，blockLen=1 块）——若 `blockLen` 为字节语义，`ceil(bytes/32)` 只搬 1/32 数据，多块用例必失败（来源平台：950；证据等级：tool_observed）。
 - 独立验收复跑：14/14 PASS 且 `EXIT_CODE=0`（来源平台：950；证据等级：tool_observed）。
-- 头文件常量：`ONE_BLK_SIZE=32`、`DEFAULT_DATA_COPY_NBURST=1`、`blockLen` 为 `uint16_t`（来源平台：宿主机 CANN 头文件阅读；证据等级：tool_observed）。
+- 头文件常量：`ONE_BLK_SIZE=32`、`DEFAULT_DATA_COPY_NBURST=1`、`blockLen` 为 `uint16_t`（来源平台：950（宿主机 CANN 头文件阅读）；证据等级：tool_observed）。
+
+增量（310P 混合 dtype 实例）：
+- 混合 dtype before：`kH maxdiff 1.375`、`kH written rows per head [69, 70] of 272`；`qsH maxdiff 0.625`、`qsH written rows per head [79, 78, 79, 78] of 112`；S 列呈 2 有值/2 零的交替（来源平台：310p；证据等级：tool_observed）。
+- 混合 dtype after：`kH maxdiff 0.0`、`kH written rows per head [257, 257] of 272`；`qsH maxdiff 0.0`、`qsH written rows per head [97, 97, 97, 97] of 112`；`fp16-input max diff vs ref 0.0`，`S[0,:20]` 与 `Sref[0,:20]` 完全一致（来源平台：310p；证据等级：tool_observed）。
 
 ## 失效边界
 
@@ -126,6 +131,9 @@ platforms: ["950"]
 - 本卡证据采集时 tiling 侧 `ubFormer` 被限制 ≤1024 元素（单次搬运 ≤4096B、blockLen ≤128 块）；更大的 `blockLen`（如 `ubFormer=24576` 对应 3072 块）仍在 `uint16_t` 范围内，但该量级因随后另一根因（UB 超额 507035）未单独上板验证。
 - `ONE_BLK_SIZE=32` 为本 CANN 版本/架构常量；其他架构或后续版本的块大小须按头文件重新核对。
 - 单位结论绑定 `DataCopy` + `DataCopyParams` 组合；同日另一独立轨迹（arch35/CANN 9.1.0）实测 `DataCopyPad` 搭配同一 `DataCopyParams` 结构时 blockLen 按**字节**解释（2M~4M 元素 tile bit-exact 通过）——两族接口对同一结构体的单位语义不同，混用族接口时必须分别核对。
+
+- 混合 dtype 实例的 D 取 32/64/128（均对齐）；若 D 不是 8 的倍数（fp32）或 16 的倍数（half），`blockLen` 还会遇到 32B 对齐问题，本 trace 未验证非对齐 D（未验证，推断需按目的 dtype 对齐到 32B 块）。
+- bf16 目的端未验证（m200 无 bf16 硬件，按 fp16 承载）。
 
 **未决项**：
 
@@ -182,3 +190,94 @@ platforms: ["950"]
 - `kernel_utils_base.h` `GetGMLen` 双重载：`burstLenUnit = 32; if (isMovAlignIntri) { burstLenUnit = 1; }`——按路径切换单位（来源平台：950；证据等级：tool_observed）。
 - `DataCopyPad`（dav_3510 impl）存在两组重载：`(LocalTensor, GlobalTensor, DataCopyParams, DataCopyPadParams)` 与 `(LocalTensor, GlobalTensor, DataCopyExtParams, DataCopyPadExtParams<T>)`（来源平台：950；证据等级：tool_observed）。
 - 该开发会话后续所有 kernel 版本均沿用统一 Ext 组写法（来源平台：950；证据等级：tool_observed）。
+
+## 增量实例：fp32 源 + half 目的端共用 DataCopyParams（batch3）
+
+### 现象
+
+整改 `100_BlockSparseAttnBwd` 时，`BsaPrep` kernel 要把 q/k/v 的 fp32 行转置/缩放后写成 half 的 `qsH/kH/vH` 工作缓冲。kernel 里只有一组 `DataCopyParams dp`，源是 fp32、目的是 half，`blockLen` 统一按 fp32 算：
+
+```cpp
+DataCopyParams dp;
+dp.blockCount = 1;
+dp.blockLen = static_cast<uint16_t>(dim_ * sizeof(float) / 32);
+dp.srcStride = 0;
+dp.dstStride = 0;
+...
+DataCopy(x_, src_[job][(r * heads_[job] + hh) * dim_], dp);   // fp32 源，正确
+Cast(h_, x_, RoundMode::CAST_NONE, dim_);
+...
+DataCopy(dst_[job][(hh * outp_[job] + r) * dim_], h_, dp);    // half 目的端，错误
+```
+
+下游 S GEMM 出现规律性缺列：
+
+```text
+S[0,:20] [0.7683067321777344, 1.5237727165222168, 0.0, 0.0,
+          -1.9406347274780273, -0.5384560823440552, 0.0, 0.0, ...]
+Sref[0,:20] [0.7683067321777344, 1.5237727165222168, -0.8847911357879639, -1.1660490036010742, ...]
+```
+
+`kH written rows per head [69, 70] of 272`、`qsH written rows per head [79, 78, 79, 78] of 112`——每 4 行只写了约 2 行，S 的列呈“2 列有值、2 列全 0”的交替模式。S 的错位不是 GEMM 的 N 对齐问题（N=272/112 都是 16 的倍数），而是 prep 的输出本身缺行。
+
+### 根因
+
+`DataCopyParams::blockLen` 的单位是 32 字节 block，不是元素个数。同一个 `blockLen` 对 fp32 源和 half 目的端代表的元素数不同：
+
+- 源 fp32：`dim_ * 4 / 32 = dim_/8` 个 block，正好 `dim_` 个 float；
+- 目的 half：若仍用 `dim_ * 4 / 32`，就是 `dim_/8` 个 block = `dim_/8 * 16 = 2*dim_` 个 half，是预期 `dim_` 的两倍。
+
+于是每次写 half 目的端会覆盖 2 行的量：第 r 行写入 `h_[0..dim-1]` 的正确值，紧接着的 `h_[dim..2dim-1]`（UB 里 `h_` 后半段的旧值/0）覆盖第 r+1 行。读回时第 r 行正确、第 r+1 行是旧值/0，形成“写 1 行、跳 1 行”的交替模式；`kH` 的 272 行里只有 69–70 行有值，`qsH` 的 112 行里只有 79 行有值，与覆盖粒度一致。
+
+### 解决配方
+
+before（一组 dp 同时用于 fp32 源和 half 目的端）：
+
+```cpp
+DataCopyParams dp;
+dp.blockCount = 1;
+dp.blockLen = static_cast<uint16_t>(dim_ * sizeof(float) / 32);
+dp.srcStride = 0;
+dp.dstStride = 0;
+...
+DataCopy(x_, src_[job][(r * heads_[job] + hh) * dim_], dp);   // fp32
+...
+DataCopy(dst_[job][(hh * outp_[job] + r) * dim_], h_, dp);    // half：错
+```
+
+after（源/目的各建一组，目的端用 `sizeof(half)`）：
+
+```cpp
+DataCopyParams dp;   // fp32 source
+dp.blockCount = 1;
+dp.blockLen = static_cast<uint16_t>(dim_ * sizeof(float) / 32);
+dp.srcStride = 0;
+dp.dstStride = 0;
+DataCopyParams dph;  // fp16 destination (blockLen unit is 32B, not elements!)
+dph.blockCount = 1;
+dph.blockLen = static_cast<uint16_t>(dim_ * sizeof(half) / 32);
+dph.srcStride = 0;
+dph.dstStride = 0;
+...
+DataCopy(x_, src_[job][(r * heads_[job] + hh) * dim_], dp);
+...
+DataCopy(dst_[job][(hh * outp_[job] + r) * dim_], h_, dph);   // 正确
+```
+
+规则：
+
+1. `blockLen` 永远按“字节数 / 32”计算，且要用**目的端元素类型**的 size；
+2. 一次 DataCopy 的源和目的 dtype 不同时，不要复用同一个 `DataCopyParams`；
+3. 写完怀疑缺行时，优先检查“目的端 blockLen 是否按源 dtype 算的”。
+
+### 设计决策
+
+- 选择拆成 `dp`/`dph` 两组参数，而不是在写完后再补一行：补写会引入额外的分支和地址计算，且无法修复已经被覆盖的下一行。
+- 没有把目的端也改成 fp32 再在 host 侧 cast：kernel 内 cast 是必须的（下游 GEMM 要 half），而且多一次 GM 往返更慢。
+- 没有用 `DataCopyPad`：m200 的 ExtParams 重载是 no-op（见 [PB-105](../compilation/pb_105_datacopypad_datacopyextparams_are_not_supported.md)）。
+
+### 预防
+
+- 写任何 `DataCopyParams` 时，先问“blockLen 的单位是什么、目的端元素多大”。
+- 同一 kernel 里有 dtype 转换时，源/目的各建一组 params，命名为 `dp_src`/`dp_dst`，避免误用。
+- 调试“输出缺行/缺列”时，先打印实际写入的行数/列数；如果与预期呈 1/2 或 1/4 关系，优先怀疑 blockLen 单位。

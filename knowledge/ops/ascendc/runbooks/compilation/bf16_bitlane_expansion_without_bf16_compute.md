@@ -12,7 +12,7 @@ sources:
   - resource: https://gitcode.com/cann/asc-devkit/blob/8746f7ced6cef47e3fd7abd64c0eb827e28e2b56/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/data_padding/Duplicate.md
     role: constraint
 created_at: "2026-10-28T09:52:17Z"
-updated_at: "2026-10-28T09:52:17Z"
+updated_at: '2026-12-04T03:49:25Z'
 platforms: ["310p"]
 ---
 
@@ -52,7 +52,28 @@ fp32_bits = (uint32)bf16_bits << 16
 - 先 `Duplicate(f16v, 0, 2*blk)`：把 `2*blk` 个 int16（= `blk` 个 fp32）全清零，保证低半字为 0；
 - 再 `Scatter<int16_t>(f16v, src16, off, 0, blk)`：把第 i 个 bf16 写到字节偏移 `4i+2` 处，正好覆盖元素 i 的高半字。
 
-偏移表由 host 一次生成并缓存：`(torch::arange(N).to(int32) * 4 + 2)`，其中 `N` 覆盖最大块元素数。之所以必须**由 host 生成并通过 GM 传入**、而不是在核内算出来，是因为在这条 310P 路线上"设备内生成偏移表"会挂死（同仓既有经验），只能按"常量表 H2D 落盘 + 整机同步一次"的纪律处理——裸 `aclrtlaunch_*` 启动不受 torch 流事件约束，若不同步，`Scatter` 可能读到还没落盘的常量表。
+偏移表由 host 一次生成并缓存：`(torch::arange(N).to(int32) * 4 + 2)`，其中 `N` 覆盖最大块元素数。之所以必须**由 host 生成并通过 GM 传入**、而不是在核内算出来，是因为在这条 310P/CANN 9.1.0 路线上"设备内生成偏移表"会挂死（同仓既有经验，本 trace 未复现；CANN 9.0.0 的核内建表实测可用，见版本边界补充），只能按"常量表 H2D 落盘 + 整机同步一次"的纪律处理——裸 `aclrtlaunch_*` 启动不受 torch 流事件约束，若不同步，`Scatter` 可能读到还没落盘的常量表。
+
+### 版本边界补充：CANN 9.0.0 可在核内生成偏移表（9.1.0 路线仍以 host 表为准）
+
+另一条独立的 310P 轨迹（SlaFwd，dav-m200，CANN 9.0.0）实测：偏移表 `4i+2` 可以在 kernel 启动时用向量指令生成并缓存，不必 host H2D：
+
+```cpp
+/* Byte-offset table {4i+2} (high half-word of f32 slot i), i in [0, count). */
+__aicore__ inline void BuildBf16Offsets(const LocalTensor<int32_t> &hi, int32_t count)
+{
+    CreateVecIndex(hi, static_cast<int32_t>(0), static_cast<uint32_t>(count));
+    Muls(hi, hi, static_cast<int32_t>(4), count);
+    Adds(hi, hi, static_cast<int32_t>(2), count);
+}
+```
+
+该轨迹的 `sla_bf16_cvt` 在 mode 0（bf16→f32 宽化）中先 `Duplicate` 清零 f32 区、再用该表 `Scatter` 写高半字；同一 kernel 的 mode 2（f32→bf16 收窄）走独立的 RNE 位链。host 侧用 `TORCH_CHECK(n>0 && n%16==0)` fail-loud，不建 host 表。
+
+与本节主卡（CANN 9.1.0，核内建表会挂死）的边界需要并列理解：**「核内建表是否可用」是 CANN 版本/构建路线相关的条件事实，不是普遍结论**。采用前按目标 CANN 版本做一次单块小案例验证；9.1.0 路线仍按 host 常量表 + `npuSynchronizeDevice()` 执行。
+
+该轨迹的验证信号（SlaFwd，CANN 9.0.0）：mode 0 位级探针在 n=16/48/128/4096/4112/8240/65536 上 `TOTAL_BAD=0`，随机原始 bf16 位型 4112/65536 亦 `TOTAL_BAD=0`；R2 全量精度 50/50、确定性 5/5；profiler 中 `sla_bf16_cvt` 为 AI_CORE（case1 8.8%、case16 12.3%），kernel 列表不再出现 bf16 AI_CPU cast 行（来源平台：310p；证据等级：tool_observed）。
+
 
 ## 解决配方
 
@@ -112,7 +133,7 @@ kernel 侧读表（懒加载，只在 bf16 分支执行一次，随后 `MTE2_V` 
 
 - **为什么不用 `Cast`**：310P 没有 bf16↔fp32 的可用转换通路，强行写 `Cast<float, bfloat16_t>` 在该平台不会得到可用的硬件指令；位展开用的是纯整数/向量指令，与 bf16 支持无关。
 - **为什么选 `Scatter` 而不是逐元素写**：`Scatter` 一次处理整块（`blk` 个元素），保持"热路径零标量逐元素"的纪律；`Duplicate` + `Scatter` 正好与同仓既有的 bf16↔fp16/fp32 平铺转换 kernel 用的"奇槽展开"同构，属于对既有实证模式的复用而不是新发明。
-- **为什么偏移表放 host**：核内生成偏移表在本平台会挂死；且常量表只需一次 H2D，缓存成 `static torch::Tensor` 可在多次调用间复用，代价是一次 `npuSynchronizeDevice()`。
+- **为什么偏移表放 host（CANN 9.1.0 路线）**：在该版本/构建路线上核内生成偏移表会挂死（同仓既有经验，本 trace 未复现；CANN 9.0.0 的核内建表实测可用，见上文「版本边界补充」）；且常量表只需一次 H2D，缓存成 `static torch::Tensor` 可在多次调用间复用，代价是一次 `npuSynchronizeDevice()`。
 - **为什么必须整机同步而不是只靠流序**：kernel 是 `aclrtlaunch_*` 裸启动，不进入 torch 的流事件依赖链；H2D 拷贝完成后若只做流内同步，裸 kernel 仍可能先于拷贝读到表。这是"裸启动不受流序约束"在本方案里的直接落点。
 - **被放弃的写法（有 diff 证据）**：最初对 fp16 分支写成了"手算基址 + 统一用 int16 目的类型"——
 
@@ -169,7 +190,7 @@ kernel 侧读表（懒加载，只在 bf16 分支执行一次，随后 `MTE2_V` 
 //   fp16: Cast<float,half> CAST_NONE（精确升 f32：half→fp32 CAST_NONE 位级精确）;
 //   bf16: bf16 位型<<16 == fp32 位型（精确）—— 整块 int16 Scatter 到奇槽
 //         展开：Duplicate 偶槽清零 + Scatter 奇槽 4i+2（字节偏移表 host 常量
-//         MTE2 载入；设备内生成偏移表会挂死）。
+//         MTE2 载入；设备内生成偏移表会挂死（CANN 9.1.0 路线；9.0.0 见版本边界补充））。
 //
 // 事件与对齐纪律:
 //   无 DataCopyPad —— 全部整块 DataCopy，字节数 64·H·{2,4}B 恒为 32B 倍数
@@ -490,6 +511,8 @@ TORCH_LIBRARY_IMPL(npu, PrivateUse1, m) {
 - 对参考实现（同算子的 torch eager 组合）的加速幅度也体现出这条开销：与**同元素量级的 fp16 例**配对比较时，bf16 例相对参考实现的加速幅度约为 fp16 例的 0.2 倍；而最小的 bf16 例因为参考侧本身极轻（参考耗时被 host 开销主导），相对加速幅度反而更高。以上为同算子内部两条 dtype 路线的成对对比（来源平台：310P；单次采集，不构成通用预期收益）。
 - 未验证精度影响：本卡路径与 fp32 路径共用后续扫描逻辑，bf16 例的精度已实测为双逐位一致（见「验证信号」），因此性能取舍不涉及精度退化。
 
+- 另一条 310P/CANN 9.0.0 轨迹的宽化路线（SlaFwd，同算子内 vs 上一轮 host AI_CPU cast 路线，来源平台 310p）：case1 asc 改善约 3.2%、case2 约 7.6%、case46 约 33%；大 bf16 输出例略退化（case12 +0.7%、case16 +3.9%、case24 +3.1%、case40 +1.2%，相对同一路线）。
+
 ## 预防
 
 1. 迁移前先确认目标平台有没有 bf16 运算通路；没有就用"位展开"，不要在 kernel 里写 bf16 算术（会退化成不可用或极慢的模拟）。
@@ -509,6 +532,8 @@ TORCH_LIBRARY_IMPL(npu, PrivateUse1, m) {
 - 设备侧取证：bf16 大例在 `kernel_details.csv` 中 `vec_ratio≈0.90`、`scalar_ratio≈0.16`、`Block Num=8`，说明展开走的是 vector 单元且多核正常铺开（来源平台：310P；证据等级：tool_observed）。
 - 相对开销：同元素量级的 bf16 例 kernel 时长约为 fp16 例的 2.46 倍（来源平台：310P；证据等级：tool_observed）。
 
+- 另一条 310P/CANN 9.0.0 轨迹（SlaFwd，核内建表路线）：mode 0 位级探针 n=16/48/128/4096/4112/8240/65536 全部 `TOTAL_BAD=0`，随机原始位型 4112/65536 `TOTAL_BAD=0`；R2 全量精度 50/50、确定性 5/5（来源平台：310p；证据等级：tool_observed）。
+
 ## 失效边界
 
 - **块元素数上限 = 偏移表项数**：偏移表只有固定项（本例 `64×64`），块元素数超过它就必须扩表或把块再切小，否则 `Scatter` 越界读表。
@@ -521,10 +546,12 @@ TORCH_LIBRARY_IMPL(npu, PrivateUse1, m) {
   1. bf16 展开路径比 fp16 慢 2.46 倍，优化方向（用 `Gather` 对偶展开、对齐搬运 + 整数位操作、或先 `Cast` 到 fp16 再补位）**均未尝试**；下一步应先做单算子 profiling 确认 `Scatter` 与 `Duplicate` 各自占比，再决定是否值得换。
   2. 偏移表长度与块长的耦合关系没有做成 host 侧自动校验（当前靠快路径门 `H ≤ 64` 隐式保证），换个块长参数时容易踩边界。
 
+- 版本边界：另一条 310P/CANN 9.0.0 轨迹实测核内 `CreateVecIndex/Muls/Adds` 建表可用（SlaFwd `sla_bf16_cvt`，位级探针 TOTAL_BAD=0）；本卡主路线（CANN 9.1.0）的「核内建表会挂死」边界只对该版本/构建路线成立。采用前按目标 CANN 版本做单块验证。
+
 ## 坏实践
 
 - 在 310P 上直接写 bf16 算术或 `Cast<float, bfloat16_t>`，期望编译器"自动降级"——不会，且报错/表现不直观。
-- 偏移表在核内生成（会挂死）或每次调用重新 `arange` 一遍（多一次 H2D + 同步）。
+- CANN 9.1.0 路线把偏移表放核内生成（会挂死；9.0.0 路线见上文版本边界补充）或每次调用重新 `arange` 一遍（多一次 H2D + 同步）。
 - `Duplicate` 长度只给 `blk`（少了一半），或用"未清零的缓冲"验证——残留脏数据在数值分布恰好为 0 的用例上不会暴露。
 - 用"手算基址 + 统一 int16 目的类型"处理混合 dtype 载入（本会话中被自查拦下的写法），可读性差、绕过类型检查，且 `GlobalTensor` 已带偏移时必错。
 - 认为"fp16 与 bf16 都是 16 位，所以展开方式可以互换"——fp16 是 1+5+10 的独立编码，**不能**用移位展开，必须走 `Cast`（`CAST_NONE` 在 310P 上对 half→fp32 是位级精确的）。

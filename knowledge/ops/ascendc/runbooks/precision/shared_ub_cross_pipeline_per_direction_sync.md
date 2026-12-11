@@ -12,7 +12,7 @@ sources:
   - resource: https://gitcode.com/cann/asc-devkit/blob/8746f7ced6cef47e3fd7abd64c0eb827e28e2b56/docs/zh/api/SIMD-API/basic_api/sync_control/intra_core_sync/SetFlag_WaitFlag_ISASI.md
     role: constraint
 created_at: '2026-09-16T11:08:02Z'
-updated_at: "2026-12-03T08:17:00Z"
+updated_at: '2026-12-07T10:00:00Z'
 platforms: ["950", "310p"]
 ---
 
@@ -30,15 +30,46 @@ Ascend950（arch35/DAV_3510）上多个相互独立的算子开发会话出现�
 
 另一条独立轨迹（Ascend310P3，CANN 9.1.0）命中同一族根因的另一种形态：稀疏 attention kernel 的 per-visit PV 主循环里，V 管写完权重 strips 后紧接 MTE3 把同一块 UB 搬进 L1，中间只留了护前半段的那一对事件；输出形态像"当前 visit 的概率乘上了另一块的 V"，误差随 visit 位置漂移、并偶发 NaN。详见 `## 解决配方` 的「310P/CANN 9.1.0 补充」。
 
+同根因的再一种形态（Ascend310P3 + CANN 9.0.0，另一条独立轨迹）：GCModule 的融合 LayerNorm+ReLU kernel 在样例 9/9 通过后，全量 50 case 从第 17 个 case 起出现大面积失败：
+
+```
+[case 26] [2, 256, 11, 7]  bfloat16: matched=0.500786 maxabs=1.789e+01 pass=False
+[case 35] [4, 256, 11, 7]  bfloat16: matched=0.501116 maxabs=9.625e+01 pass=False
+[case 36] [4, 256, 7, 11]  float32 : matched=0.250000 maxabs=3.833e+02 pass=False
+```
+
+其余 case 全部逐位通过。失败集合的共同点是 `tasks = b × nChunks > 8`（8 个 AIV 核，每核执行多于 1 个 task）。单独用探针跑 case 36 `[4,256,7,11]`（`b=4, cr=64, hw=77`）得到：
+
+```
+manual-torch vs golden: 0.0
+our-kernel LN vs torch LN: 607.8665771484375
+bad channels: [0..255] count 256 / 256
+y2 maxdiff our vs torch: 383.3251953125
+```
+
+即 golden 与手写 torch 表达式完全一致，错的是 kernel 的 LN 输出，且 256 个通道全错。根因是 task 循环复用同一组 UB 缓冲：`LoadRow` 末尾的 V→MTE2 只覆盖「本次装载→掩码」，`DoTask` 后半段的 `ReduceSum/Adds/Mul` 仍读同一组缓冲；下一个 task 的 MTE2 装载覆盖旧行，形成 V→MTE2 WAR。失败比例恰好是 1/nWaves 的整数分数（0.25、0.50），是该竞态的判别指纹。
+
+同根因的又一种形态（Ascend310P3 + CANN 9.0.0，另一条独立轨迹）：`100_BlockSparseAttnBwd` 的 `BsaPds` kernel 逐行读 S、dP（fp32）并写 P、dS（half）。逐段对拍显示 S、delta、dP 都与参考逐位一致，但 P（softmax 概率）出现成片垃圾，且每次运行坏的行不同：
+
+```text
+P bad rows [8, 9, 10, 11, 12, 13, 14, 15] count 89 of 97
+row 8 P sum 16.398189544677734 ref 0.9999999403953552
+```
+
+P 的值不是 NaN，而是“看起来像另一行的 P”或旧值，行和从 1.0 变成 16.4；重跑后坏行列表会变（第一次 8..15，下一次 9..17），是时序问题而不是公式错误。根因是 `BsaPds`/`BsaPrep` 的行循环复用 `s_`/`d_` 等 UB 缓冲：上一行的向量读还没结束，下一行 `DataCopy` 已覆盖同一块 UB，形成 V→MTE2 WAR。
+
 ## 适用场景
 
 - 工程形态：AscendC kernel（纯 AIV 向量路线）用 `TBuf`/裸 LocalTensor 手工管理 UB 缓冲、跨流水线复用同一缓冲的数据流；含"搬运→计算→搬运"循环、多步计算链经 GM workspace 传递、层间/阶段间中转拷贝的算子。
 - API 路径：`SetFlag/WaitFlag<HardEvent::V_MTE3 / MTE3_MTE2 / V_MTE2 / MTE2_V / MTE2_MTE3>`（`kernel_operator_block_sync_intf.h` / `kernel_event.h`）；`PipeBarrier<PIPE_ALL>`；`TQue<TPosition::VECIN/VECOUT>`；`DataCopyPad`（MTE2/MTE3）；`Cast/Duplicate/Mul/ReduceSum`（V）。
 - 验证过的平台与 CANN 版本：Ascend950PR（arch35/DAV_3510），CANN 9.1.0 与 9.2.0（四个独立会话）。
 - 验证过的平台与 CANN 版本（补充）：Ascend310P3（dav-m200 / DAV_2002），CANN 9.1.0（另一条独立轨迹，单算子 kernel 直调，验证方向为 V→MTE3）。
+- 验证过的平台与 CANN 版本（补充）：Ascend310P3（dav-m200 / DAV_2002），CANN 9.0.0（另一条独立轨迹，kernel 直调；多波次 task 复用 UB 缓冲的 V→MTE2 方向）。
 - 适用粒度：platform_wide——该平台 AIV 流水线模型的架构性约束，与算子无关。
 - 路线优先级：recommended_fastpath（正确性必需，无替代）。
 - 明确不适用 / 未验证场景：使用 TQue（EnQue/DeQue）且队列方向恰好覆盖实际数据流方向时的自动同步路径；下文的 MIX 对照只覆盖同一 AIV 的暂存块，Cube 内的事件与其他架构须另行验证。
+
+- 验证过的平台与 CANN 版本（补充二）：Ascend310P3（dav-m200 / DAV_2002），CANN 9.0.0（另一条独立轨迹，kernel 直调；逐行循环复用 UB 缓冲的 V→MTE2 WAR）。
 
 ## 根因
 
@@ -47,7 +78,7 @@ ascend950 的 MTE2（GM→UB 搬入）、V（向量计算）、MTE3（UB→GM �
 依赖方向矩阵与各自现象：
 
 1. **V→MTE3（生产者-消费者 RAW）**：V（Cast/Duplicate/标量写）写 UB 后直接发起 DataCopyPad 写 GM，MTE3 可能读到旧数据 → 输出整体错值。
-2. **V→MTE2（缓冲复用 WAR）**：V 还在读缓冲时，下一轮 MTE2 DataCopyPad 覆写同一缓冲 → 部分元素被新旧混杂数据污染（典型指纹：约 1/3 元素错、fp32 路径不受影响、非确定出现、Q/K 串数据）。
+2. **V→MTE2（缓冲复用 WAR）**：V 还在读缓冲时，下一轮 MTE2 DataCopyPad 覆写同一缓冲 → 部分元素被新旧混杂数据污染（典型指纹：约 1/3 元素错、fp32 路径不受影响、非确定出现、Q/K 串数据）。多波次 task 形态：`DoTask` 末尾的向量读未完成，下一 task 的 `LoadRow` 已发起 MTE2 装载覆写同一组缓冲（GCModule；指纹 `matched` 恰好为 `1/nWaves` 的整数分数，如 0.25/0.50）。
 3. **MTE2→V（搬运就位 RAW）**：DataCopyPad 异步返回不代表搬运完成，V 立即读取读到未就位数据。
 4. **MTE2→MTE3（纯搬运流 RAW）**：GM→UB→GM 中转拷贝中 MTE3 在 MTE2 写完成前读 UB。
 5. **MTE3→MTE2（GM 写读链/跨轮 WAR）**：本步 MTE3 写回未完成，下一步 MTE2 已开始读；或上一轮 MTE3 未读完 UB、下一轮 MTE2 已覆写。
@@ -298,6 +329,242 @@ __aicore__ inline void BenchNoHarnessGqa<D_T_Q, IS_CAUSAL, SCALE_MODE>::StoreHal
 - 这里前后两对事件**同属 V→MTE3 方向**，故复用同一个 `evZa` 是安全的；"每方向独立 eventId"约束的是**不同方向之间**不得共号（950 轨迹上 MTE3_MTE2 与 MTE2_V 共号曾直接产生 NaN）。同方向的多对事件串行化不会互相踩踏。
 - 这里的判别探针必须**站在消费端视角**取样：同一时刻读 `a16`（V 队列视角）永远是新鲜的，只有读 MTE3 将要搬走的 `anz` 才能看到旧内容。这是本族问题最容易做错的探针设计。
 
+### 310P/CANN 9.0.0 补充：SlaFwd 三处跨管线竞争（同一根因族的三个方向）
+
+一条 Ascend310P3（dav-m200，CANN 9.0.0）的 SlaFwd 轨迹在把逐行 kernel 改成 tile 批处理时，同一根因族连续命中三处，覆盖 MTE3→MTE2、V→MTE2、V→MTE3 三个方向：
+
+- **fmap tile 循环（MTE3→MTE2，WAR）**：`CopyOut2D`（MTE3）之后没有全屏障，循环下一轮 `CopyIn2D`（MTE2）立即覆盖同一 `sBuf`，而 MTE3 还在读旧数据。表现：elu/relu 这种纯 elementwise、无归约的路径整块错乱（case0 `maxabs_vs_golden=5.404e+04`），错误行不固定、随运行变化。
+- **rowdot ksum staging（V→MTE2，WAR）**：`Gather`（V）把 `row` 当源读完后，tile 循环的 `CopyIn2D`（MTE2）覆盖 `row`，V 尚未读完。表现：广播错。
+- **RW3 fmap mode-0（V→MTE3，RAW）**：`SoftMax<float>`（V）写 `work` 后立刻 `CopyOut2D`（MTE3），MTE3 读到未完成的 V 结果。表现：每行行首正确、行尾垃圾/负值（直检 `maxabs 9.813`、最差行和 `-366`）。
+
+修复（三处都是补 `PipeBarrier<PIPE_ALL>`；before → after）：
+
+```cpp
+// (1) fmap tile: CopyOut(MTE3) 后补全屏障，保护下一轮 CopyIn(MTE2) 的覆盖
+// before（elu 分支；relu 与 mode0 同样缺）
+PipeBarrier<PIPE_ALL>();
+CopyOut2D(gO, sBuf, t0 * D, rt, D, 0, 0);
+} else {
+// after
+PipeBarrier<PIPE_ALL>();
+CopyOut2D(gO, sBuf, t0 * D, rt, D, 0, 0);
+PipeBarrier<PIPE_ALL>();   // MTE3 read of sBuf before next tile's CopyIn overwrites it
+} else {
+```
+
+```cpp
+// (2) rowdot ksum staging: V 读完 row 前不得被下一轮 CopyIn 覆盖
+// before
+for (int32_t t = 0; t < R; ++t) {
+    Gather(kTile[t * DP], row, tabId, 0u, static_cast<uint32_t>(DP));
+}
+PipeBarrier<PIPE_V>();
+// after
+for (int32_t t = 0; t < R; ++t) {
+    Gather(kTile[t * DP], row, tabId, 0u, static_cast<uint32_t>(DP));
+}
+PipeBarrier<PIPE_ALL>();   // V reads of `row` finish before the tile loop overwrites it
+```
+
+```cpp
+// (3) fmap mode-0: V 产出被 MTE3 立即消费
+// before
+SoftMax<float>(work, sBuf, ws, st, si);
+PipeBarrier<PIPE_V>();
+CopyOut2D(gO, work, t0 * D, rt, D, 0, 0);
+// after
+SoftMax<float>(work, sBuf, ws, st, si);
+PipeBarrier<PIPE_ALL>();   // V-pipe result visible to the MTE3 copy-out
+CopyOut2D(gO, work, t0 * D, rt, D, 0, 0);
+```
+
+检查清单：每个 `CopyOut` 之后、每个「UB 被下一轮 CopyIn 复用」的边界、每个「V 产出立即被 MTE3 消费」的边界，都应有 `PipeBarrier<PIPE_ALL>`。
+
+### 310P/CANN 9.0.0 补充：多波次 task 复用缓冲的 V→MTE2 WAR（GCModule）
+
+kernel 的任务循环是：
+
+```cpp
+for (int32_t t = blk; t < tasks; t += step) {
+    const int32_t s = t / nChunks;
+    const int32_t ch = t - s * nChunks;
+    int32_t c0 = ch * chunkC;
+    int32_t clen = cr_ - c0;
+    if (clen > chunkC) { clen = chunkC; }
+    DoTask(s, c0, clen);
+}
+```
+
+`DoTask` 开头 `LoadRow` 用 MTE2 把 `y_`/`lnwF_`/`lnbF_` 装进同一组 UB 缓冲，随后做 LayerNorm 的向量读与归约。`LoadRow` 末尾确实有一个 `SetFlag<V_MTE2>/WaitFlag<V_MTE2>`，但它只覆盖「装载 + 掩码」这两段向量操作：
+
+```cpp
+    __aicore__ inline void LoadRow(LocalTensor<float> &dstF, GlobalTensor<T> &gm, int64_t off)
+    {
+        ...
+        Mul(dstF, dstF, mask_, padN);
+        PipeBarrier<PIPE_V>();
+        SetFlag<HardEvent::V_MTE2>(0);
+        WaitFlag<HardEvent::V_MTE2>(0);
+    }
+```
+
+`DoTask` 后半段的 `ReduceSum(red_, y_, ...)`、`Adds(tmp_, y_, -mean, ...)`、`Mul(y_, tmp_, tmp_, ...)` 仍然引用同一组缓冲，但它们发生在 `LoadRow` 返回之后。下一个 task 的 `LoadRow` 重新发起 MTE2 装载时，只要当前 task 的这些向量读还没完成，就会形成 WAR 竞态：新数据覆盖旧行，LayerNorm 读到半新半旧的值。因为只有「每核 >1 task」时才会发生 task 间覆盖，失败比例恰好是 `1/nWaves` 的整数分数（0.25、0.50）。
+
+before（`DoTask` 末尾只有 MTE3→V 的收尾，没有 V→MTE2）：
+
+```cpp
+    __aicore__ inline void DoTask(int32_t s, int32_t c0, int32_t clen)
+    {
+        LoadRow(y_, y1Gm_, static_cast<int64_t>(s) * cr_);
+        LoadRow(lnwF_, lnwGm_, 0);
+        LoadRow(lnbF_, lnbGm_, 0);
+        // ---- LayerNorm over cr (biased variance, eps 1e-5) ----
+        ReduceSum(red_, y_, work_, cr_);
+        SetFlag<HardEvent::V_S>(0);
+        WaitFlag<HardEvent::V_S>(0);
+        const float mean = red_.GetValue(0) / static_cast<float>(cr_);
+        Adds(tmp_, y_, -mean, cr_);
+        PipeBarrier<PIPE_V>();
+        Mul(y_, tmp_, tmp_, cr_);
+        PipeBarrier<PIPE_V>();
+        ReduceSum(red_, y_, work_, cr_);
+        SetFlag<HardEvent::V_S>(0);
+        WaitFlag<HardEvent::V_S>(0);
+        const float var = red_.GetValue(0) / static_cast<float>(cr_);
+        const float inv = 1.0f / sqrt(var + kLnEps);
+        Muls(y_, tmp_, inv, cr_);
+        PipeBarrier<PIPE_V>();
+        Mul(y_, y_, lnwF_, cr_);
+        PipeBarrier<PIPE_V>();
+        Add(y_, y_, lnbF_, cr_);
+        PipeBarrier<PIPE_V>();
+        Relu(y_, y_, cr_);
+        PipeBarrier<PIPE_V>();
+        if (rnd_ != 0) {
+            RoundFp16(y_, cr_);
+        }
+        // ---- store this chunk (aligned count) ----
+        if constexpr (sizeof(T) == 2) {
+            Cast(outT_, y_[c0], RoundMode::CAST_NONE, clen);
+            PipeBarrier<PIPE_V>();
+            SetFlag<HardEvent::V_MTE3>(0);
+            WaitFlag<HardEvent::V_MTE3>(0);
+            DataCopy(outGm_[static_cast<int64_t>(s) * cr_ + c0], outT_, clen);
+        } else {
+            SetFlag<HardEvent::V_MTE3>(0);
+            WaitFlag<HardEvent::V_MTE3>(0);
+            DataCopy(outGm_[static_cast<int64_t>(s) * cr_ + c0], y_[c0], clen);
+        }
+        SetFlag<HardEvent::MTE3_V>(0);
+        WaitFlag<HardEvent::MTE3_V>(0);
+    }
+```
+
+after（在 `DoTask` 末尾增加显式 V→MTE2 收尾栅栏）：
+
+```cpp
+        SetFlag<HardEvent::MTE3_V>(0);
+        WaitFlag<HardEvent::MTE3_V>(0);
+        // Multi-wave safety: when one core runs several tasks, the next task's
+        // GM->UB load overwrites y_/lnwF_/lnbF_ which this task's LayerNorm
+        // vector ops still read.  The V_MTE2 flag raised inside LoadRow covers
+        // only the load-and-mask ops, so an explicit drain is required here.
+        SetFlag<HardEvent::V_MTE2>(0);
+        WaitFlag<HardEvent::V_MTE2>(0);
+    }
+```
+
+### 310P/CANN 9.0.0 补充：BsaPds/BsaPrep 行循环复用 s_/d_ 的 V→MTE2 WAR
+
+`BsaPds` 的行循环（修复前）：
+
+```cpp
+for (int64_t t = GetBlockIdx(); t < sqP_; t += GetBlockNum()) {
+    DataCopy(s_, sGM_[t * skP_], dp);
+    DataCopy(d_, dpGM_[t * skP_], dp);
+    Mte2ToV();
+    ... // Adds/Exp/Mul/Cast，读取 s_ 和 d_
+    DataCopy(pGM_[t * skP_], ph_, dph);
+    DataCopy(dsGM_[t * skP_], dh_, dph);
+    PipeBarrier<PIPE_ALL>;
+}
+```
+
+`s_`、`d_` 是每行复用的 UB 缓冲。`PipeBarrier<PIPE_ALL>` 只能保证已发射指令的顺序，**不能替代 V→MTE2 的 WAR 同步**：上一行的向量指令（Exp/Mul/Cast）可能还在读 `s_`/`d_`，下一行的 `DataCopy(s_, sGM_[...])` 就已经把新数据写进同一块 UB，导致上一行的结果被污染。由于 8 个 block 的推进速度不同，坏行会随运行变化。同类问题在 `BsaPrep`（`x_` 跨 task 复用）和 `BsaStore3`（`x_/y_` 复用）也存在。
+
+新增同步 helper（verbatim）：
+
+```cpp
+__aicore__ inline void Mte3ToV()
+{
+    TEventID id = GetTPipePtr()->FetchEventID(HardEvent::MTE3_V);
+    SetFlag<HardEvent::MTE3_V>(id);
+    WaitFlag<HardEvent::MTE3_V>(id);
+}
+
+__aicore__ inline void Mte3ToMte2()
+{
+    TEventID id = GetTPipePtr()->FetchEventID(HardEvent::MTE3_MTE2);
+    SetFlag<HardEvent::MTE3_MTE2>(id);
+    WaitFlag<HardEvent::MTE3_MTE2>(id);
+}
+
+__aicore__ inline void VToMte2()
+{
+    TEventID id = GetTPipePtr()->FetchEventID(HardEvent::V_MTE2);
+    SetFlag<HardEvent::V_MTE2>(id);
+    WaitFlag<HardEvent::V_MTE2>(id);
+}
+```
+
+`BsaPds` 的修复（循环顶部 `VToMte2()`）：
+
+```cpp
+// before
+for (int64_t t = GetBlockIdx(); t < sqP_; t += GetBlockNum()) {
+    DataCopy(s_, sGM_[t * skP_], dp);
+    DataCopy(d_, dpGM_[t * skP_], dp);
+    Mte2ToV();
+
+// after
+for (int64_t t = GetBlockIdx(); t < sqP_; t += GetBlockNum()) {
+    VToMte2();   // previous row's vector reads of s_/d_ must finish first
+    DataCopy(s_, sGM_[t * skP_], dp);
+    DataCopy(d_, dpGM_[t * skP_], dp);
+    Mte2ToV();
+```
+
+`BsaPrep` 的修复：
+
+```cpp
+// before
+DataCopy(x_, src_[job][(r * heads_[job] + hh) * dim_], dp);
+Mte2ToV();
+// after
+VToMte2();   // previous task's Muls/Cast reads of x_ must finish first
+DataCopy(x_, src_[job][(r * heads_[job] + hh) * dim_], dp);
+Mte2ToV();
+```
+
+`BsaPrep`/`BsaPds`/`BsaStore3` 的 store 之后：
+
+```cpp
+VToMte3();
+DataCopy(dst, src, dp);
+Mte3ToV();      // 下一轮 Cast 复用 h_/ph_/dh_
+// 或
+Mte3ToMte2();   // 下一轮 DataCopy 复用 x_/y_
+```
+
+规则：
+
+1. 循环体内复用 UB 缓冲时，按“上一轮最后读者 → 下一轮写者”的方向插 HardEvent；
+2. `PipeBarrier<PIPE_ALL>` 不能代替跨流水（V/MTE2/MTE3）的 WAR 同步；
+3. 先用 `GetTPipePtr()->FetchEventID(...)` + `SetFlag/WaitFlag` 包成 helper，避免每处手写出错；
+4. 同步放在循环顶部（`VToMte2()`）比在上一轮末尾更直接，且不依赖上一轮是否正常结束。
+
+**与 multi-burst 尾部零洞区分**：本条的坏区是整行/多行随机损坏（坏行列表随运行变化，行和可能从 1.0 变成 16.4），不是固定尾部 128–512B 的零洞；后者是 DataCopy 多 burst 丢尾的独立根因，见 [dav-m200 DataCopy multi-burst 尾部丢数据](../runtime/dav_m200_datacopy_multi_burst_tail_drop.md)。不要把两者混为同一修复。
+
 ### 判别与探针方法
 
 - 触发信号：多步骤/多段 AIV kernel 输出"整体错值/NaN/垃圾 idx 但无任何报错"；"单层/单段/对齐路径全对、跨段/低精度路径全错"的组合对照（单层全过 + 多层全错 = 层间传递路径问题；fp32 全过 + fp16/bf16 部分错 = 中转缓冲跨流水线复用）。
@@ -326,13 +593,18 @@ __aicore__ inline void BenchNoHarnessGqa<D_T_Q, IS_CAUSAL, SCALE_MODE>::StoreHal
 - 为什么 GM→UB→GM 纯搬运不用 TQue：TQue 位置（VECIN/VECOUT）绑定固定流水方向语义；纯搬运流没有 V 参与，EnQue/DeQue 提供的依赖与实际需要的依赖不匹配，编译器不报错但静默产生数据竞争。
 - 为什么 MTE3_MTE2 放在写回段末尾：它保护的是"本函数的 GM 写 → 下一函数的 GM 读"这条链，放在最后一个 DataCopyPad 之后语义最准确。
 - 被放弃方案：改用 `TQue` 自动同步（改动面大；且方向不匹配时不安全，见变体二）；GM workspace 缓存中间结果（另一轨迹实测未修复且引入 507035）。
-- 当前方案路线档位：recommended_fastpath（正确性必需；事件对 vs PIPE_ALL vs TQue 的性能对比未量化，见遗留问题）。
+- 当前方案路线档位：recommended_fastpath（正确性必需；事件对 vs PIPE_ALL vs TQue 的性能对比未量化，见 `## 失效边界` 的未决项）。
+- GCModule 多波次补充：选择在 `DoTask` 末尾加栅栏，而不是把 `LoadRow` 里的 V_MTE2 移到 `DoTask` 末尾：`LoadRow` 内部的栅栏保护的是「本次装载→掩码」的依赖，仍需保留；任务边界需要额外的独立栅栏。
+- GCModule 多波次补充：没有改成每 task 独立缓冲：`cr ≤ 512`，UB 预算有限，多缓冲会挤压其他 buffer；一个 V→MTE2 栅栏的成本远低于复制缓冲。当前方案属 recommended_fastpath。
 
 ## 系统信息
 
 - 硬件/软件：Ascend950PR（arch35/DAV_3510），CANN 9.1.0 与 9.2.0；硬同步事件枚举见 `x86_64-linux/ascendc/include/basic_api/impl/kernel_event.h`（MTE3_V/V_MTE3/MTE3_MTE2/MTE2_MTE3/MTE2_V/V_MTE2 等）与 `kernel_operator_block_sync_intf.h`。
 - 实例算子（四个独立会话）：BenchNoHarnessMlaProlog（纯 AIV 多步链，`op_kernel/arch35/mla_prolog.h`）、BenchNoHarnessGru（GRU 门计算/层间拷贝，`op_kernel/arch35/bench_no_harness_gru.h`）、BenchNoHarnessGqa（GQA 注意力，`op_kernel/arch35/bench_no_harness_gqa.h`）、BenchNoHarnessTopK（TopK，`op_kernel/arch35/bench_no_harness_top_k.h`）。
 - 硬件/软件（310P 补充）：Ascend310P3（dav-m200 / DAV_2002），CANN 9.1.0，kernel 直调 + torch 扩展（`bash build.sh` → `build/lib<generic>_ops.so`）；涉及 `kernel/kernel_entry.cpp`（PV 主循环）与 `tests/probe.py`（双视角探针）。
+- 硬件/软件（310P/CANN 9.0.0 补充）：Ascend310P3（dav-m200），CANN 9.0.0；`48_GCModule/op_kernel/gc_transform.cpp`（`GcLnRelu<T>::LoadRow/DoTask/Process`）、`48_GCModule/op_host/gc_module.cpp`、`48_GCModule/precision/prec_run.py`；构建 `cmake .. -DSOC_VERSION=Ascend310P3` + `make -j8`。
+
+- 硬件/软件（310P/CANN 9.0.0 BsaPds/BsaPrep 补充）：Ascend310P3（dav-m200），CANN 9.0.0；`100_BlockSparseAttnBwd/op_kernel/bsa_bwd.cpp`（`BsaPds`/`BsaPrep`/`BsaStore3` 与同步 helper）；stage 对拍 `case 0`（b=0/h=0）比较 P/dS/delta 与 PyTorch 参考。
 
 ## 预防
 
@@ -342,10 +614,19 @@ __aicore__ inline void BenchNoHarnessGqa<D_T_Q, IS_CAUSAL, SCALE_MODE>::StoreHal
 - review 低精度支持/多段重构 patch 时，grep 所有 `Cast<`/`DataCopyPad` 调用点，逐点检查其源缓冲的前序写者与后继写者属于哪条流水线。
 - 多层/多段结构的 ST 用例必须包含"单段 vs 多段"对照组合。
 - 从别处复制/移植同步骨架时，逐个边界确认事件对的位置而不是整体平移：本族问题最常见的形态不是"完全没有同步"，而是"同步在，但位置差了半段"。
+- 任何「core 串行处理多个 task + 复用 UB 缓冲」的 kernel，在 `DoTask` 末尾显式加 `SetFlag<V_MTE2>/WaitFlag<V_MTE2>`。
+- 不要假设 `LoadRow`/`LoadTile` 内部的栅栏覆盖调用者后续的向量读；栅栏只保护它之前的同管道操作。
+- 失败指纹：`matched_ratio` 恰好是 `1/2`、`1/4`、`1/8`，且只有 `tasks > core_num` 的形状失败 → 先查任务间 WAR 栅栏。
+- 全量精度要覆盖 `b×nChunks > core_num` 的形状；单波次样例全过不代表 kernel 正确。
+
+- 任何“循环内复用同一 LocalTensor”的 kernel，在循环顶部检查上一轮读者是否已结束；写者与读者跨流水时必须插 HardEvent。
+- 精度问题表现为“坏行随运行变化”时，优先怀疑 WAR/RAW 同步，而不是公式；`PipeBarrier<PIPE_ALL>` 不能替代跨流水 WAR 同步。
+- code review 里核对：每个 `DataCopy(dst, ...)` 覆盖的 UB，上一轮是否有向量/MTE3 读者未同步。
+- 失败形态是整行/多行随机坏时查 V→MTE2；固定尾部 128–512B 零洞查 multi-burst 丢尾卡——两者根因不同。
 
 ## 验证信号
 
-来源说明：以下信号按会话分组——前四组来自相互独立的 Ascend950PR 上板会话，末组 per-visit PV 主循环来自一条 Ascend310P3/CANN 9.1.0 轨迹。
+来源说明：以下信号按会话分组——前四组来自相互独立的 Ascend950PR 上板会话；per-visit PV 主循环组来自一条 Ascend310P3/CANN 9.1.0 轨迹；SlaFwd 三处竞争来自一条独立的 Ascend310P3/CANN 9.0.0 轨迹；最后一组 GCModule 多波次 task WAR 来自另一条独立的 Ascend310P3/CANN 9.0.0 轨迹。
 
 多步 AIV kernel（CANN 9.2.0）：
 
@@ -384,6 +665,24 @@ per-visit PV 主循环 V→MTE3 缺失（Ascend310P3 / CANN 9.1.0，另一条独
 - 修复后：随机 32 例整轮输出误差 0.00029140710830688477，`bad rows: [] count 0 / 256`、`nan rows: [] count 0 / 256`，两次重复运行数值逐位一致（来源平台：310P；证据等级：tool_observed）。
 - 对照价值：同工程内另一份已收敛的内核把同步放在 strips 之后（L1 拷贝之前），位置正确；本内核把同步挪到 strips 之前，只护住前半段 —— 说明"有同步"不等于"同步在对的边界上"（来源平台：310P；证据等级：tool_observed）。
 
+310P/CANN 9.0.0 SlaFwd 三处竞争（另一条独立轨迹）：
+
+- 修复前 smoke case0 `maxabs_vs_golden=5.404e+04`（`SMOKE_GATE_FAIL`）；fmap 单模式直测 elu `maxabs 1.194e+01`、relu `maxabs 7.781e+00`（来源平台：310p；证据等级：tool_observed）。
+- 修复后 fmap mode0/1/2 对参考 `maxabs 5.960e-08 / 5.960e-08 / 0`；smoke 7 例全过，case46 `maxabs_vs_golden=3.125e-02`（来源平台：310p；证据等级：tool_observed）。
+- RW3 修复前 fmap 直检 `maxabs 9.813`、行和最小 `-366.171387`；修复后 case0 `row-sum min/max/mean = 1.000000`、`maxabs 1.192e-07`（来源平台：310p；证据等级：tool_observed）。
+
+310P/CANN 9.0.0 GCModule 多波次 task WAR（另一条独立轨迹）：
+
+- 修复前 cases 26/35/36/41/45/47/48 失败，`matched` 为 0.25/0.50，case 36 `maxabs=3.833e+02`（来源平台：310p；证据等级：tool_observed）。
+- 探针：`our-kernel LN vs torch LN: 607.8665771484375`，`bad channels: ... count 256 / 256`，`y2 maxdiff our vs torch: 383.3251953125`（来源平台：310p；证据等级：tool_observed）。
+- 修复后同 7 例（case 26/35/36/41/45/47/48）全部通过，其中 fp32 逐位；随后 GCModule 全量 50/50（来源平台：310p；证据等级：tool_observed）。
+
+310P/CANN 9.0.0 BsaPds/BsaPrep 行循环 WAR（另一条独立轨迹）：
+
+- 修复前：`P bad rows [8, 9, 10, 11, 12, 13, 14, 15] count 89 of 97`；`row 8 P sum 16.398189544677734 ref 0.9999999403953552`；重跑坏行列表变化（来源平台：310p；证据等级：tool_observed）。
+- 仅加 `VToMte2()`（BsaPds/BsaPrep）后：`P bad rows [] count 0 of 97`；`row8 |P-Pref| 7.323920726776123e-06`、`row8 sum 1.000035047531128 vs 0.9999999403953552`（来源平台：310p；证据等级：tool_observed）。
+- 同轮 `dS mine` 与 `dSref` 的 `row9` 仍有 9.5967 的残差；P 通路已修复，dS 残差是后续掩码/精度的独立问题（来源平台：310p；证据等级：tool_observed）。
+
 ## 失效边界
 
 - 本卡闭合"跨流水线同步缺失"根因族；加同步后仍错的失败需另查布局错位、padding 填充、tiling 等独立根因（各实例会话中均另有独立问题另行成卡）。
@@ -397,11 +696,16 @@ per-visit PV 主循环 V→MTE3 缺失（Ascend310P3 / CANN 9.1.0，另一条独
 - 310P 轨迹未验证（优先项）：`PipeBarrier<PIPE_ALL>` 在该平台是否真能替代定向事件，以及 V→MTE3 事件在多大搬运行数下才必须显式（小搬运行是否由硬件隐式排序），均未做机制层验证。
 - 同方向多对事件共号在本卡是允许的（310P 轨迹实测安全）；但**不同方向共号必须禁止**（950 轨迹实测 NaN）。这条边界不要反过来读成"共号总是安全"。
 
+- 310P/CANN 9.0.0 SlaFwd 轨迹的补充边界：三处竞争均以 `PipeBarrier<PIPE_ALL>` 消除；同 V 管内部的冗余屏障另有卡片记录（删同管屏障不影响本族结论）。
+- 310P/CANN 9.0.0 GCModule 多波次边界：只在「每核处理多个 task 且复用同一缓冲」的 kernel 上验证；单波次形状本来就通过。若 kernel 采用 per-task 缓冲、或 task 之间没有 WAR 依赖，本栅栏可能不必要（未验证）。推断可迁移：同平台其他串行 task kernel，未逐一验证。
+
 **未决项**：
 
 - 优先项：GQA 输出方向（Cast→MTE3）的显式屏障加固待补并实测；各 SetFlag/WaitFlag 与 PIPE_ALL 对时延的量化影响未测（大 batch 已有超时压力，需 profiling 数据）。
 - PIPE_ALL 包夹 vs 事件对 vs TQue 双缓冲三方案的成对性能对比未做。
 - "缺跨流水线同步时的精确失败形态"（数据错乱 vs 崩溃 vs 偶发）未做最小复现的单变量隔离实验。
+
+- BsaPds/BsaPrep 补充边界：本卡只覆盖“循环复用 UB + 跨流水 WAR”；RAW（下一轮读者等上一轮写者）同样需要对应 HardEvent，本轨迹未单独列。不同 CANN 版本的 `HardEvent` 枚举/可用事件可能不同；本卡基于 CANN 9.0.0 的 `kernel_event.h`。若循环体很小、编译器已经自动插入足够同步，手动加可能冗余；但在 m200 上本轨迹的经验是必须显式加。未决项（优先）：用最小 kernel 逐项复现 V→MTE2、MTE3→V、MTE3→MTE2 三种 WAR，确认哪些必需、哪些冗余。
 
 ## 坏实践
 
@@ -416,6 +720,15 @@ per-visit PV 主循环 V→MTE3 缺失（Ascend310P3 / CANN 9.1.0，另一条独
 - 移植同步骨架时把事件对整体平移、只看"有没有同步"而不看"同步在哪个边界"——310P 轨迹的旧内核在 strips 之前有一对事件，看上去完备，实际丢了 strips→MTE3 这半段，于是 PV 一直用上一 visit 的 P。
 - 探针只从生产者视角取样（310P 轨迹读 `a16` 而不是读 MTE3 将要搬走的 `anz`）：V 队列视角永远是新鲜的，会把"消费端读旧数据"完全掩盖掉。
 
+- 把 tile 批处理后的「CopyOut 后无屏障、下一轮 CopyIn 覆盖」误诊为数学/布局问题（SlaFwd 轨迹先后误诊为空值/索引问题）。
+- 只在 `LoadRow` 内部放 V_MTE2，误以为它覆盖了 `DoTask` 后半段的 LayerNorm 读。
+- 用 `matched_ratio` 的绝对值判断「精度算法错」，忽略「恰好 1/nWaves」的并发指纹。
+- 单波次样例全过后直接跑性能，不做多波次形状的全量精度。
+
+- 在逐行循环里复用 `s_/d_`，只加 `PipeBarrier<PIPE_ALL>` 就认为安全。
+- 把“坏行每次不同”归因于随机种子或 golden；或在每个 iteration 都加全量 `PipeBarrier<PIPE_ALL>`，既没修 WAR 又拖慢流水。
+- 把整行/多行随机坏与 multi-burst 固定尾部零洞混为一谈。
+
 ## 误诊
 
 - 多步 kernel 输出错值最早被归因于 GetValue 标量读与 Rsqrt（各自修复后错误未完全消失），同步缺失是第三个叠加根因；该归因演进为分析叙述，最终由 V_MTE3 单变量对照证实。
@@ -424,3 +737,9 @@ per-visit PV 主循环 V→MTE3 缺失（Ascend310P3 / CANN 9.1.0，另一条独
 - GQA 轨迹曾怀疑 Pattern `ReduceSum`/`ReduceMax` 跨行接口对齐要求、`l0op::Contiguous` 视图拷贝污染输入——等价替换实验输出逐位不变，排除。
 - 310P 轨迹（per-visit PV 主循环）一度把现象归因到"V 的排布错误 / 双发调度 / 环境预热不足"，并据此改过布局与调度，误差不变（agent_reported）；事后看这些都是没有同步证据的猜测，真因是缺一对 V→MTE3 事件。
 - 310P 轨迹里探针自身也曾扰动被测对象：早前探针一度把可复现的错变成全局 NaN，原因是探针读写与主数据共享缓冲且无同步；改用尾部预留槽后才拿到干净信号。这说明"探针必须自己先遵守同步纪律"。
+- GCModule 多波次实例初次怀疑 `cr` 大小或某个 shape 特例；列出全部失败 case 后才发现共同点是 `tasks > 核数`。
+- GCModule 多波次实例也怀疑过 bf16 路径（失败 case 里既有 bf16 也有 fp32），但 fp32 case 36 同样错，排除了 dtype 因素。
+
+- BsaPds 轨迹曾误诊为“S/delta 算错”：逐段对拍显示 S/dP/delta 全部逐位一致，只有 P 坏。
+- 曾误诊为“softmax 公式错”：P 的行和有时是 16.4、有时是 1.0，且随运行变化，不符合公式错误。
+- 曾误诊为“DataCopy 的 burst 丢数据”：本条的坏行是整行/多行随机，不是尾部固定 128B 的零洞（后者见 runtime 的 multi-burst 卡）。

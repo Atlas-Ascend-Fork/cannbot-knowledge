@@ -1,5 +1,3 @@
-# validations
-
 - [aclnn 条件输出用 (0,) 空张量非零填充](aclnn_conditional_output_zero_shape_entity.md)：aten 未定义张量输出（如 has_bias=false 的 bias 梯度）在 aclnn 固定输出槽位下用 (0,) 空张量实体表达，不省略、不零填充；ST 场景须双态枚举，B=0 退化场景锁无 bias 态。
 - [aclnn ST 自研 TTK stat_rel_err 比较器](aclnn_st_cxx_stat_rel_err_comparator_port.md)：TTK stat_rel_err 语义（FLOOR=1e-7、mere 与 mare 双阈值、NaN 同位/Inf 同号）在 C++ aclnn ST 中的逐字复刻实现与红基线实测。
 - [aclnn ST 空张量用例接入：0 字节分配与拷贝守卫](aclnn_st_empty_tensor_case_zero_byte_guards.md)：为空张量分支（B==0 或 H==0）扩展 aclnn ST 桩——manifest 放行 0 维、输入按 32B 占位分配、0 字节 memcpy 跳过；0 维 aclCreateTensor 描述符与空输出比对短路均实测可用。
@@ -25,9 +23,7 @@
 - [TTK 取值域仅整张量语义，单元素NaN/Inf注入用例壳不物化](ttk_value_range_no_single_element_nan_inf_injection.md)：TTK CSV input_data_ranges 只有整张量 (lo,hi) 值域，单元素特殊值用例只落 shape/dtype 壳；精确注入须走 manual_input_binaries 或 C++ ST。
 - [UT mock PlatFormInfos 控制 AIV 核数与 UB](ut_mock_platforminfos_socinfo_aicorespec_mapping.md)：fe::PlatFormInfos::SetPlatformRes 写 SoCInfo/AICoreSpec/version 三组即可让 PlatformAscendC 的 GetCoreNumAiv/GetCoreMemSize(UB) 返回可控值；sysWs 恒 16MB。
 - [白盒生成输出形状全错：golden 探测静默回退 shape_rule](whitebox_gen_shape_rule_fallback_wrong_shapes.md)：白盒统一入口设 golden_path 后，golden 形状探测对 TestSpec 类 golden 不生效，output_shapes 静默落入 broadcast/placeholder 占位且 CSV 格式校验全过；改用 spec outputs[].shape_rule 并以 _shape_source 审计交付。
-
 - [determinism_check.py shallow NPU move breaks tensor-list ops (cat/stack family)](determinism_check_tensor_list_npu_move.md)：determinism_check.py shallow NPU move breaks tensor-list ops (cat/stack family)
-
 - [561103 非连续输入：storageDims 须传物理 shape](561103_storagedims_physical_not_view_shape.md)：aclnn 测试程序用 aclCreateTensor 构造 stride≥2 的 slice 非连续输入时，storageDims 传逻辑 view shape 会让 GetWorkspaceSize 存储校验越界报 561103；storageDims 必须描述物理缓冲区大小。
 - [ACLNN 561002：占位 1D 张量过不了 rank 校验](aclnn_561002_rank1_placeholder_tensor_rank_check.md)：aclnn ST 最小调用通路把全部 aclTensor 建成 rank-1 {1} 占位张量，Host 侧输入校验按 dtype→format→维度→attr→shape 拦截，GetWorkspaceSize 报 561002；按 proto 声明的 rank/shape 建张量即通过，可选输入传 nullptr 不是成因。
 - [ACLNN 561002：scatter 复现用例形状撞校验](aclnn_561002_scatter_non_dim_shape_violation.md)：自建 aclnn 复现程序调 GetWorkspaceSize 返回 ACLNN err 561002，两次都是用例形状撞上算子 TilingFunc 的全维 indices.shape[k] ≤ data.shape[k] 校验（比 torch.scatter 的 k≠dim 约束更严，dim 维也查）——先逐维核对用例形状与算子实际校验分支，再怀疑 kernel。
@@ -132,13 +128,11 @@
 - [白盒 special 用例 attrs 空致误路由](whitebox_special_cases_empty_attrs_misdispatch.md)：白盒生成引擎的 extreme/empty/min-shape 特殊用例注入路径硬编码 params={}（不注入 scenario attrs），进入条件含非默认属性（如 layout=1/rotaryMode=interleaved）的分支其特殊用例会按默认属性静默派发到错误分支——用例仍在跑、跑批门禁不暴露；须生成后对全部非 error 用例断言/注入本分支 attrs 再 cases-to-ttk 重导 CSV。
 - [x86_64 主机 __fp16 不可用：按架构选 _Float16](x86_64_host_fp16_use_float16.md)：x86_64 开发机（GCC 13.3）编译 ST/host 代码时 __fp16 does not name a type（__fp16 是 ARM/AArch64 原生类型，编译器建议 __bf16 是格式陷阱——bf16≠fp16）；按架构条件选择 _Float16(x86_64)/__fp16(aarch64)/float(Mock)，内存布局同为 IEEE 754 半精度 2 字节；GCC 需 12+，配 -Wno-conversion。增量（2 个独立 trace）：BF16 侧 golden 直接用 GCC 13 内建 __bf16（sizeof=2、双向 static_cast、isnan/isinf 须经 float，NPU Real BF16 MERE=0）；手写 fp16 位转换时 exp==0xFF 分支须区分 inf（mant==0）与 NaN，否则 inf 被误映射成 NaN（0x7e00）。
 - [x86 host fp16：探测 _Float16，兜底位级转换](x86_host_fp16_type_probe_portable_conversion.md)：x86_64 g++ 无 __fp16（ARM 侧类型，报未声明且误导性建议 __bf16）；_Float16 在不同会话的 g++ 13.3.0 上可用性观测不一致，写码前必须用 __SIZEOF_FLOAT16__ 探针确认。可用则 _Float16 + uint16_t 位存储（已知位模式验证）；不可用则手写位级 f32↔f16 RNE 软件转换；演示型示例可直接用 float + ACL_FLOAT。复现增量：真需要 fp16 数据时，链 ACL 的代码用官方 aclFloat16(uint16_t) + aclFloatToFloat16/aclFloat16ToFloat；不链 ACL 的代码（GE IR 示例）自带简化位级转换（注意 subnormal 边界）。
-
 - [序列类算子的 Pass-A 采集体积随 ΣT 增长（ΣT≈60k 时 1.5GB）——采集前查磁盘水位，容器内留存要预先规划](capture_size_scales_with_seqlen.md)：序列类算子的 Pass-A 采集体积随 ΣT 增长（ΣT≈60k 时 1.5GB）——采集前查磁盘水位，容器内留存要预先规划
 - [controller state root 若被 umask 默认建成 0755，lane 准入会正确拒绝（每次 build exit 2）——修法是显式 chmod 0700 根目录，不是放宽断言](controller_root_0755_lane_refusal.md)：controller state root 若被 umask 默认建成 0755，lane 准入会正确拒绝（每次 build exit 2）——修法是显式 chmod 0700 根目录，不是放宽断言
 - [precision_eval_two_tier 控制台行的 legacy MERE/MARE 列恒显示 0.00e+00——真指标在 JSON results\[\].outputs\[\]，别把控制台 0 当成退化比较或逐位一致](eval_legacy_mere_column_zero.md)：precision_eval_two_tier 控制台行的 legacy MERE/MARE 列恒显示 0.00e+00——真指标在 JSON results[].outputs[]，别把控制台 0 当成退化比较或逐位一致
 - [多输出算子的设计性缺席输出（None 叶）与死区（如 Aqk 严格上三角）必须在测量侧显式排除——否则每个用例都会被误判](multi_output_optional_none_leaf_dead_zone.md)：多输出算子的设计性缺席输出（None 叶）与死区（如 Aqk 严格上三角）必须在测量侧显式排除——否则每个用例都会被误判
 - [grep | head 的截断输出不是「没有调用方」的证据——判「未接线」前必须 unpiped 全量或计数重跑](truncated_grep_not_absence.md)：grep | head 的截断输出不是「没有调用方」的证据——判「未接线」前必须 unpiped 全量或计数重跑
-
 - [Every acceptance-script family member must self-source its CANN environment](acceptance_scripts_self_source_cann_env.md)：Every acceptance-script family member must self-source its CANN environment
 - [Adversarial divisor-clamp probe to detect torch_npu fused-op docstring divergence](adversarial_divisor_clamp_probe_docstring_divergence.md)：Adversarial divisor-clamp probe to detect torch_npu fused-op docstring divergence
 - [An audit of a gate must reproduce the gate's headline number before its decomposition means anything — disagreeing with the authority means you are measuring your own golden](audit_must_reproduce_gate_headline_number.md)：An audit of a gate must reproduce the gate's headline number before its decomposition means anything — disagreeing with the authority means you are measuring your own golden
@@ -198,14 +192,11 @@
 - [verify_path_provenance sanctions CPU-truth (cpu_canonical) only in deferred mode (marker-gated) and recognizes the P140 pybind runner artifacts (kernel/pybind11.cpp + pass_a_runner.py), not just legacy *_runner.cpp/aclnn_*.cpp](verify_path_provenance_cpu_truth_deferred_mode_only.md)：verify_path_provenance sanctions CPU-truth (cpu_canonical) only in deferred mode (marker-gated) and recognizes the P140 pybind runner artifacts (kernel/pybind11.cpp + pass_a_runner.py), not just legacy *_runner.cpp/aclnn_*.cpp
 - [Probe a (criterion, case-set) pair with a zeros kernel — the score a do-nothing implementation achieves is that pair's vacuity rate](zeros_kernel_probe_vacuity_rate.md)：Probe a (criterion, case-set) pair with a zeros kernel — the score a do-nothing implementation achieves is that pair's vacuity rate
 - [registry-invoke（非直调）MC2 自定义算子的 runtime env 契约：ASCEND_CUSTOM_OPP_PATH 绝对路径 + 真实 HCCL 通信组/comm 名](mc2_runtime_env_opp_path_comm_group.md)：经注册表 aclnn 工程化路径（安装的 op package，非 ACLRT_LAUNCH 直调）派发、绑定 HCCL 通信域的 MC2 自定义算子有两条硬性 runtime env 要求：ASCEND_CUSTOM_OPP_PATH（下划线形式，非 OPPPATH）必须指向安装的 vendors/<name>/ 目录且必须是绝对路径（相对路径在 real_path() 内因 python CWD 与导出 CWD 不同而失败）；派发时算子框架要求有效 HCCL 通信组——即使单进程也要先 init_process_group('hccl')，group 属性用 get_hccl_comm_name(rank) 取真实名，绝不能写字面量 'hccl_world_group'（未注册 → null handle）。
-
 - [确定性必须用张量原始字节度量，不能用 torch.save 文件摘要，且必须带扰动副本阳性对照](determinism_must_be_measured_on_raw_tensor_bytes.md)：三次独立全量运行的 .pt sha256 各不相同而张量逐位相同；zip 容器内嵌非确定性元数据，改用 uint8 视图后 50/50 相同，且 +1 ULP 扰动副本被检出。
 - [harness 生成的 pass_b_runner 对返回裸 Tensor 的参考实现一律报 0/N，是输出命名不匹配而非精度问题](generated_pass_b_runner_rejects_bare_tensor_reference_output.md)：CPU bundler 把裸 Tensor 存成 {"y": tensor}，生成的 runner 的 _same() 在真值叶为 dict 时要求候选也是 dict，于是每个用例都被标 precision mismatch。
 - [performance.py 无 hidden-params 通路，这类算子一律报 ascendc ERROR 且拿不到任何加速比](performance_script_cannot_time_hidden_params_operators.md)：脚本直接以用例 init/inputs 调用候选，没有 load_case_params/hidden_params 支持，因此 process_hashed_hidden_state 类算子必然在计时前抛错，性能腿没有分母。
 - [精度判决只能来自 RunSpec 绑定的比较器；抵消尾输出上未绑定口径可量级失真（本例 10/50 vs 50/50）](precision_verdict_must_come_from_the_runspec_bound_comparator.md)：同一份 kernel 字节与同一份候选输出，用未绑定的 compare_tensors 得 10/50、用 RunSpec 绑定的 eco_open_source_v1 得 50/50；根因是相对误差聚合在零附近被放大。
-
 - [V351 single-launch FA-class kernel — all-zero output diagnosis checklist when build+dispatch PASS](v351_single_launch_fa_all_zero_output_checklist_001.md)：V351 single-launch FA-class kernel — all-zero output diagnosis checklist when build+dispatch PASS
-
 - [int8 连续输出的四字节打包、对齐门控与标量回退](aligned_subword_output_packing.md)：从普通 Gather 实现提炼四字节输出打包的完整门控，区分读端宽度和写端合并，并保留非对齐及短尾的逐元素写回。
 - [完整块与安全尾块分开选搬运路径，循环可保持统一](aligned_tile_copy_safe_tail.md)：以普通 AdamW 的变长循环说明 DataCopy 与精确字节尾搬运的边界；复制路径分域不要求拆成两个独立循环，也不承诺固定提速。
 - [Cumsum 扫描轴移至末轴的布局闭包](cumsum_axis_last_layout_closure.md)：按 wrapper、Host 物理重排、Kernel 连续扫描和逆置换追踪 Cumsum 指定轴的完整坐标映射。
@@ -214,8 +205,15 @@
 - [分核 partial 的初始化、参与者集合与最终归并](inter_core_reduction_contract.md)：用普通 UnsortedSegmentSum 的 int64 两阶段实现说明分片布局、空核和初始化顺序；按源码观察给出采用检查，不冒充修复轨迹或设备归因结果。
 - [直接 DFT 的向量化轴、FP32 入口与缓冲预算](rfft_dft_vectorization_axes_and_buffer_budget.md)：从两份完整实现比较按输入位置归约与按频率 Lane 累加的依赖，并核对真实 FP32 入口、对齐长度和 InitBuffer 请求边界。
 - [重复索引更新的目标行所有权](target_row_ownership_for_duplicate_indices.md)：在 dense 唯一 AIV 编号前提下，用目标行取模归属保证同一目标的更新由同一 owner 按输入顺序处理。
-
 - [Mmad 与 MmadMx 边界值输入验收与失败归类](mmad_boundary_value_input_acceptance.md)：Mmad/MmadMx 在 inf、nan、dtype 极值、零维与量化类型入参下的期望输出口径不同：两族加法阶段的正负 inf 相加结果相反，量化类型会在入参侧折叠 inf/nan。本卡给出按接口族与饱和模式分列的判定步骤、双 oracle 校验法与四类失败归因顺序；来源限定 Mmad 为 950/A3/A2、MmadMx 为 950。
 - [Memory/Reg 矢量接口边界值输入验收（含原子操作与掩码）](vector_interface_boundary_value_acceptance.md)：Memory 与 Reg 矢量接口、原子操作、Mask 四份边界值来源的平台范围与表列口径各不相同：Memory/Reg 与原子按「INF/NAN 模式 / 饱和模式」双列，Mask 则只给 isSetMask 支持矩阵。本卡给出逐族取期望的判定步骤、按产品、模式和具体接口表取期望的校验法、Normal 连续/逐比特与 Counter 模式的区分，以及「先小数组后真实 shape」的验收顺序。
-
 - [按 dtype 和 bias 核对 workspace 申请量与写入需求](host_kernel_workspace_predicate_divergence.md)：Host 与 Kernel 的 bias 分支不一致时，用足额缓冲区对照声明、设备所需字节和预检结果，区分条件漏配与真实越界写入。
+- [benchmark 权重 key 含 device — 须原 key 重建](benchmark_weight_cache_key_dtype_device.md)：冻结 benchmark 用 hash(key) 播种权重且 key 含 device/dtype；CPU 裁决参考必须在同进程用 NPU key 重建同一组权重，否则 fp16/bf16 拿错滤波器。补充实例：权重 key 取 cast 后 dtype — fp16/bf16 拿错滤波器；CPU 参考须复刻 golden 的 device 键权重流
+- [310P 无 bf16 硬件 — 参考须 dtype-faithful](bf16_cpu_dtype_faithful_golden_on_310p.md)：dav-m200 无 bf16 硬件，golden 的 bf16 conv 在设备抛 EZ3002；bf16 精度须用 CPU dtype-faithful 参考裁决。
+- [位级 dtype 转换接入前逐位探针](bitwise_dtype_conversion_pre_integration_probe.md)：自研 bf16↔f32 位级转换上设备前，用特殊值 + 2×65536 原始位型与 device torch cast 逐位对比，TOTAL_BAD=0 才接入。
+- [显式 attention 先按 b·h·S²·4B 预估 score 内存](explicit_attention_score_memory_footprint.md)：显式 matmul+softmax+matmul 的 attention 会物化 [b,h,Sq,Skv] score；42GB 设备上最大 case 的 golden 自身 OOM，需先算 footprint、独占设备并记录不可执行 case。
+- [固定权重 diag_race 定位整片 C tile 污染](fixed_weight_diag_race_c_tile_localization.md)：同进程同一 model 重复跑同一 case、逐 stage 对比，首个分歧 stage 即整片污染入口；并须先排除 hash(key) 每进程权重抽签造成的假象。
+- [fp64 eager-parity 批量验证 fp32 精度等价](fp64_eager_parity_batch_validation.md)：对每个 fp32 case 同权重构造 ours/eager/fp64 三条链，gate 为 ours-vs-fp64 ≤ 2× eager-vs-fp64，批量产出 §2.3 等价证据。
+- [npubench-precision/v1 比较器口径与临界值](npubench_precision_v1_gate_tri_criteria.md)：fp32 门同时卡 matched_ratio≥0.9、MERE<2^-13、cap violations=0；相对误差按 |ours| 归一、小值掩码取 |ours|<2^-14 且要 |diff|≤2^-30，临界例会在 MERE 第 4 位抖动。
+- [精度回归先逐 case 对比旧构建指标](precision_regression_same_generation_baseline.md)：优化后出现 16 个 npubench FAIL 时，用逐 case metric 与同代优化前日志对比，确认指标完全相同、失败集=既有 §2.3 集合。
+- [gamma=0 使精度门失效 — 需 gamma=1 结构自检](zero_init_gamma_precision_gate_blind_spot.md)：gamma=0 使 golden 输出恒等于 x，主精度门对注意力数学无鉴别力；用 gamma=1 结构自检独立验证注意力路径。
