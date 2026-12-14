@@ -12,9 +12,13 @@ sources:
   role: primary
 - resource: https://gitcode.com/cann/cannbot-skills/blob/502e3ed33f1440aa01bdc5a5bd396e4bf539c9ea/plugins-community/collaborative-agent-kernel-evolution/skills/code-performance-advisor/assets/rules/special_rules/R_POOLING_MULTI_TILING/code_snippets/case1/good_code/good_code.md
   role: supporting
+- resource: https://github.com/grandolantow/operator-shape-derivation/blob/a7893e5a0bc2712c0f60c5242ecc0e9480347bfc/skills/ascend-op-workflow/references/tiling/pooling.md
+  role: supporting
+- resource: https://github.com/grandolantow/operator-shape-derivation/blob/e5e95d15403190acff21cd092e65c2b0f75f661f/skills/ascend-op-workflow/references/tiling-knowledge/pooling/patterns.md
+  role: supporting
 created_at: '2026-09-14T04:19:37Z'
 platforms: []
-updated_at: '2026-09-14T04:19:37Z'
+updated_at: '2026-11-28T01:13:56Z'
 ---
 
 # 池化 Split-C、Split-W 与 Multi-W 的容量和分发合同
@@ -38,3 +42,11 @@ Split-W 的 inputTileNum 与 Multi-W 的 windowWNum 先减固定开销再做除�
 比较不同策略需覆盖大/小 C、输入与输出 W 比例、非对齐通道、跨片窗口、窗口批次余数、空输出和各 dtype。平均池化必须保持有效计数/填充计数的除数合同；最大池化另需保持 padding 中性值、NaN 和 index/tie 合同。测量包括索引准备、Cast、额外暂存和总时延；多策略不保证固定 20–50% 收益，Tiling Key 特化也不等于没有任何分发开销。
 
 相关容量细节见 [UB 分区与 IndexBuffer](../memory/ub_partition_byte_accounting_and_copy_aliases.md)，行地址见[原生布局](native_layout_and_conversion_cost.md)。本卡来自固定说明及代码片段的静态分析，未宣称完整算子在 SDK/NPU 上验证通过。
+
+## Dilation 下的采样重叠上界
+
+固定一个空间轴，令核大小 `K>0`、stride `S>0`、dilation `d>0`、左 padding 为 `p`。窗口 `o` 的第 `j` 个采样点在 `i=o*S-p+j*d`，其中 `0≤j<K`。给定有效输入位置 `i`，令 `g=gcd(S,d)`。解 `j*d≡i+p (mod S)` 存在的条件是 `(i+p) % g == 0`。此时所有合法 `j` 属于模 `S/g` 的同一个余数类。因此覆盖次数至多 `ceil_div(K,S/g)`。再按合法输出范围裁剪。输出范围由算子原有尺寸、ceil mode 和边界合同确定。
+
+合成反例 `D=9,K=3,S=2,d=2,pL=pR=0` 中，三个输出窗口的采样集合为 `{0,2,4}`、`{2,4,6}`、`{4,6,8}`。输入位置 4 被三个窗口采到，超过直接用 `ceil_div(3,2)=2` 得到的结果。对可分离的多个空间轴，可将各轴上界相乘。
+
+这个上界可估计 Multi-W 的逻辑采样复用机会。是否减少 GM 读取还取决于同时持有的窗口、实际布局、搬运间隔和缓冲复用。不能把采样上界用于决定有效样本计数、平均池化除数或真实物理流量。

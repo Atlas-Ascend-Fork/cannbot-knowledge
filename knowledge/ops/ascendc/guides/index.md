@@ -32,7 +32,7 @@
 
 - [simt](simt/index.md)：共 10 张知识卡（如 SIMT API 迁移的签名、lane 与版本边界、SIMT 调试上下文与缓存可见性、SIMT 调试输出的资源与执行影响 等）。
 
-- [tiling](tiling/index.md)：共 39 张知识卡（如 自适应算法的退化域与 Fallback、自适应容量分块与多行缓冲预算、自适应分块搜索、可行性与安全容量 等）。
+- [AscendC 分块指南](tiling/index.md)：共 55 张知识卡（如 自适应算法的退化域与 Fallback、自适应容量分块与多行缓冲预算、自适应分块搜索、可行性与安全容量 等）。
 
 - [environments](environments/index.md)：共 17 张知识卡（如 API 示例清单与真实编译合同、Ascend C API 家族与文档版本的兼容边界、Blaze 设备地址空间与 VF 循环约束 等）。
 

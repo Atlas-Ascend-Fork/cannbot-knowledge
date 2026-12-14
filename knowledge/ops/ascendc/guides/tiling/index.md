@@ -1,4 +1,8 @@
-# tiling
+# AscendC 分块指南
+
+## 按 shape 选择分块
+
+- [按语义轴、独立任务与工作集选择 Vector 分块](vector_shape_strategy_selection.md)：从算子依赖和实际 shape 筛选可行分块，对比核间任务、核内循环和额外数据流。
 
 - [多维广播的坐标映射与展开阶段](broadcast_coordinates_and_expansion_stage.md)：以各输入的广播模式和真实 stride 合轴，并比较 GM 搬入时展开与 UB 内展开的资源及接口边界。
 - [线性切块的单位、核数与尾部范围](linear_partition_units_and_tails.md)：统一元素数与字节数，按正长度定义核内循环，并把核数选择与资源、同步及实际开销共同验证。
@@ -60,3 +64,19 @@
 - [OneDim 广播tile数与标量驻留](onedim_broadcast_tile_counts_and_scalar_residency.md)：纠正负尾核循环，限定扁平化与标量一次填充的前提。
 
 - [Softmax Host容量公式与空维失效条件](softmax_host_capacity_formulas_and_empty_shape_failures.md)：保存六种分配成本，纠正强制最小tile和注释中的低估。
+
+- [AddRmsNorm 第二遍的驻留、重读与重算](add_rmsnorm_resident_recompute_traffic.md)：按完整统计域、输出合同与真实架构核算 AddRmsNorm 的驻留、重读、重算和 tilingKey 分支。
+- [末轴归约的整行容量与分段尾长](ar_full_row_capacity_and_column_tail.md)：分别求整行与分段路径的物理容量，按有效长度归约，检查跨段统计及 GM 输出。
+- [中间轴归约的列组任务与物理行距](ara_column_tile_tasks_and_strides.md)：从原始轴与 stride 压缩出 AR、ARA 或多段归约，推导保留列的任务编号、分段状态与写回地址。
+- [广播参数驻留与非连续访存的分块](broadcast_reuse_and_irregular_access.md)：计算广播参数按行或按核读取的字节数，并按置换、邻域、分桶、冲突写及量化统计域确定合法分工。
+- [逐元素算子的核间覆盖与核内尾块](elementwise_core_ranges_and_ub_tile_tails.md)：由字节粒度推导每核处理范围，再按该核的有效长度计算 UB 循环和最后一次读写。
+- [Group Reduce 跨核部分结果的槽距与交接](group_reduce_partial_slots_and_publication.md)：从每个部分结果的写者与寻址公式求 workspace 容量，检查归约分段、完成信号及最终写者。
+- [Merge-row 的统计槽与紧凑输出](merge_row_partition_and_tail_groups.md)：从实际行组核算统计槽、打包缓冲与 UB 上限，按有效尾长写回紧凑 GM 输出。
+- [多路归并的 TopK 有效长度与固定槽边界](merge_sort_output_half_and_slot_capacity.md)：计算短路和空路的 TopK 写出长度，核对工作区槽的有效负载与物理搬运边界。
+- [混合精度 tile 的逐槽对齐预算](mixed_precision_tile_alignment_budget.md)：从逐槽字节预算求单一 dtype 与混合 dtype 的可行块长，区分精度分支、有效尾长与物理行距。
+- [膨胀池化的输入覆盖区间与 UB 打包](pooling_dilation_window_reuse_bound.md)：从输出 tile 反推输入区间与采样孔洞，比较连续打包和逐行对齐的片上容量。
+- [Shape 分块的资源生命周期、有效任务与 DMA 字段](shape_tile_resource_lifetime_and_dma.md)：联合检查物理缓冲生命周期、有效任务和 DMA 字段范围，避免按逻辑变量或启动块数核算。
+- [Shape 分支的 API、精度与索引表示边界](shape_tiling_api_precision_and_index_boundaries.md)：核对同型搬运、缓冲别名、舍入点与全局索引能否覆盖 shape 分支的真实范围。
+- [比较 shape 分块的全路径代价与计时范围](shape_tiling_costs_and_runtime_scopes.md)：将启动、重读、工作区、同步和 host 准备与具体 shape 配对，区分冷启动、eager 和图重放。
+- [SwiGLU 非末轴切分的配对地址](swiglu_nonlast_axis_pair_offsets.md)：用非末轴算例确定门控输入与输出偏移、复用时机，并区分 RotaryMul 的半区和偶奇配对。
+- [Vector shape 分块的版本化源码观察](vector_shape_tiling_source_observations.md)：按版本和读取范围归档 12 个去重样本，说明模板调用、专用路径和 shape 分派证据的边界。

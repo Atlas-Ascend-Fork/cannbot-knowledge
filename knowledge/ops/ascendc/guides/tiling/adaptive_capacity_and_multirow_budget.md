@@ -26,8 +26,10 @@ sources:
   role: supporting
 - resource: https://gitcode.com/cann/cannbot-skills/blob/502e3ed33f1440aa01bdc5a5bd396e4bf539c9ea/plugins-community/ops-perf-evolution/skills/evolution-strategies/references/preconditions/P8.yaml
   role: supporting
+- resource: https://github.com/grandolantow/operator-shape-derivation/blob/a7893e5a0bc2712c0f60c5242ecc0e9480347bfc/skills/ascend-op-workflow/references/tiling/ar-merge-row.md
+  role: supporting
 created_at: '2026-09-11T01:38:31Z'
-updated_at: '2026-09-11T01:38:31Z'
+updated_at: '2026-11-28T01:13:56Z'
 platforms: []
 ---
 
@@ -50,3 +52,18 @@ platforms: []
 验证容量下界、仅一行能容纳、混合 dtype、奇数 D、多行尾批、不同 buffer 数和模式分发。较大 tile 不必然最佳，自适应也不强制排除静态特化；比较完整运算的时间、实际内存峰值及每行数值结果。
 
 源例还包含自适应池化的一维窗口：输出位置d对应输入起点 floor(d*Din/Dout)、终点 ceil((d+1)*Din/Dout)，终点为开区间。可在shape、轴与分块映射不变时预计算并复用，需保证Dout>0和乘法整数范围；多维分别计算各轴。索引buffer的数量/位宽/生命期须计入UB，不能只按避免除法估算净收益。
+
+## AR Merge-row 的调度与尾组
+
+同核批处理适用于归约轴连续、单行较短且独立行较多的场景。每行要有自己的统计状态和输出位置。设 `M` 为行数、`R` 为每行有效元素数、`b` 为每批行数、`a` 为字节对齐。若输入按行填充、每行输出一个标量且成组紧凑存放，输入行距为 `I=align_up(R*e_in,a)`，一份组输入占 `b*I`，一份组输出占 `O(b)=align_up(b*e_out,a)`。若输出也逐行填充，按其物理跨度重算。以下只讨论 `M,R,b>0`，空形状沿原合同处理。两类槽位分别乘实际份数，再加每行状态、API scratch 和固定预留。
+
+| 行的分配方式 | 计算关系 |
+|---|---|
+| 先组行，再分给核 | `Q=ceil_div(M,b)`。行组 `g` 从 `g*b` 开始，处理 `min(b,M-g*b)` 行。`Q` 是可分发组数，实际启用核数和每核组数取决于调度。 |
+| 先给核分行，再在核内组行 | 若用等跨度划分，`L=ceil_div(M,P)`，核 `c` 从 `c*L` 开始，有效行数 `n_c=max(0,min(L,M-c*L))`。先判断 `c*L<M`，避免无符号减法下溢。每核循环 `ceil_div(n_c,b)` 次，每次按该核剩余行数取尾组。`P>0` 为启动核数。商余数均分时用该核的实际起点和行数。 |
+
+合成算例 `M=8192,R=128,a=32`，输入和标量输出均为 FP16，各两槽。每行状态 32 B，scratch 512 B，预留 1024 B，`U=100000 B`。峰值为 `2*b*256 + 32*b + 2*align_up(2*b,32) + 512 + 1024`。179 行占 99,680 B，180 行占 100,224 B。容量上限是 179 行。
+
+选 `b=96` 只用 54,144 B。全局分发得到 86 组、尾组 32 行。若先给 40 个核按等跨度分行，`L=205`，末核 197 行，末组为 5 行，前 39 个核各有 13 行的尾组。把全局 32 行用于末核会访问越界。若 `M=9,P=8`，该等跨度划分只有 5 个非空核，空核跳过数据访问。
+
+验证全覆盖、输出唯一写者、输入实际行距和尾部有效计数。短行合并摊薄搬运与控制开销，可能同时降低全局分组的并行度。行较宽或独立行较少时，比较较小的行组、单行全载及实际需要的分载。把每行状态、重排、同步和写回计入完整时延。

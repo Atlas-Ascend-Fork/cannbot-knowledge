@@ -12,8 +12,10 @@ sources:
   role: primary
 - resource: https://gitcode.com/cann/cannbot-skills/blob/502e3ed33f1440aa01bdc5a5bd396e4bf539c9ea/ops/ascendc-tiling-design/references/sort/patterns.md
   role: supporting
+- resource: https://github.com/grandolantow/operator-shape-derivation/blob/e5e95d15403190acff21cd092e65c2b0f75f661f/skills/ascend-op-workflow/references/tiling-knowledge/sort/merge-boundaries.md
+  role: supporting
 created_at: '2026-09-10T13:13:46Z'
-updated_at: '2026-09-10T13:13:46Z'
+updated_at: '2026-11-28T01:13:56Z'
 platforms: []
 ---
 
@@ -36,3 +38,9 @@ Top-K 场景可以只保留每个有序子集的前 K 项：该子集第 K 项�
 归并循环按 API 实际消耗推进，各次写出不能超过剩余输出容量，详见 [归并状态与 Proposal 单位](merge_state_and_proposal_units.md)。排序稳定性、NaN/Inf 和尾部填充值应来自目标算子的排序契约；“归并排序”名称不能证明具体 API 稳定。
 
 验证应包含每核 tile 数不同、局部归并轮数奇偶不同、非满组、K 小于/等于/大于单段长度以及尾段。除了最终有序性，还要检查 value/index 配对、原始元素覆盖、工作区边界与重复运行结果。
+
+## 多路归并的半区容量算例
+
+核内使用每轮翻转的双工作区，四路归并的两核分别持有 5 段和 4 段。按顺序尽量将四段合成一段，仅末组可不足四段，前者走 `5→2→1`，后者走 `4→1`。若都从半区 0 开始且仅在完成一轮后翻转，最终分别位于半区 0 和 1。跨核读端可按每路发布的半区、物理起点和有效长度读取。若选择统一半区，提前结束的核需按协议把结果转交至该半区。
+
+一种固定槽布局为 `coreStride=align_up(E_cap*proposalBytes,a)`、`halfBytes=P_slots*coreStride`、`workspaceBytes=2*halfBytes`。定义 `E_cap` 为每槽容量（Proposal 项数），`P_slots` 为每半区实际分配的槽数。分配前检查乘法和对齐可表示。每路在所属槽内须满足 `0≤offset≤coreStride`、`validBytes≤coreStride-offset`，结果路的长度和容量也独立核对。紧凑变长布局从实际偏移推导半区容量，尾段少写不会改变固定槽间距。
