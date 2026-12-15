@@ -9,7 +9,7 @@ sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/docs/zh/triton_api/index.md
   role: supporting
 created_at: '2026-08-14T00:00:00Z'
-updated_at: '2026-09-08T09:05:00Z'
+updated_at: '2026-12-09T03:21:32Z'
 platforms: [a2, a3, '950']
 ---
 # 编译错误排查（MLIRCompileError）
@@ -65,6 +65,14 @@ bishengir-compile kernel.ttadapter.mlir \
 | 8 | `all shapes must have size >= 1` | tensor 某维 size < 1 | 调用前检查，跳过空 tensor |
 | 9 | `unsupported type: bool` | 部分操作不支持 bool | Triton 内部转 int8；必要时显式 `.to(tl.int8)` |
 | 10 | `device_print requires a prefix string` | 缺 prefix | `tl.device_print("x: ", x)` |
+
+### UB 规划失败：对照归约宽度与列步长
+
+若同一内核在较窄输入上报 `ub overflow`，较宽输入却通过，先固定 dtype、归约宽度和 tile，每次只改变一个输入的列步长，再比较同一 PlanMemory 阶段的 IR。记录失败时的申请量与预算；编译通过的组合还要同步设备并核对精度。
+
+在 Ascend 910B3 的 [Indexed RMSNorm 实现](https://github.com/argtarg/mojo_opset/blob/76fa08914d8faf45bb9c6f1a18e777d8c520b536/mojo_opset/kernels/npu_a2_triton/rms_norm_indexed_scale_shift.py)上，H=8176、全部列步长为 1 时通过；仅将 `x` 改为隔列视图（步长 2），规划器申请 3,014,656 bit，超过 1,572,864 bit 的预算。失败 IR 中的 `memref<8192x16xbf16>` 随后被取为单列，但这个临时区本身已占 256 KiB，超过本例的 192 KiB。反过来，H=8192、四个输入均为隔列视图时也能通过。这个对照解释了为何只按 H 大小调整 tile 会漏掉布局因素。
+
+先确认算子入口允许跨步输入，再尝试仅物化触发失败的输入或缩小 tile；计时包含新增拷贝。较新入口可能在布局检查时就拒绝同一输入。固定版本的复现探针及 17 组宽度、步长对照见[实验记录第 13 项](https://gitcode.com/cann/cannbot-knowledge/issues/171#note_208324172)。
 
 ## Python 层错误与 IR 手动分析
 

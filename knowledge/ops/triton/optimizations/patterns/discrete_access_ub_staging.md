@@ -11,7 +11,7 @@ sources:
 - resource: https://gitcode.com/nitrocoldbrew20/triton-npu-patterns/blob/a31bf998b0998c4d49ed2729c197fb4d801ae7d1/patterns/discrete-access-ub-staging.md
   role: primary
 created_at: '2026-10-15T02:12:54Z'
-updated_at: '2026-11-17T03:37:03Z'
+updated_at: '2026-12-09T03:00:14Z'
 platforms:
 - a2
 - a3
@@ -112,6 +112,80 @@ Guardrail: keep tiny indexed setup loads scalar. Ascend Triton lowering does
 not reliably support vector extraction such as `vec[0]` to split a loaded
 vector/tile — do not pack three scalar values into a vector only to extract
 the components again.
+
+### Case: Choose a window from the active IDs
+
+For a mixed tile of narrow affine rows, reduce the minimum and maximum over valid IDs. A
+contiguous transfer starting at the minimum needs `hi - lo + 1` rows. A sparse set with a
+large gap still consumes the gap. Reserve space for any neutral row before admitting the span;
+an empty tile must take the empty path before either bound is used.
+
+```python
+span = hi - lo + 1
+fits = span <= window_rows - reserved_rows
+# For an admitted tile, index the staged table by id - lo.
+```
+
+On A2, three H=16 Scale/Shift cases took 7.534 ms with direct indexing and 0.135 ms with the
+compact path (sum of case medians). The 17×257 strided case went from 6.331 to 11.730 µs. In a
+separate Gate test with one reserved row, widening the window reduced C=127 from 351.49 to
+237.75 µs; C=63 already fit and C=128 still needed a second window. [Board comparison, item 1](https://gitcode.com/cann/cannbot-knowledge/issues/171#note_208324157).
+
+Hold the seven active IDs fixed and grow the physical table to 64 rows. Then hold the capacity
+fixed and test spans of 63, 64, 127 and 128. Validate narrow rows separately: the expanded
+Gate variant failed H=1/2 before its dispatch guard was tightened.
+
+### Case: Retain a single affine row across consecutive program iterations
+
+A wide indexed affine transform often reads `shift[id]` and `scale[id]` for many independent
+input rows. When staging the whole table is expensive, keep one read-only entry per program.
+Fill it on the first iteration, refresh every associated table on a miss, and discard it at
+kernel exit. Compute the normalization and output separately for every input row.
+
+```python
+have_entry = False
+for row in owned_rows:  # In the program's actual traversal order.
+    key = index[row]
+    if not have_entry or key != previous:
+        shift, gain = shift_table[key], 1 + scale_table[key]
+        previous, have_entry = key, True
+    out[row] = normalize(x[row]) * gain + shift
+```
+
+In the A2 Indexed RMSNorm R1/R2 comparison, each program stepped by 40. Count matches against
+`index[row-40]`; comparing adjacent physical rows predicts the wrong hit rate. All 16 H=5376
+cases improved (geometric mean 1.4606×). For 69,888 narrow rows cycling through seven IDs,
+successive keys at stride 40 always differ. Keep whole-table staging available for this
+distribution. [Board comparison, item 2](https://gitcode.com/cann/cannbot-knowledge/issues/171#note_208324157).
+
+Compare long runs, cyclic and random IDs at fixed shape, then change table contents between
+calls. Inline state must start empty on the second call. Scale/Shift's 32-row uniform-window
+test and Gate's lane-by-lane paired-tile test also exploit locality, but neither implements
+this one-entry cache; their speedups belong to their own comparisons.
+
+### Case: Keep a page-table row for a contiguous request segment
+
+Partition tokens into contiguous program-owned ranges. Find the end of the current run of
+equal request IDs, load the page-table row at the run head, and reuse it for each token in the
+run. End the row's lifetime at the first changed ID or the end of the program range. A later
+occurrence of the same ID starts a fresh segment. Preserve token order, negative sentinels and
+the prefill workspace branch.
+
+```python
+end = first_different_request(req_id, start, program_end)
+page_row = block_table[req_id[start]]
+for token in range(start, end):
+    output[token] = map_token(page_row, indices[token])
+```
+
+A2 request conversion changed both dispatch and segmentation. The mixed case dropped from
+554.7 to 280.5 µs; four long segments dropped from 883.8 to 674.9 µs. Five single-request
+cases already had a fast path and slowed by 0.4–1.7%. Frequent short runs can also make
+repeated suffix scans expensive. [Board comparison, item 5](https://gitcode.com/cann/cannbot-knowledge/issues/171#note_208324161).
+
+Use unequal physical page rows for requests A and B but the same logical token offsets.
+Exercise A,A,B,A and changes at a program boundary. Compare every mapped token, including
+negative indices, against integer division, lookup and in-page offset addition.
 
 ## Related Knowledge
 

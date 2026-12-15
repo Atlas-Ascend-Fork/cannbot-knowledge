@@ -20,3 +20,6 @@
 - [SparseFlashAttentionGrad 算子优化](sparse_flash_attention_grad_optimization.md)：SparseFlashAttentionGrad 的 Triton-Ascend 优化：先用微基准区分 gather 带宽与 dot 形状瓶颈，再用重数矩阵把梯度展开为大 GEMM；中间量按连续布局存放，tile 兼顾 L0C 容量与核间并行
 - [GroupedMatmulSwigluQuant 实测优化经验（910B2C）](grouped_matmul_swiglu_quant.md)：910B2C 上的实测轨迹：两 kernel 分解 + 三条 dispatch 路径、K1 tile 面 rate 定律与 (BM,BN) 不变量、BK=256 内点、num_stages 死旋钮与融合编译级不可行等已封死轴，含逐 case 数字与复刻口径。
 - [FluxTimestepGuidanceProjectionEmbedding 实测优化经验（910B2C）](flux_timestep_guidance_projection_embedding.md)：910B2C 上的实测轨迹：embed→gemm1+SiLU→SPLIT_DUAL→split-K combine 最优结构与 2.3834x 复核实测，BK 统一 256、hi/lo 双段 dot 精度门禁与 FUSE_EMB 判死等已封死轴，含逐 kernel 台账与复刻口径。
+- [KPool 解码按请求顺序更新并连续读取历史窗口](kpool_batched_decode_history_span.md)：KPool 解码同时更新尾缓存和量化 KV 时，按闭池分布对照请求分核与历史读取的收益。
+- [KPool Seed Tail Cache 按保留槽读取双平面载荷](kpool_selected_payload_load.md)：KPool Seed Tail Cache 写槽稀疏时，比较预先筛选写槽和直接读取双平面载荷的开销。
+- [mHC coefficients 的通道主序 Sinkhorn 归约](mhc_channel_major_sinkhorn.md)：mHC 投影按通道写出数据时，比较固定 4×4 Sinkhorn 后处理的两种归约布局。

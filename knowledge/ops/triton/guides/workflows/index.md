@@ -28,7 +28,7 @@
 - [debugging](debugging.md)：Triton Ascend kernel 调试方法与常见错误排查
 - [debug_overview](debug_overview.md)：调试工具链总览：解释器模式/IR 转储/device_print/msProf 与场景速查
 - [interpreter_mode](interpreter_mode.md)：TRITON_INTERPRET=1 CPU 解释执行、device_print/device_assert 用法
-- [compile_error_debug](compile_error_debug.md)：编译错误分阶段定位（dump 文件判定）、IR 识读与十大常见编译错误
+- [compile_error_debug](compile_error_debug.md)：编译错误分阶段定位（dump 文件判定）、IR 识读与十大常见编译错误，含用宽度与列步长对照定位 UB 超限的案例
 - [runtime_error_debug](runtime_error_debug.md)：运行时错误排查：UB 溢出、coreDim 超限、精度异常、死锁诊断命令
 - [debugging_common_errors](debugging_common_errors.md)：17 类高频错误的报错-原因-修复三元组（含 910_95 平台差异）
 - [error_codes](error_codes.md)：编译/运行时错误信息→原因→解决方案对照表与 NPU 执行错误码

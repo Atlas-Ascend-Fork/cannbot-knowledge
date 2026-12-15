@@ -11,7 +11,7 @@ sources:
 - resource: https://gitcode.com/nitrocoldbrew20/triton-npu-patterns/blob/a31bf998b0998c4d49ed2729c197fb4d801ae7d1/patterns/intermediate-ub-overflow.md
   role: primary
 created_at: '2026-10-15T02:12:54Z'
-updated_at: '2026-11-17T03:37:03Z'
+updated_at: '2026-12-09T03:00:14Z'
 platforms:
 - a2
 - a3
@@ -78,3 +78,27 @@ Treat the rewrite as a measured candidate. Inspect the generated IR to
 confirm that the slice operations lower to views without an unwanted copy
 and that the resulting live range and allocation really fit. If the backend
 inserts a copy per slice, the extra traffic can outweigh the capacity win.
+
+### Case: Separate the input pair's lifetime from the FP32 working row
+
+For two contiguous BF16 rows, load the pair in input precision, extract one row, cast that row
+to FP32, complete its reduction and affine work, then extract the other. Keep the next BF16
+pair and the indexed condition row at their required precision. Padded input rows need
+addressing by their actual stride.
+
+```python
+pair = load_bf16_pair(first_row)
+for lane in valid_rows_in_pair:
+    row = extract_row(pair, lane).to(fp32)
+    y = rms_affine(row, condition[lane])
+    store(first_row + lane, y)
+```
+
+A5 R9 also changes layout dispatch and scheduling. Against the incumbent on 16 model shapes
+the geometric mean was 1.2254× with no eviction (16/16 faster) and 1.0239× after 256 MiB
+eviction (10/16 faster). M1 warmed went from 72.373 to 47.762 µs; cold went from 102.328 to
+102.899 µs. [Board comparison, item 10](https://gitcode.com/cann/cannbot-knowledge/issues/171#note_208324167).
+
+Inventory the live BF16 pair, FP32 temporaries and cached conditions at each stage. Test odd
+row counts, changed indices and padded row stride separately. Measure both cache regimes with
+identical inputs.

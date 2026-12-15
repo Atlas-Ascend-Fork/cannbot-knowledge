@@ -10,7 +10,7 @@ sources:
 - resource: https://gitcode.com/nitrocoldbrew20/triton-npu-patterns/blob/a31bf998b0998c4d49ed2729c197fb4d801ae7d1/patterns/valid-length-tiling.md
   role: primary
 created_at: '2026-10-15T02:12:54Z'
-updated_at: '2026-11-17T03:37:03Z'
+updated_at: '2026-12-09T03:00:14Z'
 platforms:
 - a2
 - a3
@@ -83,6 +83,28 @@ On Ascend, the masked lanes in the padded block can still contribute to transfer
 ### Rule: Put shape-dependent tile policy in host dispatch
 
 If one tile policy is only correct or profitable for certain shapes, encode that split at the host dispatch layer. When a small set of lengths, such as `K == 64` or `K == 128`, dominates production shapes, consider dispatching to length-specialized kernels so inactive padded branches disappear from the hot path.
+
+### Case: Tighten a reduction tile when its padding has a neutral element
+
+The A5 gated RMS kernel kept its two-row tile and grid but changed the column extent from the
+next power of two to a multiple of eight. This backend accepted a non-power-of-two extent.
+Invalid columns contributed zero to the square sum; division still used the logical width. The
+residual was rounded to BF16 before conversion back to FP32 for the reduction.
+
+```python
+width = ((H + 7) // 8) * 8
+valid = col < H
+square_sum = sum(where(valid, residual_bf16_as_fp32 ** 2, 0.0))
+rstd = rsqrt(square_sum / H + eps)
+```
+
+At H=5376 the old width of 8192 added 2816 lanes. Eleven model-derived cases on 950PR gained
+1.3998× geometrically in warm device time (five warmups, twenty measurements per case).
+Holding the layout and row loop fixed isolates this change from the later tail-loop rewrite. [Board comparison, item 3](https://gitcode.com/cann/cannbot-knowledge/issues/171#note_208324157).
+
+Compare both BF16 outputs at H=5375 and 5376. Compile the near-capacity cases independently:
+an H=8191 trial exceeded UB by 8224 bytes, and explicit double buffering failed at H=8192. Use
+a supported tile or the original kernel when the target backend rejects the extent.
 
 ## Avoid When
 

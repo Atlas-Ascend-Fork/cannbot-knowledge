@@ -11,7 +11,7 @@ sources:
 - resource: https://gitcode.com/nitrocoldbrew20/triton-npu-patterns/blob/a31bf998b0998c4d49ed2729c197fb4d801ae7d1/patterns/software-pipeline.md
   role: primary
 created_at: '2026-10-15T02:12:54Z'
-updated_at: '2026-11-17T03:37:03Z'
+updated_at: '2026-12-09T03:00:14Z'
 platforms:
 - a2
 - a3
@@ -166,6 +166,82 @@ repeated end-to-end timing show an attributable improvement over the
 regular-streaming control. Verify one, two, and many iterations, including
 the zero-tile fallback where the operator supports it and a partial final
 tile.
+
+### Case: Prefetch the next page-table row without losing the current one
+
+In a grid-stride token loop the successor of `tile` is `tile + num_programs`. Keep the current
+table available through gather and output. Read a new row only if the successor exists and
+selects a different request. Publish the new row after the current consumer finishes; keep the
+current row on a hit.
+
+```python
+next_tile = tile + programs
+changed = next_tile < tiles and request[next_tile] != current_id
+if changed:
+    next_id = request[next_tile]
+    pending = table[next_id]
+consume(current, indices[tile])
+if changed:
+    current_id, current = next_id, pending
+```
+
+On 950PR the full candidate also changed two tokens per tile to one and replaced a
+two-dimensional gather. Seven large cases gave 1.202× and 1.214× on two cards. This comparison
+measures that combination. [Board comparison, item 6](https://gitcode.com/cann/cannbot-knowledge/issues/171#note_208324161).
+
+Use more tokens than programs. Change request IDs along each program's sequence, include hits
+and a final tile with no successor, and compare every result to an integer reference. To time
+lookahead alone, hold tile size and gather form fixed.
+
+### Case: Group independent reads within one iteration
+
+A Scale/Shift program that cannot safely carry the next tile across a loop boundary can issue
+two or four independent reads in the same iteration before consuming them. Keep each transfer
+width, traversal order and write location constant. If input aliases output, check the union
+of all pending reads against earlier writes.
+
+```python
+a = load(input, tile0)
+b = load(input, tile1)
+store(output, tile0, affine(a, cond0))
+store(output, tile1, affine(b, cond1))
+```
+
+In separate cold A2 windows, the six H=5376 shapes gave sums of per-case medians of
+5.894→5.157 ms (one to two groups) and 5.148→4.527 ms (two to four). Widening the actual tile
+instead needed 1,837,312 bits against a 1,572,864-bit UB budget. Grouped reads and one larger
+allocation are different transformations. [Board comparison, item 7](https://gitcode.com/cann/cannbot-knowledge/issues/171#note_208324161).
+
+Preserve masks for the final incomplete group. Check the full in-place tensor and inspect
+lowered read order; source order and elapsed time alone cannot establish DMA overlap. Use
+[independent load placement](independent_load_placement.md) for the single-load order
+ablation.
+
+### Case: Carry the previous indexed output across chunks
+
+The A2 KPool compression candidate kept four rows of FP8 payload (512 bytes), four FP32 scales
+(16 bytes), row indices and the valid count. Start the next tile's independent inputs before
+writing the previous tuple. Keep it live across a chunk boundary and drain once after the
+outer loop. A stale row index can silently write valid data to the wrong page.
+
+```python
+pending = None
+for tile in input_tiles:
+    inputs = read_keys_and_scores(tile)
+    if pending is not None:
+        write_selected_rows(*pending)
+    pending = quantize_with_indices_and_valid_count(inputs, tile)
+if pending is not None:
+    write_selected_rows(*pending)
+```
+
+R18 vs R17 on A2 improved 25/32 shapes (geometric mean 1.13775×). P=4,T=65536 dropped from
+405.731 to 315.258 µs; P=16,T=17 rose from 7.947 to 10.179 µs. Short inputs may have no useful
+steady state. [Board comparison, item 8](https://gitcode.com/cann/cannbot-knowledge/issues/171#note_208324167).
+
+Check an empty loop, one tile, multiple chunks, and a partially masked last tile. A 257-row
+replay crossed two 128-row chunk boundaries. Compare payload, scale and every unwritten byte
+to a separately constructed destination.
 
 ## Related Patterns
 

@@ -7,10 +7,12 @@ tags:
 - topic.data_movement.layout_transform
 status: stable
 sources:
+- resource: https://github.com/argtarg/mojo_opset/blob/8952e6fe8387356e4643d37471e50e085f96db22/mojo_opset/kernels/npu_a2_triton/indexed_gate_rms_norm_scale_shift.py
+  role: primary
 - resource: https://gitcode.com/nitrocoldbrew20/triton-npu-patterns/blob/a31bf998b0998c4d49ed2729c197fb4d801ae7d1/patterns/intermediate-layout-copy-deletion.md
   role: primary
 created_at: '2026-10-15T02:12:54Z'
-updated_at: '2026-11-17T03:37:03Z'
+updated_at: '2026-12-09T03:00:14Z'
 platforms:
 - a2
 - a3
@@ -154,6 +156,30 @@ When a singleton axis only changes shape metadata, the flattened storage order i
 A destination mapping that is affine at source level can still miss a backend fast path restricted to one regular store. If the consumer-native layout turns a regular epilogue into segmented masked, indirect, or strided stores, compare that lowering against a regular packed store plus one explicit layout bridge. Record store classes, direct Fixpipe eligibility, Vector staging, and per-destination masks before attributing a win to the deleted copy.
 
 Discipline note: a new layout is not automatically better. Compare producer store coalescing, consumer access, extra padding, fan-out recovery, and total-operation latency, and keep the fallback path for non-contiguous, unsupported-rank, or uncommon layout cases.
+
+### Case: Decide materialization per table at the consumer
+
+When gate, shift and scale are views of one backing allocation, each view can have a different
+base offset, row stride and column stride. Use the tensor's view origin. A kernel supporting
+unit feature stride may read a padded row directly. Only copy the individual incompatible view
+and take its strides again after materialization. Check address-width bounds against the
+largest reachable element offset.
+
+```python
+for table in (gate, shift, scale):
+    view = table if table.stride(-1) == 1 else table.contiguous()
+    args.append((view, view.stride(0)))
+```
+
+On 950PR, three unit-column views with row stride 6H removed three copies per call: four work
+kernels became one. Sixteen shapes gave 1.0682× warm and 1.0464× cold. A separate A2
+mixed-layout change went from four kernels to two on four cases (0.75–8.09% less full-forward
+time). The 16 already zero-copy cases were nearly unchanged. [Board comparison, item 16](https://gitcode.com/cann/cannbot-knowledge/issues/171#note_208324178).
+
+Start with contiguous tables, then offset and pad each independently; make exactly one feature
+stride non-unit at a time. Compare both outputs with an all-contiguous reference. Profile
+copies and fused work separately: at A2 R=512 the fused kernel was 39.021→39.051 µs while the
+full forward was 51.281→47.481 µs.
 
 ## What To Verify After Applying
 

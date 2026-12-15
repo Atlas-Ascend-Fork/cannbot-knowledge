@@ -7,6 +7,8 @@ tags:
 - topic.data_movement
 status: stable
 sources:
+- resource: https://github.com/argtarg/mojo_opset/blob/96ad67f5b0a0f330495528646a332412cf350a92/mojo_opset/kernels/npu_a2_triton/kpool_compress_and_write_cache.py
+  role: primary
 - resource: https://gitcode.com/nitrocoldbrew20/triton-npu-patterns/blob/a31bf998b0998c4d49ed2729c197fb4d801ae7d1/patterns/merge-adjacent-stores.md
   role: primary
 created_at: '2026-11-16T06:13:12Z'
@@ -14,7 +16,7 @@ platforms:
 - a2
 - a3
 - '950'
-updated_at: '2026-11-17T03:37:03Z'
+updated_at: '2026-12-09T03:00:14Z'
 ---
 
 # Merge Adjacent Stores Pattern
@@ -109,6 +111,25 @@ not widen the store past the last valid element.
 Merge one store group at a time and benchmark: the wider store should reduce
 DMA write transactions without pushing the combined value past UB capacity
 or disturbing other pipeline stages.
+
+### 案例：同页连续 KPool 量化 scale 写回
+
+KPool 量化 scale 写回时，页内 FP8 载荷仍按行写入。合并 FP32 scale 要求同页连续的物理槽位全部有效。
+首个 scale 的实际字节地址包含页跨度和 scale 平面偏移，必须与本次写宽对齐。仅检查逻辑槽号会漏掉偏移造成的错位。
+
+```python
+same_page = all(page[i] == page[0] for i in lanes)
+consecutive = all(slot[i] == slot[0] + i for i in lanes)
+if all_valid and same_page and consecutive and first_scale_addr % write_bytes == 0:
+    store_scale_vector(first_scale_addr, scales)
+else:
+    store_valid_scales_individually()
+```
+
+A2 上，R21 将 P=4 的 8 个 scale 合为 32 B 写回，P=16 的 4 个合为 16 B。相对 R19，32 个形状中 27 个变快，几何平均加速 1.12985×。
+P4/T65536 的 2048 个 tile 全部满足合并条件，变长 P4/T8192 只有 28/256 个满足。另一变长形状 P4/T24576/B256 回退至 0.9233×。[条目 19：逐例设备时延](https://gitcode.com/cann/cannbot-knowledge/issues/171#note_208324183)
+
+验证时用哨兵填满底层存储，按物理字节地址重建两平面的预期结果。同时覆盖同页连续且对齐、跨页、有空洞、槽位乱序、首地址偏移 4 字节和末组不足的输入。除核对已写载荷与 scale 外，还要逐字节比较未写区域。
 
 ## What To Verify After Applying
 

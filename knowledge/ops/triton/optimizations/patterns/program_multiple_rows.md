@@ -14,7 +14,7 @@ platforms:
 - a2
 - a3
 - '950'
-updated_at: '2026-11-17T03:37:03Z'
+updated_at: '2026-12-09T03:00:14Z'
 ---
 
 # Program Multiple Rows Pattern
@@ -94,6 +94,33 @@ then fused elementwise ops and a masked store.
 Discipline note: every selected or autotuned `BLOCK_M` must launch
 `cdiv(B, BLOCK_M)` programs and cover every row exactly once. Keep this host
 grid binding attached to each config when comparing candidates.
+
+### Case: Use a one-dimensional loop for the remaining rows
+
+Keep the full row-group loop unchanged. For each program, start its tail at `n_full + pid` and
+advance by the launch width. Reduce one real row across columns and write both outputs at that
+row. Masking an entire two-dimensional tail group can retain the wide group's work even if
+only one row remains.
+
+```python
+for row in range(n_full + pid, rows, programs):
+    x = load_valid_columns(row)
+    residual, modulated = gated_rms_affine(x, row)
+    store_both(row, residual, modulated)
+```
+
+A2 R2/R3 kept the grid, feature width and BF16 rounding. All 16 H=5376 cases improved: 1.1269×
+for the fused kernel and 1.1239× including recorded work copies, excluding the measurement
+flush. For 4096 rows the respective device times were 263.181→235.251 µs and 268.301→240.299
+µs. [Board comparison, item 9](https://gitcode.com/cann/cannbot-knowledge/issues/171#note_208324167).
+
+Exercise zero, one and nearly a full group of tail rows. For each launch, enumerate the
+row IDs assigned to the full-group and tail loops. Every valid row must occur once across
+all programs. Two programs can write identical results to the same row, so comparing the
+final outputs alone cannot detect overlapping row ownership.
+
+Compare both outputs with the reference. Use a nonzero value at the reduction endpoint
+so that including the same element twice changes the square sum.
 
 ## Avoid When
 

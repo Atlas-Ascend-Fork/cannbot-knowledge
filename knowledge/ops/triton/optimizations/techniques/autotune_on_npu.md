@@ -11,7 +11,7 @@ sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/docs/zh/triton_api/triton/jit.md
   role: supporting
 created_at: '2026-08-14T00:00:00Z'
-updated_at: '2026-09-08T09:05:00Z'
+updated_at: '2026-12-09T03:00:14Z'
 platforms: [a2, '950']
 ---
 # NPU Autotune 配置与 AutoTilingTuner
@@ -156,6 +156,17 @@ export TRITON_AUTOTUNE_PARALLEL_COMPILE=1 # 并行编译加速调优（默认开
 
 常见问题：调优时间过长 → 减少配置数 / 并行编译 / `prune_configs_by` 预剪枝；自动生成配置数为 0 → 检查 key 映射并开 `TRITON_PRINT_AUTOTUNING` 看解析日志；强制重调 → 重启进程或清 Triton 缓存（结果按 key 进程内缓存）。
 
+### 分开测量 JIT 编译与配置搜索
+
+同一长度首次出现时，宿主同步耗时可能同时包含编译、调优和一次执行。要分清两份缓存，在新进程中用空磁盘缓存依次运行同桶长度和跨桶长度。每步同步后记录首次耗时、累计 `.npubin` 数、autotune 记录数和选出的 `BLOCK_T`。预热后另取设备时延，保持输入、环长和索引 dtype 不变。
+
+| A5 KPool 配置 | 12 个长度后的二进制 / 调优项 | 12 次首调累计 | 38 例稳态相对原版 |
+| --- | ---: | ---: | ---: |
+| 原版，N 参与专化 | 72 / 12 | 12.52–12.65 s | 基线 |
+| N 运行时传入，按桶调优 | 6 / 3 | 3.10–3.21 s | 慢 6.20% |
+| N 运行时传入，按精确 N 调优 | 6 / 12 | 9.92–10.07 s | 慢 4.49% |
+
+本次在 A5 对 128、129 两个相邻长度做最小复验。三臂的二进制 / 调优项分别为 12/2、6/1、6/2，三臂都通过完整缓存校验。若值仅决定 grid 步进，可以评估运行时步长；若值决定 tile 的形状或合法指令，应保留编译期依赖。选择方案时分别报告首调成本与稳态设备时间。[条目 14：JIT 与调优对照](https://gitcode.com/cann/cannbot-knowledge/issues/171#note_208324178)
 
 ## 相关源
 

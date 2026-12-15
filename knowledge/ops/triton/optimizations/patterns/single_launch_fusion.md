@@ -12,7 +12,7 @@ sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/865691e2e9b656bc58008170207b4108d92e8dd1/docs/zh/triton_api/Extension_Ops/sync_block.md
   role: primary
 created_at: '2026-11-20T00:00:00Z'
-updated_at: '2026-11-21T00:00:00Z'
+updated_at: '2026-12-09T03:00:14Z'
 platforms: [a2, '950']
 ---
 # Single-Launch Fusion Pattern
@@ -122,6 +122,31 @@ launch slower than the fused-epilogue multi-kernel delivery.
    explicitly.
    The shared decision table lives in
    [多输出 GEMM 链的融合与单 launch 化](../techniques/multi_output_gemm_chain_fusion.md).
+
+### Case: Replay a fixed graph after changing the input contents
+
+For a fused producer and consumer communicating through GM, recording and replaying the same
+values can hide stale partials. Keep the captured graph and tensor addresses fixed; change the
+activation and rotate the projection-weight channels in place. Compute a fresh independent
+reference from that exact pair after each replay.
+
+```python
+for i in range(replays):
+    x.copy_(x0 * (1 + 0.03125 * i) + 0.0625 * i)
+    phi.copy_(roll(phi0, shifts=i, dims=0))
+    graph.replay()
+    compare_three_outputs(captured_outputs, reference(x, phi))
+```
+
+In the archived 950PR mhc-057 test, the first replay passed. At replay two, maximum absolute
+errors in pre/post/comb reached 0.01145/0.04080/0.03455. The packed publication variant passed
+107/107 functional cases and 4×12 changing-input replays. Its 103-case warm geometric speed
+ratio to the two-launch reference was 0.9121×. [Board comparison, item 12](https://gitcode.com/cann/cannbot-knowledge/issues/171#note_208324172).
+
+Record the first failing replay and all three errors. In a fresh 12-replay test on the
+original A5 environment, both variants passed mhc-057. The historical failure is intermittent
+or environment-sensitive; the available records cannot distinguish those causes. Keep the
+multi-launch control and separate correctness from speed.
 
 ## What To Verify After Applying
 

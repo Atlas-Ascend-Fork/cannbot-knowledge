@@ -11,7 +11,7 @@ sources:
 - resource: https://gitcode.com/nitrocoldbrew20/triton-npu-patterns/blob/a31bf998b0998c4d49ed2729c197fb4d801ae7d1/patterns/hilo-split-matmul.md
   role: primary
 created_at: '2026-10-15T02:12:54Z'
-updated_at: '2026-11-17T03:37:03Z'
+updated_at: '2026-12-10T09:31:23Z'
 platforms:
 - a2
 - a3
@@ -171,6 +171,38 @@ programs. Redundancy ~ `head_blocks * S_q * topK / S_kv`; when that ratio is
 near 1 the fixed cast cost dominates and the change regresses, while a large
 ratio makes it pay. Keep the in-kernel cast for small-`S_q` regimes and cache
 the cast buffer when it is hoisted to the host.
+
+### Case: Split FP32 weights when the activation is already Cube-native
+
+In the A2 mHC projection, Vector also consumes X to compute a square sum. If IR shows X
+widened, staged in GM and reread by Cube for every K slice, keep its native FP16/BF16 path
+into Cube. Prepare the weight high part and compensation outside the K loop and accumulate in
+FP32. With two GM publication slots, a slot is writable again only after its last consumer has
+finished.
+
+```python
+# Ownership of one projection slot
+wait_until_released(slot)
+publish_projection(slot, dot_with_split_weight(x, weight_hi, weight_lo))
+signal_ready(slot)
+# The consumer releases slot after reading all required partials.
+```
+
+F26 and P24 each use a single launch. Across the same 15 A2 cases with at least 1024 tokens
+(11 BF16, 4 FP16), P24 reduced summed device time from 35.683 to 24.158 ms (32.30%).
+Each case contributes its median forward time, computed from the sum of work-kernel durations
+per repetition. P24 changed tile shape, precision handling and synchronization as well as
+weight loading, so the measured reduction covers all of these changes.
+
+When separate launches are allowed, the reference packs the projection weights, computes the
+projection and computes the coefficients in three kernels. Their combined device time, measured
+in the same window and aggregated over the same cases, was 5.252 ms. The roughly 4.60× time
+ratio compares two complete implementations with different launch constraints. [Board comparison, item 11](https://gitcode.com/cann/cannbot-knowledge/issues/171#note_208324167).
+
+Check both activation dtypes and a partial K tile. Match all three FP32 coefficient outputs
+against the reference. Inspect HIR for X's read type, weight preparation before the loop and
+the producer/consumer handoff. Time the complete multi-kernel reference if launch count is
+unconstrained.
 
 ## Signals
 
