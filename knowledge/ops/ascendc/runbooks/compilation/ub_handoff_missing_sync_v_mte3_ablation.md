@@ -8,7 +8,7 @@ sources:
   - resource: https://gitcode.com/cann/asc-devkit/blob/8746f7ced6cef47e3fd7abd64c0eb827e28e2b56/docs/zh/guide/programming_guide/advanced_programming/memory_model/memory_consistency.md
     role: constraint
 created_at: "2026-09-15T16:00:00Z"
-updated_at: '2026-11-16T11:43:18Z'
+updated_at: '2026-12-07T15:49:00Z'
 platforms: ["310p"]
 aliases: ["PB-180", "PB-9", "DataCopy"]
 ---
@@ -103,3 +103,7 @@ f32 出口的成对改动（inv 分支，before/after 逐字引自轨迹；`w`/`
 
 - 误诊：看到错误按列出现，先怀疑列索引算错或数据源错（agent_reported）。判据是坏列固定落在 16 的倍数边界、且坏块外数值全对——优先按交接缺同步排查（补生产者→消费者事件握手；本卡实证补 `V_MTE3` 后即恢复），搬运本身不是已实证的失效原因。
 - 误诊：把 fp16 例的通过当成"UB→UB 没问题"的证据（agent_reported）；fp16 未见损坏的物化解释是假设（见根因），不能作安全证明。
+
+## 相关
+
+- [直接 UB→L1 staging 少了 MTE3→V 排空，源平面被提前覆写](../precision/direct_ub_l1_staging_needs_mte3_v_drain.md)：相反方向的配套案例（MTE3 异步读源平面 → 下一轮 V 写复用同一源，缺 `MTE3_V` 排空），与本卡合起来覆盖 V↔MTE3 两个方向。

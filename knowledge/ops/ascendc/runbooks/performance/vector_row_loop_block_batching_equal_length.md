@@ -10,7 +10,7 @@ sources:
   - resource: https://gitcode.com/cann/asc-devkit/blob/8746f7ced6cef47e3fd7abd64c0eb827e28e2b56/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/basic_arithmetic/Muls.md
     role: supporting
 created_at: "2026-10-28T10:00:08Z"
-updated_at: "2026-10-28T10:00:08Z"
+updated_at: '2026-12-07T15:49:00Z'
 platforms: ["310p"]
 ---
 
@@ -131,8 +131,12 @@ dS          268
 
 - 块化前 `vec` pipe 占主 kernel 单次耗时约一半，`qgB+kqB` 一段共 1024 次向量调用（来源平台：310P；证据等级：tool_observed）。
 - 本项落地后主 kernel 单次耗时降到块化前的 0.937x（约 −6.3%）（来源平台：310P；证据等级：tool_observed）。
-- 块化后（另加 `kgqB` 显著行截断，两项同轮落地）：相对块化前基准，主 kernel 单次耗时先到 0.911x（−8.9%，`vec` pipe 0.882x）、两项叠加到 0.854x（来源平台：310P；证据等级：tool_observed）。
-- 精度未退化：该轮之后同构 emulation 的 ring 误差处于 1e-05 量级、全量精度 40/40 通过（来源平台：310P；证据等级：tool_observed）。
+- 块化后（另加 `kgqB` 显著行截断，两项同批落地）：相对块化前基准，主 kernel 单次耗时先到 0.911x（−8.9%，`vec` pipe 0.882x）、两项叠加到 0.854x（来源平台：310P；证据等级：tool_observed）。
+- 精度未退化：块化后同构 emulation 的 ring 误差处于 1e-05 量级、全量精度 40/40 通过（来源平台：310P；证据等级：tool_observed）。
+
+- 复测用例 0：dq/dk/dv 的 `err_fin_max` 全为 0.00e+00（逐位不变）；特性子测 `FEAT_OK errs=['2.97e-05', '2.94e-05', '0.00e+00']`（来源平台：310p；证据等级：tool_observed）。
+- 与 staging/掩码改动合并后，10 例几何平均相对基线路线提升约 1.68 倍；k1 仍是最大单项（大例约 67% 设备时间）（来源平台：310p；证据等级：tool_observed）。
+- 全量精度 50/50 PASS（来源平台：310p；证据等级：tool_observed）。
 
 ## 失效边界
 
@@ -142,11 +146,17 @@ dS          268
 - 未验证场景：A2/A3 上向量指令固定开销占比（未验证，推断可迁移的是“减少发射次数”的思路）。
 - 未决项：`qgB/kqB`（clamp + ρ）块化后的残留错坏根因未定位——下个接续点是在容量核算严格的独立缓冲上，只块化“不带 clamp 的 ρ 相减段”、clamp 仍逐行，逐段 bisect。
 
+- 本卡只减少"指令条数"，不改变 k1 的 tile 数与每 tile 的事件链次数；大例 k1 仍占 67%，该方案相对参考路线仍慢约 7%。真正的大头是"每 tile 的串行事件链/tile 数"，需要跨 cb 的事件流水或改变切分，尚未完成。
+- UB 预算：每新增一个 4096 f32 广播 tile 占 16KB；三张即 48KB，若既有缓冲再多一些会挤爆 UB（未做紧张预算下的裁剪验证）。
+
 ## 坏实践
 
 - 无脑把“每行一次”改成“每 32 行一次”，不看操作数长度——`LocalTensor` 不报错，错的是数值。
 - 用 `rV/eV/e2V`（逐行版的暂存）直接承载 32 行块——容量不足，越界写邻居。
 - 只测最终精度门就宣布块化成功；块化的错坏常表现为“特定行/带偏移”，最终门可能仍在门限内。
+
+- 在行数固定为 64 的 tile 上按行发短向量指令：指令发射与循环控制成本远大于数据量。
+- 只做"减少重复 Duplicate"而不改整 tile 运算：收益有限。
 
 ## 误诊
 

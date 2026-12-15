@@ -496,30 +496,57 @@
 - [310P torch.exp2(-inf) 返回 NaN 的参考缺陷](310p_torch_exp2_neg_inf_nan_reference_errata.md)：310P 上 torch.exp2(-inf) 返回 NaN（torch.exp(-inf) 返回 0）；冻结 golden 在 masked_fill(-inf)+exp2 的 attention/MLA 参考里会产出 NaN/垃圾。实现侧改用有限大负数 + 自然 exp，参考侧用 dtype-faithful compose + CPU 裁决。
 - [910B2 上 DataCopyPad 的 blockCount 超过 4095 时静默少搬](datacopypad_block_count_wrap.md)：Ascend910B2 的 GM→UB 多行搬运在 blockCount=4096 时零行到达，4097 时只到达一行。用带行号的输入和带哨兵的 UB 验证边界，并按合同拆批。
 - [跨机复现 torch 输入失败时先查 ATEN_CPU_CAPABILITY（x86_64 两构建实测）](aten_cpu_capability_input_reproduction.md)：同一 seed、同一 torch.randn，跨机生成不出逐位相同输入时的一条排查路径：在 import torch 之前设 ATEN_CPU_CAPABILITY=default 再比对 sha256。本组实测环境（x86_64，torch 2.11.0+cu130 对 2.7.1+cpu，单算子 50 例/150 输入）下，标量路径取得 150/150 而 avx2 为 129/150，且两个 torch 版本在标量路径下结果相同；据此在该环境中把能力派发而非版本号作为首查项。avx512 只抽查了 1 例（最小一档，不含最大 case）。样本中 rand/randint 稳定、randn 不稳定。另记一个实操坑：能力标签拼法逐版本不同（2.11 为 DEFAULT，2.7.1 为 NO AVX），据该字符串设门会误拒，应按数据 sha256 判定。
-- [分组反量化出现 NaN 时检查段首 scale](pergroup_scale_missing_at_lane_segment_head.md)：分组反量化部分输出出现 NaN 时，记录各 AIV lane 的段首 K、组号和 scale 装载次数，区分首次装载、跨组刷新和对齐用例的假阴性。
-- [DataCopyPad 非对齐尾块经 Sigmoid 后行求和偏大](sigmoid_tail_in_rowsum.md)：逐行读取 Sigmoid 后的填充列与 FP32 部分和，判断 ReduceSum 连续 mask 是否误用了对齐行距，再以有效宽度和对齐行对照。
-- [手写 Mmad 首 K 段的 C2 Bias 核对](mmad_c2_bias_missing_on_first_k.md)：Ascend950DT 手写 Mmad 有 bias 时出现失配，先核对首 K 段的 C2 bias 重载。
-- [2B 转置装载 L0B 错列的步距与间隔判别](loaddata_transpose_2b_l0b_stride_gap_diagnostic.md)：转置搬运后尾块错列时，以 GM 坐标标记和 L0C 输出核对 L1 到 L0B 的 srcStride、dstGap 和实际地址。
-- [融合 GroupNorm 的 FP16 小组超差时如何核对减法所用均值](groupnorm_low_precision_materialization_diagnostic.md)：950DT 上融合 GroupNorm 只有 FP16 组宽 2 超差时，固定输入和 CPU 参考，在方差、分母相同的情况下定位减法实际读取的均值，恢复 FP16 写出后的回读并用两组对照验证。
-- [首次带偏置的矩阵乘失准时核对布局和生产流](first_bias_fp32_layout_and_stream_readiness.md)：将最终 BF16 输出分别与按物理步长读偏置、使用旧偏置的预测逐位比较，区分密集 FP32 接口的布局错误与跨流数据尚未就绪。
-- [RegBase VF 的 FP32 转 FP16 写回只更新前 64 项](fp32_to_fp16_single_register_cast_tail.md)：按 FP32 向量长度分段，核对 RegBase VF 的掩码、Cast 分布和 FP16 打包存储，定位从第 65 个元素起保持输出初值的漏写。
-- [矩阵乘读到旧副本时核对设备地址表](matmul_input_copy_and_consumer_identity.md)：用单位矩阵让设备输出直接显示它读到的输入，核对连续视图的逻辑指针与存储起点，再用同一消费者对照 D2D、H2D 和用例顺序。
 - [310P softmax 用倒数乘而非除法](310p_softmax_reciprocal_multiply_semantics.md)：310P 上 torch.softmax 与 exp(z-max)*(1/sum) 逐位相同（diff=0），与 e/s 有 1 ULP 级差异；自研 softmax 必须用 reciprocal-multiply 对齐。
+- [507015 — 垫行行和为 0，全行向量倒数触发 AICore 异常](507015_pad_row_zero_reciprocal_aicore_abnormal.md)：把 k2 行和归一化扩到固定 64 行后，未使用垫行行和为 0，全 64 行 Div 得 inf 触发 507015；Div 前把垫行倒数输入填 1 即可。
+- [两个 GM→L1 连发后再读先者，A 面 Nd2Nz 会失效](a_side_nd2nz_loaddata3d_must_alternate.md)：310P 上 A 面 Nd2Nz（MTE2）与 LoadData3D（MTE1）必须在同一操作数内一载一读，A 的全部 k 面处理完再动 B；两个 L1 装载连发后再读第一个，会把 A 操作数读成陈旧/零。
+- [repeat 形式 Add 无法跨 repeat 读改写，改用 Axpy](add_repeat_cross_repeat_rmw_use_axpy.md)：Add-repeat 合入态代表例误差 0.46~0.59；退回逐行后仍残余误差 0.26~0.43（另见 WholeReduceSum 卡）。
 - [attention scale 折进 q 破坏 310P fp32 精度门](attention_scale_fold_breaks_fp32_gate.md)：310P 多头 attention 把 1/sqrt(d) 折进 q 会改变 fp16 内部取整的下游放大，严格 fp32 门 matched 从 1.0 掉到 0.67；scale 在 matmul 之后乘可恢复逐位一致。
 - [bf16 RNE 高低半字偏移表写反](bf16_rne_offset_table_reversed.md)：f32→bf16 RNE 链的 offH_/offL_ 指向写反：特殊值探针 n=16 为 15、n=65536 为 65659，随机 raw f32 n=65536 全错（65536）；交换后 TOTAL_BAD=0。
+- [分块树跨块合并把元素下标当行下标，漏 7/8 部分和](block_reduce_merge_localtensor_element_offset.md)：在 [128 行][64 列] 积平面上按 16 行分块折树后，跨块合并误写 P1[b*16]（元素偏移）而非 P1[(b*16)*T64]（行首），块 1..7 的部分和被静默丢弃。
+- [Brcb 整平面广播在 Wp>16（16 位 dtype）失败已退役](brcb_whole_plane_broadcast_h_gt_16_banned.md)：用 Brcb 把一条 gate 行展开成 [H,Wp] 后整平面乘，16 位 dtype 在 Wp>16 时出 1e2~6.5e4 错值与 NaN（同 H 但 Wp=16 正常）；补 8KB guard、PipeBarrier、mask 复位三轮同签名失败，该路线判负。
+- [k2 跨迭代 L0A 覆写竞态：延迟 M_S 等待不足](cross_iteration_l0a_overwrite_deferred_m_s_wait.md)：把 L1 重载提速（plain DMA）后，k2 的'前一次 Mmad 完成'延迟等待没能护住 L0A；偏积回归（agent_reported，未独立复测）指示 g=0 的 Mmad 读到 g=1 的 A，逐 Mmad 自对等待可修。
+- [128 行配对出口的确定性误差](dav_m200_128_row_pair_exit_deterministic_error.md)：把 kernel B 的出口任务从 64 行改成 128 行配对（P/Mmad/读出全部 mRows）后，代表例每次都以确定性 max_abs 失败；该 M=128/L0C 形态在 310P 上不成立。
 - [f32→bf16 位级 RNE 链与 Maxs(-2) 护栏](dav_m200_f32_to_bf16_rne_bit_chain.md)：dav-m200 无 bf16 Cast，用 int16 位级 RNE 进位链 + Maxs(-2) 下溢护栏 + Gather 解交织实现 f32→bf16，含 NaN 符号。
+- [310P k=128 单 Mmad 宽 k 形态实证数值错（判负）](dav_m200_k128_single_mmad_wide_nd2nz_banned.md)：dav-m200 上每组单条 k=128 的 Mmad 配宽 Nd2Nz 装载形态实测输出错（e_o≈9），修复 A 面槽位后仍错；实证可用形态是 k=64 双片累加链。
 - [310P 数学原语数值对齐实测表](dav_m200_math_primitive_accuracy_route.md)：dav-m200 上 basic Exp/Ln/Sqrt 与 torch 逐位一致，adv Exp L0 相同、L1-L4 是 Taylor 近似更差，Reciprocal 差 2.8e-3；Sin/Cos 可用且接近精确舍入。补充实例：Taylor Sin/Cos 误差 1e-5，改用平台三角函数；RoPE 与 torch sin/cos 的 1e-7 黑盒差无法消除
+- [310P 行归约 wrapper 出 1e10 级垃圾值](dav_m200_reduce_wrapper_high_ub_garbage.md)：在重度分配的 kernel 里用 ReduceSum<AR>/WholeReduceSum 多 repeat/PairReduceSum 做 [64,128] 行和，实测输出 1e10 级垃圾；只有手写 fold+adjacent 标量树稳定。
+- [kernel A 直写 NZ 与 NS 常驻冲突 — 未补 MTE3→V 时 Lp=64 且 32<L<64 出错（L≥64 通过）](direct_nz_write_kernel_a_vs_b_lp64.md)：把 qL/kL/NS 的 UB→NZ 中转从'两条 DataCopy'改成一条 strided 直写，在 kernel B 正常；同样改动放进 kernel A 后，Lp=64 且 32<L<64 的 5 个 case 出错（该构建下定向重跑 17/24/34/47/48 均复现、回退后全过），在未补 `MTE3→V` 的构建里必须只在 B 使用；补该事件后的 A 侧直接路径见 direct_ub 卡，最终 A 核采用直接路径 + 事件。结论范围是 kernel A 在未补 `MTE3→V` 的构建下的 NZ 布局变更。
+- [直接 UB→L1 staging 少了 MTE3→V 排空，源平面被提前覆写](direct_ub_l1_staging_needs_mte3_v_drain.md)：去掉 UB→UB 中间拷贝后 a16 由 MTE3 读取，下一条 V Cast 可抢跑覆盖源缓冲；case17/34 误差随重跑变化，补 MTE3→V（及 MTE3→MTE1）后恢复。
+- [epM MATRIX 读出实际写 32KB，垃圾尾会砸下一个 UB 槽](epm_block_mode_matrix_readout_32kb_footprint.md)：本实测中 BLOCK_MODE_MATRIX 读出 16KB 数据却写 32KB（来源文档未定义该足迹）；统一缓冲别名后 16KB 垃圾尾落进相邻槽，破坏 tAT 读出，误差随运行变化。给 cbuf 预留“尾部落入死槽”的布局。
+- [首次带偏置的矩阵乘失准时核对布局和生产流](first_bias_fp32_layout_and_stream_readiness.md)：将最终 BF16 输出分别与按物理步长读偏置、使用旧偏置的预测逐位比较，区分密集 FP32 接口的布局错误与跨流数据尚未就绪。
 - [fold 改 fp32 存储并前移 RNE 对输出中性](fold_fp32_storage_rne_output_neutral.md)：把 fold 改成 fp32 存储、在最终 A pack 做 fp32→fp16 RNE 后，folded stage 的 viol 归零，但最终 out 的 viol 按 draw 不变——输出中性。
 - [fp16 fold 存储是 fp32 边际组的首个越界 stage](fp16_fold_storage_first_out_of_cap_stage.md)：逐 stage 对比 candidate 与同进程 golden：vProj/logits/attn/oPatch 全 viol=0，folded 的 half 舍入首个越界（maxabs 0.03），再传到 out。
 - [逆变换操作数必须拆 y_lo — fp16 精度裕量不足](fp16_operand_fp32_accum_hi_lo_split.md)：310P fp32 matmul 是 fp16 操作数+fp32 累加；即使输入是 fp16/bf16，逆变换的 fp32 复谱也必须拆 hi/lo，否则 ~5e-4 误差吃掉 fp16 精度门。
+- [RegBase VF 的 FP32 转 FP16 写回只更新前 64 项](fp32_to_fp16_single_register_cast_tail.md)：按 FP32 向量长度分段，核对 RegBase VF 的掩码、Cast 分布和 FP16 打包存储，定位从第 65 个元素起保持输出初值的漏写。
 - [rowdot ksum 广播误用零偏移表](gather_zero_offset_vs_identity_byte_table.md)：把 ksum 标量广播表误用为零偏移表，denom 平均偏差 ~1；改用恒等 byte 表 Gather 后 denom maxabs 3.8e-6。
+- [GatherMask 行距写死 M64/8，Lp=128 时行和全错](gathermask_row_stride_hardcoded_m64.md)：用 GatherMask 抽取每行行和时，GatherMaskParams 的行距固定为 M64/8；Lp=128 的平面行距翻倍，行和取到错误数据，mixed 门新增 3 例 MR 大跌。
+- [融合 GroupNorm 的 FP16 小组超差时如何核对减法所用均值](groupnorm_low_precision_materialization_diagnostic.md)：950DT 上融合 GroupNorm 只有 FP16 组宽 2 超差时，固定输入和 CPU 参考，在方差、分母相同的情况下定位减法实际读取的均值，恢复 FP16 写出后的回读并用两组对照验证。
 - [head_dim 非 16 倍数要按 hdP 重排 head 块](head_dim_non16_pad_scatter.md)：55 在 attn_dim=1278、hd=426 时只把 N 尾部补到 1280，但下游按 hdP=432 的 head 块索引；把权重/偏置散射到 hdP 块并统一用 innerF 后 case1 通过。
 - [host 必须按 kernel 声明 dtype 精确 cast](host_kernel_dtype_contract_mismatch.md)：kernel/GEMM 只按声明的窄 dtype 解释 data_ptr；host 漏 cast 或提前 promote 后未转回，会造成整块乱码/全错（fp32-only softmax 误读 fp16 指针；FIA bf16 vT 未转 half）；修复是 host 按 kernel 声明 dtype 精确 cast。
 - [DFT 逆变换需全网格 W，不能用半谱 R 转置](irfft2_inverse_full_spectrum_matrix.md)：49_GlobalFilter 的直调 DFT 逆变换误用半谱矩阵 R 的转置做 GEMM，输出全错；补一张 h*w × h*w 的全网格逆矩阵 W 后 fp32 maxabs 降到 1.9e-7。补充实例：rfft2 镜像范围/符号 + kron 构造逆变换 T
+- [128-key 块化后第二半列尾掩码必须单独生成](key_block_tail_mask_second_half.md)：把 s3 的 QK 外层块从 64 提到 128 后，末键块仍用 128 位掩码按偏移消费第二半，S=127 时第二半掩码错；改为两个 64 列掩码分别生成。
+- [L0A 面预装数随 kw 缩放致第二 Mmad 读陈旧面](l0a_face_preload_kfaces_scale_stale.md)：裸 Mmad 双片链里 A 面数按 kWidth/KCH 计算而不是固定每组槽位数时，kw=64 只装 1 面，第二个 Mmad 消费 l0a 陈旧数据；面数必须取 NW/KCH 与 kw 解耦。
+- [L0B 的 V 槽用 8KB 偏移装载，D 非 64 对齐的 padded 例出错](l0b_second_slot_offset_needs_128_rows.md)：PV 的 B 侧 V 槽按 KCH*KCH（8KB）偏移，而 op73 实证槽是 128*KCH（16KB 对齐）；D 非 64 对齐的 padded 例把 V 读成 strided，NYST 误差从 1e3 量级降到 0.5 量级。
 - [大 S softmax 自研向量 mask 状态相关错掩](large_s_softmax_vector_tail_mask_banned.md)：S≥8192 时 Compare/Select 与 clamp 两种自研 64-lane mask 都出现交替 0/0.03125 错掩；回退 limit+Duplicate。
+- [翻转 GEMM 的 B 装载 extConfig 须 (TK<<16)|tn](loaddata3d_extconfig_bit_order_flipped_gemm.md)：1×1 卷积写成 A=权重[out_ch,K]、B=输入[K,spatial] 的翻转 GEMM 后首投影错 0.47~0.9；扫描八组 LoadData3D 配置，只有 extConfig=(TK<<16)|tn 与参考逐位一致。
+- [2B 转置装载 L0B 错列的步距与间隔判别](loaddata_transpose_2b_l0b_stride_gap_diagnostic.md)：转置搬运后尾块错列时，以 GM 坐标标记和 L0C 输出核对 L1 到 L0B 的 srcStride、dstGap 和实际地址。
+- [矩阵乘读到旧副本时核对设备地址表](matmul_input_copy_and_consumer_identity.md)：用单位矩阵让设备输出直接显示它读到的输入，核对连续视图的逻辑指针与存储起点，再用同一消费者对照 D2D、H2D 和用例顺序。
+- [手写 Mmad 首 K 段的 C2 Bias 核对](mmad_c2_bias_missing_on_first_k.md)：Ascend950DT 手写 Mmad 有 bias 时出现失配，先核对首 K 段的 C2 bias 重载。
 - [多 batch scratch 行距错配致 B≥2 全错](multibatch_scratch_row_pitch.md)：100 的 scratch 用全局 max 尺寸分配，但 kernel 按 per-batch 的 skP 当行距，导致 B≥2 的行重叠/NaN；改成每个 batch 按实际 [sqP,skP] 分配后 B≥2 例通过。
+- [非满行 Broadcast 归一化在 310P 上产生非确定大误差](non_full_row_broadcast_normalization_nondeterministic.md)：用 validRows 行做 Broadcast<float,2,1> 再全平面 Mul 的 softmax 归一化，在非满 64 行/大平面时出现非确定大误差（与 32KB 临时区形态相关；容量/越界已被探针排除），只有固定 64 行零填路径才稳定。
+- [NYST-B softmax 宽度不能紧致到 16/32，64 起才可用](nyst_b_softn_narrow_width_banned.md)：为 L≤16 的用例把 B 核 s1/PV/softmax 宽度按 2 幂紧致到 16/32 后，16/32 档在 5 个用例出现确定性大误差，64/128 档正常；小 N/K 的 cube/读出组合不能这样收缩。
+- [k1 直写 NZ 未转置：dq 精确而 dk/dv 全错](nz_fractal_must_be_built_from_transposed_tile_for_a_operand.md)：把 p/ds tile 按原样做成 NZ 分形时，k2 的 A 操作数需要的是转置 tile 的 NZ；同一 NZ 自建 idiom 不能替代转置。
 - [logits 行距错位 + bias 尾越界导致 NaN](ol_softmax_logits_row_pitch_bias.md)：55 的 ol_softmax 用 heads*k² 作 logits 行距，而 host 按 nLogit=16 分配；同时 bias 只分配 heads*k² 个却被 GEMM 按 N=16 读，尾部垃圾/NaN 进入结果。
+- [分组反量化出现 NaN 时检查段首 scale](pergroup_scale_missing_at_lane_segment_head.md)：分组反量化部分输出出现 NaN 时，记录各 AIV lane 的段首 K、组号和 scale 装载次数，区分首次装载、跨组刷新和对齐用例的假阴性。
+- [prep 列块加宽后 16×16 pack 源行距写死 64 列](prep_column_widen_16x16_pack_srcgap.md)：把 staging kernel 的列块宽从 64 参数化到 128 时，16×16 转置 pack 的 DataCopy 源行距仍写死 srcGap=3（按 64 列算），确定性大错；行距必须随 COLS 重算 (COLS-16)/16。
+- [DataCopyPad 非对齐尾块经 Sigmoid 后行求和偏大](sigmoid_tail_in_rowsum.md)：逐行读取 Sigmoid 后的填充列与 FP32 部分和，判断 ReduceSum 连续 mask 是否误用了对齐行距，再以有效宽度和对齐行对照。
 - [softmax 按 k2 lane 归约不复现 torch 归约树](softmax_k2_reduction_count_ineffective.md)：k2 与 k2p(补零) 的 sum 在 ~36% 行差 1 ULP，但把 AscendC ReduceSum 的 count 改成 k2 后 attn 的 1-ULP 差不变，下游 viol 未改善。
+- [UnaryRepeatParams(0,0,4,16) 的 strided Cast 压缩 FULL P 平面产生 7.6e-2 偏差](strided_cast_compact_full_tail_bias.md)：用 UnaryRepeatParams(0,0,4,16) 的 strided Cast 直接把 [64,128] f32 紧致成 [64,64] f16 时，kernel B 的 case9 通过，但 FULL 的 case7 出现 7.595e-02 偏差；该组合 dstBlkStride=0 可能未定义、srcBlkStride=0 复用首块，(1,1,4,16) 对照未复测，最终整体撤回。
+- [多 tile GEMM 写回漏 GM 行距：行号 3 倍错位指纹](tiled_gemm_writeback_missing_gm_row_stride.md)：把 [64,64] 输出 tile 按 1D 连续 4096 元素写进宽于 64 的 GM 矩阵时行距丢失，相邻 tile 互相覆盖；补 DataCopyParams 的 2D stride=(Np-64)/每块元素数。
+- [转置伴随作 B 面时地址行列互换（Lh=1 不可见）](transposed_adjoint_b_side_row_column_swap.md)：tBT = tAT@J6 里 J6 以转置伴随作 B 面，地址按 (行=kc, 列=nh2) 写错；Lh=1 时 64×64 方块对称而无感，Lp=128 才暴露。
+- [Vector Div 求逆换掉标量倒数：边界例越精度门](vector_div_scalar_reciprocal_softmax_gate.md)：把逐行标量 1.0f/x + Duplicate 换成常量行 Div 求逆后，三个边界例从 1 ulp 级抬到 1.1–1.4e-3 越过 2×ref 门；恢复标量倒数后误差逐点回到基线，该向量化在 parity 门下应禁用。
 - [vendor fp16 softmax 无法用算法变体逐位复现](vendor_fp16_softmax_not_reproducible.md)：310P 上 torch 的 fp16 softmax 与任何 AscendC 实现（含官方 SoftMax API）都差约 1 ulp；试了 9 种 fp16 内部精度组合都更差，fp16 精度门卡在 ~0.89。
 - [310P fp16 F.unfold 大形状损坏 — CPU 仲裁定案](vendor_fp16_unfold_large_shape_corruption.md)：dav-m200 的 fp16 F.unfold(im2col) 在部分大形状返回损坏数据；用中间 patch 行对拍 CPU 可定案，并以等价 view-gather 纠正参考。
 - [310P softmax 形状相关舍入 — 保持 golden 形状](vendor_softmax_shape_dependent_rounding.md)：vendor fp32 softmax 的舍入依赖输入形状：紧凑 (b,S,ci,1,1) 与 expand 后 (b,S,ci,h,w) 差 5.6e-3；合并广播/去广播的优化会改变数值。
+- [WholeReduceSum 多 repeat 且 dstRepStride=1 时输出紧凑 4B/项（f32）](wholereducesum_multi_repeat_compact_4b_output.md)：把 32 次逐行归约换成一次 WholeReduceSum(repeat=32, dstRepStride=1) 后整体数值错 0.4~0.6；m200 在 f32 输出且 dstRepStride=1 时多 repeat 结果为每项 4B 紧凑排列，压缩索引表步长必须按 4 而不是 32 生成。
+- [单次 WholeReduce 超 64 个 f32 覆盖不全，须分段](wholereducesum_single_call_64_element_cover.md)：channel-major BN 里一次 WholeReduceSum 对整幅 f32 求和不覆盖全部元素，多 batch 案例错 0.70；按每 batch、每 64 个 f32 分段归约再累加即恢复。

@@ -8,7 +8,7 @@ sources:
   - resource: https://gitcode.com/cann/asc-devkit/blob/8746f7ced6cef47e3fd7abd64c0eb827e28e2b56/docs/zh/api/SIMD-API/basic_api/sync_control/intra_core_sync/SetFlag_WaitFlag_ISASI.md
     role: supporting
 created_at: "2026-11-16T14:03:25Z"
-updated_at: "2026-11-25T10:00:57Z"
+updated_at: '2026-12-07T15:49:00Z'
 platforms: ["310p"]
 ---
 
@@ -259,7 +259,7 @@ extern "C" __global__ __aicore__ void op70_fabwd2_310p(
 - 修前挂死表型：`EE9999: rtDeviceSynchronizeWithTimeout execution failed, reason=aicpu exception`（来源平台：310p；证据等级：tool_observed）。
 - 修复实现：Write + 跟进 Edit 落地四组 WaitFlag/SetFlag 通道逐轮配对及 `rb > 0` 守卫（来源平台：310p；证据等级：artifact_verified）。
 - K2 重写版（含逐轮配对）：ND=2 形态并入全电池，GATE-4 48/50——残余 2 案均与本缺陷无关（commit 正文实录）：case 32 = 累加序结构地板 2.003x（NPU f32 matmul f16 内部逐位实证）、case 49 = ref 臂 GE 3.42GB OOM（hugepages 0/0）（来源平台：310p；证据等级：artifact_verified，commit 证据）。
-- 后续轮 GATE-4 50/50 收口（来源平台：310p；证据等级：artifact_verified，Git history；属后续复合形态，不是本轮原始测量，也不是本缺陷的隔离验证）。
+- 复合形态下全量 50/50（来源平台：310p；证据等级：artifact_verified，Git history；属复合形态，不是本缺陷的隔离验证）。
 
 ## 预防
 

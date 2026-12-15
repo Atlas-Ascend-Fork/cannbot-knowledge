@@ -185,8 +185,8 @@
 - [310P depthwise：flat Axpy + mask hoist](310p_depthwise_flat_axpy_mask_hoist.md)：310P depthwise 的墙是每 tap 每行一次小向量调用；Level-2 Axpy 每次 75–90 scalar cycles。padded 窗口与 acc 同 stride → 单 tap 一次 flat Axpy（K·K·R→K·K），mask 每 task 一次，padded 输出消 flush；逐 tap 源起址在 fp32 下按 4B 平移，K≥2 时不可能全部 32B 对齐，310P 实测过门但非契约保证的通用 fast path。
 - [310P GM→L1 Nd2Nz 软件模拟，改单条 DataCopy](310p_gm_to_l1_nd2nz_software_emulation_single_dma.md)：310P 的 GM→L1 Nd2Nz 走 GM→UB 8KB→TransND2NZ→UB→L1 软件模拟，每 8KB 一轮流水同步；GM 已是 L1 镜像布局时改用 DataCopy(L1,GM) 单条 DMA，同轮单 case 快 1.8–3.5×。
 - [310P im2col：V2Pro/多块 V1 的 s>1+f>1 全零](310p_im2col_stride_gt1_filter_gt1_silent_zero.md)：310P 硬件 im2col 在 V2Pro（mode 0）与 V1 多块（mode 3）下，stride>1+filter>1 静默全零；V1 单块（mode 1）在 M=16 prepad 用例上曾 PASS，最终探针未复跑，不能把 V1 整体判死。
-- [性能回退报告误判时核对同轮对照和独立参照](performance_regression_control_group_and_timing_window.md)：候选程序变慢时，核对同一轮分块参数未变的用例，再检查独立参照的计时窗口；判别共同漂移、需要重测的窗口和只发生在处理组的回退。
 - [AscendC 高阶 SoftMax API 替代逐行归约](ascendc_highlevel_softmax_api_replaces_row_reduction.md)：用 SoftMax<float> 高阶 API + host GetSoftMaxMaxTmpSize/SoftMaxTilingFunc 替换逐行 ReduceMax/Gather/ReduceSum 链。
+- [bare-Mmad 定向 M_MTE1 收缩真收益，盲删事件中性](bare_mmad_targeted_mte1_barrier.md)：裸 Mmad 链同步优化：只删无消费者自等待或合并读出等待是噪声级中性；把逐面 PIPE_ALL 换成只保护真实 L0 复用的 M_MTE1 + MTE1 队列共享等待才有 4-7% 实测收益。
 - [每核一次 IterateAll 的 host 分块多核 linear](chunked_multicore_linear_one_iterateall_per_core.md)：把 M 方向切片按核数分块、每次 launch 每核只做一次 IterateAll，既避开多 tile 复用又摊销 launch 开销；310P 上 C1 路线相对入口约 1.61×。
 - [PSA conv GEMM 单核 K 分块 — 264 launch](conv_gemm_kchunk_single_core_diagnosis.md)：310P PSA 的 conv GEMM 按 KC_CHUNK=512 分块且 M pad 到 64，blockDim=ceil(M/64)=1；case0 每 forward 264 次单核 GEMM launch，性能门 0.05×。
 - [CrissCross 59 kernel/forward 布局融合优先](crisscross_kernel_count_and_mask_softmax_fusion.md)：CrissCrossAttention 每 forward 59 个 kernel，7 个 cc_gemm 只占约 36% 时间，52 个框架布局/搬运 kernel 占约 64%；权重 pad 缓存只带来约 3–5% 相对收益，真正的杠杆是把 transpose+pad+cast 融合进 1–2 个自研 prep kernel；已实现 cc_softmax 把对角掩码+concat+softmax+拆分融为 1 launch（可融合 shape 约 2.0–2.3×，非同 shape 配对）。
@@ -195,15 +195,26 @@
 - [Halo KV 逐像素投影再 gather — 行数降 K²/block²](halo_kv_per_pixel_projection_gather.md)：逐 patch 做 KV 线性投影会重复计算同一像素 K²/block² 次；改为对 pad 后每个像素投影一次、再用 Tensor.unfold 视图 gather patch 行，逐位等价且大幅降 GEMM 行数。
 - [host pad 用 constant_pad_nd 避开 AI_CPU](host_pad_aicpu_viewcopy.md)：310P 上 at::zeros + narrow.copy_ 做行/列 padding 会被派发到 AI_CPU 的 ViewCopy；改用 constant_pad_nd 留在 AIV，小 shape 例的耗时明显下降。补充实例：side<8 的 host pad 落 AI_CPU，改为 kernel 掩码
 - [联合 DFT 矩阵折叠批维 — 11× 于分离式拼接](joint_dft_matrix_batch_fold.md)：小张量的 rfft2/irfft2 由启动/拷贝主导；用 precomputed 联合 R/T 矩阵把批维折到列上，前向/逆向各一组 matmul，相对分离式拼接约 11×。
+- [M tile 小于 64 时 L0C 读出错，扩核只留 N 轴](m_tile_below_64_l0c_readout_wrong_expand_n_only.md)：自适应扩核让部分案例选到 TM=32 后精度 4/10 失败、误差 0.3~0.6；固定 L0C 1024-float 槽距的探针也无效，最终禁用所有 TM<64、只保留 N 维扩核，代表集回到 10/10。
+- [用 1/0 掩码平面替代逐行 Select 屏蔽垫列](mask_plane_replace_row_select_padded_cols.md)：Lp=64 时 KL 垫列在 exp 前恒为 0，exp(0)·0 与 exp(NEG_BIG) 同为精确 0；用一次性掩码平面 + 全平面 Mul 替代每任务 64 次逐行 Select，数值逐位不变。
 - [同一 MatmulImpl 每核多次 IterateAll 致系统性错](matmulimpl_multi_iterateall_per_core_systematic_error.md)：单次 launch 内让每个核连续多次 IterateAll（多 M-tile）并把 tiling 加宽到 128，9 个 case 出现系统性错误；逐次 PIPE_ALL 不能修复。
+- [natural-B 在 Dp=128 双 64 面装载错位，全量失败时必须回退](natural_b_fractal_staging_dp128_banned.md)：用"K 保持自然 [S,Dp] 布局 + V 只做一次 transpose"替换两处 fractal 镜像 permute，探针 6/6 绿但全量 37/50，13 个失败全部落在 Dp=128（双 64 面）；应整体回退并永久缩小到 Dp=64 子集。
+- [事件合批/打包 concat/就地 S 更新三类微优化实测无收益](neutral_micro_optimizations_fixed_penalty_bound.md)：在已并行的 kernel 上做 MTE2 等待合批、at::cat 打包、S 更新就地写+屏障降级，整轮总耗时变化都在 ±0.5% 内；瓶颈不在这些位置。
+- [linear N-tile 64→128：任务数减半但小例掉核](ntile_128_task_count_core_underfill.md)：把 tiled GEMM 的 N 维 tile 从 64 放到 128（M/K 仍 64、cmatrixInitVal=(kb==0) 保 K 累加序），中例 linear 约 1.30 倍、整轮 device 时间降约 8%，但任务数减半后小例掉到核数以下、相对回退约 26%。
 - [54 use_rope 时 golden 先算死 QK，迁移可跳过](ofa_dead_qk_before_rope_skip.md)：OptimizedFlashAttention 的 golden 在 use_rope 时先算 matmul(q,k^T)*scale 再被 RoPE 后的结果覆盖；跳过这组死工作可省一整次 [b,n,S,S] 计算/读写。
 - [F.fold(Col2im) 占 79% — k² 次切片累加替代](outlook_fold_col2im_tap_sum.md)：310P 上 vendor Col2im 在重叠 fold 上极慢（kernel 级占 79%）；改成 k² 次 strided 切片累加后与 vendor fold 逐位一致，kernel 2.6×、整算子 1.06×→2.01×。
 - [BsaGemm 忽略 blockIdx 致单核 — 任务表分块](per_head_gemm_blockdim_single_core_task_table.md)：BlockSparseAttnBwd 的三类 GEMM 只做一次全 shape IterateAll 且 host blockDim 多为 1；改为 (M-tile×N-tile) 任务表后 12 例 geomean 1.150×、精度 50/50。
+- [性能回退报告误判时核对同轮对照和独立参照](performance_regression_control_group_and_timing_window.md)：候选程序变慢时，核对同一轮分块参数未变的用例，再检查独立参照的计时窗口；判别共同漂移、需要重测的窗口和只发生在处理组的回退。
 - [PPA sp_wq：先求均值再 1×1 conv，fp32 不可用](ppa_conv_algebraic_collapse_fp32_gate.md)：1×1 conv + 全局池化可交换为“先空间均值再 1×1 conv”，fp16/bf16 可省 b·c2·c·hw 的 MAC；fp32 因均值多一次 fp16 取整而挂门。补充实例：PPA channel 分支 conv@softmax 折叠为 W@(x@s)
+- [prep kernel 合并 eager staging 并按形状路由](prep_kernel_merge_eager_staging_shape_route.md)：把 gather/cast/pad/transpose 的 5-7 个 eager 任务合并成单个 AscendC staging kernel，大任务形状回退 eager；配合误差逐位一致验证，prep 路线相对原 eager staging 路线整轮代表例几何平均约 1.21 倍（来源平台 310p）。
+- [k1 直写 k2 转置 NZ 分形，删 host 两次 transpose](producer_direct_write_tt_nz.md)：k1 用 16x16 块 Transpose 直接把 p/ds 写成 k2 要的 tT-NZ 分形，可删掉 host 两次 eager 转置与一次整机同步。
 - [PSA 去 clone + stack 化 — 消掉拼接侧拷贝开销](psa_remove_clone_slice_writeback.md)：golden 为 slice 回写而 clone 全尺寸张量；conv 并不改输入，可对 view 切片直接算、stack 收集结果，precision 保持逐位一致且 kernel 口径 3.05×。
 - [逐行 kernel 2D 行批处理替代逐行发射](row_kernel_2d_tile_batching.md)：把 fmap/rowdot/div/qpad/fuse 的逐行循环改为 R×D 2D 搬运与整块向量运算，消除每行发射与 barrier。
+- [运行时 K tile 128 探针 9/10 失败已退役](runtime_k_tile_128_raw_mmad_banned.md)：把 K 分块从编译期 64 改成运行时可传 128，同一二进制在 K=64 上 10/10、K=128 上 1/10（误差 0.44~0.59）；逐块搬运/装载参数与 K 不匹配，路线判负。
 - [同 V 管依赖链冗余 PipeBarrier 可去除](same_v_pipe_redundant_pipebarrier_removal.md)：V 按发射序执行，Bf16Round 与 rowsum/blockmean 的逐指令/逐行 PipeBarrier<PIPE_V> 属冗余，去除后精度与确定性不变。
+- [二次掩码兜底跳过需几何无全遮行且数值前提已证明](second_mask_skip_only_sq_gt_skv.md)：p 的第二次掩码兜底全遮行（xm=-40000）；Sq<=Skv 且 causal/窗口参数非负时可保证每行至少有一个有效位置，但只有已确认目标实现中所有被遮列 exp(mask_fill−xm) 为 0 且 xs 有限、为正时才可跳过二次清零，无法保证时保留 Select。
 - [单次 IterateAll 全覆盖大 M 的 linear 既慢又错](single_iterateall_whole_m_linear_negative.md)：把整个 M 交给单核、一次 IterateAll 的 linear 只省 launch 不省计算，路线相对入口更慢，且大 M case 反复整片损坏。
+- [单 launch 参数打包劣于 host pad 已放弃](single_launch_param_pack_vs_host_staging_banned.md)：用一个 kernel 打包六个参数（cast+零填充）替代六条 host staging 链，连续四种失败签名（同 dtype 空转换全零、非对齐写出全零、尾行残留、细小向量 Pad 读错），最终 matrix-only 版虽通过但耗时不合格。
 - [小例融合优化收益证伪：地板仅 10–16%](small_case_kernel_fusion_floor_negative.md)：detailed profile 显示小例发射地板仅 10–16%、65–75% 为核内计算；rowdot+div 融合实测 +0.68%，低于阈值回退。
 - [小 shape 融合 LN+ReLU 比 vendor 慢 — 默认回退](small_shape_elementwise_fusion_slower_than_vendor.md)：小 shape 上自研 LN+ReLU 融合 kernel 比两条 vendor launch 慢约 15–18%（vendor 路径快 1.17–1.22×）；默认回退 vendor，融合仅保留为 opt-in；补充实例：小行宽 scaled-softmax 融合同 case 配对慢约 1.40×。
 - [softmax 批式 Gather 广播收益不一致](softmax_batched_gather_broadcast_negative.md)：把 2×R 次逐行 Gather 合并为每 tile 两次整块 Gather：case0/3/5 改善 4–6%，case7 回退 9%，整体 geomean <1% 回退。
@@ -211,3 +222,4 @@
 - [gather_pack 合并 host 稀疏布局链](sparse_branch_gather_pack_host_layout_fusion.md)：用核内 LUT 索引 + 连续块搬运的 gather_pack 替代 host 端 gather/transpose/cast 小算子链，并让 softmax 直出 fp16。
 - [topk 向量化 rank-count 在 m200 不收敛](topk_vectorized_rank_count_banned.md)：逐元素 topk 改向量 rank-count 时，f32→s32 CAST_NONE 静默不转换、float 张量 Select 不可编译、ReduceSum 切片不可观测，两次探针失败后回退。
 - [310P 纯 vendor 重组只有 ~1.09×](vendor_recomposition_kernel_floor.md)：小 shape attention 的 golden 约 96 kernel/forward、一半是 Cast/TransData/Transpose；只重排 vendor 算子无法稳定过 1.0× 门，需要融合 kernel 或结构折叠。
+- [384 次微 Max 换 WholeReduceMax + Gather 广播](whole_reducemax_row_max_gather_broadcast.md)：注意力 softmax 的行 max 原本逐行做 6 步折半 Max（64 行共 384 次）再 GetValue/Duplicate 广播；改为一次 WholeReduceMax（value 在 dst[2r]）+ 共享偏移表两次 Gather 后，attention kernel 约 1.9 倍，精度逐点不变。

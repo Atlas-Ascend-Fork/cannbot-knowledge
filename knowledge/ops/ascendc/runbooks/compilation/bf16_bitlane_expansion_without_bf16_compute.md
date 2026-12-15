@@ -12,7 +12,7 @@ sources:
   - resource: https://gitcode.com/cann/asc-devkit/blob/8746f7ced6cef47e3fd7abd64c0eb827e28e2b56/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/data_padding/Duplicate.md
     role: constraint
 created_at: "2026-10-28T09:52:17Z"
-updated_at: '2026-12-04T03:49:25Z'
+updated_at: "2026-12-07T15:49:00Z"
 platforms: ["310p"]
 ---
 
@@ -145,7 +145,7 @@ kernel 侧读表（懒加载，只在 bf16 分支执行一次，随后 `MTE2_V` 
         }
   ```
 
-  （该片段是当时源码的原样形态；dtype 常量此时尚未加前缀，故写作 `DT_F16`，终版为 `GK_DT_F16`。）
+  （该片段是源码的原样形态；dtype 常量尚未加前缀时写作 `DT_F16`，加 `GK_` 前缀后为 `GK_DT_F16`。）
 
   问题是 `GlobalTensor` 本身已经携带基址，`GetPhyAddr() + base` 是重复加偏移，且把一个 `half` 视图强转成 `int16_t*` 绕过了类型检查；自我复核后改成按 dtype 各自用 typed 视图（见「完整代码」中的载入段落）。这条"混合类型 + 手算地址"的捷径没有进入编译，属于被自查拦下的坏实践。
 - 路线档次：`recommended_fastpath`（正确性优先、零额外 kernel；性能上比 fp16 路径慢，若追求吞吐可按「失效边界」的未决项另做优化）。
@@ -155,14 +155,14 @@ kernel 侧读表（懒加载，只在 bf16 分支执行一次，随后 `MTE2_V` 
 - 平台：Ascend310P3（dav-m200，`__NPU_ARCH__` 2002），CANN 9.1.0（`/usr/local/Ascend/cann-9.1.0/set_env.sh`）。
 - 构建：`bash build.sh` → `cmake -DSOC_VERSION=Ascend310P3 -DASCEND_CANN_PACKAGE_PATH=<cann>`（tikcpp `ascendc_kernel_cmake`），产物 `build/lib<generic>_ops.so`，`nm -D` 可见 `aclrtlaunch_<generic>_310p`。
 - 目录布局（算子专属目录形态）：`<op>/kernel/<generic>.cpp`、`<op>/host/<generic>.cpp`、`<op>/tests/test_<generic>.py`、`<op>/perf/`；根级 `build.sh`/`CMakeLists.txt` 注册源文件。
-- 本次实际读写的相关文件：`kernel/<generic>.cpp`（kernel）、`host/<generic>.cpp`（host，含偏移表）、`CMakeLists.txt`（注册）、`build.sh`（touch 范围）、`tests/test_<generic>.py`、`tests/_preval_<generic>.py`、`perf/msprof/model.py`、`perf/profiler_supplement.py`。
+- 本方案实际读写涉及的相关文件：`kernel/<generic>.cpp`（kernel）、`host/<generic>.cpp`（host，含偏移表）、`CMakeLists.txt`（注册）、`build.sh`（touch 范围）、`tests/test_<generic>.py`、`tests/_preval_<generic>.py`、`perf/msprof/model.py`、`perf/profiler_supplement.py`。
 - UB 预算：输入块 / 归一 fp32 块 / 输出块 / 偏移表各一份，均为块元素数 × 4B（uint32 表同宽），工程内实际占用约 64KB，远低于 240KB。
 
 ## 完整代码
 
-### kernel（终版，完整函数）
+### kernel（完整函数）
 
-终版由"首次完整写入 + 两处修订"合成：①fp16 载入分支由"手算地址 + int16 目的"改为按 dtype 的 typed 视图；②dtype 常量加 `GK_` 前缀以避开 tikcpp 宏撞名。其余部分与首次写入逐字一致。
+该函数由"完整写入 + 两处修订"合成：①fp16 载入分支由"手算地址 + int16 目的"改为按 dtype 的 typed 视图；②dtype 常量加 `GK_` 前缀以避开 tikcpp 宏撞名。
 
 ```cpp
 // ============================================================================
@@ -357,7 +357,7 @@ extern "C" __global__ __aicore__ void generic_scan_310p(
 }
 ```
 
-### host（终版，完整文件）
+### host（完整文件）
 
 ```cpp
 // ============================================================================
@@ -540,7 +540,7 @@ TORCH_LIBRARY_IMPL(npu, PrivateUse1, m) {
 - `ROWS=64`、`chunk_size==64`、`H∈{8,16,32,64}` 这些常量与快路径门是**本源算子的用例包络（示例）**，不是通用约束；移植时按"块字节数 + 偏移表长度"重新推导。
 - 只在"整块连续、字节数是 32B 倍数"时成立（本例块字节数恒为 32B 的倍数）。若块尾不满，必须自己处理尾部（`DataCopyPad` 或分块），本卡未覆盖。
 - `Scatter` 的 offsets 单位按**字节**使用：本工程实测按字节寻址有效（bf16 用例逐位一致可反向佐证）。换 CANN 版本/换 API 家族时，**先做一次单块小案例验证偏移单位**（若实际按元素寻址，`4i+2` 就会错位一倍）。
-- 未验证：A2/A3/A5 等有 bf16 原生通路的平台不需要本方案（推断可迁移但无收益，未验证）；也未验证 bf16 输入为非连续（strided）时的正确性——host 会把非连续输入先 `contiguous()` 并整机同步，但这条路径本身在本次会话中没有专门用例。
+- 未验证：A2/A3/A5 等有 bf16 原生通路的平台不需要本方案（推断可迁移但无收益，未验证）；也未验证 bf16 输入为非连续（strided）时的正确性——host 会把非连续输入先 `contiguous()` 并整机同步，但这条路径本身尚无专门用例。
 - 未验证：偏移表用 `uint32` 承载"字节偏移"在表长更大时（> 2^16 项）是否需要换类型；本例表长 4096 未触及。
 - 未决项：
   1. bf16 展开路径比 fp16 慢 2.46 倍，优化方向（用 `Gather` 对偶展开、对齐搬运 + 整数位操作、或先 `Cast` 到 fp16 再补位）**均未尝试**；下一步应先做单算子 profiling 确认 `Scatter` 与 `Duplicate` 各自占比，再决定是否值得换。
@@ -553,7 +553,7 @@ TORCH_LIBRARY_IMPL(npu, PrivateUse1, m) {
 - 在 310P 上直接写 bf16 算术或 `Cast<float, bfloat16_t>`，期望编译器"自动降级"——不会，且报错/表现不直观。
 - CANN 9.1.0 路线把偏移表放核内生成（会挂死；9.0.0 路线见上文版本边界补充）或每次调用重新 `arange` 一遍（多一次 H2D + 同步）。
 - `Duplicate` 长度只给 `blk`（少了一半），或用"未清零的缓冲"验证——残留脏数据在数值分布恰好为 0 的用例上不会暴露。
-- 用"手算基址 + 统一 int16 目的类型"处理混合 dtype 载入（本会话中被自查拦下的写法），可读性差、绕过类型检查，且 `GlobalTensor` 已带偏移时必错。
+- 用"手算基址 + 统一 int16 目的类型"处理混合 dtype 载入（自查中拦下的写法），可读性差、绕过类型检查，且 `GlobalTensor` 已带偏移时必错。
 - 认为"fp16 与 bf16 都是 16 位，所以展开方式可以互换"——fp16 是 1+5+10 的独立编码，**不能**用移位展开，必须走 `Cast`（`CAST_NONE` 在 310P 上对 half→fp32 是位级精确的）。
 
 ## 误诊
@@ -561,3 +561,7 @@ TORCH_LIBRARY_IMPL(npu, PrivateUse1, m) {
 - 误诊一："310P 不支持 bf16，所以这个算子的 bf16 用例只能跳过"——bf16 位型可以原样搬运和展开，精度完全是 0 误差。
 - 误诊二："bf16 例比 fp16 例慢是因为 bf16 精度低/计算慢"——慢的是 `Duplicate`+`Scatter` 这对展开操作（vec-bound），不是后续扫描。
 - 误诊三："`Scatter` 的 offsets 是元素下标，所以要写 `2i+1`"——本工程按字节偏移 `4i+2` 实测有效；这类"单位假设"必须用小案例实测，不能靠猜。
+
+## 相关
+
+- 方向相反的 f32→bf16 **encode**（RNE 出口）配方因依赖 `Cast<float,int16_t>`（310P 静默无操作）已撤回，见 [PB-113 的撤回说明](pb_113_shiftleft_shiftright_are_not_supported_on_dav_m2.md#已撤回bf16-rne-出口配方)。

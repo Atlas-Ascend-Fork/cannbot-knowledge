@@ -12,7 +12,7 @@ sources:
   - resource: https://gitcode.com/cann/asc-devkit/blob/8746f7ced6cef47e3fd7abd64c0eb827e28e2b56/docs/zh/api/SIMD-API/basic_api/sync_control/intra_core_sync/SetFlag_WaitFlag_ISASI.md
     role: constraint
 created_at: '2026-09-16T11:08:02Z'
-updated_at: '2026-12-07T10:00:00Z'
+updated_at: '2026-12-07T15:49:00Z'
 platforms: ["950", "310p"]
 ---
 
@@ -81,7 +81,7 @@ ascend950 的 MTE2（GM→UB 搬入）、V（向量计算）、MTE3（UB→GM �
 2. **V→MTE2（缓冲复用 WAR）**：V 还在读缓冲时，下一轮 MTE2 DataCopyPad 覆写同一缓冲 → 部分元素被新旧混杂数据污染（典型指纹：约 1/3 元素错、fp32 路径不受影响、非确定出现、Q/K 串数据）。多波次 task 形态：`DoTask` 末尾的向量读未完成，下一 task 的 `LoadRow` 已发起 MTE2 装载覆写同一组缓冲（GCModule；指纹 `matched` 恰好为 `1/nWaves` 的整数分数，如 0.25/0.50）。
 3. **MTE2→V（搬运就位 RAW）**：DataCopyPad 异步返回不代表搬运完成，V 立即读取读到未就位数据。
 4. **MTE2→MTE3（纯搬运流 RAW）**：GM→UB→GM 中转拷贝中 MTE3 在 MTE2 写完成前读 UB。
-5. **MTE3→MTE2（GM 写读链/跨轮 WAR）**：本步 MTE3 写回未完成，下一步 MTE2 已开始读；或上一轮 MTE3 未读完 UB、下一轮 MTE2 已覆写。
+5. **MTE3→MTE2（GM 写读链/跨轮 WAR）**：本步 MTE3 写回未完成，下一步 MTE2 已开始读；或前一次 MTE3 未读完 UB、后一次 MTE2 已覆写。
 
 ## 解决配方（正解一：按方向 SetFlag/WaitFlag + 独立 eventId）
 
@@ -103,7 +103,7 @@ ascend950 的 MTE2（GM→UB 搬入）、V（向量计算）、MTE3（UB→GM �
             nProcessed += tileN;
 ```
 
-修复后（写回段终版：V_MTE3 保证 Cast 产物对 MTE3 可见，MTE3_MTE2 保证 GM 写回对下一步读取可见）：
+修复后（写回段定型写法：V_MTE3 保证 Cast 产物对 MTE3 可见，MTE3_MTE2 保证 GM 写回对下一步读取可见）：
 
 ```cpp
             // 写回结果
@@ -147,7 +147,7 @@ ascend950 的 MTE2（GM→UB 搬入）、V（向量计算）、MTE3（UB→GM �
         PipeBarrier<PIPE_V>();
 ```
 
-事件号分配（每个依赖方向独立 eventId，终版声明）：
+事件号分配（每个依赖方向独立 eventId 的声明）：
 
 ```cpp
     int8_t eventId_ = 0;   // MTE2→V
@@ -241,7 +241,7 @@ __aicore__ inline void BenchNoHarnessGru<D_T, HAS_BIAS>::CopyLayerOutputToLayerI
 
 ### 变体三：PIPE_ALL 包夹模式（TBuf + 手动 DataCopy 的通用防御形态）
 
-官方 api-pipeline 文档方案二：跨流水线同步用 `PipeBarrier<PIPE_ALL>()`——每次 DataCopy 前后各一个，前屏障保证上一流水线对该缓冲的读写完成，后屏障保证本次搬运完成后再进入下一流水线（GQA 向量版 kernel 的 LoadHalfRow/StoreHalfRow 终版，verbatim）：
+官方 api-pipeline 文档方案二：跨流水线同步用 `PipeBarrier<PIPE_ALL>()`——每次 DataCopy 前后各一个，前屏障保证上一流水线对该缓冲的读写完成，后屏障保证该次搬运完成后再进入下一流水线（GQA 向量版 kernel 的 LoadHalfRow/StoreHalfRow 定型版本，verbatim）：
 
 ```cpp
 template <typename D_T_Q, int IS_CAUSAL, int SCALE_MODE>
@@ -565,6 +565,8 @@ Mte3ToMte2();   // 下一轮 DataCopy 复用 x_/y_
 
 **与 multi-burst 尾部零洞区分**：本条的坏区是整行/多行随机损坏（坏行列表随运行变化，行和可能从 1.0 变成 16.4），不是固定尾部 128–512B 的零洞；后者是 DataCopy 多 burst 丢尾的独立根因，见 [dav-m200 DataCopy multi-burst 尾部丢数据](../runtime/dav_m200_datacopy_multi_burst_tail_drop.md)。不要把两者混为同一修复。
 
+同平台另一方向案例：MTE3→V（MTE3 异步读源平面、下一轮 V 写复用前需 `MTE3_V` 排空）见 [`direct_ub_l1_staging_needs_mte3_v_drain`](direct_ub_l1_staging_needs_mte3_v_drain.md)；本总纲的方向矩阵未覆盖该反向依赖。
+
 ### 判别与探针方法
 
 - 触发信号：多步骤/多段 AIV kernel 输出"整体错值/NaN/垃圾 idx 但无任何报错"；"单层/单段/对齐路径全对、跨段/低精度路径全错"的组合对照（单层全过 + 多层全错 = 层间传递路径问题；fp32 全过 + fp16/bf16 部分错 = 中转缓冲跨流水线复用）。
@@ -651,7 +653,7 @@ GQA 搬运中转 buffer（CANN 9.1.0）：
 - 修复前：6/6 用例 MERE=6.08e+01~7.51e+01；printf 实锤 `q[0]=0.497314 q[1]=-0.540039 k[0]=0.497314 k[1]=-0.540039`（Q==K 串数据，非确定出现）、`score[0,1]=0.698357 score[1,0]=0.698357` 对称污染（来源平台：950；证据等级：tool_observed）。
 - 消除性证据：Pattern/Level2/手动求和三种归约实现输出与 MERE 逐位不变；跳过 `l0op::Contiguous` 亦一致（来源平台：950；证据等级：tool_observed）。
 - 修复后：printf 显示 `q[0]=-0.067566 ... k[0]=0.497314`（Q≠K，污染消失）；输出端 `copyUb[0]=-0.052765` 与 host 读回 `npu[0]=-0.052765` 一致；该屏障修复带来确定的精度改善（decode 用例 MERE 由 6.14e+01 降至 1.17e+01；整体仍有其余缺陷未闭环，见失效边界）（来源平台：950；证据等级：tool_observed）。
-- PIPE_ALL 包夹模式随终版组合验证：全量 27/27 PASS（fp16 MERE 2.18e-06~3.38e-06，含 bf16 用例）；终版 grep 单流水线 `PIPE_MTE2|PIPE_MTE3` 零残留（25 处 PipeBarrier 分布核对）（来源平台：950；证据等级：tool_observed）。
+- PIPE_ALL 包夹模式随定型组合验证：全量 27/27 PASS（fp16 MERE 2.18e-06~3.38e-06，含 bf16 用例）；定型版本 grep 单流水线 `PIPE_MTE2|PIPE_MTE3` 零残留（25 处 PipeBarrier 分布核对）（来源平台：950；证据等级：tool_observed）。
 
 TopK 三边界（CANN 9.1.0）：
 
@@ -687,7 +689,7 @@ per-visit PV 主循环 V→MTE3 缺失（Ascend310P3 / CANN 9.1.0，另一条独
 
 - 本卡闭合"跨流水线同步缺失"根因族；加同步后仍错的失败需另查布局错位、padding 填充、tiling 等独立根因（各实例会话中均另有独立问题另行成卡）。
 - GQA 实例的输出方向（Cast 后 DataCopyPad 出 GM）同类竞争在该轨迹未完成正式屏障加固（靠 printf 的隐式同步观测到 GM 输出一致即停），整体精度未完全闭环；采用输出端方案前需补显式屏障并实测。
-- PIPE_ALL 包夹在 GQA/TopK 轨迹未做单变量隔离（是按官方文档修正并随终版验证的防御性实现，不宣称"缺 PIPE_ALL 必崩"）；逐行 3 次屏障的性能代价显著劣于 TQue 双缓冲流水（机制成立，成对量化对比未测）。
+- PIPE_ALL 包夹在 GQA/TopK 轨迹未做单变量隔离（是按官方文档修正并随定型版本验证的防御性实现，不宣称"缺 PIPE_ALL 必崩"）；逐行 3 次屏障的性能代价显著劣于 TQue 双缓冲流水（机制成立，成对量化对比未测）。
 - 事件对同步在时延敏感算子上的量化影响未测；更细粒度（如仅 pad 行）方案未评估。
 - 仅验证 Ascend950PR（arch35）/CANN 9.1.0、9.2.0；其他架构与版本的事件语义未验证（推断可迁移）。
 - 竞争是时序依赖的：部分用例可能碰巧通过，不要用"部分用例过了"反推同步正确。
