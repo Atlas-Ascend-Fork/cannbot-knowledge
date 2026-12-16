@@ -58,3 +58,11 @@
 - [`DC-50` patch_window_attention 类算子设计约束](patch_window_attention_constraints.md)：CV-Attn 卷积-块化窗口 transformer（MobileViT 系）：复合点积双 B 指针禁令、拼接缓冲紧凑布局、元素级 gather 禁令、fp32 ieee dot、attn 按 n 单块特化。
 - [`DC-51` position_channel_attention 类算子设计约束](position_channel_attention_constraints.md)：CV-Attn 无投影位置/通道双分支（DAModule/DANet 系）：双分支统一物理布局、PV 二段拆分、conv implicit GEMM+RNG 复刻、tile 收紧、双路径分派、分段精度契约。
 - [`DC-52` kda 类算子设计约束](kda_constraints.md)：KDA/GDN 分块前向（块内 Aqk/L + 三角求逆 + 块间状态 scan）：dot 预算 ≤6/chunk、求逆用 Neumann 截断、多右端合并、有界 kgt、C 固定 64 与 BKX=K、守卫式零 carry 快路径。
+- [`DC-53` MoE 分布式/融合算子写法分类](moe_dist_writing_classification.md)：MoE、EP、MC2 与带 `_dist.json` 任务的唯一分类入口：按「通信与计算由谁编排、kernel 如何组织」分为 host 编排、融合单 kernel、整步反向三类，给出判别顺序、叠加约束卡与生成形态要求。
+- [`DC-54` MoE host 编排分布式算子约束](moe_dist_constraints.md)：通信由 host 集合调用编排、本地计算按 expert 起 kernel 的 MoE/EP 算子强制约束：拓扑来源、对称计数重建、容量证明、缓冲区生命周期、通信计算边界、执行顺序与逐 rank 精度判据。
+- [`DC-55` MoE 融合单 kernel 约束](moe_fused_constraints.md)：前向融合单 kernel 形态的强制约束：每方向一次 launch、核内显式同步、lane 0 发布、fence+signal+token 可见性链、phase 串行、L0C tile 预算、launch options 与编译稳定性。
+- [`DC-56` MoE 路由元数据约束](moe_routing_metadata_constraints.md)：设备侧路由元数据的强制约束：规范发送序与逆映射恒等式、统计→前缀和→散列三段构建、重复专家的稳定序号、wave tasks 五元组与哨兵、dropped 的 -1 语义以及整数宽度选择。
+- [`DC-57` MoE grouped GEMM 约束](moe_grouped_gemm_constraints.md)：MoE 中 FC1/FC2 与权重梯度的 grouped GEMM 强制约束：L0A/L0B/L0C 分账、expert→tile 映射、tile 表与路由表解耦、FC1 与 combine 的 BM 对齐、wgrad 分块与跨 rank 写所有权。
+- [`DC-58` MoE 反向梯度约束](moe_gradient_constraints.md)：MoE 整步反向的强制约束：每个梯度的 producer→transport→accumulator→output dtype 链、partial 与最终累加用 FP32、routing 梯度 FP32 无损输出与 BF16 位拆分、按 descriptor 序的确定性归约。
+- [`DC-59` MoE 交付 launch 契约与 saved 快照约束](moe_launch_contract.md)：融合/分布式 MoE 任务的 launch 数契约（1/2/null 三档）、契约来源优先级、静态 AST 与运行时 profiler 双门禁、saved 快照的键集合/身份/生命周期以及禁止静默回退。
+- [`DC-60` MoE 路由 pattern 与用例覆盖](case_moe_routing_patterns.md)：生成 MoE/EP 任务时应覆盖的路由分布与其验证期望：本地命中、跨 rank、均衡、热点、重复、坍缩与逐轮抖动，给出触发条件、构造方式与必须检查的布局/容量/梯度项。

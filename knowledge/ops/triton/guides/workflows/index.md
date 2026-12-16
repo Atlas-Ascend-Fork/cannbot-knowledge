@@ -32,5 +32,6 @@
 - [runtime_error_debug](runtime_error_debug.md)：运行时错误排查：UB 溢出、coreDim 超限、精度异常、死锁诊断命令
 - [debugging_common_errors](debugging_common_errors.md)：17 类高频错误的报错-原因-修复三元组（含 910_95 平台差异）
 - [error_codes](error_codes.md)：编译/运行时错误信息→原因→解决方案对照表与 NPU 执行错误码
+- [moe_critical_path](moe_critical_path.md)：MoE 分布式/融合算子关键路径诊断导航：按挂死/算错/越界/精度偏移等症状给出探针顺序与查卡入口
 - [debug_env_variables](debug_env_variables.md)：全部调试/编译控制/运行调度环境变量参考与场景组合速查
 - [triton_ascend_faq](triton_ascend_faq.md)：安装/编译/运行时/精度/性能五类 FAQ 与版本兼容性速查

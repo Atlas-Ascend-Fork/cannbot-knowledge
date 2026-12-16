@@ -29,6 +29,7 @@ Triton Ascend API 速查与参考。
 - [ascend_ext_pipe_core](ascend_ext_pipe_core.md)：PIPE / CORE / MODE / IteratorType 枚举取值与语义
 - [ascend_ext_fixpipe](ascend_ext_fixpipe.md)：fixpipe：L0C→UB 搬运（仅 910_95）、NZ↔ND 布局转换、预量化与预 ReLU 融合
 - [ascend_ext_sync](ascend_ext_sync.md)：sync_block_set/wait/all 跨核 Event/Flag 同步原语与 Vector 内部 debug_barrier
+- [ascend_ext_sync_scopes](ascend_ext_sync_scopes.md)：al.scope 的 core_mode 与 disable_auto_sync 组合语义、与 sync_block_all/sub_vec_id 配套用法、libshmem_device.barrier_all_vec 适用边界与混合 barrier 分层写法
 - [ascend_ext_sub_vec_ops](ascend_ext_sub_vec_ops.md)：sub_vec_id/sub_vec_num：CV 融合算子中多 Vector 核负载划分
 - [ascend_ext_custom_op](ascend_ext_custom_op.md)：register_custom_op / al.custom 自定义算子注册调用与 4 个内置索引算子
 - [ascend_ext_buffer_model](ascend_ext_buffer_model.md)：Buffer 编程模型：bl.alloc / to_buffer / to_tensor / subview 显式地址空间控制
