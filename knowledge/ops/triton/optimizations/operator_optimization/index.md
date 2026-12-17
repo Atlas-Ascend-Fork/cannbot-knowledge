@@ -10,7 +10,7 @@
 - [`OPT-4` 标量降级](avoid_scalar_lowering.md)：标量降级是指：编译器把本该一次处理多个数据的向量操作，降级成逐个元素执行的标量循环。
 - [`OPT-5` Block Size Scaling 优化模式](block_size_scaling.md)：在所有指令级优化策略（constexpr 静态化、int32 向量加法、load 重排、向量比较）应用完毕后，通过倍增 BLOCK_SIZE 来探索更大分块带来的性能收益。
 - [`OPT-6` Matmul 链中间 buffer dtype 优化](chained_matmul_buffer_dtype.md)：在由多个 tl.dot 串联而成的算子中，中间 buffer 的 dtype 会直接影响下一段 matmul 能否以 Cube 峰值吞吐执行。
-- [`OPT-7` 入参静态化 优化模式](constexpr_parameters.md)：在 Triton NPU kernel 中，将固定数值的入参声明为 tl.constexpr，可以让编译器在编译时进行更多的常量折叠和常量传播优化，从而提升 kernel 的执行效率。
+- [`OPT-7` 入参静态化 优化模式](constexpr_parameters.md)：根据编译期依赖和跨调用取值选择 tl.constexpr 或运行时参数，结合 JIT 缓存复用、首调开销和稳态时延判断特化收益。
 - [`OPT-8` Cube/MTE3 分阶段批量解耦优化](cube_mte3_decoupling.md)：更糟的是：当某个归约维（如 head 维 N1）被切成多个 program 并行处理时，该维的归约只能靠多 program 对同一输出地址的 atomic 竞争完成——num_g_groups 个 program 各自发 atomic_add 打到同一 token 位置，RMW 被锁串行仲裁，ato
 - [`OPT-9` Device-side Gather 连续化](device_side_gather.md)：for blk_start in range(0, N, BLOCK_K):。
 - [`OPT-10` 维度合并与大 BLOCK 累加（归一化算子专用）](dimension_merge_large_block.md)：for c in range(c_start, c_end):。
