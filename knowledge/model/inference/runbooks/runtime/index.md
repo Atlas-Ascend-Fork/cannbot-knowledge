@@ -237,3 +237,5 @@
 - [vLLM-Ascend 启动显存校验：他进程占卡时默认 gpu-memory-utilization=0.92 直接 ValueError](valueerror_memory_device_startup_desired_utilization.md)：模型：Qwen3.6-27B BF16（多模态，TP 部署）在 vLLM-Ascend 0.30.0rc2 / torch_npu，共享 NPU 环境（卡上已有其他进程占用）。；启动参数含默认 `--gpu-memory-utilization 0.92`，物理卡 61.28 GiB。
 - [torch_npu 官方版本号与 pip 包名映射：v7.3.0 对应 torch-npu==2.7.1.post2](version_satisfies_requirement_versions_post10_post12.md)：按 README/官方文档「Ascend Extension for PyTorch vX.Y.Z」口径（如 wan2.2-i2v 要求 A2/A3：torch_npu v7.3.0 + PyTorch 2.7.1，配套 CANN 8.5.0）在 pip 环境安装 torch_npu。
 - [ge_graph+SuperKernel decode 的流拓扑与 op 形状签名剖析方法（两段串行图段、共享专家流零重叠）](window_stream_counter_switch_shared_expert.md)：框架/执行模式：自研推理 executor，ge_graph 图模式 + cache_compile（prefill/decode 图拆分），decode 用 SuperKernel 聚合（MIX_AIC/AIV）与 MC2；Hy3-preview 295B bf16，16 die Atlas A3。
+
+- [vLLM Ascend FP8 权重加载排障：BF16 回退与 KV 头复制](vllm_ascend_fp8_checkpoint_loading.md)：分离 dummy 与真实权重加载故障，核对 FP8 weight 和 weight_scale_inv 配对、KV 头复制下的 TP norm 分片，并复验 BF16 回退和 ACLGraph。

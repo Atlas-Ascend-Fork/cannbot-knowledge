@@ -44,3 +44,5 @@
 
 - [覆写式 stage marker 的跨 launch 混合：间隙聚类与覆盖范围核对](b2b_stage_timing_span_cluster_extraction.md)：按 role/worker 对 marker 时间戳聚类可隔离跨 launch 残留，但所得窗口需清点 label，不能直接当端到端延迟。
 - [小专家数 MoE 基准：先核对实际 rank 负载与 gating 覆盖](gate_tile_n_gt_experts_rank0_exclusive_load.md)：均衡 fixture 的目标分布不能替代实际 routed counts；阶段时长偏斜和分块覆盖只作诊断线索，不能据此裁定实际路由或性能收益。
+
+- [vLLM Ascend 多模态、EP 与 ACLGraph 分阶段验收](vllm_ascend_multimodal_ep_aclgraph_acceptance.md)：依次验证文本、图文请求、ACLGraph 回放和长输入容量，区分 TP/EP 下的理论与实测长度，并逐项报告 MTP、FlashComm1 和多模态证据。
