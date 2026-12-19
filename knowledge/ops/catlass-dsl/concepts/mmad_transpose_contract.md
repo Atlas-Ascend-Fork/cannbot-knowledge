@@ -5,9 +5,9 @@ description: "tla.mmad 强制 acc=L0Clayout、lhs=zN、rhs=nZ；转置只能靠�
 tags: [task.implementation, topic.data_movement.layout_transform, topic.memory]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/docs/en/api/kernel_api_reference.md
-- resource: https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/flash_attention_infer.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/docs/en/api/language/layout_tensor.md
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/flash_attention_infer.py
 created_at: '2026-09-23T07:00:00Z'
 updated_at: '2026-09-23T07:00:00Z'
 platforms: ['950']
@@ -115,6 +115,6 @@ l0_k = tla.make_tensor_like(l0b_ptr, l1_k)                             # l0b 推
 先用最小 `basic_mmad` 形状分别验证非转置与转置两条路径，再把它接入真实算子。验证转置时用
 非方阵（`M != N`）与非对称数据，方阵对称输入无法区分“正确转置”与“根本没转置”。
 
-[^api]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> 固定提交 `core_api.py` 中的 `mmad` 形状/layout 校验与 `make_tensor_like` 的 layout 推断分支。
-[^ref]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/docs/en/api/kernel_api_reference.md> 固定提交 API 文档中 layout tag、C0=32 字节与 stride 对齐约束。
-[^fa]: <https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/flash_attention_infer.py> 固定提交 flash-attention 示例中的 ColumnMajor 转置操作数配方与 `make_tensor_like` 用法。
+[^api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交 `core_api.py` 中的 `mmad` 形状/layout 校验与 `make_tensor_like` 的 layout 推断分支。
+[^ref]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/docs/en/api/language/layout_tensor.md> 固定提交 API 文档中 layout tag、C0=32 字节与 stride 对齐约束。
+[^fa]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/flash_attention_infer.py> 固定提交 flash-attention 示例中的 ColumnMajor 转置操作数配方与 `make_tensor_like` 用法。

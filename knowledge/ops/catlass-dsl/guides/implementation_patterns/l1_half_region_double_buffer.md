@@ -5,7 +5,7 @@ description: "用固定字节偏移把 L1 分成两个半区，每半区放 A �
 tags: [task.optimization, topic.implementation.pipeline, topic.memory, topic.implementation.synchronization]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
 created_at: '2026-10-23T07:40:00Z'
 updated_at: '2026-10-23T07:40:00Z'
 platforms: ['950']
@@ -60,4 +60,4 @@ bl = tla.make_tensor_like(l1 + slot * half + b_off, br, tla.arch.nZ)
 把偏移与各 tile 字节数列成表核对总和 <= half；最小 shape 连跑两轮以上，
 确认第二轮与第一轮一致。
 
-[^api]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> 固定提交的 allocate 与 flag 实现。
+[^api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交的 allocate 与 flag 实现。

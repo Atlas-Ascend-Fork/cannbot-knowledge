@@ -5,9 +5,9 @@ description: "SIMT thread 索引、同步、标量算子和 UB/GM tensor 标量 
 tags: [task.implementation, topic.programming_model.execution_model.simt]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
-- resource: https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/dsl_tutorials/vector_simt_ops/basic_vadd_simt/basic_vadd_simt.py
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/tests/test_tensor_indexing.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/dsl_tutorials/vector_simt_ops/basic_vadd_simt/basic_vadd_simt.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/tests/test_tensor_indexing.py
 created_at: '2026-08-10T00:00:00Z'
 updated_at: '2026-08-29T00:00:00Z'
 platforms: ['950']
@@ -78,6 +78,9 @@ with tla.vec.func(mode="simt", thread_block_dim=256):
 
 - `thread_block_dim is only allowed with mode='simt'`：在 SIMD region 传线程几何。
 - `arch.thread_idx is only available ... mode='simt'`：调用 region 错误。
+
+warp 级协作（vote/shuffle/归约）、cache 维护与控制寄存器原语见
+[arch 底层原语](arch_low_level_primitives.md)；多数原语同样只在 SIMT region 内有效。
 - 只处理前一个 thread block：循环步长误用 `block_num()`，或 host `block_num` 与
   kernel 的 block-stride 映射不一致。
 - 标量结果错位：多维 tensor 使用了错误的线性/结构化下标。
@@ -91,6 +94,6 @@ dump TLAIR 检查 SIMT region、thread index op 与标量 load/store；运行 te
 对照 reference。浮点标量还要覆盖 NaN/Inf/负值边界；性能结论需分别 benchmark SIMT
 与 SIMD 实现。
 
-[^core]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> 固定提交 Core API 的 SIMT region、thread 几何和 tensor indexing 实现。
-[^simt-example]: <https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/dsl_tutorials/vector_simt_ops/basic_vadd_simt/basic_vadd_simt.py> 固定提交 basic SIMT VADD 的 thread-stride 代码与 host launch。
-[^indexing-tests]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/tests/test_tensor_indexing.py> 固定提交 tensor 标量读取、赋值与前端约束测试。
+[^core]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交 Core API 的 SIMT region、thread 几何和 tensor indexing 实现。
+[^simt-example]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/dsl_tutorials/vector_simt_ops/basic_vadd_simt/basic_vadd_simt.py> 固定提交 basic SIMT VADD 的 thread-stride 代码与 host launch。
+[^indexing-tests]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/tests/test_tensor_indexing.py> 固定提交 tensor 标量读取、赋值与前端约束测试。

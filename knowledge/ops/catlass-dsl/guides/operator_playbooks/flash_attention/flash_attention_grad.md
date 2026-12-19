@@ -9,12 +9,12 @@ sources:
 - resource: https://gitcode.com/cann/ops-transformer/blob/adc5fd30003da4c73bc478cf42c6f031b491b973/attention/flash_attention_score_grad/docs/FAG算子设计介绍.md
 - resource: https://gitcode.com/cann/ops-transformer/blob/adc5fd30003da4c73bc478cf42c6f031b491b973/attention/flash_attention_score_grad/op_kernel/flash_attention_score_grad.cpp
 - resource: https://gitcode.com/cann/ops-transformer/blob/adc5fd30003da4c73bc478cf42c6f031b491b973/attention/flash_attention_score_grad/op_kernel/arch22/flash_attention_score_grad_s1s2_bn2.h
-- resource: https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/flash_attention_infer.py
-- resource: https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/fa_tiling.py
-- resource: https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/README.md
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
-- resource: https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py
-- resource: https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/dsl_tutorials/cross_flag_two_way/cross_flag_two_way.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/flash_attention_infer.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/fa_tiling.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/README.md
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/dsl_tutorials/cross_flag_two_way/cross_flag_two_way.py
 created_at: '2026-09-29T00:00:00Z'
 updated_at: '2026-10-08T08:35:00Z'
 platforms: ['950']
@@ -374,7 +374,7 @@ L1→L0 载入与 MMAD 不重叠；再往后发现 fixpipe 掉一大截而 Durat
    pipe 分解并与 vendor baseline 用同一采集口径对比（见 `profiler/metrics-and-bottlenecks.md` 与
    `profiler/collection-workflows.md`），必要时用 `Block Num`/`Mix Block Num` 确认 launch 覆盖。
 
-[^fa-infer-kernel]: <https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/flash_attention_infer.py> catlass-python `examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/flash_attention_infer.py`：`tla.range(block_idx(), total_task_num, block_num())` 任务循环与 `q_block_idx`/`head_idx` 分解、`sub_block_idx()` 与 `Q_BLOCK_SUB`、`PRE_LAUNCH`/`MAX_CROSS_CORE_BUF_STAGES`、L0A/L0B/L0C ping-pong 缓冲、`tla.mmad(..., init_c=True)`、`CopyL0C2DstParams(l0c2ub_mode=L0C2UBMode.SPLIT_M)`、P 的 `zNUnAlign`/`zN` 视图、按方向编号的 cross flag（0/1、2/3/4、5/6）、`actual_q_seqlen`/`actual_kv_seqlen`。
+[^fa-infer-kernel]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/flash_attention_infer.py> catlass-python `examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/flash_attention_infer.py`：`tla.range(block_idx(), total_task_num, block_num())` 任务循环与 `q_block_idx`/`head_idx` 分解、`sub_block_idx()` 与 `Q_BLOCK_SUB`、`PRE_LAUNCH`/`MAX_CROSS_CORE_BUF_STAGES`、L0A/L0B/L0C ping-pong 缓冲、`tla.mmad(..., init_c=True)`、`CopyL0C2DstParams(l0c2ub_mode=L0C2UBMode.SPLIT_M)`、P 的 `zNUnAlign`/`zN` 视图、按方向编号的 cross flag（0/1、2/3/4、5/6）、`actual_q_seqlen`/`actual_kv_seqlen`。
 
 [^upstream-readme]: <https://gitcode.com/cann/ops-transformer/blob/adc5fd30003da4c73bc478cf42c6f031b491b973/attention/flash_attention_score_grad/README.md> ops-transformer FlashAttentionScoreGrad 算子 README（固定提交 adc5fd30）：反向公式 `dV=P^T dY`/`dQ`/`dK`、输入输出表、layout 一致性与 B/N/S/D（950 上 D ≤ 768）取值范围、`keepProb ∈ (0,1]`。
 
@@ -384,12 +384,12 @@ L1→L0 载入与 MMAD 不重叠；再往后发现 fixpipe 掉一大截而 Durat
 
 [^upstream-bn2]: <https://gitcode.com/cann/ops-transformer/blob/adc5fd30003da4c73bc478cf42c6f031b491b973/attention/flash_attention_score_grad/op_kernel/arch22/flash_attention_score_grad_s1s2_bn2.h> BN2 模板 `op_kernel/arch22/flash_attention_score_grad_s1s2_bn2.h`（固定提交 adc5fd30）：`LAYOUT == TND` 常量与 `tndSplitCoreParams` 分段、`AtomicClean`/`EODClean` 的 `B32_BLOCK_NUM` 向上取整清零、fp32 输入走 `dvGm` 而 fp16 走 `dvWorkspaceGm`、`kvAtomic`/`qAtomic` 首写不累加、`SYNC_*_FLAG` 5 个跨核 flag 编号、`AllocEventID/ReleaseEventID` ping-pong。
 
-[^fa-infer-tiling]: <https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/fa_tiling.py> catlass-python `examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/fa_tiling.py`：`Q_BASE_TILE`/`KV_BASE_TILE = 128`、`QK_L1_TILE(M,N,K_LEFT,K_RIGHT) = (128,256,192,192)`、`PV_L1_TILE = (128,128,256,128)`、`Q/K/V/P_L1_BUF_NUM = 1/2/2/3`、`group_size = num_heads // kv_heads`。
+[^fa-infer-tiling]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/fa_tiling.py> catlass-python `examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/fa_tiling.py`：`Q_BASE_TILE`/`KV_BASE_TILE = 128`、`QK_L1_TILE(M,N,K_LEFT,K_RIGHT) = (128,256,192,192)`、`PV_L1_TILE = (128,128,256,128)`、`Q/K/V/P_L1_BUF_NUM = 1/2/2/3`、`group_size = num_heads // kv_heads`。
 
-[^fa-infer-readme]: <https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/README.md> catlass-python `examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/README.md`：分块 + online softmax 公式、输入 f16/bf16 时中间计算恒 FP32、编译期常量被 CLI 覆盖且改值触发重新编译、`HEAD_NUM` 必须被 `KV_HEAD_NUM` 整除、mask 仅占位。
+[^fa-infer-readme]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/README.md> catlass-python `examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/README.md`：分块 + online softmax 公式、输入 f16/bf16 时中间计算恒 FP32、编译期常量被 CLI 覆盖且改值触发重新编译、`HEAD_NUM` 必须被 `KV_HEAD_NUM` 整除、mask 仅占位。
 
-[^dsl-core-api]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> catlass-python `python/tla_dsl/catlass/core_api.py`：`l0c` fixpipe 的 `f32 → f32/f16/bf16` 窄化白名单；atomic 目标必须为 GM，累加 dtype 白名单 `f32/f16/i16/i32/i8/bf16`。
+[^dsl-core-api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> catlass-python `python/tla_dsl/catlass/core_api.py`：`l0c` fixpipe 的 `f32 → f32/f16/bf16` 窄化白名单；atomic 目标必须为 GM，累加 dtype 白名单 `f32/f16/i16/i32/i8/bf16`。
 
-[^dsl-atomic-add]: <https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py> catlass-python `examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py`：MMAD 结果直接累加到 GM 的写法，GM 侧 C 必须为 f32。
+[^dsl-atomic-add]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py> catlass-python `examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py`：MMAD 结果直接累加到 GM 的写法，GM 侧 C 必须为 f32。
 
-[^dsl-cross-flag]: <https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/dsl_tutorials/cross_flag_two_way/cross_flag_two_way.py> catlass-python `examples/python/tla_dsl/dsl_tutorials/cross_flag_two_way/cross_flag_two_way.py`：`tla.cross_flag(name, mode=4)` 双向握手与 `tla.flag(name, src_pipe, dst_pipe)` 同核同步。
+[^dsl-cross-flag]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/dsl_tutorials/cross_flag_two_way/cross_flag_two_way.py> catlass-python `examples/python/tla_dsl/dsl_tutorials/cross_flag_two_way/cross_flag_two_way.py`：`tla.cross_flag(name, mode=4)` 双向握手与 `tla.flag(name, src_pipe, dst_pipe)` 同核同步。

@@ -15,9 +15,9 @@ sources:
 - resource: https://gitcode.com/cann/ops-transformer/blob/2b67400cf8284717cb38f1d4ecdc69df9191943f/attention/block_sparse_attention_grad/op_kernel/arc35/cube_op_bsag_arch35.h
 - resource: https://gitcode.com/cann/ops-transformer/blob/2b67400cf8284717cb38f1d4ecdc69df9191943f/attention/block_sparse_attention_grad/op_kernel/arc35/vec_op_bsag_arch35.h
 - resource: https://gitcode.com/cann/ops-transformer/blob/2b67400cf8284717cb38f1d4ecdc69df9191943f/attention/block_sparse_attention_grad/op_host/op_api/aclnn_block_sparse_attention_grad.cpp
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/tla/tensor.py
-- resource: https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/tla/tensor.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py
 created_at: '2026-09-23T00:00:00Z'
 updated_at: '2026-09-23T07:00:00Z'
 platforms: ['950']
@@ -227,9 +227,9 @@ layout 绑定后按标量 load。[^sink-api][^sink-tensor][^sink-atomic]
 
 [^sink-aclnnapi]: <https://gitcode.com/cann/ops-transformer/blob/2b67400cf8284717cb38f1d4ecdc69df9191943f/attention/block_sparse_attention_grad/op_host/op_api/aclnn_block_sparse_attention_grad.cpp> 固定提交 aclnn 适配层对 `DAV_3510` 的 mask `perm = {0,1,3,2}` 转置。
 
-[^sink-api]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> 固定提交 `core_api.py` 中的 broadcast load、`range`、`tile_view` 与 dynamic
+[^sink-api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交 `core_api.py` 中的 broadcast load、`range`、`tile_view` 与 dynamic
     layout 绑定接口。
 
-[^sink-tensor]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/tla/tensor.py> 固定提交 `tla/tensor.py` 中标量 load 的地址空间分发与 layout 限制。
+[^sink-tensor]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/tla/tensor.py> 固定提交 `tla/tensor.py` 中标量 load 的地址空间分发与 layout 限制。
 
-[^sink-atomic]: <https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py> 固定提交 `basic_matmul_atomic_add` 中的 `AtomicMode.ADD` 累加模式。
+[^sink-atomic]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py> 固定提交 `basic_matmul_atomic_add` 中的 `AtomicMode.ADD` 累加模式。

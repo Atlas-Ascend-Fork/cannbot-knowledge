@@ -5,7 +5,7 @@ description: "用前置断言声明算子支持域；不得在 host 侧静默回
 tags: [task.implementation, topic.implementation, topic.architecture]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
 created_at: '2026-10-23T12:00:00Z'
 updated_at: '2026-10-23T12:00:00Z'
 platforms: ['950']
@@ -51,7 +51,7 @@ assert hidden.dtype == torch.bfloat16 and ids.dtype in (torch.int32, torch.int64
 
 接口行为以固定提交的实现为准。[^workflow]
 
-[^workflow]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> 固定提交的源码与文档中对应实现。
+[^workflow]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交的源码与文档中对应实现。
 
 ## 代码模式
 

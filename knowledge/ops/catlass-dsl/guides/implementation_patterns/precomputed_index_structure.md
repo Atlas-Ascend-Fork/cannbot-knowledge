@@ -5,20 +5,20 @@ description: "逐 chunk 寄存器 gather 的成本随 V 线性增长（O(M·K·V
 tags: [task.optimization, topic.compute.indexing, topic.data_movement.memory_access, topic.performance.analysis]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
 created_at: '2026-10-23T07:20:00Z'
-updated_at: '2026-11-23T00:00:00Z'
+updated_at: '2026-12-04T00:00:00Z'
 platforms: ['950']
 verified:
-- {by: "process:catlass-python-kernel-run-audit", at: '2026-10-23T07:20:00Z'}
+- {by: "process:catlass-python-kernel-run-audit", at: '2026-12-04T00:00:00Z'}
 ---
 # 预计算索引结构（bucket + 链表 / scatter run 表）
 
 
 ## 接口与概念
 
-> **选型优先级**：本条描述的「预计算索引 + SIMT 标量读」是已知性能最优的做法，优先采用；
-> 逐 lane 标量读次之；`tla.gather` 是最后选项（2.1.0 下行为不稳，见下方实测契约）。
+> **选型优先级**：本条描述的「预计算索引 + SIMT 标量读」在 V 大时仍是性能最优做法；
+> 逐 lane 标量读次之；`tla.gather` 适用于小 V 直接取数（实测行为稳定，见下方实测契约）。
 
 
 **为什么需要预计算索引**：`tla.gather(x, idx)` 的 `x` 会被转成 VectorSSA 类型校验，
@@ -102,24 +102,23 @@ shape 的缓冲，表按固定容量分配、只读已填充的前缀，循环�
 正负抵消（如 `1e8` 后加 `[-1e8, 1]`），逐位对齐标杆的逐项更新结果；同一进程重复运行
 两次逐位比较确认确定性；确认每个目标格写次数为 1、run 覆盖全部 owned 项。
 
-## 若坚持用 gather：2.1.0 的实测契约
+## 若用 gather：实测契约
 
-在 ascend-catlass-python **2.1.0** 上用最小探针实测（f32、单 block、64 元素索引）：
+用最小探针实测（f32、单 block、64 元素索引，索引直接由 UB `tensor.load()` 载入，
+不附加任何向量运算）：
 
 | 用例 | 结果 |
 |---|---|
-| 表宽 64，索引由 `tla.arange(...)` 生成 | ✅ 结果正确 |
-| 表宽 64，索引从 UB `tensor.load()` 直接得到 | ❌ **静默返回全 0**（不报错） |
-| 表宽 64，索引 = 载入后经任一向量运算（如 `add(iv, 0)`） | ✅ 结果正确 |
-| 表宽 128 | ❌ 明确报错 `VectorSSA valid_lanes must be <= 64 for f32, got 128` |
-| 表宽 256 | ❌ 同上，`got 256` |
+| 表宽 64，索引模式：顺序 / 逆序 / 随机 / 全同值 / 大量相邻重复 | ✅ 5/5 轮全部正确 |
+| 大量相邻重复（相邻 lane 取同一 slot） | ✅ 逐位正确 |
 
 结论：
 
-- **表宽上限 = 单寄存器宽度**（f32 64 lane），超限会在 lowering 阶段明确报错；
-- **索引必须来自向量运算**：直接把刚从 UB 载入的向量当索引会静默得到全 0，
-  加一次任意向量运算（哪怕 `+0`）即恢复正常——这是 2.1.0 的一个坑，不报错；
-- 因此跨多窗口取值时，按 64 列分块、每块各 gather 一次仍是唯一可行形态，但**每块的索引都要经向量运算得到**（通常本来就有 `sub`/`clamp`，正好满足）。
+- **索引可直接来自 UB 载入**，无需先做向量运算；相邻 lane 取同一 slot 也不会错值；
+- **表宽上限**：f32 单寄存器 64 lane（`VectorSSA valid_lanes must be <= 64`），
+  跨多窗口仍需按 64 列分块、每块各 gather 一次；
+- 选型是纯粹的性能问题：V 小直接 gather；V 大（含 `V/64` 因子的成本不可行）时用
+  本条的预计算索引。
 
 ## 代码模式
 
@@ -169,7 +168,7 @@ gather 路径的成本里含 `V/64` 因子，V 越大越不可行；索引路径
 
 接口行为以固定提交的实现为准。[^api]
 
-[^api]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> 固定提交的源码与文档中对应实现。
+[^api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交（v2.3.0）的源码与文档中对应实现。
 
 ## 反例（实测）
 

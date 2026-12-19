@@ -5,7 +5,7 @@ description: "当时间集中在 MAC 与 MTE2 两条管道时，先用容量/名
 tags: [task.optimization, topic.performance.optimization.optimization_overview, topic.performance.analysis, topic.tiling]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
 created_at: '2026-10-26T00:00:00Z'
 updated_at: '2026-11-23T00:00:00Z'
 platforms: ['950']
@@ -101,6 +101,6 @@ verified:
 
 ## 来源
 
-[^api]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> CATLASS core_api.py（cube fractal 对齐与管道计时口径）：
-    https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
+[^api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> CATLASS core_api.py（cube fractal 对齐与管道计时口径）：
+    https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
     前后对比）：project-evidence。

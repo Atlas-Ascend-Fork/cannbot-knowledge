@@ -5,10 +5,10 @@ description: "用 tla.extern 声明、类型检查、编译并从 Cube/Vector re
 tags: [task.implementation, topic.implementation.api_layer]
 status: draft
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/tla/ffi.py
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/execution.py
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/tests/test_extern_op.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/tla/ffi.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/execution.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/tests/test_extern_op.py
 created_at: '2026-08-29T00:00:00Z'
 updated_at: '2026-08-29T00:00:00Z'
 platforms: ['950']
@@ -101,7 +101,7 @@ tla.call_extern @scale_f32(...)
 最小 shape 对照独立 oracle，再覆盖 tail、不同 block 数和所有涉及的 core 类型。仅出现
 `tla.call_extern` 不证明 Ascend C 函数正确或更快。
 
-[^ffi]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/tla/ffi.py> 固定提交 `ffi.py` 的 decorator、签名和 symbol 校验。
-[^core]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> 固定提交 `core_api.py` 的 region、单 extern、pointer/scalar ABI 校验与 call op 发射。
-[^execution]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/execution.py> 固定提交 `execution.py` 的外部源码编译、目标选择和 cache 依赖。
-[^tests]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/tests/test_extern_op.py> 固定提交测试覆盖声明体不执行、pointer 类型、region、单 extern 与双 core 行为。
+[^ffi]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/tla/ffi.py> 固定提交 `ffi.py` 的 decorator、签名和 symbol 校验。
+[^core]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交 `core_api.py` 的 region、单 extern、pointer/scalar ABI 校验与 call op 发射。
+[^execution]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/execution.py> 固定提交 `execution.py` 的外部源码编译、目标选择和 cache 依赖。
+[^tests]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/tests/test_extern_op.py> 固定提交测试覆盖声明体不执行、pointer 类型、region、单 extern 与双 core 行为。

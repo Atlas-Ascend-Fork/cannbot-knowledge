@@ -5,9 +5,9 @@ description: "用一个 cross flag 在 CUBE 与 VECTOR 之间交替传递所有�
 tags: [task.implementation, topic.implementation.synchronization, topic.programming_model]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/30a45e447824888ba97e089962064334c1d21163/python/tla_dsl/catlass/core_api.py
-- resource: https://gitcode.com/cann/catlass/blob/30a45e447824888ba97e089962064334c1d21163/python/tla_dsl/examples/end_to_end/cross_flag_two_way/cross_flag_two_way.py
-- resource: https://gitcode.com/cann/catlass/blob/30a45e447824888ba97e089962064334c1d21163/python/tla_dsl/catlass/params.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/dsl_tutorials/cross_flag_two_way/cross_flag_two_way.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/params.py
 created_at: '2026-10-26T00:00:00Z'
 updated_at: '2026-10-27T00:00:00Z'
 platforms: ['950']
@@ -30,18 +30,18 @@ platforms: ['950']
 ```python
 exchange = tla.cross_flag("exchange")
 with tla.vector():
-    tla.cross_core_set_flag(exchange, tla.arch.VECTOR)      # 开场放行
+    tla.cross_core_set_flag(exchange, tla.pipes.VECTOR)      # 开场放行
 
 with tla.cube():
-    tla.cross_core_wait_flag(exchange, tla.arch.FIX)        # 生产侧接棒
+    tla.cross_core_wait_flag(exchange, tla.pipes.FIX)        # 生产侧接棒
     tla.copy(ub_dst, l0c, tla.params.CopyL0C2DstParams(
         unit_flag=3, l0c2ub_mode=tla.params.L0C2UBMode.SPLIT_M))
-    tla.cross_core_set_flag(exchange, tla.arch.FIX)         # 交棒
+    tla.cross_core_set_flag(exchange, tla.pipes.FIX)         # 交棒
 
 with tla.vector():
-    tla.cross_core_wait_flag(exchange, tla.arch.VECTOR)     # 消费侧接棒
+    tla.cross_core_wait_flag(exchange, tla.pipes.VECTOR)     # 消费侧接棒
     # 消费 ub_dst ...
-    tla.cross_core_set_flag(exchange, tla.arch.VECTOR)      # 用完交回
+    tla.cross_core_set_flag(exchange, tla.pipes.VECTOR)      # 用完交回
 ```
 
 ## 代码模式

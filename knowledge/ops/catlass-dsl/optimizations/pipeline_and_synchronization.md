@@ -5,10 +5,10 @@ description: "使用显式 buffer 轮换、unit_flag、flag、mutex 和 barrier 
 tags: [task.optimization, topic.performance.optimization.optimization_overview, topic.implementation.pipeline, topic.implementation.synchronization]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
-- resource: https://gitcode.com/cann/catlass/blob/680cd6c42edee64a496edc76d751442e66f36100/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul.py
-- resource: https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/tla/kernel/vec/basic_vadd/basic_vadd.py
-- resource: https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_auto_sync.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/vec/basic_vadd/basic_vadd.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_auto_sync.py
 created_at: '2026-08-10T00:00:00Z'
 updated_at: '2026-08-11T08:52:15Z'
 platforms: ['950']
@@ -61,8 +61,8 @@ tla.copy(gm_out, ub)
 候选修改：
 
 ```python
-loaded = tla.flag("loaded", tla.arch.MTE2, tla.arch.VECTOR)
-done = tla.flag("done", tla.arch.VECTOR, tla.arch.MTE3)
+loaded = tla.flag("loaded", tla.pipes.MTE2, tla.pipes.VECTOR)
+done = tla.flag("done", tla.pipes.VECTOR, tla.pipes.MTE3)
 tla.copy(ub, gm)
 tla.set_flag(loaded)
 tla.wait_flag(loaded)
@@ -111,12 +111,12 @@ aiv_total ~= aiv_mte2_time + aiv_vec_time + aiv_mte3_time
 该组件 UB。不要让多个组件复用同一套事件。
 
 ```python
-q_free = tla.flag("q_free", tla.arch.MTE3, tla.arch.MTE2)
-q_loaded = tla.flag("q_loaded", tla.arch.MTE2, tla.arch.VECTOR)
-q_done = tla.flag("q_done", tla.arch.VECTOR, tla.arch.MTE3)
-a_free = tla.flag("a_free", tla.arch.MTE3, tla.arch.MTE2)
-a_loaded = tla.flag("a_loaded", tla.arch.MTE2, tla.arch.VECTOR)
-a_done = tla.flag("a_done", tla.arch.VECTOR, tla.arch.MTE3)
+q_free = tla.flag("q_free", tla.pipes.MTE3, tla.pipes.MTE2)
+q_loaded = tla.flag("q_loaded", tla.pipes.MTE2, tla.pipes.VECTOR)
+q_done = tla.flag("q_done", tla.pipes.VECTOR, tla.pipes.MTE3)
+a_free = tla.flag("a_free", tla.pipes.MTE3, tla.pipes.MTE2)
+a_loaded = tla.flag("a_loaded", tla.pipes.MTE2, tla.pipes.VECTOR)
+a_done = tla.flag("a_done", tla.pipes.VECTOR, tla.pipes.MTE3)
 
 tla.set_flag(q_free)
 tla.set_flag(a_free)
@@ -175,7 +175,7 @@ for task in tla.range(...):
 正确性失败的候选不得 benchmark。正确候选也只有超过测量方差与批准最小提升
 阈值才更新 best-correct；源码本身不构成性能结论。
 
-[^api]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> 固定提交 Core API 中当前 range 和同步实现。
-[^mmad]: <https://gitcode.com/cann/catlass/blob/680cd6c42edee64a496edc76d751442e66f36100/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul.py> 固定提交 MMAD 的 unit flag 与循环同步。
-[^vadd]: <https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/tla/kernel/vec/basic_vadd/basic_vadd.py> 固定提交 VADD 的 flag、mutex 和 barrier 变体。
-[^auto-sync]: <https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_auto_sync.py> 固定提交 `basic_matmul_auto_sync.py` 的 v0 自动同步入口与适用模式。
+[^api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交 Core API 中当前 range 和同步实现。
+[^mmad]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul.py> 固定提交 MMAD 的 unit flag 与循环同步。
+[^vadd]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/vec/basic_vadd/basic_vadd.py> 固定提交 VADD 的 flag、mutex 和 barrier 变体。
+[^auto-sync]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_auto_sync.py> 固定提交 `basic_matmul_auto_sync.py` 的 v0 自动同步入口与适用模式。

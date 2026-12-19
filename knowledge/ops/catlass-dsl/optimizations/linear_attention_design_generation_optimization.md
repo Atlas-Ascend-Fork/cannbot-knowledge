@@ -5,10 +5,10 @@ description: "CATLASS Python DSL Linear Attention 的两步设计、SIMD、Stage
 tags: [task.optimization, topic.performance.optimization.optimization_overview, topic.attention]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/cannbot-skills/blob/4f4e76089077fc302c410c7d12c42d85268dca7b/plugins-community/catlass-python-generator/knowledge/linear-attention-design/solution-design.md
-- resource: https://gitcode.com/cann/cannbot-skills/blob/4f4e76089077fc302c410c7d12c42d85268dca7b/plugins-community/catlass-python-generator/knowledge/linear-attention-design/stage-design-rules.md
-- resource: https://gitcode.com/cann/cannbot-skills/blob/4f4e76089077fc302c410c7d12c42d85268dca7b/plugins-community/catlass-python-generator/knowledge/linear-attention-design/kernel-stage-sync.md
-- resource: https://gitcode.com/cann/cannbot-skills/blob/4f4e76089077fc302c410c7d12c42d85268dca7b/plugins-community/catlass-python-generator/knowledge/linear-attention-design/matrix-inverse.md
+- resource: https://gitcode.com/cann/cannbot-skills/blob/4f4e76089077fc302c410c7d12c42d85268dca7b/plugins-community/catlass-dsl-generator/knowledge/linear-attention-design/solution-design.md
+- resource: https://gitcode.com/cann/cannbot-skills/blob/4f4e76089077fc302c410c7d12c42d85268dca7b/plugins-community/catlass-dsl-generator/knowledge/linear-attention-design/stage-design-rules.md
+- resource: https://gitcode.com/cann/cannbot-skills/blob/4f4e76089077fc302c410c7d12c42d85268dca7b/plugins-community/catlass-dsl-generator/knowledge/linear-attention-design/kernel-stage-sync.md
+- resource: https://gitcode.com/cann/cannbot-skills/blob/4f4e76089077fc302c410c7d12c42d85268dca7b/plugins-community/catlass-dsl-generator/knowledge/linear-attention-design/matrix-inverse.md
 created_at: '2026-09-22T16:00:00Z'
 updated_at: '2026-10-10T16:00:00Z'
 platforms: ['950']
@@ -561,7 +561,7 @@ acceptance: full correctness + final review + anti-hack + benchmark + profiling
 8. **知识门禁**：查询并记录采用的其他知识条目；只有当前 kernel SHA 绑定的 correctness/profiling 证据支持的结论
    才写入 learned。[^pr1134-design][^pr1134-stage][^pr1134-sync][^pr1134-inverse]
 
-[^pr1134-design]: <https://gitcode.com/cann/cannbot-skills/blob/4f4e76089077fc302c410c7d12c42d85268dca7b/plugins-community/catlass-python-generator/knowledge/linear-attention-design/solution-design.md> PR 1134 head `4f4e7608` 中的两步方案设计，定义 Stage 划分、具体详设和状态门禁。
-[^pr1134-stage]: <https://gitcode.com/cann/cannbot-skills/blob/4f4e76089077fc302c410c7d12c42d85268dca7b/plugins-community/catlass-python-generator/knowledge/linear-attention-design/stage-design-rules.md> PR 1134 head `4f4e7608` 中的完整 R01-R21；其 Stage、任务映射与依赖源自固定提交 `f53617a6`，本条目未删减规则语义。
-[^pr1134-sync]: <https://gitcode.com/cann/cannbot-skills/blob/4f4e76089077fc302c410c7d12c42d85268dca7b/plugins-community/catlass-python-generator/knowledge/linear-attention-design/kernel-stage-sync.md> PR 1134 head `4f4e7608` 中的任务、ready/free、slot 与地址生命周期设计。
-[^pr1134-inverse]: <https://gitcode.com/cann/cannbot-skills/blob/4f4e76089077fc302c410c7d12c42d85268dca7b/plugins-community/catlass-python-generator/knowledge/linear-attention-design/matrix-inverse.md> PR 1134 head `4f4e7608` 中的单位下三角块化求逆数学模式及 DSL 验证边界。
+[^pr1134-design]: <https://gitcode.com/cann/cannbot-skills/blob/4f4e76089077fc302c410c7d12c42d85268dca7b/plugins-community/catlass-dsl-generator/knowledge/linear-attention-design/solution-design.md> PR 1134 head `4f4e7608` 中的两步方案设计，定义 Stage 划分、具体详设和状态门禁。
+[^pr1134-stage]: <https://gitcode.com/cann/cannbot-skills/blob/4f4e76089077fc302c410c7d12c42d85268dca7b/plugins-community/catlass-dsl-generator/knowledge/linear-attention-design/stage-design-rules.md> PR 1134 head `4f4e7608` 中的完整 R01-R21；其 Stage、任务映射与依赖源自固定提交 `f53617a6`，本条目未删减规则语义。
+[^pr1134-sync]: <https://gitcode.com/cann/cannbot-skills/blob/4f4e76089077fc302c410c7d12c42d85268dca7b/plugins-community/catlass-dsl-generator/knowledge/linear-attention-design/kernel-stage-sync.md> PR 1134 head `4f4e7608` 中的任务、ready/free、slot 与地址生命周期设计。
+[^pr1134-inverse]: <https://gitcode.com/cann/cannbot-skills/blob/4f4e76089077fc302c410c7d12c42d85268dca7b/plugins-community/catlass-dsl-generator/knowledge/linear-attention-design/matrix-inverse.md> PR 1134 head `4f4e7608` 中的单位下三角块化求逆数学模式及 DSL 验证边界。

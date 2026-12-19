@@ -5,8 +5,8 @@ description: "多个串行 launch 的 kernel 拼成一个 @tla.kernel 单次 lau
 tags: [task.optimization, topic.performance.optimization.optimization_overview, topic.implementation.pipeline]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/5376905e95ad50673db456f87a81188992697439/python/tla_dsl/docs/zh/kernel_development/core_concepts/sync.md
-- resource: https://gitcode.com/cann/catlass/blob/84774fdf9f60756d746b25cbb8a3af0fba876334/examples/python/tla_dsl/tla/kernel/matmul/fused_ffn/ffn/sync_hard.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/docs/zh/kernel_development/core_concepts/sync.md
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/fused_ffn/ffn/sync_hard.py
 created_at: '2026-11-15T00:00:00Z'
 updated_at: '2026-11-16T00:00:00Z'
 platforms: ['950']
@@ -110,5 +110,5 @@ verified:
 - 用 `tla.mutex` 做跨引擎同步：无效（两套对象）。
 - 栅栏写在 `if` 里：空核死锁。
 
-[^sync]: <https://gitcode.com/cann/catlass/blob/5376905e95ad50673db456f87a81188992697439/python/tla_dsl/docs/zh/kernel_development/core_concepts/sync.md> 固定提交的同步原语文档，含 mode 表与 16 个 cross_flag id 上限。
-[^sample]: <https://gitcode.com/cann/catlass/blob/84774fdf9f60756d746b25cbb8a3af0fba876334/examples/python/tla_dsl/tla/kernel/matmul/fused_ffn/ffn/sync_hard.py> 官方 MIX 样例，展示用 cross_flag 组合复刻 `SyncAll<false>()` 的语义。
+[^sync]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/docs/zh/kernel_development/core_concepts/sync.md> 固定提交的同步原语文档，含 mode 表与 16 个 cross_flag id 上限。
+[^sample]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/fused_ffn/ffn/sync_hard.py> 官方 MIX 样例，展示用 cross_flag 组合复刻 `SyncAll<false>()` 的语义。

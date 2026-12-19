@@ -5,8 +5,8 @@ description: "先枚举 L1/L0A/L0B/L0C/UB 的可用字节，再反推 tile 形�
 tags: [task.design, topic.tiling, topic.memory]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/30a45e447824888ba97e089962064334c1d21163/python/tla_dsl/catlass/core_api.py
-- resource: https://gitcode.com/cann/catlass/blob/30a45e447824888ba97e089962064334c1d21163/python/tla_dsl/catlass/base_dsl/arch.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/base_dsl/arch.py
 created_at: '2026-10-26T00:00:00Z'
 updated_at: '2026-10-27T00:00:00Z'
 platforms: ['950']

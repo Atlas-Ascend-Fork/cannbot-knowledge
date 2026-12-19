@@ -22,12 +22,12 @@ sources:
 - resource: https://gitcode.com/cann/ops-transformer/blob/2b67400cf8284717cb38f1d4ecdc69df9191943f/attention/block_sparse_attention_grad/examples/test_aclnn_block_sparse_attention_grad.cpp
 - resource: https://gitcode.com/cann/ops-transformer/blob/2b67400cf8284717cb38f1d4ecdc69df9191943f/attention/flash_attn/README.md
 - resource: https://gitcode.com/cann/ops-transformer/blob/2b67400cf8284717cb38f1d4ecdc69df9191943f/attention/flash_attn_grad/README.md
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
-- resource: https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py
-- resource: https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mixed/basic_mixed.py
-- resource: https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/dsl_tutorials/cross_flag_two_way/cross_flag_two_way.py
-- resource: https://gitcode.com/cann/catlass/blob/7c6581139494d83206e3e8d1607ffc1628e6c8bc/examples/python/tla_dsl/dsl_tutorials/vector_simd_ops/cast_multi.py
-- resource: https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/flash_attention_infer.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mixed/basic_mixed.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/dsl_tutorials/cross_flag_two_way/cross_flag_two_way.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/dsl_tutorials/vector_simd_ops/cast_multi.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/flash_attention_infer.py
 created_at: '2026-09-15T13:44:19Z'
 updated_at: '2026-09-23T07:00:00Z'
 platforms: ['950']
@@ -511,15 +511,15 @@ b16→f32 仍必须组合 even/odd RegSlot，只用一个会丢一半 lane。[^t
 [^fagrad-readme]: <https://gitcode.com/cann/ops-transformer/blob/2b67400cf8284717cb38f1d4ecdc69df9191943f/attention/flash_attn_grad/README.md> 固定提交 FlashAttnGrad 接口表中 `cu_seqlens_q`/`cu_seqlens_kv` 作为 TND
     累积序列长度的定义。
 
-[^tla-api]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> 固定提交 `core_api.py` 中的 `mmad` layout 契约、`cross_flag` mode 与
+[^tla-api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交 `core_api.py` 中的 `mmad` layout 契约、`cross_flag` mode 与
     `L0C2UBMode.SPLIT_M`、`tla.extern` 接口。
 
-[^tla-atomic]: <https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py> 固定提交 `basic_matmul_atomic_add` 中的 `AtomicMode.ADD` copy 模式。
+[^tla-atomic]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py> 固定提交 `basic_matmul_atomic_add` 中的 `AtomicMode.ADD` copy 模式。
 
-[^tla-mixed]: <https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mixed/basic_mixed.py> 固定提交 `basic_mixed` 中的 Cube/Vector 混合与跨核 flag 骨架。
+[^tla-mixed]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mixed/basic_mixed.py> 固定提交 `basic_mixed` 中的 Cube/Vector 混合与跨核 flag 骨架。
 
-[^tla-crossflag]: <https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/dsl_tutorials/cross_flag_two_way/cross_flag_two_way.py> 固定提交 `cross_flag_two_way` 中的双向 cross flag 配对模式。
+[^tla-crossflag]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/dsl_tutorials/cross_flag_two_way/cross_flag_two_way.py> 固定提交 `cross_flag_two_way` 中的双向 cross flag 配对模式。
 
-[^tla-cast]: <https://gitcode.com/cann/catlass/blob/7c6581139494d83206e3e8d1607ffc1628e6c8bc/examples/python/tla_dsl/dsl_tutorials/vector_simd_ops/cast_multi.py> 固定提交 `cast_multi` 中的多 RegSlot cast 与寄存器布局用法。
+[^tla-cast]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/dsl_tutorials/vector_simd_ops/cast_multi.py> 固定提交 `cast_multi` 中的多 RegSlot cast 与寄存器布局用法。
 
-[^tla-fa]: <https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/flash_attention_infer.py> 固定提交 flash-attention 示例中的尾块 `tile_view`、DINTLV lane 与 zN 落盘用法。
+[^tla-fa]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/attention/flash_attention_infer/flash_attention_infer.py> 固定提交 flash-attention 示例中的尾块 `tile_view`、DINTLV lane 与 zN 落盘用法。

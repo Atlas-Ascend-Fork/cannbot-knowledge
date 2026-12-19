@@ -5,9 +5,9 @@ description: "把 atomic add 临时降级为普通写入，用残值元素的模
 tags: [task.debugging, topic.implementation.atomic]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/params.py
-- resource: https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/params.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py
 created_at: '2026-09-23T07:00:00Z'
 updated_at: '2026-09-23T07:00:00Z'
 platforms: ['950']
@@ -76,6 +76,6 @@ layout 或同步的前提下把 `ADD` 临时换成 `NONE`。[^api]
 修复后用原用例复验，并额外跑一次“同一输入重复 N 次”的一致性检查与一次相邻边界（尾块、
 空行、单 tile）检查。诊断结论只有在降级版与修复版给出可解释的对照时才算成立。
 
-[^api]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> 固定提交 `core_api.py` 中 `tla.copy` 与 `CopyL0C2DstParams` 的 `atomic_mode` 参数。
-[^params]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/params.py> 固定提交 `params.py` 中 `AtomicMode` 的取值与合法性校验。
-[^mixed]: <https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py> 固定提交 atomic 累加示例中“首个 tile 普通写、后续 tile 原子加”的写法。
+[^api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交 `core_api.py` 中 `tla.copy` 与 `CopyL0C2DstParams` 的 `atomic_mode` 参数。
+[^params]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/params.py> 固定提交 `params.py` 中 `AtomicMode` 的取值与合法性校验。
+[^mixed]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py> 固定提交 atomic 累加示例中“首个 tile 普通写、后续 tile 原子加”的写法。

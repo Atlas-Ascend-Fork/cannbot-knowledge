@@ -5,8 +5,8 @@ description: "CANN、AscendNPU-IR、Python binding 和本地构建故障的分�
 tags: [task.debugging, topic.compilation]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/README.md
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/build.sh
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/README.md
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/build.sh
 created_at: '2026-08-10T00:00:00Z'
 updated_at: '2026-08-29T00:00:00Z'
 platforms: ['950']
@@ -106,5 +106,5 @@ debug 模式原地构建扩展，再从项目外目录执行隔离的 editable i
 保存 `python -c` import 路径、包版本、CANN 环境、build 命令和首个失败层的原始
 stderr。本文只核对源码中的构建说明，未执行环境命令。
 
-[^readme]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/README.md> 固定提交 README 的环境、安装和测试分层。
-[^build]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/build.sh> 固定提交 `build.sh` 的 native 构建入口。
+[^readme]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/README.md> 固定提交 README 的环境、安装和测试分层。
+[^build]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/build.sh> 固定提交 `build.sh` 的 native 构建入口。

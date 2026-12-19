@@ -5,7 +5,7 @@ description: "编译期常量用 Constexpr 形参 + Python range 展开；动态
 tags: [task.implementation, topic.compilation, topic.programming_model]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
 created_at: '2026-10-23T12:00:00Z'
 updated_at: '2026-10-23T12:00:00Z'
 platforms: ['950']
@@ -46,7 +46,7 @@ for v in tla.range(c0, num_v, c1):
 
 接口行为以固定提交的实现为准。[^api]
 
-[^api]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> 固定提交的源码与文档中对应实现。
+[^api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交的源码与文档中对应实现。
 
 ## 代码模式
 

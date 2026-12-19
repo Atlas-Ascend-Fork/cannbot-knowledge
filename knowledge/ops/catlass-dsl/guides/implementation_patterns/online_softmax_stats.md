@@ -5,7 +5,7 @@ description: "逐块更新 running max 与 running sum，并正确处理 rescale
 tags: [task.implementation, topic.compute.reduction, topic.precision, topic.attention]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
 created_at: '2026-10-23T07:45:00Z'
 updated_at: '2026-10-23T07:45:00Z'
 platforms: ['950']
@@ -70,7 +70,7 @@ new_sum  = tla.add(
 - 初始 `old_max = -inf`、`old_sum = 0`；首次 `exp(old_max - new_max)` 会得到 0，语义正确。
 - `reduce` 返回的是**单 lane fragment**，与 64 lane 向量运算前必须 `tla.full(...)` 广播；
   直接把它当满宽向量参与 `tla.max`/`tla.add` 会报 lane 数不匹配。
-- 若原始 tile 是 bf16 输出，缩放前的舍入必须与 GEMM 一致（见 `bf16_ties_to_even`）。
+- 若原始 tile 是 bf16 输出，缩放前的舍入必须与 GEMM 一致（见 `pack_store_and_round_trip_cast`）。
 
 ## 失败表现
 
@@ -83,4 +83,4 @@ new_sum  = tla.add(
 与 host 侧 fp32 全量 softmax 对拍，重点看块边界（第 1、2、最后一块）；
 用极端输入（全相同值、含 ±inf）验证掩码。
 
-[^api]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> 固定提交的归约与向量运算实现。
+[^api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交的归约与向量运算实现。

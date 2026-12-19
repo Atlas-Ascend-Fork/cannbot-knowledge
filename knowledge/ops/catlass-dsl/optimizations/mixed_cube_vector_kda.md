@@ -5,8 +5,8 @@ description: "面向包含独立局部块的 Linear Attention 等 mixed 算子�
 tags: [task.optimization, topic.performance.optimization.optimization_overview, topic.attention, topic.programming_model.execution_unit]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mixed/basic_mixed.py
-- resource: https://gitcode.com/cann/catlass/blob/6ccf88e89723b65461e9921047c7970a71b67b42/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mixed/basic_mixed.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
 created_at: '2026-08-05T16:00:00Z'
 updated_at: '2026-10-10T16:00:00Z'
 platforms: ['950']
@@ -200,5 +200,5 @@ raw UB、L0C 或 postprocess workspace 时按 raw UB、L0C、large-task profile 
 只可删除已由精确 producer/consumer flag 覆盖的冗余 barrier。buffer 生命周期、最后一轮
 MTE/FIX/CUBE/VECTOR 完成和重用前的等待必须保留，除非有独立正确性和 profile 证据。[^api]
 
-[^mixed]: <https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mixed/basic_mixed.py> 固定提交 mixed 示例中的片上 Cube 到 Vector 数据路径。
-[^api]: <https://gitcode.com/cann/catlass/blob/6ccf88e89723b65461e9921047c7970a71b67b42/python/tla_dsl/catlass/core_api.py> 固定提交 Core API 的 copy 与同步原语。
+[^mixed]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mixed/basic_mixed.py> 固定提交 mixed 示例中的片上 Cube 到 Vector 数据路径。
+[^api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交 Core API 的 copy 与同步原语。

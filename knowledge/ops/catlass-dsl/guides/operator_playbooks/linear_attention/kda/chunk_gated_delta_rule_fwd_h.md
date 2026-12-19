@@ -14,6 +14,11 @@ platforms: ['950']
 verified:
 - {by: "process:catlass-dsl-source-audit", at: '2026-08-14T00:00:00Z'}
 ---
+
+> **来源标注**：前述 sources 指向个人 fork（m0_53222058，commit e533d4e2）的
+> `intracard_fwd_h` 样例；该样例不在官方 examples 树中，链接有效性以 fork
+> 仓为准。能力结论以官方样例复测为准。
+
 # Chunk Gated Delta Rule Fwd H
 
 

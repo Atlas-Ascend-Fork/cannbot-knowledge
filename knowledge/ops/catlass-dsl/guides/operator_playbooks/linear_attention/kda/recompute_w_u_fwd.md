@@ -62,7 +62,7 @@ kernel 两个区域都以相同的步长 task loop 工作：
 
 ```python
 for task_id in tla.range(
-    tla.arch.block_idx(), TASKS, tla.arch.block_dim()
+    tla.arch.block_idx(), TASKS, tla.arch.block_num()
 ):
     ...
 ```
@@ -199,9 +199,11 @@ absent、不同 H/HV、不同 token 数、多个 sequence 边界和 batch。运�
 finite 与误差门限。
 
 ```bash
-python python/tla_dsl/examples/end_to_end/recompute_w_u_fwd/recompute_w_u_fwd.py \
+# 该实测命令对应的样例不在官方 examples 树中
+# （官方 KDA 家族样例为 experimental/kernel/attention/{flash_kda_fwd,kda_bwd,mega_recurrent_kda}）
+python <kda 样例>.py \
   --run --run-all-cases \
-  --workload /home/npu_user7/panhangzhen/attention-bench/KDA/recompute_w_u_fwd/workload.jsonl \
+  --workload <workload.jsonl 路径> \
   --device <device>
 ```
 
@@ -212,8 +214,8 @@ Cube/FIX 指标，并与完全相同的 dtype/layout/q/block_dim/cache 条件比
 
 ```bash
 msprof --output=output/recompute-w-u-fwd-current \
-  python python/tla_dsl/examples/end_to_end/recompute_w_u_fwd/recompute_w_u_fwd.py \
+  python <kda 样例>.py \
   --run --run-all-cases --dsl-only \
-  --workload /home/npu_user7/panhangzhen/attention-bench/KDA/recompute_w_u_fwd/workload.jsonl \
+  --workload <workload.jsonl 路径> \
   --device <device>
 ```

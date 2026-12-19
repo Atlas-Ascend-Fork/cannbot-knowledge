@@ -5,10 +5,10 @@ description: "CATLASS Python 中自包含静态值、动态分支、循环、短
 tags: [task.implementation, topic.programming_model.language_extension]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/docs/en/core_concepts/syntax_guide.md
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/tests/test_control_flow_analysis.py
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/tests/test_lazy_conditions_example.py
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/base_dsl/ast_preprocessor.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/docs/en/core_concepts/syntax_guide.md
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/tests/test_control_flow_analysis.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/tests/test_lazy_conditions_example.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/base_dsl/ast_preprocessor.py
 created_at: '2026-08-10T00:00:00Z'
 updated_at: '2026-08-29T00:00:00Z'
 platforms: ['950']
@@ -96,7 +96,7 @@ while 和 lazy-condition 测试；同时覆盖零次循环、单次循环和两�
 kernel 的自由名字，确保静态控制参数全部来自局部值或显式参数。本文结论来自固定提交的
 语法指南、前端实现与测试，未推断未覆盖的 Python 语法。
 
-[^syntax]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/docs/en/core_concepts/syntax_guide.md> 固定提交的 Python 语法指南对静态/动态控制流与禁用语句的说明。
-[^control-tests]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/tests/test_control_flow_analysis.py> 固定提交控制流分析测试中的分支合并与 loop-carried 约束。
-[^lazy-tests]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/tests/test_lazy_conditions_example.py> 固定提交 lazy condition 测试中的运行时 `and`/`or` 短路行为。
-[^frontend]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/base_dsl/ast_preprocessor.py> 固定提交 `ast_preprocessor.py` 对函数全局名字和 closure 的解析方式。
+[^syntax]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/docs/en/core_concepts/syntax_guide.md> 固定提交的 Python 语法指南对静态/动态控制流与禁用语句的说明。
+[^control-tests]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/tests/test_control_flow_analysis.py> 固定提交控制流分析测试中的分支合并与 loop-carried 约束。
+[^lazy-tests]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/tests/test_lazy_conditions_example.py> 固定提交 lazy condition 测试中的运行时 `and`/`or` 短路行为。
+[^frontend]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/base_dsl/ast_preprocessor.py> 固定提交 `ast_preprocessor.py` 对函数全局名字和 closure 的解析方式。

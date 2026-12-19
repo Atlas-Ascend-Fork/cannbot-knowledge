@@ -5,7 +5,7 @@ description: "通过 ColumnMajor/ptr 算术构造 GM 视图，避免 host 侧预
 tags: [task.implementation, topic.data_movement.layout_transform, topic.memory]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
 created_at: '2026-10-23T12:00:00Z'
 updated_at: '2026-10-23T12:00:00Z'
 platforms: ['950']
@@ -45,7 +45,7 @@ gm_b_tile = tla.make_tensor(
 
 接口行为以固定提交的实现为准。[^api]
 
-[^api]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> 固定提交的源码与文档中对应实现。
+[^api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交的源码与文档中对应实现。
 
 ## 代码模式
 

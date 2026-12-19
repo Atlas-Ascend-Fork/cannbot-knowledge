@@ -1,6 +1,5 @@
 # implementation patterns
 
-- [在 SIMD 中复现 bf16 的 ties-to-even 舍入](bf16_ties_to_even.md)：SIMD 的 f32→bf16 转换默认 round-half-away-from-zero，与 GEMM 的 round-half-to-even 不一致，需位运算仿真。
 - [广播加载与 SIMT 收尾](broadcast_and_simt_epilogue.md)：用 DIST_BRC_B32 做行广播，用 simt 模式的 thread_block_dim 处理非对齐标量写。
 - [容量反推 tiling](capacity_driven_tiling.md)：先枚举 L1/L0A/L0B/L0C/UB 的可用字节，再反推 tile 形状，而不是先定 tile 再撞容量。
 - [单个 cross flag 的双向互斥用法](cross_flag_bidirectional.md)：用一个 cross flag 在 CUBE 与 VECTOR 之间交替传递所有权，代替 ready/free 两个单向 flag。

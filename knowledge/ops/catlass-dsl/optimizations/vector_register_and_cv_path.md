@@ -53,9 +53,9 @@ with tla.vec.func(mode="simd"):
 with tla.cube():
     tla.mmad(l0_c, l0_a, l0_b, init_c=True)
     tla.copy(shared_ub_for_subblock, l0_c)
-    tla.cross_core_set_flag(ready, tla.arch.FIX)
+    tla.cross_core_set_flag(ready, tla.pipes.FIX)
 with tla.vector():
-    tla.cross_core_wait_flag(ready, tla.arch.VECTOR)
+    tla.cross_core_wait_flag(ready, tla.pipes.VECTOR)
     with tla.vec.func(mode="simd"):
         ...
     tla.copy(gm_out, shared_ub_for_subblock)

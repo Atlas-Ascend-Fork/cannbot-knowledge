@@ -5,8 +5,8 @@ description: "处理 dynamic-if、tla.range 和 outlined region 中 Tensor descr
 tags: [task.implementation, topic.programming_model.language_extension]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/docs/en/core_concepts/syntax_guide.md
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/tests/test_control_flow_analysis.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/docs/en/core_concepts/syntax_guide.md
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/tests/test_control_flow_analysis.py
 created_at: '2026-09-20T07:00:00Z'
 updated_at: '2026-09-20T07:00:00Z'
 platforms: ['950']
@@ -73,5 +73,5 @@ else:
 先运行 Python/AST 预处理和 lowering，不上板；用零次、一次和两次循环覆盖 carried state。
 再 dump IR，确认分支内执行 copy，而不是试图合并两个 Tensor descriptor。
 
-[^syntax]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/docs/en/core_concepts/syntax_guide.md> 固定提交语法指南对动态控制流、循环和禁止语句的约束。
-[^tests]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/tests/test_control_flow_analysis.py> 固定提交控制流测试对分支合并、初始化和 loop-carried 状态的覆盖。
+[^syntax]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/docs/en/core_concepts/syntax_guide.md> 固定提交语法指南对动态控制流、循环和禁止语句的约束。
+[^tests]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/tests/test_control_flow_analysis.py> 固定提交控制流测试对分支合并、初始化和 loop-carried 状态的覆盖。

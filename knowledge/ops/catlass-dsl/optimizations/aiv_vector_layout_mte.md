@@ -5,7 +5,7 @@ description: "面向纯 AIV 算子及 mixed kernel Vector Stage 的布局、连�
 tags: [task.optimization, topic.performance.optimization.optimization_overview, topic.data_movement.layout_transform]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/6ccf88e89723b65461e9921047c7970a71b67b42/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
 created_at: '2026-08-05T16:00:00Z'
 updated_at: '2026-10-10T16:00:00Z'
 platforms: ['950']
@@ -105,4 +105,4 @@ validation: 完整正确性后比较总时延、MTE3、vector 与 scalar 子项�
 映射时，同步更新 meta tensor 大小、host pack/unpack、golden 对比和 benchmark 中的任务
 统计口径。[^dsl]
 
-[^dsl]: <https://gitcode.com/cann/catlass/blob/6ccf88e89723b65461e9921047c7970a71b67b42/python/tla_dsl/catlass/core_api.py> 固定提交 CATLASS Python 的向量 API 与端到端示例。
+[^dsl]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交 CATLASS Python 的向量 API 与端到端示例。

@@ -6,7 +6,7 @@ tags: [task.debugging, topic.implementation.debugging]
 status: stable
 sources:
 - resource: https://gitcode.com/Ascend/msdebug/blob/77f50d2388c58b3b73279da604fc953ebb21676b/docs/zh/user_guide/msdebug_user_guide.md
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/docs/en/api/host_api_reference.md
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/docs/en/api/runtime/compile_launch.md
 created_at: '2026-07-28T00:00:00Z'
 updated_at: '2026-08-29T00:00:00Z'
 platforms: ['950']
@@ -212,4 +212,4 @@ python3 .agents/skills/knowledge-query/scripts/knowledge_query.py search \
 Core。
 
 [^msdebug]: <https://gitcode.com/Ascend/msdebug/blob/77f50d2388c58b3b73279da604fc953ebb21676b/docs/zh/user_guide/msdebug_user_guide.md> 固定提交的 msDebug 用户指南中“解析异常算子 dump 文件功能介绍”及相关命令说明。
-[^host-api]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/docs/en/api/host_api_reference.md> 固定 CATLASS 提交的 Host launch 参数名与调用形式。
+[^host-api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/docs/en/api/runtime/compile_launch.md> 固定 CATLASS 提交的 Compile and Launch 参考中的 Host launch 参数名与调用形式。

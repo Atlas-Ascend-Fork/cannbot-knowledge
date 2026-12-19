@@ -5,11 +5,12 @@ description: "当前 Host 编译、两级缓存、JitCompiledFunction 重复启�
 tags: [task.implementation, topic.compilation]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/docs/en/api/host_api_reference.md
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/docs/zh/kernel_development/core_concepts/compile_and_launch.md
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/base_dsl/jit_executor.py
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/execution.py
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/tla/runtime.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/docs/en/api/runtime/compile_launch.md
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/docs/en/api/runtime/host_tensor.md
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/docs/zh/kernel_development/core_concepts/compile_and_launch.md
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/base_dsl/jit_executor.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/execution.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/tla/runtime.py
 created_at: '2026-08-10T00:00:00Z'
 updated_at: '2026-08-29T00:00:00Z'
 platforms: ['950']
@@ -25,7 +26,7 @@ verified:
 `@tla.kernel` 返回 `TlaJitFunction`；直接调用 kernel 会失败。公共 Host 路径是
 `tla.compile(kernel, *sample_args, options="--npu-arch 3510")`，返回
 `JitCompiledFunction`；调用返回对象才会 launch。编译样本可以是 `from_dlpack`
-得到的真实绑定，也可以是 `make_fake_tensor` 元数据样本。[^host-api]
+得到的真实绑定，也可以是 `make_fake_tensor` 元数据样本。[^host-api][^host-tensor]
 
 首次调用同一个 `JitCompiledFunction` 时延迟创建并加载 `JitExecutor`，后续调用复用
 executor。再次显式执行 `tla.compile(...)` 即使命中编译缓存，也会返回新的
@@ -67,7 +68,7 @@ compiled = tla.compile(kernel, sample, options="--npu-arch 3510")
 ```
 
 `make_fake_tensor` 只能作为编译类型样本，launch 时 tensor 必须换成由 `from_dlpack`
-绑定的真实 NPU buffer。`dump_mlir` 只证明前端生成了 TLAIR，不证明后端编译或设备正确性。
+绑定的真实 NPU buffer。[^host-tensor] `dump_mlir` 只证明前端生成了 TLAIR，不证明后端编译或设备正确性。
 [^host-api]
 
 ### 两级缓存与重复启动
@@ -116,8 +117,9 @@ launch 与 oracle。缓存验证要区分“同一 `compiled` 重复启动”和
 数小于、等于和大于 `block_num` 的情况；stream 测试需分别覆盖隐式当前 stream 与显式
 `stream=`。本文未执行 NPU 命令。
 
-[^host-api]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/docs/en/api/host_api_reference.md> 固定提交生成的 Host API 对 kernel、compile、launch、fake tensor 与参数约束的定义。
-[^compile-guide]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/docs/zh/kernel_development/core_concepts/compile_and_launch.md> 固定提交编译启动指南对两级缓存、JitCompiledFunction 生命周期、重复启动与 stream 的说明。
-[^executor]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/base_dsl/jit_executor.py> 固定提交 `jit_executor.py` 的延迟 executor 创建与重复启动实现。
-[^execution]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/execution.py> 固定提交 `execution.py` 的 cache key、外部源码依赖、artifact 与 ABI 实现。
-[^dlpack-runtime]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/tla/runtime.py> 固定提交 Host tensor 的真实绑定与 metadata-only 状态实现。
+[^host-api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/docs/en/api/runtime/compile_launch.md> 固定提交生成的 Compile and Launch 参考，对 `tla.compile`、`JitCompiledFunction` 的 `block_num`/`stream` launch 参数与 `dump_mlir` 的定义。
+[^host-tensor]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/docs/en/api/runtime/host_tensor.md> 固定提交生成的 Host Tensor Binding 参考，对 `from_dlpack` 真实绑定与 `make_fake_tensor` 元数据样本的定义。
+[^compile-guide]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/docs/zh/kernel_development/core_concepts/compile_and_launch.md> 固定提交编译启动指南对两级缓存、JitCompiledFunction 生命周期、重复启动与 stream 的说明。
+[^executor]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/base_dsl/jit_executor.py> 固定提交 `jit_executor.py` 的延迟 executor 创建与重复启动实现。
+[^execution]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/execution.py> 固定提交 `execution.py` 的 cache key、外部源码依赖、artifact 与 ABI 实现。
+[^dlpack-runtime]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/tla/runtime.py> 固定提交 Host tensor 的真实绑定与 metadata-only 状态实现。

@@ -5,9 +5,9 @@ description: "Cube/Vector 混合流水、跨核 flag、atomic add 和 mutex 的�
 tags: [task.design, topic.tiling, topic.memory]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mixed/basic_mixed.py
-- resource: https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py
-- resource: https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_mutex.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mixed/basic_mixed.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_mutex.py
 created_at: '2026-08-10T00:00:00Z'
 updated_at: '2026-08-10T00:00:00Z'
 platforms: ['950']
@@ -48,9 +48,9 @@ done = tla.cross_flag("fix_done", mode=2)
 with tla.cube():
     tla.mmad(l0_c, l0_a, l0_b, init_c=True)
     tla.copy(ub_c, l0_c)
-    tla.cross_core_set_flag(done, tla.arch.FIX)
+    tla.cross_core_set_flag(done, tla.pipes.FIX)
 with tla.vector():
-    tla.cross_core_wait_flag(done, tla.arch.VECTOR)
+    tla.cross_core_wait_flag(done, tla.pipes.VECTOR)
     with tla.vec.func(mode="simd"):
         result_ub.store(tla.add(ub_c.load(), addend_ub.load()))
     tla.copy(gm_result, result_ub)
@@ -111,6 +111,6 @@ with tla.mutex_guard(mutex_c):
 先分别验证 Cube 与 Vector 子图，再验证跨核组合；对 atomic 重复运行并显式清零；
 对 mutex 检查所有退出路径。性能收益不能由这些源码存在性推出。
 
-[^mixed]: <https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mixed/basic_mixed.py> 固定提交 mixed kernel 的 Cube/Vector 与 cross flag 数据流。
-[^atomic]: <https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py> 固定提交 MMAD atomic-add copy 变体。
-[^mutex]: <https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_mutex.py> 固定提交 MMAD mutex 同步变体。
+[^mixed]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mixed/basic_mixed.py> 固定提交 mixed kernel 的 Cube/Vector 与 cross flag 数据流。
+[^atomic]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_atomic_add.py> 固定提交 MMAD atomic-add copy 变体。
+[^mutex]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul_mutex.py> 固定提交 MMAD mutex 同步变体。

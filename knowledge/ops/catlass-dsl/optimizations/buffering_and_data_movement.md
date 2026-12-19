@@ -5,8 +5,8 @@ description: "L1/L0/UB buffering、复用与 GM 流量优化的可证伪策略�
 tags: [task.optimization, topic.performance.optimization.optimization_overview, topic.data_movement.data_copy, topic.memory]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/680cd6c42edee64a496edc76d751442e66f36100/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul.py
-- resource: https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mixed/basic_mixed.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mixed/basic_mixed.py
 created_at: '2026-08-10T00:00:00Z'
 updated_at: '2026-08-10T00:00:00Z'
 platforms: ['950']
@@ -31,10 +31,10 @@ copy、改变 L0C->UB/GM 路径，或让 Cube/Vector 共享已生成的本地结
 ### 双缓冲状态
 
 ```python
-ready0 = tla.flag("buf0_ready", tla.arch.MTE2, tla.arch.VECTOR)
-ready1 = tla.flag("buf1_ready", tla.arch.MTE2, tla.arch.VECTOR)
-released0 = tla.flag("buf0_released", tla.arch.VECTOR, tla.arch.MTE2)
-released1 = tla.flag("buf1_released", tla.arch.VECTOR, tla.arch.MTE2)
+ready0 = tla.flag("buf0_ready", tla.pipes.MTE2, tla.pipes.VECTOR)
+ready1 = tla.flag("buf1_ready", tla.pipes.MTE2, tla.pipes.VECTOR)
+released0 = tla.flag("buf0_released", tla.pipes.VECTOR, tla.pipes.MTE2)
+released1 = tla.flag("buf1_released", tla.pipes.VECTOR, tla.pipes.MTE2)
 tla.set_flag(released0)
 tla.set_flag(released1)
 buf = 0
@@ -70,9 +70,9 @@ for tile_id in tla.range(tile_count):
 with tla.cube():
     tla.mmad(l0_c, l0_a, l0_b, init_c=True)
     tla.copy(shared_ub, l0_c)
-    tla.cross_core_set_flag(fix_done, tla.arch.FIX)
+    tla.cross_core_set_flag(fix_done, tla.pipes.FIX)
 with tla.vector():
-    tla.cross_core_wait_flag(fix_done, tla.arch.VECTOR)
+    tla.cross_core_wait_flag(fix_done, tla.pipes.VECTOR)
     with tla.vec.func(mode="simd"):
         shared_ub.store(tla.add(shared_ub.load(), bias_ub.load()))
     tla.copy(gm_out, shared_ub)
@@ -99,5 +99,5 @@ IR 中检查 `wait released -> copy -> set ready -> wait ready -> compute ->
 set released`；正确性覆盖 tile_count=1、2、3 和尾 tile，再比较 MTE/Vector/Cube
 等待指标及 benchmark。
 
-[^mmad]: <https://gitcode.com/cann/catlass/blob/680cd6c42edee64a496edc76d751442e66f36100/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul.py> 固定提交 MMAD 的 L1/L0 双缓冲与同步。
-[^mixed]: <https://gitcode.com/cann/catlass/blob/a9d40e1cabfe0eb1b66f6617516fb4ce420284c4/examples/python/tla_dsl/tla/kernel/matmul/basic_mixed/basic_mixed.py> 固定提交 mixed kernel 的 L0C->UB->Vector 数据路径。
+[^mmad]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mmad/basic_matmul.py> 固定提交 MMAD 的 L1/L0 双缓冲与同步。
+[^mixed]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/tla/kernel/matmul/basic_mixed/basic_mixed.py> 固定提交 mixed kernel 的 L0C->UB->Vector 数据路径。

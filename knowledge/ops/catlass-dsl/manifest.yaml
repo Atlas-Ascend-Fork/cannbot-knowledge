@@ -1,0 +1,18 @@
+# catlass-python knowledge manifest
+schema: catlass-python-knowledge-manifest.v1
+dsl_version: ascend-catlass 2.3.0
+package: ascend-catlass
+tag: v2.3.0
+commit: 599d727990147bcfe8ebacc7ef01c849acc389d5
+api_digest: 3d13629fde57124b
+api_count: 381
+core_api_sha256_16: c05ba9093e762030
+runtime_exports: 88
+examples_count: 575
+allowed_commits:
+  - 599d727990147bcfe8ebacc7ef01c849acc389d5
+notes: core_api.py md5 f66248ed（与官方 wheel 逐字节一致）；950DT 实测通过（bf16 RNE、gather、scatter、sync_all_aiv、arch 查询）；ceil_div SIMT 路径待官方确认
+examples_roots:
+  - examples/python/tla_dsl
+  - python/tla_dsl/tests/end_to_end
+  - python/tla_dsl/dsl_tutorials

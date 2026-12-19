@@ -5,10 +5,10 @@ description: "Tensor 视图、layout 标签、地址空间及 C310 本地内存�
 tags: [task.implementation, topic.memory, topic.programming_model]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/address_space.py
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/base_dsl/arch.py
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/tla/tensor.py
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/address_space.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/base_dsl/arch.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/tla/tensor.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
 created_at: '2026-08-10T00:00:00Z'
 updated_at: '2026-08-29T00:00:00Z'
 platforms: ['950']
@@ -30,7 +30,7 @@ C310 源码容量表给出 L1/cbuf 512 KiB、L0A 64 KiB、L0B 64 KiB、
 L0C 256 KiB、UB 248 KiB。[^arch]
 
 公共查询是 `tla.arch.get_capacity_in_bytes(tla.AddressSpace.<scope>)`；参数必须是
-`AddressSpace.l1/l0a/l0b/l0c/ub`，不能传旧式 `tla.arch.L1` pipe token。该函数在 Host
+`AddressSpace.l1/l0a/l0b/l0c/ub`，`gm`/`generic` 会被拒绝。该函数在 Host
 直接返回 Python int，在 kernel 内于 trace 期折叠为编译期常量。[^arch][^core]
 
 ## 用法
@@ -121,7 +121,7 @@ Packed Cube layout 使用 `tla.arch.zN`、`nZ`、`zZ`、`nN`、`zNUnAlign` 或
 静态核对 `get_localmem_capacity_bytes`，对 tensor dump TLAIR，并以非对称 shape
 和非默认 layout 构造正确性 oracle。本文未在设备上验证容量边界。
 
-[^address]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/address_space.py> 固定提交中的 `AddressSpace` 枚举。
-[^arch]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/base_dsl/arch.py> 固定提交中的 C310 target 与 `LOCALMEM_CAPACITY_BYTES`。
-[^tensor]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/tla/tensor.py> 固定提交中的 tensor 类型与视图实现。
-[^core]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> 固定提交中的公共 layout token 与 `arch.get_capacity_in_bytes` 参数检查。
+[^address]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/address_space.py> 固定提交中的 `AddressSpace` 枚举。
+[^arch]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/base_dsl/arch.py> 固定提交中的 C310 target 与 `LOCALMEM_CAPACITY_BYTES`。
+[^tensor]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/tla/tensor.py> 固定提交中的 tensor 类型与视图实现。
+[^core]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交中的公共 layout token 与 `arch.get_capacity_in_bytes` 参数检查。

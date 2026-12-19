@@ -5,9 +5,9 @@ description: "用 StoreDist.DIST_PACK_B32 直接落窄化结果，并在设备�
 tags: [task.implementation, topic.precision, topic.data_movement.data_copy]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/params.py
-- resource: https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/dsl_tutorials/vector_simd_ops/store_pack.py
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/params.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/dsl_tutorials/vector_simd_ops/store_pack.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
 created_at: '2026-09-23T07:00:00Z'
 updated_at: '2026-09-23T07:00:00Z'
 platforms: ['950']
@@ -30,9 +30,13 @@ verified:
 
 | 参数 | 取值 | 含义 |
 | --- | --- | --- |
-| `reg_slot` | `ZERO` / `ONE` | 2x 宽度 cast（f32→f16、i32↔i16）落在 AVE 的 even/odd part |
-| `sat_mode` | `SAT` / `NOSAT` | 溢出时饱和还是环绕 |
-| `round_mode` | `CAST_ROUND` | 就近舍入，平局远离零 |
+| `reg_slot` | `ZERO` / `ONE` | 2x 宽度 cast（f32→f16、i32↬i16）落在 AVE 的 even/odd part |
+| `sat_mode` | `SAT` / `NOSAT` | 溢出时饱和还是环绕；f32→bf16 必须显式给出（`UNKNOWN` 是编译期错误） |
+| `round_mode` | `CAST_RINT`（默认）/ `CAST_ROUND` / `CAST_FLOOR` / `CAST_CEIL` / `CAST_TRUNC` / `CAST_ODD` / `CAST_HYBRID` | 就近舍入平局取偶（RINT，与 GEMM 一致）或平局远离零（ROUND）等；省略时为 `CAST_NONE`，f32→f16/bf16 解析为 `CAST_RINT` |
+
+`round_mode` 省略时的默认行为（950DT 实测 267 个含平局值与 torch RNE 逐位一致）：
+f32→bf16/f16 就近取偶，与矩阵乘路径一致——**不需要手工仿真 ties-to-even**。
+需要显式平局远离零时才写 `CAST_ROUND`。
 
 ## 用法
 
@@ -90,6 +94,6 @@ store 之前。[^example] 2x 宽度窄化一次只填一个 `reg_slot`，但“�
 用一个含正负、接近上界、以及无法被 FP16/BF16 精确表示的值的小向量，对比设备侧窄化与 host
 cast 的结果差异，确认舍入方向；再把同一逻辑接到真实算子的输出回写路径上，逐 lane 比较。
 
-[^params]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/params.py> 固定提交 `params.py` 中的 `StoreDist`、`NormalStoreParams`、`CastParams`、`RegSlot`、`SatMode` 与 `RoundMode` 定义。
-[^example]: <https://gitcode.com/cann/catlass/blob/fb110921bfb1ce82667093a73149e7db82ef3a69/examples/python/tla_dsl/dsl_tutorials/vector_simd_ops/store_pack.py> `dsl_tutorials/vector_simd_ops/store_pack.py` 中 `DIST_PACK_B32` 的压缩语义与用法。
-[^api]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> 固定提交 `core_api.py` 中的向量 store 与 cast 前端接口。
+[^params]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/params.py> 固定提交 `params.py` 中的 `StoreDist`、`NormalStoreParams`、`CastParams`、`RegSlot`、`SatMode` 与 `RoundMode` 定义。
+[^example]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/examples/python/tla_dsl/dsl_tutorials/vector_simd_ops/store_pack.py> `dsl_tutorials/vector_simd_ops/store_pack.py` 中 `DIST_PACK_B32` 的压缩语义与用法。
+[^api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交 `core_api.py` 中的向量 store 与 cast 前端接口。

@@ -5,7 +5,7 @@ description: "用 DIST_BRC_B32 做行广播，用 simt 模式的 thread_block_di
 tags: [task.implementation, topic.data_movement, topic.programming_model.execution_model.simt]
 status: stable
 sources:
-- resource: https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py
+- resource: https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py
 created_at: '2026-10-23T12:00:00Z'
 updated_at: '2026-11-23T00:00:00Z'
 platforms: ['950']
@@ -87,7 +87,7 @@ SIMD 段与 SIMT 段处理的是**同一块** tile，UB 剩余空间就是 tile 
 
 接口行为以固定提交的实现为准。[^api]
 
-[^api]: <https://gitcode.com/cann/catlass/blob/81da64bca9da5c782f6589541b967456d4fdc4c7/python/tla_dsl/catlass/core_api.py> 固定提交的源码与文档中对应实现。
+[^api]: <https://gitcode.com/cann/catlass/blob/599d727990147bcfe8ebacc7ef01c849acc389d5/python/tla_dsl/catlass/core_api.py> 固定提交的源码与文档中对应实现。
 
 ## 代码模式
 
