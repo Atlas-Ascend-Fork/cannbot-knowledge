@@ -550,3 +550,6 @@
 - [310P softmax 形状相关舍入 — 保持 golden 形状](vendor_softmax_shape_dependent_rounding.md)：vendor fp32 softmax 的舍入依赖输入形状：紧凑 (b,S,ci,1,1) 与 expand 后 (b,S,ci,h,w) 差 5.6e-3；合并广播/去广播的优化会改变数值。
 - [WholeReduceSum 多 repeat 且 dstRepStride=1 时输出紧凑 4B/项（f32）](wholereducesum_multi_repeat_compact_4b_output.md)：把 32 次逐行归约换成一次 WholeReduceSum(repeat=32, dstRepStride=1) 后整体数值错 0.4~0.6；m200 在 f32 输出且 dstRepStride=1 时多 repeat 结果为每项 4B 紧凑排列，压缩索引表步长必须按 4 而不是 32 生成。
 - [单次 WholeReduce 超 64 个 f32 覆盖不全，须分段](wholereducesum_single_call_64_element_cover.md)：channel-major BN 里一次 WholeReduceSum 对整幅 f32 求和不覆盖全部元素，多 batch 案例错 0.70；按每 batch、每 64 个 f32 分段归约再累加即恢复。
+
+- [Ascend 950 MXFP8：E8M0 尺度 NZ 方向与 L1 双缓冲](mxfp8_cube_load_l0_mx_scale_dn_nd_to_nz_double_buffer_950.md)：在 Ascend 950（arch35）MXFP8 Cube 矩阵乘（MmadMx）中，LoadDataToL0AMx 与 LoadDataToL0BMx 要求 L1 侧 E8M0 块尺度按规约轴方向精确配对 CopySingleMXScaleDNToNZ 或 CopySingleMXScaleNDToNZ（混用将静默产生 rel_l2 > 0.1 错位），并通过驻留 K/V 尺度外提与流式 P/dS 尺度双缓冲在 32K 反向中削减 1.6 ms 停顿。
+- [MXFP8 注意力前反向：FP32 LSE 与量化 P 行质量分母契约](mxfp8_fa_forward_row_sum_lse_vs_quant_p_mass_contract_950.md)：在 Ascend 950 MXFP8/FP8 量化 FlashAttention 前向 O = P_quant @ V_quant 与反向梯度联合对齐中，辨析量化前 FP32 row_sum（及 LSE = m + log(row_sum_fp32)）与量化后 P_quant 实际行质量两种归一化分母契约；跨约定混用前向 O 与反向 D = rowsum(dO * O) 会引入约 0.019 的因果 rel_l2 漂移。

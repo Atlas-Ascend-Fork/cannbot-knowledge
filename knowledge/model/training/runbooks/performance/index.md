@@ -18,3 +18,5 @@
 - [小张量 RepeatInterleave 回退：分开训练内观测与隔离微基准](repeat_interleave_small_tensor_fixed_overhead.md)：记录 metadata tensorize 路径中的 RepeatInterleave 观测；隔离 CPU/NPU/searchsorted 数字只解释各自用例，没有可信基线统计时不作调用次数增幅比较。
 
 - [Speculators 训练取数瓶颈分诊：`fetch_ms/fetch_frac`（_StepTimer）定位数据链路占比，`Time taken for batch_get_into` 是 Mooncake C++ easylog INFO 且用 `MC_YLT_LOG_LEVEL` 控制](fetch_ms_fwd_ms_bwd_ms_opt_ms_step_ms_fetch_frac.md)：Speculators/hs_connectors 训练（NPU + Mooncake 取数）性能排查：判断 step 慢在取数还是计算、取数内部又慢在哪一段，以及治理 Mooncake 原生计时日志。
+
+- [Ascend 950 MXFP8 注意力反向：B=1 零拷贝视图与二维双轴量化](torch_npu_mxfp8_sbh_bsnd_zero_copy_and_dual_axis_quant_950.md)：在 Ascend 950（torch_npu）MXFP8 注意力反向集成中，当上游激活为连续 SBH [S, 1, N*D]（B=1）时，利用其与 BSND [1, S, N, D] 的线性内存等价性执行零字节 .view()，并直接在二维 [S_pad, N*D] 上调用 4 次 npu_dynamic_mx_quant_with_dual_axis；较 8 次单轴量化+转置提速 2.59 倍（单算子省 2.15 ms、Ring CP2 省 3.84 ms），较 BNSD 窄行双轴量化亦缩短量化核 39.6% 并省 40 MiB 显存。
