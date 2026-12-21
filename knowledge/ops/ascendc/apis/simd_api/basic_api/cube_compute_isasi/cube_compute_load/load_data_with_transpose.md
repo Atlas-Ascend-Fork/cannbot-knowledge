@@ -165,7 +165,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - dstGap = 1，表示相邻迭代间，目的操作数前一个迭代第一个分形的结束地址到下一个迭代第一个分形起始地址的间隔为1（单位：512字节）；
     - dstFracGap = 0，表示每个迭代内目的操作数前一个分形的结束地址与后一个分形起始地址的间隔为0（单位：512字节）。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/LoadDataWithTranspose_nd2nz_1.png)
+    ![uint8_t/int8_t 场景 dstFracGap=0 时分形地址排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/LoadDataWithTranspose_nd2nz_1.png)
 
     如下图示例：
 
@@ -173,7 +173,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - dstGap = 0，表示相邻迭代间，目的操作数前一个迭代第一个分形的结束地址和下一个迭代第一个分形起始地址无间隔；
     - dstFracGap = 2，表示每个迭代内目的操作数前一个分形的结束地址与后一个分形起始地址的间隔为2（单位：512字节）。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/LoadDataWithTranspose_nd2nz_2.png)
+    ![uint8_t/int8_t 场景 dstFracGap=2 时分形地址排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/LoadDataWithTranspose_nd2nz_2.png)
 
 - 对于half/bfloat16\_t数据类型，每次迭代处理16\*16\*2字节数据，可处理1个分形（一个分形512字节），每次迭代中，源操作数中1个16\*16分形将被转置。
 
@@ -182,7 +182,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - dstGap = 0，表示相邻迭代间，目的操作数前一个迭代第一个分形的结束地址到下一个迭代第一个分形起始地址无间隔；
     - 该场景下，因为其分形即为方块矩阵，每个迭代处理一个分形，不存在迭代内分形的间隔，该参数设置无效。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/LoadDataWithTranspose_nd2nz_3.png)
+    ![half/bfloat16_t 转置搬运数据排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/LoadDataWithTranspose_nd2nz_3.png)
 
 - 对于float/int32\_t/uint32\_t数据类型，每次迭代处理16\*16\*4字节数据，可处理2个分形（一个分形512字节），每次迭代中，源操作数2个连续的16\*8分形将被合并为1个16\*16的方块矩阵，基于方块矩阵做转置，转置后分裂为2个16\*8分形，根据目的操作数分形间隔等参数可以有不同的排布。
 
@@ -193,7 +193,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - dstGap = 1，表示相邻迭代间，目的操作数前一个迭代第一个分形的结束地址到下一个迭代第一个分形起始地址的间隔为1（单位：512字节）；
     - dstFracGap = 0，表示每个迭代内目的操作数前一个分形结束地址与后一个分形起始地址的间隔为0（单位：512字节）。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/LoadDataWithTranspose_nd2nz_4.png)
+    ![float/int32_t/uint32_t 场景 dstFracGap=0 时分形地址排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/LoadDataWithTranspose_nd2nz_4.png)
 
     如下图示例：
 
@@ -201,13 +201,13 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - dstGap = 0，表示相邻迭代间，目的操作数前一个迭代第一个分形的结束地址和下一个迭代第一个分形起始地址无间隔；
     - dstFracGap = 2，表示每个迭代内目的操作数前一个分形结束地址与后一个分形起始地址的间隔为2（单位：512字节）。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/LoadDataWithTranspose_nd2nz_5.png)
+    ![float/int32_t/uint32_t 场景 dstFracGap=2 时分形地址排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/LoadDataWithTranspose_nd2nz_5.png)
 
 - 对于int4b\_t数据类型，每次迭代处理64\*64\*0.5字节数据，可处理4个分形（一个分形512字节），每次迭代中，源操作数中4个连续的16\*64分形将被合并为1个64\*64的方块矩阵，基于方块矩阵做转置，转置后分裂为4个16\*64分形，根据目的操作数分形间隔等参数可以有不同的排布。
 
     int4b\_t数据类型需要两个数拼成一个int8\_t或uint8\_t的数，拼凑的规则如下：
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/image_0000001898040113.png)
+    ![int4b_t 数据类型两个数拼成一个 int8_t/uint8_t 的拼凑规则示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/image_0000001898040113.png)
 
     如下图示例：
 
@@ -216,7 +216,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - dstGap = 1，表示相邻迭代间，目的操作数前一个迭代第一个分形的结束地址到下一个迭代第一个分形起始地址的间隔为1（单位：512字节）；
     - dstFracGap = 0，表示每个迭代内目的操作数前一个分形的结束地址与后一个分形起始地址的间隔为0（单位：512字节）。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/LoadDataWithTranspose_nd2nz_6.png)
+    ![int4b_t 场景 dstFracGap=0 时分形地址排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/LoadDataWithTranspose_nd2nz_6.png)
 
     如下图示例：
 
@@ -224,7 +224,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - dstGap = 0，表示相邻迭代间，目的操作数前一个迭代第一个分形的结束地址和下一个迭代第一个分形起始地址无间隔；
     - dstFracGap = 2，表示每个迭代内目的操作数前一个分形的结束地址与后一个分形起始地址的间隔为2（单位：512字节）。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/LoadDataWithTranspose_nd2nz_7.png)
+    ![int4b_t 场景 dstFracGap=2 时分形地址排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/LoadDataWithTranspose_nd2nz_7.png)
 
 ### 分形转置<a id="zh-cn_topic_0000002543851571_section10110103802915"></a>
 
@@ -241,7 +241,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
 
     int4b_t数据类型需要两个数拼成一个int8_t或uint8_t的数，拼凑的规则如下：
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_b4_format.png)
+    ![不同数据类型（b4/b8/b16/b32）的分形排布格式示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_b4_format.png)
 
     将两个int4b_t值6和7拼接为一个uint8_t时，先取其4位二进制：6为0110，7为0111。将7放在高位、6放在低位拼接，得01110110，对应的十进制为118。
 
@@ -253,7 +253,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - dstFracGap = 0，表示每个迭代内目的操作数前一个分形的结束地址与后一个分形起始地址的间隔为0（单位：512字节）；
     - 外层for循环的循环次数是2，源操作数的地址偏移量是3（单位：64\*64\*0.5字节），目的操作数的地址偏移量是1（单位：64\*64\*0.5字节）。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_b4_demo1.png)
+    ![int4b_t 场景 dstFracGap=0 时分形地址排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_b4_demo1.png)
 
     如下图示例：
 
@@ -262,7 +262,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - dstFracGap = 2，表示每个迭代内目的操作数前一个分形的结束地址与后一个分形起始地址的间隔为2（单位：512字节）；
     - 外层for循环的循环次数是2，源操作数的地址偏移量是3（单位：64\*64\*0.5字节），目的操作数的地址偏移量是3（单位：64\*64\*0.5字节）。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_b4_demo2.png)
+    ![int4b_t 场景 dstFracGap=2 时分形地址排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_b4_demo2.png)
 
 - 对于int8_t数据类型，每次迭代处理32\*32\*1字节数据，可处理2个分形（一个分形512字节），每次迭代中，源操作数中2个连续的16\*32分形将被合并为1个32\*32的方块矩阵，基于方块矩阵做转置，转置后分裂为2个16\*32分形，根据目的操作数分形间隔等参数可以有不同的排布。
 
@@ -274,7 +274,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - dstFracGap = 0，表示每个迭代内目的操作数前一个分形的结束地址与后一个分形起始地址的间隔为0（单位：512字节）。
     - 外层for循环的循环次数是2，源操作数的地址偏移量是3（单位：32\*32\*1字节），目的操作数的地址偏移量是1（单位：32\*32\*1字节）。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_b8_demo1.png)
+    ![int8_t 场景 dstFracGap=0 时分形地址排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_b8_demo1.png)
 
     如下图示例：
 
@@ -283,7 +283,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - dstFracGap = 2，表示每个迭代内目的操作数前一个分形的结束地址与后一个分形起始地址的间隔为2（单位：512字节）；
     - 外层for循环的循环次数是2，源操作数的地址偏移量是3（单位：32\*32\*1字节），目的操作数的地址偏移量是3（单位：32\*32\*1字节）。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_b8_demo2.png)
+    ![int8_t 场景 dstFracGap=2 时分形地址排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_b8_demo2.png)
 
 - 对于half数据类型，每次迭代处理16\*16\*2字节数据，可处理1个分形（一个分形512字节），每次迭代中，源操作数中1个16\*16分形将被转置。
 
@@ -293,7 +293,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - 该场景下，因为其分形即为方块矩阵，每个迭代处理一个分形，不存在迭代内分形的间隔，dstFracGap参数设置无效。
     - 外层for循环的循环次数是2，源操作数的地址偏移量是3（单位：16\*16\*2字节），目的操作数的地址偏移量是3（单位：16\*16\*2字节）。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_b16.png)
+    ![half/bfloat16_t 转置搬运数据排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_b16.png)
 
 - 对于float数据类型，每次迭代处理16\*16\*4字节数据，可处理2个分形（一个分形512字节），每次迭代中，源操作数2个连续的16\*8分形将被合并为1个16\*16的方块矩阵，基于方块矩阵做转置，转置后分裂为2个16\*8分形，根据目的操作数分形间隔等参数可以有不同的排布。
 
@@ -305,7 +305,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - dstFracGap = 0，表示每个迭代内目的操作数前一个分形结束地址与后一个分形起始地址的间隔为0（单位：512字节）。
     - 外层for循环的循环次数是2，源操作数的地址偏移量是3（单位：16\*16\*4字节），目的操作数的地址偏移量是1（单位：16\*16\*4字节）。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_b32_demo1.png)
+    ![float/int32_t/uint32_t 场景 dstFracGap=0 时分形地址排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_b32_demo1.png)
 
     如下图示例：
 
@@ -314,7 +314,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - dstFracGap = 2，表示每个迭代内目的操作数前一个分形结束地址与后一个分形起始地址的间隔为2（单位：512字节）；
     - 外层for循环的循环次数是2，源操作数的地址偏移量是3（单位：16\*16\*4字节），目的操作数的地址偏移量是3（单位：16\*16\*4字节）。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_b32_demo2.png)
+    ![float/int32_t/uint32_t 场景 dstFracGap=2 时分形地址排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_b32_demo2.png)
 
 ### 设置搬运起始位置<a id="zh-cn_topic_0000002543851571_section520575413118"></a>
 
@@ -330,7 +330,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - dstGap = 1，表示相邻迭代间，目的操作数前一个迭代第一个分形的结束地址到下一个迭代第一个分形起始地址的间隔为1（单位：512字节）；
     - dstFracGap = 0，表示每个迭代内目的操作数前一个分形的结束地址与后一个分形起始地址的间隔为0（单位：512字节）。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_set_strat_pos.png)
+    ![int8_t 场景 dstFracGap=0 时分形地址排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_set_strat_pos.png)
 
 ### 非连续搬入<a id="zh-cn_topic_0000002543851571_section1750533101219"></a>
 
@@ -346,7 +346,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - dstGap = 2，表示相邻迭代间，目的操作数前一个迭代第一个分形的结束地址到下一个迭代第一个分形起始地址的间隔为2（单位：512字节），间隔2个数据分形；
     - dstFracGap = 1，表示每个迭代内目的操作数前一个分形的结束地址与后一个分形起始地址的间隔为1（单位：512字节），间隔1个数据分形。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_noncontinuous_copy.png)
+    ![int8_t 场景 dstFracGap=1 时分形地址排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_noncontinuous_copy.png)
 
 ### 控制地址更新方式<a id="zh-cn_topic_0000002543851571_section26691915141315"></a>
 
@@ -363,7 +363,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
     - dstGap = 1，表示相邻迭代间，目的操作数前一个迭代第一个分形的结束地址到下一个迭代第一个分形起始地址的间隔为1（单位：512字节）；
     - dstFracGap = 0，表示每个迭代内目的操作数前一个分形的结束地址与后一个分形起始地址的间隔为0（单位：512字节）。
 
-    ![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_ctrl_addr_update.png)
+    ![int8_t 场景 dstFracGap=0 时分形地址排布示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_ctrl_addr_update.png)
 
 ## 调用示例<a id="zh-cn_topic_0000002543851571_section088124295117"></a>
 
@@ -373,7 +373,7 @@ Kirin X90处理器系列产品，支持数据类型：int8_t、half。
 
 搬运过程的数据排布变化示意图如下：
 
-![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_b8.png)
+![转置搬运过程的数据排布变化示意](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/loaddatawithtrans_l12l0a_b8.png)
 
 示例代码片段如下，仅展示样例中的部分代码，完整示例请参考：[load\_data\_l12l0样例](https://gitcode.com/cann/asc-devkit/tree/639b2b5c1031188107d23d785d52b935f1b4f13b/examples/01_simd_cpp_api/03_basic_api/03_matrix_compute/load_data_l12l0)。
 
