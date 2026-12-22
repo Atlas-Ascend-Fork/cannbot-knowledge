@@ -3,7 +3,7 @@
 Ascend 910B/910_95/950PR/910C 硬件规格与强制约束速查。生成任何 Triton Ascend kernel 之前必须过一遍约束检查清单。
 
 - [Ascend 910B2/910B3 硬件规格](ascend_910b.md)：Ascend 910B2/910B3 的核架构、Grid 和编译选项；910B2 的 UB/L1 接口预算、L2 容量及命中率、标量 DCache 和 HBM 读写带宽实测。
-- [ascend_910_95](ascend_910_95.md)：910_95/950PR/950DT（dav-c310，Reg-based A5 架构）核数、UB/L1/L0C 容量、专有数据通路与 910B 差异
+- [ascend_910_95](ascend_910_95.md)：910_95/950PR/950DT（NpuArch 3510，Reg-based A5 架构）核数、UB/L1/L0C 容量、专有数据通路与 910B 差异；dav-c310 仅为 BishengIR target/CANN 变体名
 - [NPU 内存层次与数据通路模型](npu_memory_model.md)：Ascend NPU 的 GM/L1/UB/L0A/L0B/L0C 存储层次、容量与对齐约束、MTE/FIX 数据通路及 tl.load/tl.store/tl.dot 的硬件映射。
 - [constraints_cheatsheet](constraints_cheatsheet.md)：强制约束速查（UB/Gird/对齐） + 性能约束 + autotune 搜索空间
 - [ascend_patterns](ascend_patterns.md)：Ascend 特有的编程模式与 GPU→Ascend 迁移差异

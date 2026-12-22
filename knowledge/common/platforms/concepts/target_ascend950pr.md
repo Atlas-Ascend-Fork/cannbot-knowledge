@@ -740,7 +740,7 @@ performance is 1.5–2× vs the previous-gen chip**. Larger L0C Buffer (256KB) g
 
 ## 相关卡片
 
-- [Ascend 910_95（dav-c310）硬件速查](ascend_910_95.md)：同平台（910_95/950PR/950DT）的 Triton 视角硬件速查，与本卡来源不同、互为补充。
+- [Ascend 910_95（NpuArch 3510）硬件速查](ascend_910_95.md)：同平台（910_95/950PR/950DT）的 Triton 视角硬件速查，与本卡来源不同、互为补充。
 - [Ascend910C (DaVinci V220, dual-die) — Target Platform](target_ascend910c.md)：A3 目标平台规格。
 - [Ascend910B (DaVinci V220) — Target Platform](target_ascend910b.md)：A2 目标平台规格。
 - [Roofline Model for Ascend950PR (A5)](../../../ops/ascendc/concepts/roofline_model.md)：本平台 roofline 性能模型（VEC/CUBE 峰值、HBM 带宽、ridge 点）。
