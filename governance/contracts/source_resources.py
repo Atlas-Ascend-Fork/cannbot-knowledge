@@ -20,11 +20,33 @@ import subprocess
 from urllib.parse import quote, unquote, urlsplit
 
 
+def canonical_path(root: Path, *parts: str) -> Path:
+    """Canonical location of a registered path below the repository root.
+
+    Comparing a built path against itself only holds when the base root is already
+    canonical. A relative root, or a root whose ancestors contain a symlink (a
+    bind-mounted volume, or ``tempfile`` on macOS where ``/var`` links to
+    ``/private/var``), makes every check fail even though nothing escapes. Resolve
+    the base once and compare against the canonical form; callers still receive the
+    path they built, so their own relative spelling is preserved.
+
+    The resolved candidate must still sit below the resolved base. A registered
+    part using ``..`` or an absolute path to reach outside the root fails closed
+    instead of dragging the check along to the escaped location.
+    """
+    base = root.resolve()
+    candidate = base.joinpath(*parts)
+    resolved = candidate.resolve()
+    if not resolved.is_relative_to(base):
+        raise ValueError(f"registered path escapes the root: {candidate}")
+    return resolved
+
+
 def validate_archive(root: Path, definition: dict) -> Path:
     """Check acquisition completion and origin, without pinning rolling content."""
     directory = root / definition["root"]
     marker = directory / ".complete"
-    if (directory.resolve() != directory or not directory.is_dir()
+    if (directory.resolve() != canonical_path(root, definition["root"]) or not directory.is_dir()
             or marker.is_symlink() or not marker.is_file()):
         raise ValueError(f"restored documentation requires a regular .complete marker: {directory}")
     expected = f"archive_url={definition['archive_url']}"
@@ -54,7 +76,8 @@ class GitSource:
     def local_path(self, repository_root: Path) -> Path:
         checkout = self.checkout(repository_root)
         target = checkout / self.path
-        if checkout.resolve() != checkout or not target.resolve().is_relative_to(checkout):
+        expected = canonical_path(repository_root, self.root, self.revision)
+        if checkout.resolve() != expected or not target.resolve().is_relative_to(expected):
             raise ValueError(f"source escapes its pinned checkout: {self.resource}")
         return target
 
@@ -125,7 +148,7 @@ def git_read(directory: Path, *args: str) -> str:
 
 def validate_checkout(root: Path, definition: dict, revision: str) -> Path:
     checkout = root / definition["root"] / revision
-    if checkout.resolve() != checkout or not (checkout / ".git").exists():
+    if checkout.resolve() != canonical_path(root, definition["root"], revision) or not (checkout / ".git").exists():
         raise ValueError(f"missing pinned Git checkout: {checkout}")
     if git_read(checkout, "rev-parse", "HEAD") != revision:
         raise ValueError(f"Git source revision mismatch: {checkout}")

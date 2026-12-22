@@ -156,6 +156,77 @@ class SourceResourceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "hidden or sparse"):
             resources.validate_checkout(self.root, self.definition, self.revision)
 
+    def test_relative_base_root_validates_registered_locations(self):
+        """A relative base root must not fail every read-only check (Issue #154).
+
+        Comparing a built path against itself only holds while the base root is
+        already canonical. With ``Path(".")`` the archive, the pinned checkout and
+        the containment check all failed although nothing escaped.
+        """
+        definition = {"root": "cann-docs-raw", "archive_url": "https://example.invalid/docs.tar.gz"}
+        archive = self.root / "cann-docs-raw"
+        archive.mkdir()
+        (archive / ".complete").write_text(f"archive_url={definition['archive_url']}\n", encoding="utf-8")
+        self.assertEqual(archive, resources.validate_archive(self.root, definition))
+        resources.validate_checkout(self.root, self.definition, self.revision)
+
+        previous = os.getcwd()
+        os.chdir(self.root)
+        try:
+            relative = Path(".")
+            source = resources.GitSource(self.definition["root"], self.definition["repository"], self.revision, "kernel.h")
+            # Return values keep the caller's own relative spelling instead of being absolutized.
+            self.assertEqual(Path("cann-docs-raw"), resources.validate_archive(relative, definition))
+            self.assertEqual(Path(self.definition["root"]) / self.revision,
+                             resources.validate_checkout(relative, self.definition, self.revision))
+            self.assertEqual(Path(self.definition["root"]) / self.revision / "kernel.h", source.local_path(relative))
+            # Normalizing the base must not disable the containment check.
+            escaping = replace(source, path="../outside.h")
+            with self.assertRaisesRegex(ValueError, "escapes"):
+                escaping.local_path(relative)
+        finally:
+            os.chdir(previous)
+
+    def test_symlinked_base_root_validates_registered_locations(self):
+        """A base root behind a symlinked ancestor must still validate (Issue #154).
+
+        Bind-mounted volumes and ``tempfile`` on macOS (``/var`` -> ``/private/var``)
+        both hand out roots whose ``resolve()`` differs from the path itself.
+        """
+        definition = {"root": "cann-docs-raw", "archive_url": "https://example.invalid/docs.tar.gz"}
+        archive = self.root / "cann-docs-raw"
+        archive.mkdir()
+        (archive / ".complete").write_text(f"archive_url={definition['archive_url']}\n", encoding="utf-8")
+        mount = self.root.with_name(f"{self.root.name}-mount")
+        try:
+            mount.symlink_to(self.root, target_is_directory=True)
+        except OSError:
+            self.skipTest("directory symlinks require privileges on this platform")
+        self.addCleanup(mount.unlink)
+        self.assertTrue(resources.validate_archive(mount, definition).is_dir())
+        resources.validate_checkout(mount, self.definition, self.revision)
+        source = resources.GitSource(self.definition["root"], self.definition["repository"], self.revision, "kernel.h")
+        self.assertTrue(source.local_path(mount).is_file())
+
+    def test_registered_root_cannot_escape_repository_root(self):
+        """A registered root must stay below the base root (review 2026-12-10).
+
+        ``..`` was caught incidentally by comparing a built path against itself;
+        an absolute root was not caught at all. Both must fail closed.
+        """
+        outside = self.root.parent / f"{self.root.name}-outside"
+        outside.mkdir()
+        self.addCleanup(shutil.rmtree, outside, True)
+        (outside / ".complete").write_text(
+            "archive_url=https://example.invalid/docs.tar.gz\n", encoding="utf-8")
+        for registered in (f"../{outside.name}", str(outside)):
+            definition = {"root": registered, "archive_url": "https://example.invalid/docs.tar.gz"}
+            with self.assertRaisesRegex(ValueError, "escapes the root"):
+                resources.validate_archive(self.root, definition)
+            source = resources.GitSource(registered, self.definition["repository"], self.revision, "kernel.h")
+            with self.assertRaisesRegex(ValueError, "escapes the root"):
+                source.local_path(self.root)
+
     def test_source_symlink_escape_is_rejected(self):
         (self.checkout / "escape.h").symlink_to(self.root / "outside.h")
         with self.assertRaisesRegex(ValueError, "escapes"):
