@@ -40,7 +40,7 @@ class ReferencePrecedenceTests(unittest.TestCase):
 
     def test_external_duplicate_does_not_change_local_link_scope(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            source = Path(temporary) / "source.md"
+            source = Path(temporary).resolve() / "source.md"
             for first, last in (
                 ("https://example.com/guide", "missing.md"),
                 ("local.md", "https://example.com/guide"),
