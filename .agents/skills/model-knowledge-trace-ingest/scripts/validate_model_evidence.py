@@ -223,7 +223,7 @@ def validate(ledger_path, cards_root, route, approved=False, repository=REPOSITO
                     require(bool(original.get('source_family')), 'batch source family is absent')
                     families.add(original['source_family'])
                 require(count <= len(families), 'same-family copies are not independent reproductions')
-            def resolve(anchors):
+            def resolve(anchors, events=events):
                 require(isinstance(anchors, list) and bool(anchors), 'missing evidence anchors')
                 resolved = []
                 for anchor in anchors:
