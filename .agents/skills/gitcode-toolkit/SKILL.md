@@ -57,6 +57,7 @@ git diff origin/${BASE_BRANCH}...HEAD -- path/to/file.py
 Token 获取优先级：用户直接在消息中提供 → 环境变量 `GITCODE_TOKEN` → 目标仓库的 Git credential helper → 询问用户。自动复用已存 HTTPS 凭据，具体匹配与权限核验见 [token-config.md](references/token-config.md)。
 
 **传递方式**（二选一）：
+
 | 方式 | 示例 |
 |------|------|
 | Header 方式 | `curl -H "PRIVATE-TOKEN: {token}" https://api.gitcode.com/api/v5/...` |
