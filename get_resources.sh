@@ -110,7 +110,33 @@ trap 'rm -rf "$TEMP_DIR"' EXIT
 TMP_TAR="$TEMP_DIR/Ascend-cann-docs-examples.tar.gz"
 EXTRACT_DIR="$TEMP_DIR/extracted"
 echo "Downloading current Ascend documentation ..."
-curl -fSL -o "$TMP_TAR" "$URL"
+# Behind a TLS-inspecting proxy the certificate chain is not in the system store;
+# curl then exits with a TLS/network code. The documentation snapshot is
+# supplementary (cards and the search index live in the repository), so a failed
+# download warns and skips instead of aborting the whole installation. Users who
+# need the snapshot can point curl at their proxy CA or opt into an insecure run.
+CURL_OPTIONS=(-fSL)
+if [[ -n "${CANNBOT_KNOWLEDGE_CURL_CAINFO:-}" ]]; then
+  CURL_OPTIONS+=(--cacert "${CANNBOT_KNOWLEDGE_CURL_CAINFO}")
+fi
+if [[ "${CANNBOT_KNOWLEDGE_ALLOW_INSECURE:-0}" == "1" ]]; then
+  CURL_OPTIONS+=(-k)
+fi
+CURL_STATUS=0
+curl "${CURL_OPTIONS[@]}" -o "$TMP_TAR" "$URL" || CURL_STATUS=$?
+if [[ "$CURL_STATUS" -ne 0 ]]; then
+  case "$CURL_STATUS" in
+    5|6|7|28|35|51|58|60)
+      echo "WARNING: documentation download failed (curl exit $CURL_STATUS: TLS or network). Skipping cann-docs-raw; knowledge cards and the search index are still prepared." >&2
+      echo "         Set CANNBOT_KNOWLEDGE_CURL_CAINFO to your proxy CA, or CANNBOT_KNOWLEDGE_ALLOW_INSECURE=1, then re-run: bash get_resources.sh --docs --refresh" >&2
+      exit 0
+      ;;
+    *)
+      echo "Documentation download failed (curl exit $CURL_STATUS)" >&2
+      exit "$CURL_STATUS"
+      ;;
+  esac
+fi
 mkdir -p "$EXTRACT_DIR"
 tar -xzf "$TMP_TAR" -C "$EXTRACT_DIR"
 [[ -d "$EXTRACT_DIR/asc-devkit/docs/zh" ]] || {
@@ -133,6 +159,21 @@ if [[ "$RESOURCE_SCOPE" != "--code" ]]; then
   fetch_documents
 fi
 if [[ "$RESOURCE_SCOPE" != "--docs" ]]; then
-  "$PYTHON_BIN" "$SCRIPT_DIR/.agents/skills/knowledge-ingest/scripts/source_resources.py" \
-    --knowledge-root "$SCRIPT_DIR" fetch
+  # Code snapshots are restored with git. A transient fetch/clone error used to
+  # abort the whole consumer, leaving the plugin without knowledge cards or an
+  # index even though the checkout in the repository is complete. Retry once,
+  # then continue with whatever was restored: the cards and the search index do
+  # not depend on these worktrees.
+  SOURCE_RESOURCES="$SCRIPT_DIR/.agents/skills/knowledge-ingest/scripts/source_resources.py"
+  RESOURCE_STATUS=0
+  "$PYTHON_BIN" "$SOURCE_RESOURCES" --knowledge-root "$SCRIPT_DIR" fetch || RESOURCE_STATUS=$?
+  if [[ "$RESOURCE_STATUS" -ne 0 ]]; then
+    echo "WARNING: code resource fetch failed (exit $RESOURCE_STATUS); retrying once ..." >&2
+    RESOURCE_STATUS=0
+    "$PYTHON_BIN" "$SOURCE_RESOURCES" --knowledge-root "$SCRIPT_DIR" fetch || RESOURCE_STATUS=$?
+  fi
+  if [[ "$RESOURCE_STATUS" -ne 0 ]]; then
+    echo "WARNING: code resource fetch still failing (exit $RESOURCE_STATUS); continuing without the source snapshots. Knowledge cards and the search index are unaffected." >&2
+    echo "         Re-run later with: bash get_resources.sh --code" >&2
+  fi
 fi

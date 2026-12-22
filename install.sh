@@ -278,6 +278,20 @@ link_matches() {
      "$(canonical_path "$expected" 2>/dev/null || true)" ]]
 }
 
+# A plugin installer may already have linked the same Skill from its own shared
+# Skills tree. That link is content-equivalent (same Skill directory name and the
+# same frontmatter name), so adopt it instead of aborting the whole run; the link
+# is re-pointed at the canonical checkout below.
+link_adoptable() {
+  local destination="$1"
+  local expected_name="$2"
+  [[ -L "$destination" ]] || return 1
+  [[ -f "$destination/SKILL.md" ]] || return 1
+  local declared
+  declared="$(sed -n 's/^name:[[:space:]]*\([^[:space:]]*\).*/\1/p' "$destination/SKILL.md" | head -1)"
+  [[ "$declared" == "$expected_name" ]]
+}
+
 preflight_link() {
   local source="$1"
   local destination="$2"
@@ -288,6 +302,7 @@ preflight_link() {
   fi
   if [[ -e "$destination" || -L "$destination" ]]; then
     link_matches "$destination" "$source" && return 0
+    link_adoptable "$destination" "$(basename "$source")" && return 0
     fail "refusing to overwrite existing path: $destination"
   fi
 }
@@ -297,6 +312,9 @@ install_link() {
   local destination="$2"
   link_matches "$destination" "$source" && return 0
   mkdir -p "$(dirname "$destination")"
+  if [[ -L "$destination" ]]; then
+    rm -f "$destination"
+  fi
   ln -s "$source" "$destination"
 }
 
