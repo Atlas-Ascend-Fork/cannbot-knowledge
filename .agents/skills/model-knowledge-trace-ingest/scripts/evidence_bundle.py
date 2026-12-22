@@ -80,7 +80,7 @@ def build(batch, selection_path, output, max_bytes=24000, context=1):
                 while True:
                     available = min(12000, len(text) - offset)
 
-                    def page(size):
+                    def page(size, offset=offset, text=text, source=source, metadata=metadata):
                         end = offset + size
                         fragment = text[offset:end]
                         return {'trace_id': source['trace_id'], **metadata, 'offset': offset,
