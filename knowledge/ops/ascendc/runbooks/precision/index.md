@@ -1,3 +1,5 @@
+# precision
+
 - [标量写 UB 后 MTE3 回写旧值的缓存可见性排查](scalar_ub_write_mte3_cache_visibility.md)：区分标量缓存维护与流水排序，用值和索引分离探针定位 UB 到 GM 的旧值回写。
 - [UB 间隔槽位压紧到 GM 时把跨度放在源侧](ub_slots_to_dense_gm_source_stride.md)：用带哨兵的多行序列区分 UB 槽位间隔与 GM 连续输出，定位单行用例掩盖的步长错误。
 - [b16 奇偶拆分尾块的空域归约排查](b16_odd_tail_empty_domain_reduce.md)：在更新剩余长度前保存有效计数，分别计算奇偶域长度并显式处理零元素归约。

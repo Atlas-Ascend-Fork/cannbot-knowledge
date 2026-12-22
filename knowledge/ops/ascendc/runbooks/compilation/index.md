@@ -1,3 +1,5 @@
+# compilation
+
 - [嵌套类型转换触发同类型 asc_cast 编译失败](nested_asc_cast_identity_compile_guard.md)：泛型计算链中按当前表达式的实际类型选择转换分支，避免重复实例化同类型 asc_cast。
 - [VF 排序网络栈超限时缩小同时存活的寄存器集合](vf_sort_network_stack_budget.md)：根据编译器栈诊断分阶段处理排序数据，区分逻辑元素数和实际寄存器溢出预算。
 - [外置 C API 头文件缺依赖导致新旧实现混用](vendored_c_api_partial_headers_mixed_resolution.md)：用实际 include trace 检查公共头、实现头与工具头的一致性，识别部分拷贝后的 SDK 回落。

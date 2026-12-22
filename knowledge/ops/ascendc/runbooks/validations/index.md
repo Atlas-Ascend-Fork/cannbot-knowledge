@@ -1,3 +1,5 @@
+# validations
+
 - [aclnn 条件输出用 (0,) 空张量非零填充](aclnn_conditional_output_zero_shape_entity.md)：aten 未定义张量输出（如 has_bias=false 的 bias 梯度）在 aclnn 固定输出槽位下用 (0,) 空张量实体表达，不省略、不零填充；ST 场景须双态枚举，B=0 退化场景锁无 bias 态。
 - [aclnn ST 自研 TTK stat_rel_err 比较器](aclnn_st_cxx_stat_rel_err_comparator_port.md)：TTK stat_rel_err 语义（FLOOR=1e-7、mere 与 mare 双阈值、NaN 同位/Inf 同号）在 C++ aclnn ST 中的逐字复刻实现与红基线实测。
 - [aclnn ST 空张量用例接入：0 字节分配与拷贝守卫](aclnn_st_empty_tensor_case_zero_byte_guards.md)：为空张量分支（B==0 或 H==0）扩展 aclnn ST 桩——manifest 放行 0 维、输入按 32B 占位分配、0 字节 memcpy 跳过；0 维 aclCreateTensor 描述符与空输出比对短路均实测可用。
