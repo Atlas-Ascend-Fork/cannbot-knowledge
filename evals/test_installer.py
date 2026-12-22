@@ -27,6 +27,19 @@ QUERY_RELATIVE = Path(".agents/skills/knowledge-query/scripts/knowledge_query.py
 
 
 class InstallerTests(unittest.TestCase):
+    def assert_installed_root(self, project: Path, expected: Path) -> None:
+        env_file = project / ".cannbot/knowledge.env"
+        value = subprocess.check_output(
+            [
+                "bash",
+                "-ec",
+                'unset CANNBOT_KNOWLEDGE_ROOT; source "$1"; printenv CANNBOT_KNOWLEDGE_ROOT',
+                "bash",
+                env_file,
+            ]
+        )
+        self.assertEqual(value, os.fsencode(expected.resolve()) + b"\n")
+
     def create_repository_fixture(self, root: Path) -> None:
         root.mkdir()
         shutil.copy2(INSTALLER, root / "install.sh")
@@ -145,7 +158,7 @@ class InstallerTests(unittest.TestCase):
                 text=True,
             )
 
-            managed = base / "managed"
+            managed = base / "managed checkout"
             project = base / "project"
             project.mkdir()
             command = [
@@ -174,11 +187,10 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(0, installed.returncode, installed.stderr)
             self.assertIn("Cloning cannbot-knowledge", installed.stdout)
             self.assertEqual(
-                managed / ".agents/skills/knowledge-query",
+                (managed / ".agents/skills/knowledge-query").resolve(),
                 (project / ".agents/skills/knowledge-query").resolve(),
             )
-            env = (project / ".cannbot/knowledge.env").read_text(encoding="utf-8")
-            self.assertIn(f"export CANNBOT_KNOWLEDGE_ROOT={managed}", env)
+            self.assert_installed_root(project, managed)
 
             marker = source / "updated.txt"
             marker.write_text("updated\n", encoding="utf-8")
@@ -241,7 +253,7 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(0, help_result.returncode, help_result.stderr)
             self.assertIn("repository-internal trace ingest skill is not installed", help_result.stdout)
             env = (project / ".cannbot/knowledge.env").read_text(encoding="utf-8")
-            self.assertIn(f"export CANNBOT_KNOWLEDGE_ROOT={ROOT}", env)
+            self.assert_installed_root(project, ROOT)
             self.assertIn("export CANNBOT_KNOWLEDGE_PROFILE=contributor", env)
             prompt = (project / "AGENTS.md").read_text(encoding="utf-8")
             self.assertIn("<!-- cannbot-knowledge:start -->", prompt)
@@ -620,7 +632,7 @@ class InstallerTests(unittest.TestCase):
             self.assertTrue((project / ".agents/skills/knowledge-query").is_symlink())
 
     def test_missing_runtime_dependencies_are_installed_automatically(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
+        with tempfile.TemporaryDirectory(prefix="dependency fixture ") as temporary:
             base = Path(temporary)
             project = base / "project"
             project.mkdir()
@@ -629,23 +641,25 @@ class InstallerTests(unittest.TestCase):
             python_wrapper.write_text(
                 "#!/usr/bin/env bash\n"
                 "if [[ \"${1:-}\" == \"-m\" && \"${2:-}\" == \"pip\" && \"${3:-}\" == \"install\" ]]; then\n"
-                f"  touch {marker!s}\n"
+                "  touch \"$TEST_DEPENDENCY_MARKER\"\n"
                 "  exit 0\n"
                 "fi\n"
                 "if [[ \"${1:-}\" == \"-\" ]]; then\n"
                 "  payload=$(cat)\n"
-                f"  if [[ \"$payload\" == *\"import yaml\"* && ! -f {marker!s} ]]; then\n"
+                "  if [[ \"$payload\" == *\"import yaml\"* && ! -f \"$TEST_DEPENDENCY_MARKER\" ]]; then\n"
                 "    exit 1\n"
                 "  fi\n"
-                f"  printf '%s\\n' \"$payload\" | {sys.executable!s} \"$@\"\n"
+                "  printf '%s\\n' \"$payload\" | \"$TEST_REAL_PYTHON\" \"$@\"\n"
                 "  exit $?\n"
                 "fi\n"
-                f"exec {sys.executable!s} \"$@\"\n",
+                "exec \"$TEST_REAL_PYTHON\" \"$@\"\n",
                 encoding="utf-8",
             )
             python_wrapper.chmod(0o755)
             environment = os.environ.copy()
             environment["CANNBOT_PYTHON"] = str(python_wrapper)
+            environment["TEST_REAL_PYTHON"] = sys.executable
+            environment["TEST_DEPENDENCY_MARKER"] = str(marker)
             result = subprocess.run(
                 [
                     "bash",
