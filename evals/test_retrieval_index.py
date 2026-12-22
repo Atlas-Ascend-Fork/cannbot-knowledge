@@ -100,6 +100,15 @@ class RetrievalCaseTests(unittest.TestCase):
             )
         return result, output.getvalue(), errors.getvalue()
 
+    def test_invalid_evidence_containers_are_rejected_before_query(self):
+        for key in ("expected", "expected_any"):
+            for value in ("ab", None, {"a": "b"}):
+                with self.subTest(key=key, value=value), patch("evals.run_retrieval.subprocess.run") as query:
+                    case = {"id": "invalid", "query": "q", key: value}
+                    with self.assertRaisesRegex(ValueError, "expected and expected_any must be lists"):
+                        run_cases({"cases": [case]}, {"repository": ROOT})
+                    query.assert_not_called()
+
     def test_alternatives_do_not_replace_other_required_evidence(self):
         case = {"expected": ["c"], "expected_any": [["a", "b"]]}
         for paths, expected_result, recall in ((["b", "c"], 0, "1.000"),

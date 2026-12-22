@@ -131,6 +131,22 @@ def query_arguments(case: dict) -> list[str]:
     return arguments
 
 
+def expected_groups(case: dict) -> list[list[str]]:
+    """Build the same evidence groups for preflight and scoring."""
+    expected, expected_any = case.get("expected", []), case.get("expected_any", [])
+    if not isinstance(expected, list) or not isinstance(expected_any, list):
+        raise ValueError(f"{case['id']}: expected and expected_any must be lists")
+    groups = [[path] for path in expected] + expected_any
+    if any(
+        not isinstance(group, list)
+        or not group
+        or any(not isinstance(path, str) or not path for path in group)
+        for group in groups
+    ):
+        raise ValueError(f"{case['id']}: expected groups must be nonempty lists of paths")
+    return groups
+
+
 def preflight_cases(data: dict, roots: dict[str, Path]) -> dict:
     """Reject impossible positive expectations without changing recall denominators.
 
@@ -152,12 +168,7 @@ def preflight_cases(data: dict, roots: dict[str, Path]) -> dict:
             if case["id"] in ids:
                 raise ValueError("duplicate preflight case id")
             ids.add(case["id"])
-            expected, expected_any = case.get("expected", []), case.get("expected_any", [])
-            if not isinstance(expected, list) or not isinstance(expected_any, list):
-                raise ValueError("expected and expected_any must be lists")
-            groups = [[path] for path in expected] + expected_any
-            if any(not isinstance(g, list) or not g or any(not isinstance(p, str) or not p for p in g) for g in groups):
-                raise ValueError("expected groups must be nonempty lists of paths")
+            groups = expected_groups(case)
             if case.get("expected_error") or not groups:
                 reports.append({"id": case["id"], "status": "not_positive_case", "groups": []})
                 continue
@@ -244,18 +255,7 @@ def run_cases(
         corpus = str(case.get("corpus", "repository"))
         if corpus not in roots:
             raise ValueError(f"unknown retrieval corpus: {corpus}")
-        groups = [[path] for path in case.get("expected", [])] + case.get(
-            "expected_any", []
-        )
-        if any(
-            not isinstance(group, list)
-            or not group
-            or any(not isinstance(path, str) or not path for path in group)
-            for group in groups
-        ):
-            raise ValueError(
-                f"{case['id']}: expected groups must be nonempty lists of paths"
-            )
+        groups = expected_groups(case)
         expected = {path for group in groups for path in group}
         expected_total += len(groups)
         command = [sys.executable, str(QUERY), "--knowledge-root", str(roots[corpus])]
