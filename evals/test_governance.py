@@ -127,6 +127,11 @@ class RouteContractTests(unittest.TestCase):
             "knowledge/model/training/runbooks/runtime/oom.md": ("model", "training"),
             "knowledge/model/spatial/concepts/vggt.md": ("model", "spatial"),
             "knowledge/model/embodied/concepts/pi0.md": ("model", "embodied"),
+            "knowledge/model/fault-diagnosis/rulebooks/log.md": ("model", "fault-diagnosis"),
+            "knowledge/model/fault-diagnosis/runbooks/runtime/oom.md": (
+                "model",
+                "fault-diagnosis",
+            ),
             "knowledge/ops/triton/runbooks/compilation/missing_symbol.md": (
                 "ops",
                 "triton",
@@ -150,6 +155,7 @@ class RouteContractTests(unittest.TestCase):
             "operators": "Operator",
             "optimizations": "Optimization",
             "runbooks": "Runbook",
+            "rulebooks": "Concept",
             "interoperability": "Interoperability",
             "glossaries": "Glossary",
         }
@@ -381,6 +387,8 @@ class RouteContractTests(unittest.TestCase):
             "knowledge/contrib/triton/apis/unregistered_route.md",
             "knowledge/model/shared/concepts/cross_scope.md",
             "knowledge/ops/ascendc/runbooks/timeout.md",
+            "knowledge/model/fault-diagnosis/runbooks/oom.md",
+            "knowledge/model/fault-diagnosis/rules/log.md",
             "knowledge/ops/ascendc/guides/debugging/aicore/two_profiles.md",
             "knowledge/tools/debugging/npu_check.md",
         )
@@ -533,6 +541,7 @@ class RouteContractTests(unittest.TestCase):
             "knowledge/model/training",
             "knowledge/model/spatial",
             "knowledge/model/embodied",
+            "knowledge/model/fault-diagnosis",
             "knowledge/ops",
             "knowledge/ops/tilelang",
             "knowledge/ops/pypto",

@@ -108,6 +108,9 @@ scopes:
   embodied:
     description: 具身智能模型与系统知识
     domains: [model]
+  fault-diagnosis:
+    description: 故障诊断知识：错误码、日志规则与故障处置
+    domains: [model]
 
 scope_schemas:
   # Scope 可选且可部分声明；各领域独立注册维度与匹配 kind，不以填写率验收。

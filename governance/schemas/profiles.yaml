@@ -51,6 +51,10 @@ profiles:
     okf_type: Runbook
     required: [platforms]
     optional: [aliases, verified, replaced_by, scope]
+  rulebooks:
+    okf_type: Concept
+    required: [platforms]
+    optional: [cann_versions, aliases, verified, replaced_by]
   interoperability:
     okf_type: Interoperability
     required: [platforms, source_technology, target_technology]

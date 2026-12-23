@@ -29,7 +29,7 @@ route 是 technology 或 scope 的统称。当前允许的组合如下：
 | `tools` | 无 | `concepts` |
 | `ops` | `ascendc`, `cannbotdsl`, `catlass`, `catlass-dsl`, `triton`, `tilelang`, `pypto`, `shared` | 无 |
 | `graph` | `torch_compile`, `ge`, `shared` | 无 |
-| `model` | `inference`, `training`, `spatial`, `embodied` | 无 |
+| `model` | `inference`, `training`, `spatial`, `embodied`, `fault-diagnosis` | 无 |
 | `runtime` | 无 | `concepts`, `apis`, `runbooks` |
 | `communication` | `hccl`, `hcomm` | 无 |
 
@@ -58,6 +58,7 @@ Registry 允许某种组合，只表示工具能够识别它，不表示仓库�
 | `debugging/` | 按问题域组织的调试总纲：分诊流程、判定纪律与诊断方法 | 单个 API 参数表或未形成操作闭环的背景说明 |
 | `operators/` | 完整算子的语义、设计、Tiling、Kernel 和工程职责 | 跨算子的通用原理 |
 | `optimizations/` | 可复用的优化方法、触发条件、收益来源和失效边界 | 未归因的单次性能数据 |
+| `rulebooks/` | 错误码字典、日志格式等结构化规则与判读约束 | 按症状处置的 Runbook 步骤 |
 | `runbooks/` | 按症状或任务组织的诊断、验证和处置步骤 | 只有背景概念、没有操作闭环的说明 |
 | `interoperability/` | 两种技术间可复用和必须重推导的映射 | 单一技术的实现细节 |
 | `glossaries/` | 术语、稳定定义和检索别名 | 教程、API 手册或经验步骤 |
@@ -70,7 +71,7 @@ Registry 允许某种组合，只表示工具能够识别它，不表示仓库�
 
 模型推理允许同一主题有多个知识视图，但同一条可复用规则只维护一份规范正文：Concept 负责定义与机制，Optimization 负责触发条件与决策，Guide 串联完整任务。Case 补充特定条件下的改动与证据，不能重新维护通用规则；反模式形成完整诊断、修复和验证闭环时由 Runbook 承载。新增和实质更新前先按 Query/Ingest 工作流查重，旧卡的归并与路径迁移先形成逐卡清单再处理。Prefill/Decode 等场景用 Scope 表达，不据此增加一套阶段目录。
 
-`model/inference` 的 Guide 按任务组织为 `bringup`、`deployment`、`integration`、`models`、`optimization`；Optimization 按职责组织为 `rules`、`cases`、`anti_patterns`、`benchmark_observations`，这些仍共享原有 Profile。Registry 的 `paths.forbidden_sections` 声明哪些 domain/route/Profile 已停用某个 section；Contract 对卡片和索引采用同一规则。目前模型推理的 Guide 与 Optimization 均不再接受 `experience` 层，其他领域不继承这一限制。
+`model/inference` 的 Guide 按任务组织为 `bringup`、`deployment`、`integration`、`models`、`optimization`；Optimization 按职责组织为 `rules`、`cases`、`anti_patterns`、`benchmark_observations`，这些仍共享原有 Profile。因此结构化规则 Profile 定名为 `rulebooks/` 而非 `rules/`：若两者同名，`optimizations/rules/` 等存量主题层路径会被判为双 Profile 组合并被 Contract 拒绝。Registry 的 `paths.forbidden_sections` 声明哪些 domain/route/Profile 已停用某个 section；Contract 对卡片和索引采用同一规则。目前模型推理的 Guide 与 Optimization 均不再接受 `experience` 层，其他领域不继承这一限制。
 
 ## Profile 附加层级
 
@@ -118,6 +119,8 @@ knowledge/ops/ascendc/operators/aclnn/nn/activation/gelu.md
 knowledge/ops/ascendc/apis/basic_api/data_copy/datacopy.md
 knowledge/ops/ascendc/guides/programming_guide/kernel_call.md
 knowledge/ops/triton/runbooks/compilation/missing_symbol.md
+knowledge/model/fault-diagnosis/rulebooks/log.md
+knowledge/model/fault-diagnosis/runbooks/runtime/oom.md
 knowledge/ops/shared/interoperability/triton_to_ascendc_tiling.md
 knowledge/runtime/runbooks/runtime/device_reset.md
 knowledge/tools/concepts/npu_check_usage.md
@@ -132,6 +135,7 @@ knowledge/common/platforms/chip.md                  # 缺少路径 Profile
 knowledge/ops/ascendc/patterns/double_buffer.md     # 未注册 Profile
 knowledge/tools/npu_check_usage.md                 # tools 域只允许 concepts 直辖
 knowledge/ops/ascendc/runbooks/timeout.md           # 缺少 area
+knowledge/model/fault-diagnosis/runbooks/oom.md     # 缺少 area
 knowledge/ops/ascendc/glossaries/source/api.md       # Glossary 不允许附加 section
 knowledge/graph/ascendc/concepts/kernel.md           # route 不属于 graph
 knowledge/ops/ascendc/guides/debugging/aicore/x.md  # 路径出现两个 Profile 分段
