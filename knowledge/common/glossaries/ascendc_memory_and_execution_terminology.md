@@ -10,7 +10,7 @@ sources:
 - resource: cann-docs-raw/asc-devkit/docs/zh/guide/technical_appendix/concepts_and_terms/glossary.md
   role: primary
 created_at: '2026-10-23T01:55:00Z'
-updated_at: '2026-10-27T16:44:00Z'
+updated_at: '2026-11-14T21:08:00Z'
 ---
 
 # AscendC 存储层次与执行单元术语表
@@ -56,6 +56,7 @@ updated_at: '2026-10-27T16:44:00Z'
 - **定义**：AI Core 内部物理存储单元，主要用于矢量计算，也可用于存储矢量计算过程中的输入、输出
   和临时数据。
 - **别名**：UB、统一缓冲、统一缓冲区
+- **同名陷阱**：950 架构与驱动/维测材料里的 `UB` 指 **Unified Bus（灵衢系统互联）**，与本条无关；判定规则见[UB 双义术语表](unified_bus_and_unified_buffer_terminology.md)。
 
 ### BiasTable Buffer
 

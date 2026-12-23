@@ -1283,3 +1283,18 @@ cases:
   query: 910B2 上 DataCopyPad 的 blockCount 超过 4095 时静默少搬
   filters: {platform: '950', match: literal, k: 5}
   expected_count: 0
+- id: ub_disambiguation_interconnect_side
+  description: UB 双义消歧（互联侧）：ubcore 的分层归属必须命中灵衢互联卡。不加 domain/technology 过滤，使互联与片上两族同场竞争，排序退化时本用例才会失败。
+  source: {kind: manual}
+  query: ubcore 属于哪层互联
+  filters: {platform: '950', match: text, k: 5}
+  expected_any:
+  - - common/platforms/concepts/unified_bus_open_source_implementation_map
+    - common/platforms/concepts/ub_bus_management_ubm_architecture_and_placement
+- id: ub_disambiguation_onchip_side
+  description: UB 双义消歧（片上侧）：核内 UB 的问法必须先命中双义术语表，而不是只返回灵衢互联卡。与上一条成对，同样不加 domain/technology 过滤。
+  source: {kind: manual}
+  query: Ascend C 核内 UB 容量
+  filters: {platform: '950', match: text, k: 5}
+  expected_any:
+  - - common/glossaries/unified_bus_and_unified_buffer_terminology

@@ -22,7 +22,7 @@ sources:
 - resource: https://gitcode.com/cann/asc-devkit/blob/e680c34c09ba6919b3cebd2b7ec027f4ff6f0f22/.agent/skills/asc-npu-arch/references/npu-arch-guide.md
   role: supporting
 created_at: '2026-10-23T01:52:00Z'
-updated_at: '2026-10-27T16:44:00Z'
+updated_at: '2026-11-20T00:00:00Z'
 ---
 
 # AscendC SIMT 与 RegBase 术语表
@@ -81,7 +81,7 @@ updated_at: '2026-10-27T16:44:00Z'
 | --- | --- | --- |
 | `__gm__` | 混合编程地址空间限定符，表示分配于设备侧全局内存（Global Memory）的对象，可声明为指向标量或用户自定义结构体的指针；混合编程的核函数指针参数必须使用它修饰。 | gm 限定符、全局内存限定符 |
 | `__ubuf__` | 地址空间限定符，表示 Unified Buffer 上的动、静态内存；静态内存大小在编译期确定。固定来源对动态内存的确定时机分别写作“核函数启动时”和“核函数执行时”，本卡保留该差异，不将两种表述合并成单一规则。 | ubuf 限定符、UB 地址空间 |
-| UB（Unified Buffer） | 本卡只登记它在**混合编程语境**下的一面：同一线程块内所有线程均可访问的共享内存，位于每个 AIV 内部，总大小 256KB。UB 作为存储层次单元的通用定义归 [AscendC 存储层次与执行单元术语表](ascendc_memory_and_execution_terminology.md)。 | Unified Buffer、统一缓冲区、共享内存 |
+| UB（Unified Buffer） | 本卡只登记它在**混合编程语境**下的一面：同一线程块内所有线程均可访问的共享内存，位于每个 AIV 内部，总大小 256KB。UB 作为存储层次单元的通用定义归 [AscendC 存储层次与执行单元术语表](ascendc_memory_and_execution_terminology.md)。 另：950 架构与驱动/维测材料里的 `UB` 可能指 **Unified Bus（灵衢系统互联）**，与本条无关，按别名检索命中本行时先判双义——判定规则见 [UB 双义术语表](unified_bus_and_unified_buffer_terminology.md)。 | Unified Buffer、统一缓冲区、共享内存 |
 | 静态内存 | UB 中从起始地址分配、大小在编译期确定且不可动态修改的一段内存，通过数组分配，例如 `__ubuf__ half staticBuf[1024];`。 | static 内存、编译期内存 |
 | 动态内存 | UB 中位于静态内存之后、大小在核函数启动时配置的一段内存，通过 `<<<>>>` 的 `dyn_ubuf_size` / `dyn_ub_size` 指定；混合编程中可用 `extern __ubuf__` 数组或 LocalMemAllocator 的 Alloc 接口申请，两者地址空间可能重叠，只能选择其中一种。 | dynamic 内存、动态共享内存 |
 | 预留空间 | UB 中系统预留的固定 8KB 空间。 | reserved 空间、系统预留 |

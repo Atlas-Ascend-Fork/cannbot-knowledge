@@ -62,7 +62,7 @@ sources:
 - resource: cann-recipes-raw/cann-recipes-infer/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/executor/core/config/inference_config.py
   role: supporting
 created_at: '2026-11-09T09:23:46Z'
-updated_at: '2026-11-10T04:11:13Z'
+updated_at: '2026-11-15T02:40:00Z'
 platforms:
 - agnostic
 scope:
@@ -137,7 +137,7 @@ GQA KV 预算要计本地请求数、历史长度、层数、本地 KV 头和 dt
 
 核对各 TP 整除、GQA 头划分、模型专属限制及通信重排；预切权重与并行配置绑定，改拓扑后重新处理或使用正确在线切片。用相同真实权重、长度和 batch 分报 TTFT、TPOT、吞吐及显存，不能把多项优化叠加的 benchmark 当并行策略独立收益。先保持其他开关不变，只变一个拓扑候选；失败回退原配置与匹配权重。
 
-相关：[局部 TP](../../optimizations/rules/local_tp_memory_heavy_projections.md)、[CP](../../optimizations/rules/long_seq_prefill_context_parallel.md)、[权重与通信接入](../integration/parallel_groups_and_weight_shards.md)。
+相关：[局部 TP](../../optimizations/rules/local_tp_memory_heavy_projections.md)、[CP](../../optimizations/rules/long_seq_prefill_context_parallel.md)、[权重与通信接入](../integration/parallel_groups_and_weight_shards.md)、[超节点内外的并行放置分层](../../../../common/platforms/concepts/superpod_parallel_placement_tiers.md)（本页给具体 TP/EP/DP 数值，该卡给这些轴该落在超节点内还是跨超节点；放错层会让最吵的轴跨域）。
 
 ## Evidence
 

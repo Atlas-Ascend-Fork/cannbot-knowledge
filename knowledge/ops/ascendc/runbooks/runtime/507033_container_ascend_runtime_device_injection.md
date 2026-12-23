@@ -112,3 +112,6 @@ export LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}:/usr/lib64
 - 第 2 条的 glibc 冲突绑定具体镜像与宿主发行版，换镜像需重新核对。
 - `/dev/devmm_svm` 在本卡验证的驱动版本（26.2.0.b020）上**不存在**；照抄含该设备的旧指引会失败。
 - 本卡未验证严格 worker 沙箱（bwrap）内的可读性与注入行为。
+- 本卡链路里的 `liburma`/`libummu` 与 `Init UB context failed` 属 **Unified Bus（系统互联）** 侧，不是片上 Unified Buffer。另有一处同族观测记录在模型推理部署卡上：950DT 的 CANN 基础镜像与 Ascend 镜像命令**新增 `/dev/ummu`、`/dev/uburma` 并删除旧 `/dev/devmm_svm`** ——与本卡"该驱动版本上 `/dev/devmm_svm` 不存在"互为印证。设备节点与内核模块（`uburma`）的对应关系是合理推断，未实测。
+
+相关：[UB 双义术语表](../../../../common/glossaries/unified_bus_and_unified_buffer_terminology.md)——先判断手上的 `UB` 是总线还是片上缓冲，判错会把注入问题读成容量问题；[UB 开源实现地图](../../../../common/platforms/concepts/unified_bus_open_source_implementation_map.md)——`liburma` 来自用户态 umdk，`uburma`/`ubcore` 的内核态模块源码在 openEuler 内核 `drivers/ub/urma/` 下，核对注入来源时据此定位。

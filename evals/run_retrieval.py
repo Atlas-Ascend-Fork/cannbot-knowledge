@@ -376,9 +376,16 @@ def run_cases(
                     out_of_scope.append(f"{path}: {option}")
             platforms = filters.get("platform", [])
             platforms = [platforms] if isinstance(platforms, str) else platforms
-            supported = item.get("platforms", [])
+            # glossaries profile 明确禁止 platforms 字段（frontmatter.md:200），
+            # 检索结果里该键为 null；get(...) 的默认值对「键存在且为 null」不生效，
+            # 必须 or [] 兜底，否则 None 参与 in 运算直接抛 TypeError 让整条门禁崩掉。
+            supported = item.get("platforms") or []
+            # 未声明平台的卡不参与平台范围判定：要么是 profile 禁止声明的卡型（glossaries），
+            # 要么该卡本就违规——后者由 knowledge_lint 的 P0 profile 检查拦截，不在此处兜底。
+            # 若在此处判它越界，glossaries 将永远无法被任何带 platform 的用例断言。
             if (
                 platforms
+                and supported
                 and "agnostic" not in supported
                 and not set(platforms) <= set(supported)
             ):
