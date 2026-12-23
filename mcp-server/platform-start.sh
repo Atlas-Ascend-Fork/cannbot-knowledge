@@ -8,18 +8,33 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------------------------------------
-# 平台/K8s 容器启动入口：确保检索索引存在（缺失或过期时在容器内重建），随后以 HTTP 传输启动
-# MCP 服务器。索引构建或校验失败时直接退出，保持服务 fail-closed。工作目录无关，脚本自行定位仓库根。
-#
-# 索引采纳（index_adopt.py）：全新克隆会重写所有文件的 mtime，卷上持久化的索引即使内容逐字节
-# 一致也会被 quick verify 判为 stale。verify 失败时先做内容级采纳——逐卡 sha256 核验一致后把
-# mtime 修回索引记录值，跳过约 4 分钟的重建；任何真实内容/集合差异仍走重建，fail-closed 不降级。
+# 默认由非 root 用户准备并绑定独立只读 FTS5 快照。显式 on 使用预构建目录，
+# off 或诊断用 subprocess 沿用普通索引校验、采纳和重建流程。
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 INDEX_CLI="${REPO_ROOT}/.agents/skills/knowledge-query/scripts/knowledge_index.py"
 ADOPT_CLI="${REPO_ROOT}/mcp-server/index_adopt.py"
+
+# Unset selects managed deployment. Explicit on/off retain the two original paths.
+export CANNBOT_KNOWLEDGE_ROOT="${CANNBOT_KNOWLEDGE_ROOT:-$REPO_ROOT}"
+engine="${CANNBOT_MCP_ENGINE:-}"
+if [ -z "${CANNBOT_MCP_READONLY:-}" ] && [ "${engine,,}" != subprocess ]; then
+    exec python3 -B "${REPO_ROOT}/mcp-server/deploy.py"
+fi
+mode="${CANNBOT_MCP_READONLY:-off}"
+case "${mode,,}" in
+    on|off) export CANNBOT_MCP_READONLY="${mode,,}" ;;
+    *) echo "invalid CANNBOT_MCP_READONLY (expected on or off)" >&2; exit 2 ;;
+esac
+if [ "$CANNBOT_MCP_READONLY" = "on" ]; then
+    export PYTHONDONTWRITEBYTECODE=1
+    # 发布目录的属主可能不是运行用户，Git 会拒绝读取其 HEAD；经环境配置仅放行该目录，不写发布目录。
+    export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="${REPO_ROOT}"
+    echo "[platform-start] read-only release mode; skipping index verify/adopt/rebuild" >&2
+    exec python3 "${REPO_ROOT}/mcp-server/server.py" --transport http
+fi
 
 cd "${REPO_ROOT}"
 if ! python3 "${INDEX_CLI}" --knowledge-root "${REPO_ROOT}" verify; then

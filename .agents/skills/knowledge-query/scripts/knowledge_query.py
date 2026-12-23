@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sqlite3
 import sys
 from collections import Counter
 from pathlib import Path
@@ -428,11 +429,20 @@ def search_args_from_request(request: dict[str, Any]) -> argparse.Namespace:
 
 
 def search_candidates(
-    root: Path, cards: list[IndexedCard], args: argparse.Namespace,
+    root: Path,
+    cards: list[IndexedCard],
+    args: argparse.Namespace,
+    governance: tuple[dict[str, object], set[str]] | None = None,
 ) -> tuple[dict[int, IndexedCard], str | None, Any]:
-    """Share declared eligibility and Scope parsing without doing text ranking."""
+    """Share declared eligibility and Scope parsing without doing text ranking.
+
+    ``governance`` lets a caller that holds the registries of an immutable
+    release pass them in; ``None`` loads them from ``root`` as usual.
+    """
     args.platform = [platform.lower() for platform in args.platform]
-    registries, profiles = load_governance(root)
+    registries, profiles = (
+        load_governance(root) if governance is None else governance
+    )
     if args.card_type and args.card_type not in profiles:
         raise ValueError(f"unknown knowledge type: {args.card_type}")
     validate_filters(registries, args)
@@ -611,8 +621,11 @@ def search_payload(
     args: argparse.Namespace,
     *,
     include_current_repository: bool,
+    governance: tuple[dict[str, object], set[str]] | None = None,
 ) -> dict[str, Any]:
-    eligible, mapped_task, scope_registry = search_candidates(root, cards, args)
+    eligible, mapped_task, scope_registry = search_candidates(
+        root, cards, args, governance
+    )
     normalized_query = args.query.lower().strip()
     if not normalized_query:
         raise ValueError("--query must not be empty")
@@ -871,7 +884,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "discover":
             return discover(root, cards, index_metadata, args)
         return search(root, cards, index_metadata, connection, args)
-    except (OSError, ValueError, yaml.YAMLError) as exc:
+    except (OSError, ValueError, yaml.YAMLError, sqlite3.Error) as exc:
         error = json.dumps(
             {"error": {"type": exc.__class__.__name__, "message": str(exc)}},
             ensure_ascii=False,

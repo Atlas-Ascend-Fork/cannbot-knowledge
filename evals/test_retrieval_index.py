@@ -21,7 +21,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import closing, redirect_stderr, redirect_stdout
 from pathlib import Path
 from urllib.parse import unquote
 from unittest.mock import patch
@@ -437,6 +437,71 @@ class RetrievalIndexTests(unittest.TestCase):
             postings_verified = run_index(root, "verify", "--level", "full")
             self.assertEqual(postings_verified.returncode, 2)
             self.assertIn("postings differ from governed card", postings_verified.stderr)
+
+    def test_fts5_matches_scan_and_rejects_damaged_indexes(self) -> None:
+        with patch.object(sys, "path", [str(INDEX.parent), *sys.path]):
+            from retrieval import index
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            make_root(root)
+            card = root / "knowledge/ops/ascendc/apis/synthetic_api.md"
+            with card.open("a", encoding="utf-8") as stream:
+                stream.write('\nDataCopyPad "aligned" 按对齐拷贝\n')
+
+            def results(*, accelerated=False):
+                if accelerated:
+                    db = index._connect_readonly(index.index_path(root), fts5=True)
+                else:
+                    db, _ = index.open_index(root)
+                with closing(db):
+                    return [
+                        (index.literal_scores(db, term), index.phrase_matches(db, term))
+                        for term in ("DATACOPYPAD", "对齐", "对齐拷贝", 'Pad "aligned"', "a\x00b")
+                    ]
+
+            self.assertNotIn("fts5", index.build_index(root))
+            baseline = results()
+            self.assertTrue(baseline[0][0])
+            database = index.index_path(root)
+            self.assertEqual(
+                "artifacts/indexes/knowledge.sqlite3", database.relative_to(root).as_posix()
+            )
+            # A plain index is not an accelerated MCP release.
+            with self.assertRaisesRegex(ValueError, "unexpected FTS5"):
+                index.verify_index(root, fts5=True)
+            with closing(sqlite3.connect(database)) as db, db:
+                db.execute("INSERT INTO meta VALUES ('fts5', '0')")
+            with self.assertRaisesRegex(ValueError, "FTS5"):
+                index.verify_index(root, full=True)
+            with patch.object(index, "_fts5_available", return_value=False):
+                with self.assertRaisesRegex(ValueError, "--fts5 requires"):
+                    index.build_index(root, fts5=True)
+            if not index._fts5_available():
+                self.skipTest("SQLite lacks FTS5 trigram verification")
+            built = run_index(root, "build", "--fts5", "--json")
+            self.assertEqual(0, built.returncode, built.stderr)
+            self.assertEqual(1, json.loads(built.stdout)["index"]["fts5"])
+            self.assertEqual([database], sorted(database.parent.iterdir()))
+            verified = run_index(root, "verify", "--fts5", "--level", "full", "--json")
+            self.assertEqual(0, verified.returncode, verified.stderr)
+            payload = json.loads(verified.stdout)
+            self.assertEqual(str(database), payload["index_path"])
+            self.assertEqual(hashlib.sha256(database.read_bytes()).hexdigest(),
+                             payload["index"]["verified_sha256"])
+            self.assertEqual(baseline, results(accelerated=True))
+            with self.assertRaisesRegex(ValueError, "unexpected FTS5"):
+                index.verify_freshness(root)
+            # The same single file no longer serves plain local queries.
+            with self.assertRaisesRegex(ValueError, "unexpected FTS5"):
+                index.open_index(root)
+            with closing(sqlite3.connect(database)) as db, db:
+                db.execute("INSERT INTO documents_fts(rowid, search_text) VALUES (999, 'ghost entry')")
+            # Damaging the one file leaves neither mode usable.
+            with self.assertRaisesRegex(ValueError, "accelerator differs"):
+                index.verify_index(root, full=True, fts5=True)
+            with self.assertRaisesRegex(ValueError, "unexpected FTS5"):
+                index.open_index(root)
 
     def test_target_contract_is_compared_without_execution(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

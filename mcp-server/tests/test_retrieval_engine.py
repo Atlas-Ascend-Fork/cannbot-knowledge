@@ -104,6 +104,33 @@ def error_of(call) -> ToolError:
     raise AssertionError("expected a structured tool error")
 
 
+async def outcome_of(call) -> object:
+    """Run one engine call; return its payload or its structured error."""
+    try:
+        return await call
+    except ToolError as caught:
+        return caught
+
+
+async def wait_for_free_slot(engine: object, timeout: float = 5.0) -> None:
+    """Block until the worker really finished its task and returned the slot."""
+    admission = engine._admission  # type: ignore[attr-defined]
+
+    async def poll() -> None:
+        while admission.locked():
+            await asyncio.sleep(0.01)
+
+    await asyncio.wait_for(poll(), timeout)
+
+
+def retrieval_threads() -> list:
+    return [
+        thread
+        for thread in threading.enumerate()
+        if thread.name.startswith("cannbot-retrieval")
+    ]
+
+
 class EngineContractTests(unittest.TestCase):
     """Same requests through both adapters must produce identical payloads."""
 
@@ -661,13 +688,14 @@ class EngineStaleRefusalEventTests(unittest.TestCase):
 
 
 class EngineWorkerBoundsTests(unittest.TestCase):
-    """Admission, deadline and worker recovery for the in-process engine.
+    """Admission, deadline and slot accounting for the in-process engine.
 
     Review P2: the subprocess adapter bounded execution (hard timeout,
     kill/reap) and concurrency (semaphore slots); the single worker must
-    keep equivalent guarantees - a bounded waiting room, a caller-side
-    deadline, and a recovery path for a worker wedged on uncancellable
-    thread work (``wait_for`` alone frees the caller, not the worker).
+    keep equivalent guarantees - a bounded waiting room that refuses
+    beyond capacity, one caller deadline shared by queueing and execution,
+    and an execution slot that stays taken until the worker task really
+    finishes (``wait_for`` frees the caller, never the worker).
     """
 
     def setUp(self) -> None:
@@ -681,82 +709,195 @@ class EngineWorkerBoundsTests(unittest.TestCase):
         self.addCleanup(self.engine.close)
         self.assertTrue(self.engine.prewarm())
 
-    def test_slow_call_releases_caller_with_engine_timeout(self) -> None:
+    def slow_discover(self) -> tuple:
+        """Patch ``_discover`` with a task blocked until ``release`` is set."""
         release = threading.Event()
-
         original = self.engine._discover
 
         def slow() -> dict:
             release.wait(5.0)
             return original()
 
-        with mock.patch.object(self.engine, "_discover", slow):
+        return release, mock.patch.object(self.engine, "_discover", slow)
+
+    def test_slow_call_releases_caller_with_engine_timeout(self) -> None:
+        release, patch = self.slow_discover()
+        with patch:
             exc = error_of(lambda: run_discover(self.engine))
         self.assertEqual("engine_timeout", exc.kind)
         self.assertIn("engine call deadline", str(exc))
-        # The wedged task is still occupying the worker: prove the marker
-        # is set so the NEXT call recovers the worker.
-        self.assertTrue(self.engine._wedged())
+        # The caller is released, but the task still occupies the only
+        # execution slot: capacity follows the task, not the caller.
+        self.assertTrue(self.engine._admission.locked())
         release.set()
 
-    def test_next_call_after_deadline_recovers_the_worker(self) -> None:
+    def test_slot_returns_only_after_the_task_finishes(self) -> None:
+        # A timed-out task keeps the single worker and the slot. The next
+        # caller only gets the bounded queue and is refused with
+        # engine_overload; no executor is swapped in and no thread is
+        # added. Once the task really finishes the slot goes back and the
+        # same worker serves again.
+        release, patch = self.slow_discover()
+
+        async def scenario() -> tuple:
+            executor = self.engine._executor
+            threads = len(retrieval_threads())
+            with patch:
+                first = await outcome_of(self.engine.discover())
+                second = await outcome_of(self.engine.discover())
+                busy = self.engine._admission.locked()
+                release.set()
+                await wait_for_free_slot(self.engine)
+            third = await outcome_of(self.engine.discover())
+            return (
+                getattr(first, "kind", None),
+                getattr(second, "kind", None),
+                busy,
+                self.engine._executor is executor,
+                len(retrieval_threads()) - threads,
+                third,
+            )
+
+        first, second, busy, same_executor, added_threads, third = asyncio.run(
+            scenario()
+        )
+        self.assertEqual("engine_timeout", first)
+        self.assertEqual("engine_overload", second)
+        self.assertTrue(busy)
+        self.assertTrue(same_executor)
+        self.assertEqual(0, added_threads)
+        self.assertEqual(2, third["cards"])
+
+    def test_queueing_and_execution_share_one_deadline(self) -> None:
+        # A caller that spent part of the call deadline in the queue runs
+        # with what is left, not with a fresh deadline: the second caller
+        # is admitted at ~0.3s and must be released at the 1s deadline,
+        # not at 0.3s + 1s.
+        engine = server.InProcessEngine(self.root, queue_depth=1, call_timeout_s=1.0)
+        self.addCleanup(engine.close)
+        self.assertTrue(engine.prewarm())
         release = threading.Event()
-        original = self.engine._discover
+        original = engine._discover
+        calls: list[int] = []
 
         def slow() -> dict:
+            calls.append(1)
+            if len(calls) == 1:
+                time.sleep(0.3)
+                return original()
             release.wait(5.0)
             return original()
 
-        with mock.patch.object(self.engine, "_discover", slow):
-            exc = error_of(lambda: run_discover(self.engine))
-        self.assertEqual("engine_timeout", exc.kind)
-        release.set()
-        # The deadline miss marked the worker; the next call swaps in a
-        # fresh executor and answers normally.
-        self.assertEqual(0, self.engine.reloads)
-        payload = run_discover(self.engine)
-        self.assertEqual(2, payload["cards"])
-        self.assertEqual(1, self.engine.reloads)
+        async def storm() -> tuple:
+            loop = asyncio.get_running_loop()
+            start = loop.time()
+            try:
+                with mock.patch.object(engine, "_discover", slow):
+                    results = await asyncio.gather(
+                        outcome_of(engine.discover()),
+                        outcome_of(engine.discover()),
+                    )
+            finally:
+                release.set()
+            return getattr(results[1], "kind", "ok"), loop.time() - start
+
+        kind, elapsed = asyncio.run(storm())
+        self.assertEqual("engine_timeout", kind)
+        self.assertLess(elapsed, 1.2)
 
     def test_queue_depth_bounds_the_waiting_room(self) -> None:
-        # queue_depth=1: one running + one waiting. A third concurrent
-        # caller must be refused with engine_overload (admission deadline
-        # = call deadline = 0.5s), not queued forever.
-        started = threading.Event()
+        # queue_depth=1: one running + one waiting. The waiting caller is
+        # released at the call deadline with engine_overload; a third
+        # concurrent caller is beyond capacity and refused at once instead
+        # of waiting out that deadline.
+        release, patch = self.slow_discover()
+
+        async def timed(call) -> tuple:
+            loop = asyncio.get_running_loop()
+            start = loop.time()
+            outcome = await outcome_of(call)
+            return getattr(outcome, "kind", "ok"), loop.time() - start
+
+        async def storm() -> list:
+            try:
+                with patch:
+                    return await asyncio.gather(
+                        timed(self.engine.discover()),
+                        timed(self.engine.discover()),
+                        timed(self.engine.discover()),
+                    )
+            finally:
+                release.set()
+
+        (running, _), (queued, queued_after), (beyond, beyond_after) = asyncio.run(
+            storm()
+        )
+        self.assertEqual("engine_timeout", running)
+        self.assertEqual("engine_overload", queued)
+        self.assertGreaterEqual(queued_after, 0.25)
+        self.assertEqual("engine_overload", beyond)
+        self.assertLess(beyond_after, 0.25)
+
+    def test_zero_queue_depth_admits_or_refuses_without_waiting(self) -> None:
+        # queue_depth=0: a free worker is taken at once and a busy one is
+        # refused at once; the caller never waits out the call deadline
+        # for admission, and the slot still returns when the task ends.
+        engine = server.InProcessEngine(self.root, queue_depth=0, call_timeout_s=0.5)
+        self.addCleanup(engine.close)
+        self.assertTrue(engine.prewarm())
+        self.assertEqual(2, run_discover(engine)["cards"])
         release = threading.Event()
-        original = self.engine._discover
+        original = engine._discover
 
         def slow() -> dict:
-            started.set()
             release.wait(5.0)
             return original()
 
-        calls: list[object] = []
+        async def scenario() -> tuple:
+            loop = asyncio.get_running_loop()
+            with mock.patch.object(engine, "_discover", slow):
+                first = await outcome_of(engine.discover())
+                start = loop.time()
+                second = await outcome_of(engine.discover())
+                refused_after = loop.time() - start
+                release.set()
+                await wait_for_free_slot(engine)
+            third = await outcome_of(engine.discover())
+            return first, second, refused_after, third
 
-        async def storm() -> list:
-            with mock.patch.object(self.engine, "_discover", slow):
-                return await asyncio.gather(
-                    self.engine.discover(),
-                    self.engine.discover(),
-                    self.engine.discover(),
-                    return_exceptions=True,
-                )
+        first, second, refused_after, third = asyncio.run(scenario())
+        self.assertEqual("engine_timeout", getattr(first, "kind", None))
+        self.assertEqual("engine_overload", getattr(second, "kind", None))
+        self.assertLess(refused_after, 0.25)
+        self.assertEqual(2, third["cards"])
 
-        results = asyncio.run(storm())
-        release.set()
-        kinds = [
-            getattr(item, "kind", None) for item in results
-        ]
-        # First call occupies the worker, second queues, third must be
-        # refused (overload or timeout - both are bounded refusals; on a
-        # loaded CI box the queued one may also hit the deadline).
-        for item in results:
-            if isinstance(item, BaseException):
-                calls.append(getattr(item, "kind", type(item).__name__))
-            else:
-                calls.append("ok")
-        self.assertIn("engine_timeout", kinds)
-        self.assertIn("engine_overload", calls + kinds)
+    def test_cancellation_keeps_the_slot_until_the_task_finishes(self) -> None:
+        # Cancelling the callers neither frees the running task's slot nor
+        # leaks a queue position; the engine serves again once the task
+        # ends, on the same worker thread.
+        release, patch = self.slow_discover()
+
+        async def scenario() -> tuple:
+            threads = len(retrieval_threads())
+            with patch:
+                running = asyncio.create_task(self.engine.discover())
+                queued = asyncio.create_task(self.engine.discover())
+                await asyncio.sleep(0.05)
+                queued.cancel()
+                running.cancel()
+                await asyncio.gather(running, queued, return_exceptions=True)
+                busy = self.engine._admission.locked()
+                waiting = self.engine._waiting
+                release.set()
+                await wait_for_free_slot(self.engine)
+            third = await outcome_of(self.engine.discover())
+            return busy, waiting, len(retrieval_threads()) - threads, third
+
+        busy, waiting, added_threads, third = asyncio.run(scenario())
+        self.assertTrue(busy)
+        self.assertEqual(0, waiting)
+        self.assertEqual(0, added_threads)
+        self.assertEqual(2, third["cards"])
 
     def test_default_bounds_match_the_documented_contract(self) -> None:
         engine = server.InProcessEngine(self.root)

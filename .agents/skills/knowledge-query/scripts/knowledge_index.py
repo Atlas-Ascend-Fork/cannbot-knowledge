@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -44,9 +45,15 @@ def parser() -> argparse.ArgumentParser:
         default=DEFAULT_TOKENIZER,
         help="v3 keeps master retrieval; subword adds camel/separator pieces and IDF (index v4).",
     )
+    build.add_argument(
+        "--fts5",
+        action="store_true",
+        help="Include FTS5 in the index for a read-only MCP release.",
+    )
     verify = commands.add_parser("verify", allow_abbrev=False)
     verify.add_argument("--level", choices=["quick", "full"], default="quick")
     verify.add_argument("--json", action="store_true")
+    verify.add_argument("--fts5", action="store_true", help="Require FTS5 in the MCP index.")
     return result
 
 
@@ -54,11 +61,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         cleaned, explicit = extract_knowledge_root(sys.argv[1:] if argv is None else argv)
         args = parser().parse_args(cleaned)
+        if args.command == "build" and args.fts5 and not explicit:
+            raise ValueError("FTS5 builds require an explicit --knowledge-root for the MCP candidate")
         root = resolve_root(explicit, __file__)
         if args.command == "build":
-            metadata = build_index(root, tokenizer=args.tokenizer)
+            metadata = build_index(root, tokenizer=args.tokenizer, fts5=args.fts5)
         else:
-            metadata = verify_index(root, full=args.level == "full")
+            metadata = verify_index(root, full=args.level == "full", fts5=args.fts5)
         payload = {
             "ok": True,
             "command": args.command,
@@ -74,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"index={index_path(root)}"
             )
         return 0
-    except (OSError, ValueError, yaml.YAMLError) as exc:
+    except (OSError, ValueError, sqlite3.Error, yaml.YAMLError) as exc:
         print(
             json.dumps(
                 {"error": {"type": exc.__class__.__name__, "message": str(exc)}},

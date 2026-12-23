@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 from collections import Counter, defaultdict
@@ -334,6 +335,116 @@ def iso_week(record: dict[str, Any]) -> str | None:
     return f"{monday:%Y-%m-%d}~{sunday:%m-%d}"
 
 
+# Stage timings the server may attach to a call row (mcp-server/server.py
+# _logged_call); each is optional per tool and per engine adapter.
+LATENCY_SEGMENTS = ("queue_ms", "verify_ms", "execute_ms", "read_ms")
+LATENCY_SEGMENT_LABELS = {
+    "queue_ms": "排队",
+    "verify_ms": "版本校验",
+    "execute_ms": "搜索执行",
+    "read_ms": "读卡",
+}
+
+
+def percentile(values: list[float], fraction: float) -> float | None:
+    """Nearest-rank percentile (1-based rank) in milliseconds; None when empty."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    rank = min(len(ordered), max(1, math.ceil(fraction * len(ordered))))
+    return ordered[rank - 1]
+
+
+def _numeric_ms(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def latency_summary(values: list[float]) -> dict[str, Any] | None:
+    if not values:
+        return None
+    return {
+        "samples": len(values),
+        "p50_ms": round(percentile(values, 0.5), 1),
+        "p95_ms": round(percentile(values, 0.95), 1),
+    }
+
+
+def latency_by_tool(calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Per-tool latency board: total latency plus the stage timings available.
+
+    latency_ms covers every call row, failed ones included (legacy rows carry
+    it too). A stage only counts the rows that recorded it, so logs written
+    before stage timing existed, or by an adapter that cannot split a stage,
+    never dilute the stage percentiles.
+    """
+    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for record in calls:
+        groups[str(record.get("tool"))].append(record)
+    board: list[dict[str, Any]] = []
+    for tool, rows in groups.items():
+        stages: dict[str, Any] = {}
+        for stage in LATENCY_SEGMENTS:
+            values = []
+            for row in rows:
+                timings = row.get("timings")
+                if isinstance(timings, dict):
+                    value = _numeric_ms(timings.get(stage))
+                    if value is not None:
+                        values.append(value)
+            summary = latency_summary(values)
+            if summary is not None:
+                stages[stage] = summary
+        entry: dict[str, Any] = {
+            "tool": tool,
+            "calls": len(rows),
+            "latency": latency_summary(
+                [
+                    value
+                    for value in (_numeric_ms(row.get("latency_ms")) for row in rows)
+                    if value is not None
+                ]
+            ),
+        }
+        if stages:
+            entry["stages"] = stages
+        board.append(entry)
+    board.sort(key=lambda item: (-item["calls"], item["tool"]))
+    return board
+
+
+def latency_by_version(calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Observed successes per second over the logged interval, including idle gaps."""
+    groups = defaultdict(list)
+    for row in calls:
+        index = row.get("index") or {}
+        if not isinstance(index, dict):
+            continue
+        state = index.get("built_repository_state") or {}
+        commit = state.get("commit") if isinstance(state, dict) else None
+        groups[str(commit or "unknown"), str(index.get("content_fingerprint") or "unknown"),
+               str(row.get("tool"))].append(row)
+    board = []
+    for (commit, fingerprint, tool), rows in sorted(groups.items()):
+        successes = sum(row.get("ok") is True for row in rows)
+        times = []
+        for row in rows:
+            end = parse_timestamp(row.get("ts"))
+            latency = _numeric_ms(row.get("latency_ms"))
+            if end is not None and latency is not None:
+                times.append((end.timestamp() - latency / 1000, end.timestamp()))
+        span = max(t[1] for t in times) - min(t[0] for t in times) if times else 0
+        board.append({
+            **latency_by_tool(rows)[0],
+            "commit": commit, "content_fingerprint": fingerprint,
+            "success_rate": successes / len(rows),
+            "timeouts": sum(str(row.get("error_kind")).endswith("_timeout") for row in rows),
+            "successes_per_second": successes / span if span > 0 and len(times) == len(rows) else None,
+        })
+    return board
+
+
 def aggregate(records: list[dict[str, Any]], top: int) -> dict[str, Any]:
     calls = [record for record in records if not record.get("event")]
     search_ok = [
@@ -590,9 +701,26 @@ def aggregate(records: list[dict[str, Any]], top: int) -> dict[str, Any]:
         "platform_demand": platform_demand,
         "read_depth": read_depth[:top],
         "failure_kinds": failure_kinds[:top],
+        "latency_by_tool": latency_by_tool(calls),
+        "latency_by_version": latency_by_version(calls),
         "weekly_trend": weekly_trend,
         "request_response_divergence": divergence,
     }
+
+
+def _latency_cell(summary: dict[str, Any] | None) -> str:
+    if not summary:
+        return "-"
+    return f"{summary['p50_ms']:.1f} / {summary['p95_ms']:.1f}"
+
+
+def _latency_stage_text(stages: dict[str, Any]) -> str:
+    parts = [
+        f"{LATENCY_SEGMENT_LABELS[stage]} {_latency_cell(stages[stage])}"
+        for stage in LATENCY_SEGMENTS
+        if stage in stages
+    ]
+    return " | ".join(parts) if parts else "分段：无"
 
 
 def render_summary(report: dict[str, Any]) -> str:
@@ -610,6 +738,16 @@ def render_summary(report: dict[str, Any]) -> str:
         f"读取 {stats['lines_read']} 行（去重 {stats['duplicates_dropped']} 行，"
         f"坏行 {stats['skipped_malformed']} 行）；事件：{stats['events'] or '无'}"
     )
+    lines.append("")
+    lines.append("== 时延（按工具，P50 / P95，毫秒）==")
+    for item in report.get("latency_by_tool") or []:
+        lines.append(
+            f"  {item['calls']:>4} 次 | {item['tool']} | 总时延 "
+            f"{_latency_cell(item['latency'])} | "
+            f"{_latency_stage_text(item.get('stages') or {})}"
+        )
+    if not report.get("latency_by_tool"):
+        lines.append("  （无调用记录）")
     lines.append("")
     lines.append("== 零命中 TOP（缺什么）==")
     if report["zero_hit"]:
@@ -721,6 +859,34 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"零命中率 {zero_rate:.1%}）、{read_total} 次 read_card。"
         + ("" if search_total else "窗口内没有检索记录，零命中率无从计算。")
     )
+    lines.append("")
+
+    lines.append("## 时延（按工具，P50 / P95，毫秒）")
+    lines.append("")
+    lines.append(
+        "总时延统计含失败调用；分段仅统计记录了该阶段的调用，"
+        "旧日志或不支持拆分的适配器没有分段数据。"
+    )
+    lines.append("")
+    if report.get("latency_by_tool"):
+        lines.append(
+            "| 工具 | 调用数 | 总时延 | "
+            + " | ".join(LATENCY_SEGMENT_LABELS[stage] for stage in LATENCY_SEGMENTS)
+            + " |"
+        )
+        lines.append("|---|---|---|" + "---|" * len(LATENCY_SEGMENTS))
+        for item in report["latency_by_tool"]:
+            stages = item.get("stages") or {}
+            lines.append(
+                f"| {item['tool']} | {item['calls']} | "
+                f"{_latency_cell(item['latency'])} | "
+                + " | ".join(
+                    _latency_cell(stages.get(stage)) for stage in LATENCY_SEGMENTS
+                )
+                + " |"
+            )
+    else:
+        lines.append("（无调用记录）")
     lines.append("")
 
     lines.append("## 零命中 TOP")

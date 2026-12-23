@@ -1,0 +1,48 @@
+# ----------------------------------------------------------------------------------------------------------
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
+# ----------------------------------------------------------------------------------------------------------
+
+# 只读发布部署：知识仓连同预构建索引以只读方式整体挂载，容器内不构建、不采纳、不修复索引。
+# 发布目录、提交与索引身份在服务器启动时绑定，校验失败容器退出；就绪确认用 GET /ready。
+# 用法与发布目录准备见 READONLY_RELEASE.md。
+#
+#   RELEASE_DIR=<发布目录> EXPECTED_COMMIT=<40 位提交> EXPECTED_FINGERPRINT=<索引内容指纹> \
+#     EXPECTED_FTS5_SHA256=<启用 FTS5 时传入整个 knowledge.sqlite3 的摘要，普通格式留空> \
+#     docker compose -f compose.readonly.yaml up -d --build
+
+services:
+  cannbot-mcp:
+    image: cannbot-knowledge-mcp:local
+    build:
+      context: .
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    container_name: cannbot-mcp
+    init: true
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    env_file: tokens.env
+    environment:
+      CANNBOT_MCP_READONLY: "on"
+      CANNBOT_MCP_EXPECTED_COMMIT: ${EXPECTED_COMMIT:?set EXPECTED_COMMIT to the release commit}
+      CANNBOT_MCP_EXPECTED_FINGERPRINT: ${EXPECTED_FINGERPRINT:?set EXPECTED_FINGERPRINT to the verified content fingerprint}
+      CANNBOT_MCP_EXPECTED_FTS5_SHA256: ${EXPECTED_FTS5_SHA256:-}
+    volumes:
+      # 整个发布目录只读挂载：索引随发布目录提供，不再挂载可写的索引卷。
+      - ${RELEASE_DIR:?set RELEASE_DIR to the pre-built read-only release directory}:/data/repo:ro
+      # 日志与认证状态沿用默认部署的持久卷，切换部署形态不丢失已签发令牌与 API Key。
+      - cannbot-mcp-logs:/data/logs
+      - cannbot-mcp-auth:/data/auth
+
+volumes:
+  cannbot-mcp-logs:
+    name: cannbot-mcp-logs
+  cannbot-mcp-auth:
+    name: cannbot-mcp-auth

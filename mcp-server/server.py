@@ -42,7 +42,7 @@ import sys
 import threading
 import time
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from functools import partial
 from pathlib import Path, PurePosixPath
@@ -105,12 +105,15 @@ except ImportError:  # pragma: no cover - defensive against SDK renames
 
 from retrieval.index import (  # noqa: E402
     _connect_readonly,
+    index_identity,
     index_path,
     load_cards,
     open_index,
     verify_freshness,
+    verify_index,
+    _read_meta,
 )
-from retrieval.root import ENV_KEY, resolve_root  # noqa: E402
+from retrieval.root import ENV_KEY, resolve_root, sha256_file  # noqa: E402
 
 from log_uploader import LogUploader  # noqa: E402
 
@@ -145,13 +148,23 @@ ENGINE_MODE_SUBPROCESS = "subprocess"
 # serializes every search/discover, so without a queue bound and a call
 # deadline one stuck I/O task would wedge the whole retrieval surface
 # indefinitely. The defaults keep the old CLI-subprocess shape of
-# guarantees: bounded waiting room, bounded execution time, worker
-# recovery after a wedged task (executor restart).
+# guarantees: bounded waiting room (beyond it, immediate refusal), one
+# deadline shared by queueing and execution, and an execution slot that
+# stays taken until the worker task really finishes (no executor restart,
+# no extra thread).
 ENGINE_QUEUE_ENV = "CANNBOT_MCP_ENGINE_QUEUE"
 ENGINE_TIMEOUT_ENV = "CANNBOT_MCP_ENGINE_TIMEOUT"
 ENGINE_QUEUE_DEFAULT = 64
 ENGINE_TIMEOUT_DEFAULT_S = 30.0
 HEADERS_ROOT_ENV = "CANNBOT_MCP_HEADERS_ROOT"
+# Read-only release binding (opt-in): the served knowledge root must be a
+# pre-built, file-level read-only release directory. EXPECTED_COMMIT and
+# EXPECTED_FINGERPRINT pin it against the index meta (repository_state and
+# content_fingerprint); both are required when READONLY is enabled.
+READONLY_ENV = "CANNBOT_MCP_READONLY"
+EXPECTED_COMMIT_ENV = "CANNBOT_MCP_EXPECTED_COMMIT"
+EXPECTED_FINGERPRINT_ENV = "CANNBOT_MCP_EXPECTED_FINGERPRINT"
+EXPECTED_FTS5_ENV = "CANNBOT_MCP_EXPECTED_FTS5_SHA256"
 PLATFORM_ENUM_TEXT = "a2 / a3 / 950 / 310p / 910 / kirin_x90 / kirin_9030 / agnostic"
 DEFAULT_LOG_DIR = Path.home() / ".local/state/cannbot-knowledge/mcp"
 DEFAULT_AUTH_KEY_PATH = DEFAULT_LOG_DIR / "auth.key"
@@ -161,6 +174,18 @@ DEFAULT_AUTH_DB_PATH = DEFAULT_LOG_DIR / "auth.db"
 # CANNBOT_MCP_LOG_UPLOAD_REMOTE explicitly (checked in _start_uploader).
 READ_DEFAULT_LINES = 200
 READ_MAX_LINES = 500
+# read_card runs off the retrieval worker behind its own bound: at most
+# READ_CONCURRENCY reads execute at once and each caller waits at most
+# READ_TIMEOUT seconds, so reads never queue behind search.
+READ_CONCURRENCY_ENV = "CANNBOT_MCP_READ_CONCURRENCY"
+READ_TIMEOUT_ENV = "CANNBOT_MCP_READ_TIMEOUT"
+READ_CONCURRENCY_DEFAULT = 16
+READ_TIMEOUT_DEFAULT_S = 30.0
+READ_DEADLINE_MESSAGE = (
+    "read_card exceeded the {timeout:g}s read deadline and the caller was "
+    "released; the server stays up - retry the call "
+    "(CANNBOT_MCP_READ_TIMEOUT raises the bound)"
+)
 
 @dataclass
 class RequestMeta:
@@ -170,6 +195,14 @@ class RequestMeta:
 
 request_meta: contextvars.ContextVar[RequestMeta] = contextvars.ContextVar(
     "cannbot_mcp_request_meta", default=RequestMeta()
+)
+
+# Per-call stage timings (queue / verify / execute / read). _logged_call
+# publishes one dict per call here; the engine reads it in the request's own
+# task context and its worker thread reads it under a copy of that context,
+# so nothing timing-related is ever stored on the shared engine instance.
+call_timing: contextvars.ContextVar[dict[str, float] | None] = contextvars.ContextVar(
+    "cannbot_mcp_call_timing", default=None
 )
 
 def _utc_now() -> str:
@@ -219,6 +252,10 @@ class StructuredToolError(ToolError):
 def tool_error_kind(exc: BaseException) -> str | None:
     kind = getattr(exc, "kind", None)
     return kind if isinstance(kind, str) and kind else None
+
+def _stamp_ms(timing: dict[str, float] | None, key: str, started: float) -> None:
+    if timing is not None:
+        timing[key] = (time.perf_counter() - started) * 1000
 
 class CallLogger:
     """Append-only JSONL call/event log written outside the repository."""
@@ -282,6 +319,7 @@ class CallLogger:
         error_kind: str | None = None,
         jsonrpc_id: Any = None,
         boot_id: str | None = None,
+        timings: dict[str, float] | None = None,
     ) -> None:
         record: dict[str, Any] = {
             "schema": CALL_LOG_SCHEMA,
@@ -317,6 +355,8 @@ class CallLogger:
                 record.pop(key)
         if tool != "search":
             record.pop("scores")
+        if timings:
+            record["timings"] = timings
         self._append(record)
 
     def log_event(self, **fields: Any) -> None:
@@ -1192,7 +1232,9 @@ class CliRunner(RetrievalEngine):
         ]
         environment = dict(os.environ)
         environment["PYTHONDONTWRITEBYTECODE"] = "1"
+        entered = time.perf_counter()
         async with self._semaphore:
+            _stamp_ms(call_timing.get(), "queue_ms", entered)
             process = await asyncio.create_subprocess_exec(
                 *command,
                 stdout=asyncio.subprocess.PIPE,
@@ -1361,6 +1403,13 @@ class InProcessEngine(RetrievalEngine):
     recovers without a restart once the maintainer restores or rebuilds
     the index - and with no resident handle, the build's file replacement
     succeeds on Windows too.
+
+    A bound read-only release (``_VERSION``) cannot drift that way, so
+    the per-call repository scan gives way to the release binding check:
+    every call reuses the warm-up results (card set, index metadata,
+    discover payload, governance registries), discover is answered from
+    them without entering the worker queue, and a call whose pinned index
+    no longer matches the binding is refused fail-closed.
     """
 
     def __init__(
@@ -1376,18 +1425,16 @@ class InProcessEngine(RetrievalEngine):
         self._executor = concurrent.futures.ThreadPoolExecutor(
             max_workers=1, thread_name_prefix="cannbot-retrieval"
         )
-        # Bounded admission (review P2): a bounded semaphore counts both
-        # the running call and the queued ones; the (1 + queue) shape means
-        # one in flight and `queue_depth` waiting. Calls beyond that are
-        # refused immediately with a structured overload error instead of
-        # accumulating an unbounded queue behind a slow worker.
-        self._admission = asyncio.Semaphore(1 + self._queue_depth)
-        self._reloads = 0
-        self._deadline_missed = False
+        self._admission = asyncio.Semaphore(1)
+        self._owner_loop: asyncio.AbstractEventLoop | None = None
+        self._active: concurrent.futures.Future[Any] | None = None
+        self._waiting = 0
         self._index_metadata: dict[str, Any] | None = None
         self._cards: list[Any] | None = None
         self._load_count = 0
         self._closed = False
+        self._governance: tuple[dict[str, object], set[str]] | None = None
+        self._discover_cache: dict[str, Any] | None = None
 
     @property
     def load_count(self) -> int:
@@ -1395,106 +1442,124 @@ class InProcessEngine(RetrievalEngine):
         return self._load_count
 
     async def discover(self) -> dict[str, Any]:
+        if _VERSION is not None:
+            try:
+                return await asyncio.wait_for(
+                    asyncio.to_thread(self._discover_cached), self._call_timeout_s
+                )
+            except asyncio.TimeoutError:
+                raise self._deadline_error() from None
         return await self._run_bounded(self._discover)
 
     async def search(self, request: SearchRequest) -> dict[str, Any]:
         return await self._run_bounded(self._search, request)
 
     async def _run_bounded(self, work: Callable[..., Any], *args: Any) -> dict[str, Any]:
-        """Admission, deadline and worker recovery for one engine call.
-
-        Review P2 named three guarantees the subprocess adapter had and
-        the single worker lost:
-
-        - **Bounded queue**: the admission semaphore counts the running
-          call plus the waiting ones; beyond ``1 + queue_depth`` the call
-          is refused immediately (``engine_overload``) instead of piling
-          onto an unbounded backlog behind a slow task.
-        - **Call deadline**: ``asyncio.wait_for`` bounds how long a caller
-          waits for the worker. On expiry the caller is released with a
-          structured ``engine_timeout`` error, mirroring the CLI's
-          ``subprocess_timeout`` taxonomy.
-        - **Worker recovery**: the timeout CANNOT cancel a thread task
-          that already started (the reviewer's point: ``wait_for`` alone
-          does not free an occupied worker). A wedged task is detected
-          at the NEXT call: if a previous deadline expired while the
-          worker never produced a result, the executor is replaced (the
-          old one is shut down without waiting, abandoning the wedged
-          thread to the interpreter) and the call re-runs on a fresh
-          worker. ``_reloads`` counts those recoveries.
-        """
+        """One running task and at most queue_depth waiters share one deadline."""
+        timing = call_timing.get()
+        entered = time.perf_counter()
         if self._closed:
             raise StructuredToolError(
                 "retrieval engine is shut down", kind="engine_unavailable"
             )
         try:
-            # Zero-capacity mode (queue_depth=0): acquire immediately or
-            # refuse; positive depth: wait up to the call deadline.
-            try:
-                acquired = await asyncio.wait_for(
-                    self._admission.acquire(), timeout=self._call_timeout_s
-                )
-            except asyncio.TimeoutError:
-                raise StructuredToolError(
-                    "retrieval engine admission timed out: the queue is "
-                    f"full ({self._queue_depth} waiting) and no worker "
-                    "became free within the call deadline; retry shortly "
-                    "or raise CANNBOT_MCP_ENGINE_QUEUE / "
-                    "CANNBOT_MCP_ENGINE_TIMEOUT",
-                    kind="engine_overload",
-                ) from None
-            try:
-                if self._wedged():
-                    self._recover_worker()
-                future = self._executor.submit(work, *args)
+            loop = asyncio.get_running_loop()
+            deadline = loop.time() + self._call_timeout_s
+            # Some stdio callers reuse an engine across asyncio.run() invocations.
+            # A completion posted to a closed loop cannot release its old semaphore.
+            if self._owner_loop is not loop:
+                if self._owner_loop is not None and not self._owner_loop.is_closed():
+                    raise StructuredToolError("engine already active", kind="engine_unavailable")
+                self._owner_loop = loop
+                active = self._active
+                busy = active is not None and not active.done()
+                self._admission = asyncio.Semaphore(0 if busy else 1)
+                if busy:
+                    self._release_on_done(active, loop)
+            if self._admission.locked():
+                if self._waiting >= self._queue_depth:
+                    raise StructuredToolError(
+                        "retrieval engine is overloaded: the waiting queue "
+                        f"is full ({self._queue_depth} allowed) behind the "
+                        "single worker; retry shortly or raise "
+                        "CANNBOT_MCP_ENGINE_QUEUE",
+                        kind="engine_overload",
+                    )
+                self._waiting += 1
                 try:
-                    return await asyncio.wait_for(
-                        asyncio.wrap_future(future), timeout=self._call_timeout_s
+                    await asyncio.wait_for(
+                        self._admission.acquire(), timeout=self._call_timeout_s
                     )
                 except asyncio.TimeoutError:
-                    self._deadline_missed = True
                     raise StructuredToolError(
-                        "knowledge retrieval exceeded the "
-                        f"{self._call_timeout_s:g}s engine call deadline and "
-                        "the caller was released; the server stays up - "
-                        "retry the call or ask the maintainer to inspect the "
-                        "knowledge root (CANNBOT_MCP_ENGINE_TIMEOUT raises "
-                        "the bound)",
-                        kind="engine_timeout",
+                        "retrieval engine admission timed out: the queue is "
+                        f"full ({self._queue_depth} waiting) and no worker "
+                        "became free within the call deadline; retry shortly "
+                        "or raise CANNBOT_MCP_ENGINE_QUEUE / "
+                        "CANNBOT_MCP_ENGINE_TIMEOUT",
+                        kind="engine_overload",
                     ) from None
-            finally:
+                finally:
+                    self._waiting -= 1
+            else:
+                await self._admission.acquire()
+            try:
+                if self._closed:
+                    raise StructuredToolError("engine shut down", kind="engine_unavailable")
+                remaining = deadline - loop.time()
+                if remaining <= 0:
+                    raise self._deadline_error()
+                def run() -> Any:
+                    _stamp_ms(timing, "queue_ms", entered)
+                    return work(*args)
+
+                future = self._executor.submit(contextvars.copy_context().run, run)
+                self._active = future
+            except BaseException:
+                # No task runs for this caller: hand the slot straight back.
                 self._admission.release()
+                raise
+            # The slot is returned by the worker thread's completion, not
+            # by the caller: a caller released by the deadline (or a
+            # cancel) leaves the task running and the slot taken.
+            self._release_on_done(future, loop)
+            try:
+                return await asyncio.wait_for(
+                    asyncio.wrap_future(future), timeout=remaining
+                )
+            except asyncio.TimeoutError:
+                raise self._deadline_error() from None
         except StructuredToolError:
             raise
         except (OSError, ValueError, yaml.YAMLError, sqlite3.Error) as exc:
             raise _engine_query_error(self.root, exc) from None
+        finally:
+            if timing is not None and "queue_ms" not in timing:
+                _stamp_ms(timing, "queue_ms", entered)
 
-    def _wedged(self) -> bool:
-        return self._deadline_missed
-
-    def _recover_worker(self) -> None:
-        """Replace the single-thread executor after a deadline miss.
-
-        The old executor is shut down WITHOUT wait: its wedged task keeps
-        the old thread busy, but that thread no longer serves any engine
-        call and is abandoned to the interpreter. The new executor gets a
-        fresh thread; resident card state survives (it is plain data, not
-        tied to the thread). One recovery per deadline miss, so a
-        genuinely slow-but-progressing call is not preempted - only a
-        caller that already timed out leaves this marker behind.
-        """
-        self._deadline_missed = False
-        old = self._executor
-        self._executor = concurrent.futures.ThreadPoolExecutor(
-            max_workers=1, thread_name_prefix="cannbot-retrieval"
+    def _deadline_error(self) -> StructuredToolError:
+        return StructuredToolError(
+            "knowledge retrieval exceeded the "
+            f"{self._call_timeout_s:g}s engine call deadline and "
+            "the caller was released; the server stays up - "
+            "retry the call or ask the maintainer to inspect the "
+            "knowledge root (CANNBOT_MCP_ENGINE_TIMEOUT raises "
+            "the bound)",
+            kind="engine_timeout",
         )
-        self._reloads += 1
-        old.shutdown(wait=False)
 
-    @property
-    def reloads(self) -> int:
-        """Worker recoveries after deadline misses."""
-        return self._reloads
+    def _release_on_done(
+        self, future: concurrent.futures.Future[Any], loop: asyncio.AbstractEventLoop
+    ) -> None:
+        slot = self._admission
+
+        def release(_: concurrent.futures.Future[Any]) -> None:
+            try:
+                loop.call_soon_threadsafe(slot.release)
+            except RuntimeError:
+                pass  # A later loop rechecks the actual future.
+
+        future.add_done_callback(release)
 
     def prewarm(self) -> bool:
         """Best-effort startup load: failures stay per-call fail-closed errors."""
@@ -1526,20 +1591,44 @@ class InProcessEngine(RetrievalEngine):
         # dropping state is pure memory invalidation.
         self._cards = None
         self._index_metadata = None
+        self._discover_cache = None
+        self._governance = None
 
     def _ensure_loaded(self) -> None:
         if self._cards is not None:
             return
         try:
-            connection, metadata = open_index(self.root, full=False)
+            if _VERSION is None:
+                connection, metadata = open_index(self.root, full=False)
+            else:
+                # Startup already verified this read-only file. Recheck its binding below.
+                connection = _VERSION.connect()
             try:
+                if _VERSION is not None:
+                    metadata = _require_bound_release(connection)
                 cards = load_cards(connection)
             finally:
                 connection.close()
         except (OSError, ValueError, yaml.YAMLError, sqlite3.Error) as exc:
             raise _engine_query_error(self.root, exc) from None
+        governance: tuple[dict[str, object], set[str]] | None = None
+        discover_cache: dict[str, Any] | None = None
+        if _VERSION is not None:
+            # Read-only release: freeze what every later call reuses. The
+            # release is immutable while the binding holds, so loading the
+            # governance registries or rebuilding the discover summary per
+            # call could only ever return these same values.
+            try:
+                governance = knowledge_query.load_governance(self.root)
+            except (OSError, ValueError, yaml.YAMLError) as exc:
+                raise _engine_query_error(self.root, exc) from None
+            discover_cache = knowledge_query.discover_payload(
+                self.root, cards, metadata
+            )
         self._index_metadata = metadata
         self._cards = cards
+        self._governance = governance
+        self._discover_cache = discover_cache
         self._load_count += 1
         print(
             f"cannbot-mcp: retrieval engine loaded {len(cards)} cards "
@@ -1556,6 +1645,8 @@ class InProcessEngine(RetrievalEngine):
         per-call freshness check just ran, so no re-verification here -
         only the open.
         """
+        if _VERSION is not None:
+            return _VERSION.connect()
         path = index_path(self.root)
         if not path.is_file():
             raise ValueError(
@@ -1563,7 +1654,9 @@ class InProcessEngine(RetrievalEngine):
             )
         return _connect_readonly(path)
 
-    def _verify_resident_index(self) -> None:
+    def _verify_resident_index(
+        self, timing: dict[str, float] | None = None
+    ) -> None:
         """Per-call freshness check of the resident index, fail-closed.
 
         Re-runs the repository-state verification the CLI performs on a
@@ -1575,6 +1668,7 @@ class InProcessEngine(RetrievalEngine):
         """
         if self._cards is None:
             return
+        started = time.perf_counter()
         try:
             current = verify_freshness(self.root)
         except (OSError, ValueError, yaml.YAMLError, sqlite3.Error) as exc:
@@ -1586,6 +1680,8 @@ class InProcessEngine(RetrievalEngine):
                 boot_id=BOOT_ID,
             )
             raise _engine_query_error(self.root, exc) from None
+        finally:
+            _stamp_ms(timing, "verify_ms", started)
         if current != self._index_metadata:
             self._drop_state()
             _LOGGER.log_event(
@@ -1607,16 +1703,40 @@ class InProcessEngine(RetrievalEngine):
             ) from None
 
     def _discover(self) -> dict[str, Any]:
-        self._verify_resident_index()
-        self._ensure_loaded()
-        return knowledge_query.discover_payload(
-            self.root, self._cards, self._index_metadata
-        )
+        timing = call_timing.get()
+        self._verify_resident_index(timing)
+        started = time.perf_counter()
+        try:
+            self._ensure_loaded()
+            return knowledge_query.discover_payload(
+                self.root, self._cards, self._index_metadata
+            )
+        finally:
+            _stamp_ms(timing, "execute_ms", started)
+
+    def _discover_cached(self) -> dict[str, Any]:
+        """Serve the warm-up discover payload of the bound read-only release.
+
+        The release cannot change while the binding holds, so the coverage
+        summary built at load time stays exact: confirm the pinned index
+        identity (no repository scan) and hand out a private copy.
+        """
+        if self._closed or self._discover_cache is None:
+            raise StructuredToolError(
+                "retrieval engine is shut down or holds no read-only release "
+                "state",
+                kind="engine_unavailable",
+            )
+        _require_bound_release()
+        return copy.deepcopy(self._discover_cache)
 
     def _search(self, request: SearchRequest) -> dict[str, Any]:
-        self._verify_resident_index()
-        self._ensure_loaded()
+        timing = call_timing.get()
+        if _VERSION is None:
+            self._verify_resident_index(timing)
+        started = time.perf_counter()
         try:
+            self._ensure_loaded()
             args = _search_cli_namespace(request)
             knowledge_query.apply_default_platform(args)
             # Per-query connection (review P1): closed before returning so
@@ -1624,6 +1744,9 @@ class InProcessEngine(RetrievalEngine):
             # only long-lived state.
             connection = self._open_query_connection()
             try:
+                if _VERSION is not None:
+                    _require_bound_release(connection)
+                    started = time.perf_counter()
                 return knowledge_query.search_payload(
                     self.root,
                     self._cards,
@@ -1631,19 +1754,66 @@ class InProcessEngine(RetrievalEngine):
                     connection,
                     args,
                     include_current_repository=False,
+                    governance=self._governance,
                 )
             finally:
                 connection.close()
         except (OSError, ValueError, yaml.YAMLError, sqlite3.Error) as exc:
             raise _engine_query_error(self.root, exc) from None
+        finally:
+            _stamp_ms(timing, "execute_ms", started)
 
 class CardReader:
-    """Paginated, traversal-safe card reads from the knowledge bundle."""
+    """Paginated, traversal-safe card reads from the knowledge bundle.
 
-    def __init__(self, root: Path, transport: str) -> None:
+    Every read proves the card belongs to the served index before its
+    bytes are returned. The mutable default re-verifies the whole
+    repository per read (``open_index_row``); a bound read-only release
+    instead verifies only the target: the release binding, the card's own
+    index row and the manifest hash of the bytes read.
+    """
+
+    def __init__(
+        self,
+        root: Path,
+        transport: str,
+        *,
+        max_concurrency: int = READ_CONCURRENCY_DEFAULT,
+        timeout_s: float = READ_TIMEOUT_DEFAULT_S,
+    ) -> None:
         self.root = root
         self.bundle = root / "knowledge"
         self.transport = transport
+        self._timeout_s = timeout_s
+        capacity = max(1, max_concurrency)
+        self._slots = threading.BoundedSemaphore(capacity)
+        self._pool = concurrent.futures.ThreadPoolExecutor(
+            max_workers=capacity, thread_name_prefix="cannbot-cards"
+        )
+
+    def close(self) -> None:
+        self._pool.shutdown(wait=False, cancel_futures=True)
+
+    async def read_bounded(
+        self, raw_path: str, offset: int, limit: int
+    ) -> dict[str, Any]:
+        """Reject saturation before submitting work. Only completion releases a slot."""
+        if not self._slots.acquire(blocking=False):
+            raise StructuredToolError("read_card is busy", kind="reader_overload")
+        try:
+            job = self._pool.submit(
+                contextvars.copy_context().run, self.read, raw_path, offset, limit
+            )
+        except BaseException:
+            self._slots.release()
+            raise
+        job.add_done_callback(lambda _: self._slots.release())
+        try:
+            return await asyncio.wait_for(asyncio.wrap_future(job), self._timeout_s)
+        except asyncio.TimeoutError:
+            raise StructuredToolError(
+                READ_DEADLINE_MESSAGE.format(timeout=self._timeout_s), kind="reader_timeout"
+            ) from None
 
     def canonicalize(self, raw: str) -> tuple[str, Path, str]:
         if not raw or raw != raw.strip():
@@ -1701,6 +1871,49 @@ class CardReader:
             connection.close()
         return ({"doc_id": row["doc_id"]} if row is not None else None), metadata
 
+    def bound_index_row(
+        self, version: KnowledgeVersion, concept_id: str
+    ) -> tuple[dict[str, Any] | None, dict[str, Any], str | None]:
+        """Look up one card of the bound read-only release; no tree scan.
+
+        The release binding replaces the repository verification
+        :meth:`open_index_row` repeats per read, so only this card's two
+        unique keys are read: its ``documents`` row (``concept_id``) and
+        the ``manifest`` entry naming the same file (``relative_path``).
+        The returned digest is the manifest ``file_sha256`` the caller
+        checks its freshly read bytes against; ``None`` for a file the
+        index does not cover (``index.md`` navigation pages).
+        """
+        try:
+            connection = version.connect()
+        except sqlite3.Error as exc:
+            raise StructuredToolError(
+                f"cannot open knowledge index: {exc}", kind="index_missing"
+            ) from exc
+        try:
+            metadata = _require_bound_release(connection)
+            row = connection.execute(
+                "SELECT d.doc_id, m.file_sha256 FROM documents d "
+                "LEFT JOIN manifest m USING(relative_path) WHERE d.concept_id = ?",
+                (concept_id,),
+            ).fetchone()
+        except (sqlite3.Error, ValueError) as exc:
+            raise StructuredToolError(
+                f"knowledge index query failed: {exc}", kind="cli_error"
+            ) from exc
+        finally:
+            connection.close()
+        if row is None:
+            return None, metadata, None
+        if row["file_sha256"] is None:
+            version.invalid.set()
+            raise StructuredToolError(
+                "knowledge index manifest has no entry for the indexed card: "
+                f"{concept_id}; the release must be restored or redeployed",
+                kind="index_stale",
+            )
+        return {"doc_id": row["doc_id"]}, metadata, row["file_sha256"]
+
     def read(
         self, raw_path: str, offset: int, limit: int
     ) -> dict[str, Any]:
@@ -1714,7 +1927,13 @@ class CardReader:
             )
         limit = min(limit, READ_MAX_LINES)
         concept_id, target, markdown_relative = self.canonicalize(raw_path)
-        row, metadata = self.open_index_row(concept_id)
+        expected_sha256: str | None = None
+        if _VERSION is None:
+            row, metadata = self.open_index_row(concept_id)
+        else:
+            row, metadata, expected_sha256 = self.bound_index_row(
+                _VERSION, concept_id
+            )
         if row is None and target.name != "index.md":
             raise StructuredToolError(
                 f"card is not present in the knowledge index: {markdown_relative}; "
@@ -1722,6 +1941,16 @@ class CardReader:
                 kind="path_not_indexed",
             )
         raw = target.read_bytes()
+        if (
+            expected_sha256 is not None
+            and hashlib.sha256(raw).hexdigest() != expected_sha256
+        ):
+            _VERSION.invalid.set()
+            raise StructuredToolError(
+                "card content differs from the read-only release manifest: "
+                f"{markdown_relative}; this read is refused fail-closed",
+                kind="index_stale",
+            )
         text = raw.decode("utf-8")
         lines = text.splitlines(keepends=True)
         total_lines = len(lines)
@@ -2312,6 +2541,8 @@ async def _logged_call(
         access = get_access_token()
         if access is not None and access.subject:
             principal = access.subject
+    timing: dict[str, float] = {}
+    timing_token = call_timing.set(timing)
     started = time.perf_counter()
     payload: dict[str, Any] | None = None
     error_text: str | None = None
@@ -2319,6 +2550,10 @@ async def _logged_call(
     try:
         payload = await action()
         return payload
+    except asyncio.CancelledError:
+        error_text = "call cancelled"
+        error_kind = "cancelled"
+        raise
     except ToolError as exc:
         error_text = str(exc)
         error_kind = tool_error_kind(exc)
@@ -2328,6 +2563,9 @@ async def _logged_call(
         error_kind = "internal"
         raise ToolError(f"{tool} failed: {exc}") from exc
     finally:
+        # The action has settled, so the per-call timing context is released
+        # here and the row below is built from the local dict.
+        call_timing.reset(timing_token)
         count = None
         hits = None
         scores = None
@@ -2373,8 +2611,13 @@ async def _logged_call(
             ok=error_text is None,
             count=count,
             latency_ms=round((time.perf_counter() - started) * 1000, 1),
+            timings={key: round(value, 1) for key, value in dict(timing).items()}
+            or None,
             request_sha256=payload.get("request_sha256") if payload else None,
-            index=payload.get("index") if payload else None,
+            index=payload.get("index") if payload else (
+                {"built_repository_state": {"commit": _VERSION.commit},
+                 "content_fingerprint": _VERSION.content_fingerprint} if _VERSION else None
+            ),
             hits=hits,
             scores=scores,
             card_sha256=card_sha256,
@@ -2596,7 +2839,17 @@ async def read_card(
 
     def action() -> Any:
         reader = _require_reader()
-        return asyncio.to_thread(reader.read, path, offset, limit)
+
+        async def timed_read() -> Any:
+            started = time.perf_counter()
+            try:
+                if _VERSION is None:
+                    return await asyncio.to_thread(reader.read, path, offset, limit)
+                return await reader.read_bounded(path, offset, limit)
+            finally:
+                _stamp_ms(call_timing.get(), "read_ms", started)
+
+        return timed_read()
 
     return await _logged_call("read_card", arguments, action)
 
@@ -3754,6 +4007,7 @@ def build_http_app(
     host: str,
     verifier: GitCodeTokenVerifier | None = None,
     auth_mode: AuthStackMode | None = None,
+    release: KnowledgeVersion | None = None,
 ) -> Callable[..., Any]:
     inner = knowledge_server.streamable_http_app(
         streamable_http_path="/mcp", stateless_http=True, host=host
@@ -3896,6 +4150,34 @@ def build_http_app(
         # and is not written to the call log.
         await _drain_body(receive)
         await _send_json_response(send, 200, {"status": "ok"})
+
+    async def _handle_ready(
+        scope: dict[str, Any], receive: Callable[..., Any], send: Callable[..., Any]
+    ) -> None:
+        # Unauthenticated readiness probe with the same bypasses as
+        # /health (no auth, rate limiting or call log). The default
+        # mutable mode has no release binding and is ready once the
+        # process serves. Read-only mode reports the bound release - the
+        # shared version object, read per request - and answers 503 once
+        # the served directory no longer matches it.
+        await _drain_body(receive)
+        version = _VERSION if release is None else release
+        if version is None:
+            await _send_json_response(send, 200, {"status": "ready", "readonly": False})
+            return
+        drift = await asyncio.to_thread(_release_drift, version)
+        if drift is not None:
+            await _send_json_response(
+                send,
+                503,
+                {"status": "not_ready", "readonly": True, "reason": drift[0], "field": drift[1]},
+            )
+            return
+        await _send_json_response(
+            send,
+            200,
+            {"status": "ready", "readonly": True, "version": version.payload()},
+        )
 
     async def _api_keys_guard(
         scope: dict[str, Any],
@@ -4688,6 +4970,7 @@ def build_http_app(
     # plus its handler above.
     route_table: tuple[HttpRoute, ...] = (
         HttpRoute(("/health",), None, _handle_health),
+        HttpRoute(("/ready",), None, _handle_ready),
         HttpRoute(("/api/keys",), frozenset({"POST"}), _api_keys_row(_api_keys_create)),
         HttpRoute(("/api/keys",), frozenset({"GET"}), _api_keys_row(_api_keys_list)),
         HttpRoute(("/api/keys",), frozenset({"DELETE"}), _api_keys_row(_api_keys_revoke)),
@@ -5076,6 +5359,276 @@ def _upload_remote() -> str:
 def _upload_branch() -> str:
     return os.environ.get(LOG_UPLOAD_BRANCH_ENV, "").strip() or "main"
 
+@dataclass(frozen=True)
+class KnowledgeVersion:
+    """One knowledge release bound to this process (read-only mode).
+
+    The identity is read from the index ``meta`` table the build wrote
+    (``repository_state``, ``content_fingerprint``), so the binding needs
+    no second manifest. This is the shared version object: the readiness
+    endpoint reports it and a later version switch rebinds it, while the
+    request retrieval path keeps reading ``root`` unchanged. The release
+    carries one index file; ``fts5`` is the mode it was explicitly bound
+    in (``1`` accelerated, ``None`` plain) and decides how it is opened.
+    """
+
+    root: Path
+    commit: str | None
+    content_fingerprint: str | None
+    governance_fingerprint: str | None
+    card_count: int | None
+    fts5: int | None = None
+    file_identity: tuple[int, ...] | None = None
+    invalid: threading.Event = field(default_factory=threading.Event, compare=False)
+
+    @property
+    def path(self) -> Path:
+        return index_path(self.root)
+
+    def connect(self) -> sqlite3.Connection:
+        return _connect_readonly(self.path, fts5=bool(self.fts5))
+
+    def payload(self) -> dict[str, Any]:
+        return {
+            "commit": self.commit,
+            "content_fingerprint": self.content_fingerprint,
+            "governance_fingerprint": self.governance_fingerprint,
+            "card_count": self.card_count,
+            "fts5": self.fts5,
+        }
+
+# Shared version object: None in the default mutable mode, the bound
+# release in read-only mode. Read at request time, never captured.
+_VERSION: KnowledgeVersion | None = None
+
+def _readonly_enabled() -> bool:
+    """CANNBOT_MCP_READONLY: empty or ``off`` keeps the mutable default,
+    ``on`` requires a read-only release. Anything else refuses to start
+    instead of silently serving a mutable checkout an operator meant to pin.
+    """
+    raw = (os.environ.get(READONLY_ENV) or "").strip().lower()
+    if not raw or raw == "off":
+        return False
+    if raw == "on":
+        return True
+    raise ValueError(
+        f"invalid {READONLY_ENV}={os.environ.get(READONLY_ENV)!r}; expected on or off"
+    )
+
+def _expected_release() -> tuple[str | None, str | None]:
+    commit = (os.environ.get(EXPECTED_COMMIT_ENV) or "").strip().lower()
+    fingerprint = (os.environ.get(EXPECTED_FINGERPRINT_ENV) or "").strip().lower()
+    return commit or None, fingerprint or None
+
+def _directory_head(root: Path) -> str | None:
+    """HEAD of the real release directory, read without touching the tree.
+
+    ``git rev-parse`` only: ``git status`` may rewrite ``.git/index`` on a
+    writable checkout, and startup must never modify the release.
+    """
+    try:
+        completed = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return completed.stdout.strip() if completed.returncode == 0 else None
+
+def _is_writable(path: Path) -> bool:
+    """Whether this process could modify ``path``.
+
+    A read-only filesystem (``:ro`` bind mount, read-only volume) is the
+    deployment guarantee and holds regardless of mode bits. On a writable
+    filesystem the entry must carry no write bit AND the process must be
+    unprivileged: root bypasses the bits, so a root-run server on a
+    writable filesystem is never a read-only deployment.
+    """
+    try:
+        statvfs = getattr(os, "statvfs", None)
+        read_only_flag = getattr(os, "ST_RDONLY", None)
+        if statvfs is not None and read_only_flag is not None:
+            if statvfs(path).f_flag & read_only_flag:
+                return False
+        mode = path.stat().st_mode
+    except OSError:
+        return True
+    privileged = getattr(os, "geteuid", lambda: -1)() == 0
+    return bool(mode & 0o222) or privileged or os.access(path, os.W_OK)
+
+def _writable_release_paths(root: Path) -> list[str]:
+    """Release entries this process could modify; empty means read-only.
+
+    Covered: the root (so ``knowledge/`` cannot be swapped), the whole
+    knowledge tree, and the index with its parent directories (so it
+    cannot be replaced or rewritten).
+    """
+    knowledge = root / "knowledge"
+    index = index_path(root)
+    candidates = [root, knowledge, root / "artifacts", index.parent, index]
+
+    def fail(exc: OSError) -> None:
+        raise exc
+
+    for tree in (knowledge, root / "governance"):
+        candidates.append(tree)
+        for parent, directories, files in os.walk(tree, onerror=fail):
+            candidates.extend(Path(parent) / name for name in (*directories, *files))
+    return [
+        path.relative_to(root).as_posix()
+        for path in candidates if path.is_symlink() or _is_writable(path)
+    ]
+
+def verify_readonly_release(
+    root: Path,
+    *,
+    expected_commit: str | None = None,
+    expected_fingerprint: str | None = None,
+    expected_fts5_sha256: str | None = None,
+) -> KnowledgeVersion:
+    """Bind ``root`` as a read-only release or raise ``ValueError``.
+
+    Reuses the verified index open the startup warm-up performs (quick
+    integrity check, schema and version, governance fingerprint, card-set
+    manifest), so the release must already carry an index built in place:
+    nothing here rebuilds, adopts or repairs it. An expected commit must
+    match both the commit the index was built from and the HEAD of the
+    real directory; an expected fingerprint must match the index
+    ``content_fingerprint``. Finally the knowledge tree and the index
+    must be file-level read-only for this process.
+
+    The same file holds ordinary tables and optional FTS5 data. An
+    expected digest requires FTS5 and binds the fully verified file.
+    Without a digest, verify_index accepts only a plain index.
+    """
+    root = root.resolve()
+    if not expected_commit or not expected_fingerprint:
+        raise ValueError("read-only mode requires expected commit and content fingerprint")
+    accelerated = bool(expected_fts5_sha256)
+    if accelerated and not re.fullmatch("[0-9a-f]{64}", expected_fts5_sha256):
+        raise ValueError("invalid expected FTS5 digest")
+    path = index_path(root)
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("release index must be a regular file")
+    try:
+        identity = index_identity(path)
+        if accelerated and sha256_file(path) != expected_fts5_sha256:
+            raise ValueError("FTS5 release file does not match the verified digest")
+        metadata = verify_index(root, fts5=accelerated)
+    except (OSError, ValueError, yaml.YAMLError, sqlite3.Error) as exc:
+        raise ValueError(
+            f"knowledge index is not usable as a read-only release: {exc}"
+        ) from exc
+    recorded = metadata.get("repository_state") or {}
+    commit = recorded.get("commit")
+    if expected_commit is not None:
+        head = _directory_head(root)
+        if commit != expected_commit or head != expected_commit:
+            raise ValueError(
+                "read-only release commit mismatch: index built from "
+                f"{commit or 'an unversioned directory'}, directory HEAD "
+                f"{head or 'unavailable'}, expected {expected_commit}"
+            )
+        if recorded.get("dirty"):
+            raise ValueError(
+                "read-only release index was built from a dirty working tree"
+            )
+    fingerprint = metadata.get("content_fingerprint")
+    if expected_fingerprint is not None and fingerprint != expected_fingerprint:
+        raise ValueError(
+            "read-only release fingerprint mismatch: index "
+            f"content_fingerprint is {fingerprint}, expected {expected_fingerprint}"
+        )
+    return bind_verified_index(root, metadata, identity)
+
+
+def bind_verified_index(
+    root: Path, metadata: dict[str, Any], identity: tuple[int, ...]
+) -> KnowledgeVersion:
+    """Finish startup for either a verified deployment cache or a pinned release."""
+    path = index_path(root)
+    commit = (metadata.get("repository_state") or {}).get("commit")
+    writable = _writable_release_paths(root)
+    if writable:
+        raise ValueError(
+            "read-only release is writable by this process (mount it "
+            "read-only or remove write permission): "
+            + ", ".join(writable[:5])
+            + (" ..." if len(writable) > 5 else "")
+        )
+    if index_identity(path) != identity:
+        raise ValueError("release index changed during startup")
+    return KnowledgeVersion(
+        root=root,
+        file_identity=identity,
+        commit=commit if isinstance(commit, str) else None,
+        content_fingerprint=metadata["content_fingerprint"],
+        governance_fingerprint=metadata.get("governance_fingerprint"),
+        card_count=metadata.get("card_count"),
+        fts5=metadata.get("fts5"),
+    )
+
+def _release_drift(
+    version: KnowledgeVersion, metadata: dict[str, Any] | None = None
+) -> tuple[str, str] | None:
+    """Check a pinned identity without enumerating the bundle."""
+    if version.invalid.is_set():
+        return "index_changed", "content"
+    path = version.path
+    if version.file_identity is not None:
+        try:
+            if index_identity(path) != version.file_identity:
+                return "index_changed", "file"
+        except OSError:
+            return "index_unavailable", "index"
+    if path.is_symlink() or any(
+        _is_writable(p) for p in (path, version.root, version.root / "knowledge", path.parent)
+    ):
+        return "index_unavailable", "index"
+    if metadata is None:
+        try:
+            db = version.connect()
+            try:
+                metadata = _read_meta(db)
+            finally:
+                db.close()
+        except (OSError, ValueError, sqlite3.Error):
+            return "index_unavailable", "index"
+    for key, value in version.payload().items():
+        actual = (metadata.get("repository_state") or {}).get("commit") if key == "commit" else metadata.get(key)
+        if actual != value:
+            return "index_changed", key
+    return None
+
+
+def _require_bound_release(db: sqlite3.Connection | None = None) -> dict[str, Any]:
+    """Pin the metadata read and the caller's query to one SQLite transaction."""
+    version = _VERSION
+    if version is None:
+        raise StructuredToolError("no release is bound", kind="engine_unavailable")
+    started = time.perf_counter()
+    try:
+        metadata = None
+        if db is not None:
+            db.execute("BEGIN")
+            metadata = _read_meta(db)
+        drift = _release_drift(version, metadata)
+        if drift is None:
+            return metadata or {}
+        _LOGGER.log_event(
+            event="index_stale_refused", reason=drift[0], field=drift[1], boot_id=BOOT_ID
+        )
+        raise StructuredToolError(
+            "read-only release binding no longer matches the knowledge index",
+            kind="index_missing" if drift[0] == "index_unavailable" else "index_stale",
+        )
+    finally:
+        _stamp_ms(call_timing.get(), "verify_ms", started)
+
+
 def _engine_mode() -> str:
     """CANNBOT_MCP_ENGINE selects the retrieval adapter.
 
@@ -5110,7 +5663,9 @@ def _start_uploader(transport: str, logging_enabled: bool, interval_s: int) -> b
         and _upload_remote() != ""
     )
 
-def main(argv: list[str] | None = None) -> int:
+def main(
+    argv: list[str] | None = None, *, prepared: KnowledgeVersion | None = None
+) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--transport", choices=["stdio", "http"], default=None)
     arguments = parser.parse_args(argv)
@@ -5134,12 +5689,47 @@ def main(argv: list[str] | None = None) -> int:
             f"cannbot-mcp: knowledge CLI not found: {cli_script}", file=sys.stderr
         )
         return 2
-    global _ENGINE, _READER
+    global _ENGINE, _READER, _VERSION
     try:
         engine_mode = _engine_mode()
+        readonly = _readonly_enabled() or prepared is not None
+        expected_fts5 = os.environ.get(EXPECTED_FTS5_ENV) or None
+        if expected_fts5 and not readonly:
+            raise ValueError(f"{EXPECTED_FTS5_ENV} requires read-only mode")
     except ValueError as exc:
         print(f"cannbot-mcp: {exc}", file=sys.stderr)
         return 2
+    _VERSION = None
+    if readonly and engine_mode != ENGINE_MODE_IN_PROCESS:
+        print("cannbot-mcp: read-only mode requires in_process", file=sys.stderr)
+        return 2
+    if prepared is not None:
+        root = prepared.root
+        _VERSION = prepared
+    elif readonly:
+        # Read-only release: bind the directory before anything is served
+        # and refuse to start when the binding fails. Nothing below
+        # rebuilds, adopts or repairs the release or its index; auth state
+        # and call logs keep their own writable locations.
+        expected_commit, expected_fingerprint = _expected_release()
+        try:
+            _VERSION = verify_readonly_release(
+                root,
+                expected_commit=expected_commit,
+                expected_fingerprint=expected_fingerprint,
+                expected_fts5_sha256=expected_fts5,
+            )
+        except (OSError, ValueError, yaml.YAMLError, sqlite3.Error) as exc:
+            print(f"cannbot-mcp: refusing to start: {exc}", file=sys.stderr)
+            return 2
+    if _VERSION is not None:
+        print(
+            "cannbot-mcp: bound read-only release "
+            f"(commit {_VERSION.commit}, content_fingerprint "
+            f"{_VERSION.content_fingerprint}, {_VERSION.card_count} cards, "
+            f"fts5={bool(_VERSION.fts5)})",
+            file=sys.stderr,
+        )
     runner = CliRunner(
         script=cli_script,
         root=root,
@@ -5153,11 +5743,19 @@ def main(argv: list[str] | None = None) -> int:
             queue_depth=_env_int(ENGINE_QUEUE_ENV, ENGINE_QUEUE_DEFAULT),
             call_timeout_s=_env_float(ENGINE_TIMEOUT_ENV, ENGINE_TIMEOUT_DEFAULT_S),
         )
-        engine.prewarm()
+        if not engine.prewarm() and readonly:
+            engine.close()
+            print("cannbot-mcp: read-only prewarm failed", file=sys.stderr)
+            return 2
     else:
         engine = runner
     _ENGINE = engine
-    _READER = CardReader(root=root, transport=transport)
+    _READER = CardReader(
+        root=root,
+        transport=transport,
+        max_concurrency=_env_int(READ_CONCURRENCY_ENV, READ_CONCURRENCY_DEFAULT),
+        timeout_s=_env_float(READ_TIMEOUT_ENV, READ_TIMEOUT_DEFAULT_S),
+    )
     _LOGGER.configure(_log_directory(), _log_enabled(transport), REPO_ROOT)
     if transport == "http":
         tokens = TokenList.parse(os.environ.get(TOKENS_ENV))
@@ -5219,10 +5817,16 @@ def main(argv: list[str] | None = None) -> int:
         try:
             uvicorn.run(app, host=host, port=port, log_level="warning")
         finally:
+            if readonly:
+                _READER.close()
             if uploader is not None:
                 uploader.stop()
         return 0
-    mcp_server.run(transport="stdio")
+    try:
+        mcp_server.run(transport="stdio")
+    finally:
+        if readonly:
+            _READER.close()
     return 0
 
 if __name__ == "__main__":

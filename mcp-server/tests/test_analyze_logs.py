@@ -44,6 +44,8 @@ def call_row(
     boot_id: str | None = None,
     error_kind: str | None = None,
     call_id: str | None = None,
+    latency_ms: float = 12.5,
+    timings: dict | None = None,
 ) -> dict:
     row = {
         "ts": ts,
@@ -54,7 +56,7 @@ def call_row(
         "args": args,
         "ok": ok,
         "count": count,
-        "latency_ms": 12.5,
+        "latency_ms": latency_ms,
         "request_sha256": sha,
         "index": None,
         "hits": hits,
@@ -67,6 +69,8 @@ def call_row(
     }
     if call_id is not None:
         row["call_id"] = call_id
+    if timings is not None:
+        row["timings"] = timings
     return row
 
 
@@ -920,6 +924,72 @@ class AnalyzerTests(unittest.TestCase):
             self.assertIn("错误类别", text)
             self.assertIn("platform_missing", text)
             self.assertIn("a2 DataCopy", text)
+
+    def test_latency_by_tool_reports_p50_p95_and_available_stages(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            logs = Path(temporary) / "logs"
+            write_log(
+                logs,
+                "calls.jsonl",
+                [
+                    call_row(
+                        "2026-10-12T08:00:00Z", "lisi", "search", {"query": "q"},
+                        count=1, latency_ms=10.0,
+                        timings={"queue_ms": 1.0, "verify_ms": 2.0, "execute_ms": 6.0},
+                    ),
+                    # a failed call keeps its total latency and finished stages
+                    call_row(
+                        "2026-10-12T08:01:00Z", "lisi", "search", {"query": "q"},
+                        ok=False, error_kind="index_stale", latency_ms=30.0,
+                        timings={"queue_ms": 3.0, "verify_ms": 25.0},
+                    ),
+                    # legacy row: total latency only
+                    call_row(
+                        "2026-10-12T08:02:00Z", "lisi", "read_card", {"path": "ops/x.md"},
+                        latency_ms=20.0,
+                    ),
+                    call_row(
+                        "2026-10-12T08:03:00Z", "lisi", "read_card", {"path": "ops/x.md"},
+                        latency_ms=40.0, timings={"read_ms": 35.0},
+                    ),
+                ],
+            )
+            output = Path(temporary) / "report.json"
+            code, _out, _err, _report = self.run_analyzer(
+                "--log-dir", str(logs), "--output", str(output)
+            )
+            self.assertEqual(0, code)
+            report = json.loads(output.read_text(encoding="utf-8"))
+            versioned = {item["tool"]: item for item in report["latency_by_version"]}
+            self.assertEqual(versioned["search"]["success_rate"], 0.5)
+            self.assertGreater(versioned["search"]["successes_per_second"], 0)
+            board = {item["tool"]: item for item in report["latency_by_tool"]}
+            self.assertEqual({"search", "read_card"}, set(board))
+            search = board["search"]
+            self.assertEqual(2, search["calls"])
+            self.assertEqual(
+                {"samples": 2, "p50_ms": 10.0, "p95_ms": 30.0}, search["latency"]
+            )
+            self.assertEqual(
+                {"samples": 2, "p50_ms": 1.0, "p95_ms": 3.0},
+                search["stages"]["queue_ms"],
+            )
+            self.assertEqual(
+                {"samples": 2, "p50_ms": 2.0, "p95_ms": 25.0},
+                search["stages"]["verify_ms"],
+            )
+            self.assertEqual(
+                {"samples": 1, "p50_ms": 6.0, "p95_ms": 6.0},
+                search["stages"]["execute_ms"],
+            )
+            read = board["read_card"]
+            self.assertEqual(
+                {"samples": 2, "p50_ms": 20.0, "p95_ms": 40.0}, read["latency"]
+            )
+            self.assertEqual(["read_ms"], list(read["stages"]))
+            text = output.with_suffix(".md").read_text(encoding="utf-8")
+            self.assertIn("## 时延（按工具，P50 / P95，毫秒）", text)
+            self.assertIn("| search | 2 | 10.0 / 30.0 |", text)
 
 
 if __name__ == "__main__":

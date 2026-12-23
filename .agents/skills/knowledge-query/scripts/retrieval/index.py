@@ -14,6 +14,7 @@ import sys
 import tempfile
 from collections import Counter, deque
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
@@ -36,6 +37,14 @@ _POSTING_FIELD_SQL = (
 )
 INDEX_RELATIVE_PATH = Path("artifacts/indexes/knowledge.sqlite3")
 TOKEN_RE = re.compile(r"[a-zA-Z0-9_+./:-]+|[\u4e00-\u9fff]{2,}")
+FTS5_TABLE = "documents_fts"
+# External content keeps one text copy; the trigram tokenizer only matches
+# phrases of at least 3 characters, so shorter or NUL-bearing phrases scan.
+FTS5_CREATE_SQL = (
+    f"CREATE VIRTUAL TABLE {FTS5_TABLE} USING fts5("
+    "search_text, content='documents', content_rowid='doc_id', "
+    "tokenize='trigram case_sensitive 1')"
+)
 GOVERNANCE_INPUTS = (
     "governance/schemas/frontmatter.schema.json",
     "governance/schemas/profiles.yaml",
@@ -58,6 +67,12 @@ class IndexedCard:
 
 def index_path(root: Path) -> Path:
     return root / INDEX_RELATIVE_PATH
+
+
+def index_identity(path: Path) -> tuple[int, ...]:
+    """Detect replacement or writes to a verified, single-file release."""
+    info = path.lstat()
+    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
 
 
 def _canonical_json(value: Any) -> str:
@@ -362,6 +377,52 @@ def _card_files(root: Path) -> list[Path]:
     )
 
 
+def _fts5_integrity_check(connection: sqlite3.Connection) -> None:
+    """Run SQLite's own check that the trigram inverted content matches documents."""
+    try:
+        connection.execute(
+            f"INSERT INTO {FTS5_TABLE}({FTS5_TABLE}, rank) "
+            "VALUES('integrity-check', 1)"
+        )
+    except sqlite3.Error as exc:
+        raise ValueError(
+            "knowledge index literal accelerator differs from documents; "
+            "rebuild the index"
+        ) from exc
+
+
+@lru_cache(maxsize=1)
+def _fts5_available() -> bool:
+    """Require trigram MATCH and a content-binding integrity check before building."""
+    probe = sqlite3.connect(":memory:")
+    try:
+        probe.execute(
+            "CREATE TABLE documents ("
+            "doc_id INTEGER PRIMARY KEY, search_text TEXT NOT NULL)"
+        )
+        probe.execute(FTS5_CREATE_SQL)
+        probe.execute("INSERT INTO documents VALUES (1, 'accelerator probe')")
+        probe.execute(
+            f"INSERT INTO {FTS5_TABLE}(rowid, search_text) VALUES (1, ?)",
+            ("accelerator probe",),
+        )
+        matched = probe.execute(
+            f"SELECT rowid FROM {FTS5_TABLE} WHERE {FTS5_TABLE} MATCH ?",
+            ('"accelerator"',),
+        ).fetchall()
+        _fts5_integrity_check(probe)
+        probe.execute("UPDATE documents SET search_text = 'changed'")
+        try:
+            _fts5_integrity_check(probe)
+        except ValueError:
+            return matched == [(1,)]
+        return False
+    except (sqlite3.Error, ValueError):
+        return False
+    finally:
+        probe.close()
+
+
 def _create_schema(connection: sqlite3.Connection) -> None:
     connection.executescript(
         """
@@ -414,9 +475,24 @@ def _create_schema(connection: sqlite3.Connection) -> None:
     )
 
 
-def build_index(root: Path, tokenizer: str = DEFAULT_TOKENIZER) -> dict[str, Any]:
+def add_fts5(connection: sqlite3.Connection) -> None:
+    """Bind the trigram accelerator to documents inside the caller's transaction."""
+    connection.execute(FTS5_CREATE_SQL)
+    connection.execute(f"INSERT INTO {FTS5_TABLE}({FTS5_TABLE}) VALUES ('rebuild')")
+    _fts5_integrity_check(connection)
+    connection.execute("INSERT INTO meta VALUES ('fts5', '1')")
+
+
+def build_index(
+    root: Path, tokenizer: str = DEFAULT_TOKENIZER, *, fts5: bool = False
+) -> dict[str, Any]:
     tokenizer = index_tokenizer({"tokenizer": tokenizer})
     root = root.resolve()
+    if fts5 and not _fts5_available():
+        raise ValueError(
+            "--fts5 requires SQLite FTS5 trigram and integrity-check support; "
+            "build without --fts5"
+        )
     contract, split_frontmatter = load_contract(root)
     destination = index_path(root)
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -475,6 +551,10 @@ def build_index(root: Path, tokenizer: str = DEFAULT_TOKENIZER) -> dict[str, Any
                 search_text = "\n".join(
                     (title, description, tags, aliases, indexed_body)
                 ).lower()
+                if fts5 and "\x00" in search_text:
+                    raise ValueError(
+                        f"invalid card {path}: NUL is not supported by --fts5"
+                    )
                 fingerprint = card_fingerprint(metadata, body)
                 connection.execute(
                     """
@@ -533,6 +613,9 @@ def build_index(root: Path, tokenizer: str = DEFAULT_TOKENIZER) -> dict[str, Any
                     for key, value in sorted(metadata.items())
                 ),
             )
+            if fts5:
+                add_fts5(connection)
+                metadata["fts5"] = 1
             connection.commit()
         finally:
             connection.close()
@@ -547,6 +630,8 @@ def build_index(root: Path, tokenizer: str = DEFAULT_TOKENIZER) -> dict[str, Any
             finally:
                 os.close(directory_descriptor)
         return metadata
+    except sqlite3.Error as exc:
+        raise ValueError(f"knowledge index build failed: {exc}") from exc
     finally:
         try:
             temporary.unlink()
@@ -561,8 +646,18 @@ def _read_meta(connection: sqlite3.Connection) -> dict[str, Any]:
     }
 
 
-def _connect_readonly(path: Path) -> sqlite3.Connection:
-    connection = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+class _McpSearchConnection(sqlite3.Connection):
+    """Explicit opt-in for a bound MCP release, independent of database metadata."""
+
+
+def _connect_readonly(path: Path, *, fts5: bool = False) -> sqlite3.Connection:
+    uri = f"{path.resolve().as_uri()}?mode=ro"
+    if fts5:
+        # A published index is a single immutable file. Never overlay a WAL
+        # or journal that is not part of the verified checksum.
+        connection = sqlite3.connect(uri + "&immutable=1", uri=True, factory=_McpSearchConnection)
+    else:
+        connection = sqlite3.connect(uri, uri=True)
     connection.row_factory = sqlite3.Row
     return connection
 
@@ -686,6 +781,18 @@ def _verify_query_tables(
         )
 
 
+def _verify_fts5(connection: sqlite3.Connection) -> None:
+    """Bind the trigram inverted content to documents on a writable copy."""
+    # The SQLite command requires a writable connection. A temporary database
+    # is deleted on close and does not keep the entire production index in RAM.
+    scratch = sqlite3.connect("")
+    try:
+        connection.backup(scratch)
+        _fts5_integrity_check(scratch)
+    finally:
+        scratch.close()
+
+
 def _verify_connection(
     root: Path,
     path: Path,
@@ -702,6 +809,23 @@ def _verify_connection(
         metadata = _read_meta(connection)
         if metadata.get("schema_version") != INDEX_SCHEMA:
             raise ValueError("knowledge index schema is unsupported; rebuild the index")
+        fts5 = "fts5" in metadata
+        if fts5 and (type(metadata["fts5"]) is not int or metadata["fts5"] != 1):
+            raise ValueError("unsupported FTS5 accelerator format; rebuild the index")
+        if fts5 != isinstance(connection, _McpSearchConnection):
+            raise ValueError("unexpected FTS5 index type; rebuild the requested index")
+        if fts5 and not _fts5_available():
+            raise ValueError("SQLite lacks FTS5 trigram validation; rebuild without --fts5")
+        accelerator = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE name = ?", (FTS5_TABLE,)
+        ).fetchone()
+        if fts5 != (accelerator is not None) or (
+            fts5 and accelerator[0] != FTS5_CREATE_SQL
+        ):
+            raise ValueError(
+                "knowledge index literal accelerator does not match its metadata; "
+                "rebuild the index"
+            )
         tokenizer = index_tokenizer(metadata)
         if metadata.get("index_version") != index_version_for(tokenizer):
             raise ValueError("knowledge index version is stale; rebuild the index")
@@ -754,6 +878,8 @@ def _verify_connection(
             )
         if full:
             _verify_query_tables(connection, root, current_paths, metadata)
+            if fts5:
+                _verify_fts5(connection)
         return metadata
     except sqlite3.Error as exc:
         raise ValueError(f"invalid knowledge index {path}: {exc}") from exc
@@ -763,6 +889,7 @@ def _open_verified_index(
     root: Path,
     *,
     full: bool,
+    fts5: bool = False,
 ) -> tuple[sqlite3.Connection, dict[str, Any]]:
     root = root.resolve()
     path = index_path(root)
@@ -771,7 +898,7 @@ def _open_verified_index(
             f"knowledge index is missing: {path}; run knowledge_index.py build"
         )
     try:
-        connection = _connect_readonly(path)
+        connection = _connect_readonly(path, fts5=fts5)
     except sqlite3.Error as exc:
         raise ValueError(f"cannot open knowledge index {path}: {exc}") from exc
     try:
@@ -782,9 +909,20 @@ def _open_verified_index(
     return connection, metadata
 
 
-def verify_index(root: Path, *, full: bool = False) -> dict[str, Any]:
-    connection, metadata = _open_verified_index(root, full=full)
+def verify_index(
+    root: Path, *, full: bool = False, fts5: bool = False
+) -> dict[str, Any]:
+    path = index_path(root.resolve())
+    if fts5 and (path.is_symlink() or not path.is_file()):
+        raise ValueError("FTS5 release index must be a regular file")
+    identity = index_identity(path) if full and fts5 else None
+    connection, metadata = _open_verified_index(root, full=full, fts5=fts5)
     connection.close()
+    if identity is not None:
+        digest = sha256_file(path)
+        if path.is_symlink() or index_identity(path) != identity:
+            raise ValueError("FTS5 index changed during verification")
+        metadata["verified_sha256"] = digest
     return metadata
 
 
@@ -901,14 +1039,32 @@ def posting_scores(
     return scores
 
 
+def _literal_filter(
+    connection: sqlite3.Connection, phrase: str
+) -> tuple[str, tuple[str, ...]]:
+    """Return a WHERE clause that may narrow the literal scan to trigram candidates."""
+    if (
+        isinstance(connection, _McpSearchConnection)
+        and len(phrase) >= 3
+        and "\x00" not in phrase
+    ):
+        return (
+            "doc_id IN (SELECT rowid FROM documents_fts "
+            "WHERE documents_fts MATCH ?) AND instr(search_text, ?) > 0",
+            ('"' + phrase.replace('"', '""') + '"', phrase),
+        )
+    return "instr(search_text, ?) > 0", (phrase,)
+
+
 def literal_scores(connection: sqlite3.Connection, phrase: str) -> dict[int, float]:
     """Rank literal hits by the field that contains the complete phrase."""
     if not phrase:
         return {}
     normalized = phrase.lower()
     connection.create_function("unicode_lower", 1, str.lower)
+    where, parameters = _literal_filter(connection, normalized)
     rows = connection.execute(
-        """
+        f"""
         SELECT doc_id,
                CASE
                    WHEN unicode_lower(title) = ? THEN 12.0
@@ -918,9 +1074,9 @@ def literal_scores(connection: sqlite3.Connection, phrase: str) -> dict[int, flo
                    ELSE 0.5
                END AS score
         FROM documents
-        WHERE instr(search_text, ?) > 0
+        WHERE {where}
         """,
-        (normalized, normalized, normalized, normalized, normalized),
+        (normalized, normalized, normalized, normalized, *parameters),
     )
     return {int(row["doc_id"]): float(row["score"]) for row in rows}
 
@@ -928,10 +1084,10 @@ def literal_scores(connection: sqlite3.Connection, phrase: str) -> dict[int, flo
 def phrase_matches(connection: sqlite3.Connection, phrase: str) -> set[int]:
     if not phrase:
         return set()
+    where, parameters = _literal_filter(connection, phrase.lower())
     return {
         int(row["doc_id"])
         for row in connection.execute(
-            "SELECT doc_id FROM documents WHERE instr(search_text, ?) > 0",
-            (phrase.lower(),),
+            f"SELECT doc_id FROM documents WHERE {where}", parameters
         )
     }

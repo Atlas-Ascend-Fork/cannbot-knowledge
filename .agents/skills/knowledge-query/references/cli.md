@@ -19,6 +19,10 @@ python3 <skill-dir>/scripts/knowledge_index.py --knowledge-root <repo> verify --
 
 Query 只读索引；索引构建通过统一 Contract 拒绝重复 YAML key 等不合法卡片。普通调用执行 quick stale check，写 search receipt 和校验 retrieval state 时还会把 SQLite document/posting 行逐项绑定到知识卡，并继续使用已校验的同一只读连接。缺失、损坏、卡片集合/时间戳变化、治理指纹变化或查询表不一致都失败关闭，不退回逐文件搜索。
 
+本地 Skill 使用普通 `build` 生成的 `artifacts/indexes/knowledge.sqlite3`，每次打开索引时保留原有完整性检查和知识仓变更检查。不要与 MCP 发布目录共用数据根。若在本地误建了加速索引，执行普通 `build` 恢复。
+
+维护者使用 `--knowledge-root <独立的 MCP 候选目录>` 显式指定构建目标，再执行 `build --fts5`。它把基础表和 FTS5 倒排索引一起写入同一个 `knowledge.sqlite3`。普通 `verify` 只接受基础格式，`verify --fts5 --level full --json` 完整检查加速格式并返回整个文件的 SHA-256。不要在正在提供服务的目录中重建索引。部署条件见 `mcp-server/docker/READONLY_RELEASE.md`。
+
 ## 本地来源
 
 阅读本地证据时先区分路径基准，不把所有相对路径都拼在同一个根下：

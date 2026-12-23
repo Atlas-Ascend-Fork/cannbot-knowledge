@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -224,6 +225,10 @@ def server_environment(root: Path, home: Path, **overrides: str) -> dict[str, st
         "CANNBOT_KNOWLEDGE_ROOT": str(root),
     }
     environment.update({key: str(value) for key, value in overrides.items()})
+    if environment.get("CANNBOT_MCP_TRANSPORT") == "http":
+        # The SDK derives the issuer and resource from the public origin.
+        port = environment["CANNBOT_MCP_PORT"]
+        environment.setdefault("CANNBOT_MCP_PUBLIC_URL", f"http://127.0.0.1:{port}")
     return environment
 
 
@@ -352,6 +357,7 @@ class HttpServer:
         upload_remote: Path | None = None,
         upload_interval: int | None = None,
         first_token: str = "cbk_ready",
+        ip_cooldown: bool = False,
     ) -> None:
         self.port = free_port()
         self.base = f"http://127.0.0.1:{self.port}/mcp"
@@ -367,6 +373,8 @@ class HttpServer:
                 Path(tempfile.mkdtemp(prefix="cannbot-mcp-authdb-")) / "auth.db"
             ),
         }
+        if ip_cooldown:
+            environment["CANNBOT_MCP_IP_COOLDOWN"] = "on"
         if rate_limit is not None:
             environment["CANNBOT_MCP_RATE_LIMIT"] = str(rate_limit)
         if log_dir is not None:
@@ -1166,6 +1174,7 @@ class HttpTransportTests(unittest.TestCase):
             FIXTURE, HOME_DIR,
             tokens="cbk_alice:alice, cbk_ready:ready",
             rate_limit=1000,
+            ip_cooldown=True,
         )
         try:
             statuses = []
@@ -1195,11 +1204,8 @@ class HttpTransportTests(unittest.TestCase):
         the response. Mirrors the drain-before-respond behaviour the rate
         limit branch already had.
 
-        The auth chain may await an outbound call (GitCode token
-        verification) before answering, so the client must NOT half-close
-        the write side before reading — a FIN while the app still holds the
-        response makes uvicorn discard it. The client keeps the write side
-        open and relies on the server closing after the response.
+        Read the HTTP response by its declared body length. A complete 401
+        response may leave the connection open for subsequent requests.
         """
 
         def raw_two_packet_post(
@@ -1223,41 +1229,19 @@ class HttpTransportTests(unittest.TestCase):
                 # race that produced intermittent resets with real clients.
                 time.sleep(0.1)
                 sock.sendall(body)
-                # NOTE: no shutdown(SHUT_WR) here — see the docstring: the
-                # auth chain may await an outbound verify, and a client FIN
-                # during that await makes uvicorn drop the response. The
-                # read loop ends on the server's response-side close
-                # (uvicorn answers auth failures with Connection: close);
-                # settimeout above bounds the wait in case it ever does not.
-                chunks: list[bytes] = []
-                while True:
-                    try:
-                        chunk = sock.recv(65536)
-                    except ConnectionResetError:
-                        self.fail("connection reset while reading auth-failure response")
-                    except socket.timeout:
-                        self.fail("server did not close the connection after the response")
-                    if not chunk:
-                        break
-                    chunks.append(chunk)
-            raw = b"".join(chunks)
-            head, _, payload = raw.partition(b"\r\n\r\n")
-            self.assertNotEqual(b"", payload, raw)
-            status = int(head.split(b"\r\n")[0].split(b" ")[1])
-            header_lines = dict(
-                line.split(b": ", 1)
-                for line in head.split(b"\r\n")[1:]
-                if b": " in line
-            )
-            declared = int(header_lines[b"content-length"])
-            self.assertEqual(declared, len(payload))
-            return status, payload
+                with http.client.HTTPResponse(sock) as response:
+                    response.begin()
+                    payload = response.read()
+                    self.assertTrue(payload)
+                    self.assertEqual(int(response.getheader("Content-Length")), len(payload))
+                    self.assertTrue(response.getheader("WWW-Authenticate", "").startswith("Bearer "))
+                    return response.status, payload
 
         body = json.dumps(
             {"jsonrpc": "2.0", "id": 7, "method": "tools/list"}
         ).encode("utf-8")
-        # 30 auth failures would trip the 10-failure IP cooldown; insert a
-        # valid-token call every third iteration to reset the failure window.
+        # Interleave valid calls to verify the server continues to serve
+        # authenticated clients after repeated two-packet requests.
         server = HttpServer(
             FIXTURE, HOME_DIR,
             tokens="cbk_alice:alice, cbk_ready:ready",
@@ -1283,7 +1267,7 @@ class HttpTransportTests(unittest.TestCase):
                     raw_failures += 1
                     self.assertEqual(401, status)
                     message = json.loads(payload)
-                    self.assertEqual(-32600, message["error"]["code"])
+                    self.assertEqual("invalid_token", message["error"])
             self.assertEqual(20, raw_failures)
         finally:
             server.close()

@@ -138,6 +138,7 @@ class RouteTableContractTests(_RouteTableEnv):
     def test_static_rows_cover_the_endpoint_surface(self) -> None:
         expected = [
             "/health",
+            "/ready",
             "/api/keys",
             "/api/keys",
             "/api/keys",

@@ -2,7 +2,7 @@
 
 本目录提供 cannbot-knowledge 知识库的 MCP 服务，支持 Cursor、Claude Code、VS Code Copilot 等 MCP 客户端接入，供 AI 研发助手检索 Ascend C / CANN 知识。服务提供 `discover` / `search` / `read_card` 三个只读工具，分别用于浏览知识覆盖、检索候选卡片、阅读卡片全文。各客户端配置样例见 [MCP_CONFIG.md](MCP_CONFIG.md)。
 
-**检索引擎**：`search`/`discover` 经 RetrievalEngine interface 执行既有 CLI 检索契约——默认为进程内常驻引擎（启动一次加载、按调用复用、每次调用校验索引指纹，毫秒级返回），`CANNBOT_MCP_ENGINE=subprocess` 可切回子进程 CLI 适配器用于进程级隔离诊断；索引缺失或过期时 fail-closed 拒答（不自动重建），`read_card` 在 `knowledge/` Bundle 根内代读卡片。
+**检索引擎**：`search`/`discover` 经 RetrievalEngine interface 执行既有 CLI 检索契约——默认为进程内常驻引擎（启动一次加载、按调用复用、每次调用校验索引状态），`CANNBOT_MCP_ENGINE=subprocess` 可切回子进程 CLI 适配器用于进程级隔离诊断；请求期间若索引缺失或过期则拒答，不触发重建，`read_card` 在 `knowledge/` Bundle 根内代读卡片。
 
 **故障排查**：接入、认证、运行时与索引四层的症状对照见 [TROUBLESHOOTING.md](TROUBLESHOOTING.md)。
 
@@ -134,9 +134,9 @@ MCP 客户端接入时不需要手工填任何授权地址：客户端第一次�
 
 ### Docker（一键部署，团队共享）
 
-无需宿主 Python：克隆本仓后在 `docker/` 目录生成令牌文件并 `docker compose up -d --build`，检索索引在容器内自动构建、知识更新后随容器重启自动重建。部署、运维与迁移手册见 [docker/DEPLOYMENT.md](docker/DEPLOYMENT.md)。
+Docker 部署使用 `docker compose up -d --build`。云平台直接部署源码时，安装依赖并以非 root 账号运行 `bash mcp-server/platform-start.sh`。两种入口都沿用现有 HTTP 地址和鉴权配置，默认启用进程内引擎、单库 FTS5 和只读预热，无需手工构建或填写版本参数。详见 [Docker 部署](docker/DEPLOYMENT.md)。
 
-容器内直接启动亦可使用 `platform-start.sh`（通用容器启动入口，自定位仓库根）：先校验检索索引（缺失或过期时容器内重建，失败即退出保持 fail-closed），随后以 HTTP 传输启动服务器；配合 `index_adopt.py` 可对持久卷上的索引做内容级采纳——全新克隆重写全部文件 mtime 时，逐卡 sha256 核验一致并恢复 mtime 即可跳过重建，任何内容差异仍走重建（fail-closed 不降级）。本地冒烟可先安装依赖并设置 `CANNBOT_MCP_PUBLIC_URL`（HTTP 必配项，本地可写 `http://127.0.0.1:8090`）与 `CANNBOT_MCP_TOKENS` 后直接 `bash mcp-server/platform-start.sh`。
+部署入口只在启动时检查本地文件。首次启动将 `knowledge/` 与 `governance/` 复制到独立缓存，构建并完整校验索引，去除写权限后再上线。确认 `GET /ready` 返回 `readonly=true` 和 `version.fts5=1`。代码部署需要 Linux、支持 FTS5 trigram 的 SQLite 以及对 `artifacts/` 的写权限。每个进程独占自己的 `artifacts/mcp-cache/`，不要将缓存挂给多个副本。直接运行 `server.py`（包括 stdio）和本地 Skill 仍使用原有启动逻辑。
 
 ## 环境变量
 
@@ -165,14 +165,20 @@ MCP 客户端接入时不需要手工填任何授权地址：客户端第一次�
 | `CANNBOT_MCP_LOG_UPLOAD_REMOTE` | 空（不启用） | 日志自动上传远端仓；与 `LOG_UPLOAD_INTERVAL` 一起启用，须显式配置 |
 | `CANNBOT_MCP_LOG_UPLOAD_INTERVAL` | `0`（关闭） | 自动上传间隔（秒）；仅 HTTP 且日志开启时生效，`0` 不启动上传线程 |
 | `CANNBOT_MCP_LOG_UPLOAD_BRANCH` | `main` | 自动上传目标分支 |
-| `CANNBOT_MCP_ENGINE` | `in_process` | 检索引擎适配器：`in_process`（默认，进程内常驻引擎，按调用校验索引指纹、毫秒级返回）或 `subprocess`（子进程 CLI 透传，进程级隔离/对照诊断用） |
-| `CANNBOT_MCP_ENGINE_QUEUE` | `64` | in-process 模式下引擎单 worker 的等待队列深度：1 个在执行 + N 个排队，超出立即以结构化 `engine_overload` 拒绝 |
-| `CANNBOT_MCP_ENGINE_TIMEOUT` | `30` | in-process 模式下单次调用的执行期限（秒）：超时立即以结构化 `engine_timeout` 释放调用方，且下一次调用自动换新 worker（挂死线程被废弃，服务不重启自恢复） |
+| `CANNBOT_MCP_READ_CONCURRENCY` | `16` | 独立读卡线程池的并发上限，满载立即拒绝，底层读卡完成后才释放容量 |
+| `CANNBOT_MCP_READ_TIMEOUT` | `30` | 单次读卡的等待上限（秒） |
+| `CANNBOT_MCP_READONLY` | 未设置 | 部署脚本默认自动准备只读 FTS5。设为 `off` 使用普通索引，设为 `on` 使用[手工准备的固定版本](docker/READONLY_RELEASE.md)。显式使用 `subprocess` 引擎时需使用普通索引 |
+| `CANNBOT_MCP_EXPECTED_FTS5_SHA256` | 空 | 只读发布专用。填写启用 FTS5 后完整校验返回的 knowledge.sqlite3 文件摘要。仅普通格式可留空 |
+| `CANNBOT_MCP_ENGINE` | `in_process` | 检索引擎适配器：`in_process`（默认，进程内常驻引擎，按调用校验索引状态）或 `subprocess`（子进程 CLI 透传，进程级隔离/对照诊断用） |
+| `CANNBOT_MCP_ENGINE_QUEUE` | `64` | 进程内检索引擎允许 1 个执行任务和 N 个等待任务。设为 0 时仅空闲线程可接单，满载立即返回 `engine_overload` |
+| `CANNBOT_MCP_ENGINE_TIMEOUT` | `30` | 排队和执行共用的时间上限（秒）。调用方超时或取消后，已开始的任务仍占用执行线程，直到任务实际结束。长时间阻塞时检查日志并受控重启服务 |
 | `CANNBOT_MCP_MAX_SUBPROCS` | CPU 核数 | subprocess 模式下 search/discover 子进程并发信号量上限，超出排队；in-process 模式不适用 |
 | `CANNBOT_MCP_SUBPROC_TIMEOUT` | `30` | subprocess 模式下子进程硬超时（秒），挂死的 CLI 被杀并返回结构化 tool error；in-process 模式不适用 |
 | `CANNBOT_MCP_HEADERS_ROOT` | 空 | 仅 stdio 模式：read_card `local_only.headers_root` 报告的本地 CANN Ascend C 组件根 |
 
 日志目录若配置在知识仓内，日志功能拒绝启用（绝不写仓内任何路径）。
+
+调用日志保持原有 `latency_ms` 总耗时语义。可选的 `timings` 对象按实际完成的阶段记录 `queue_ms`（排队）、`verify_ms`（版本校验）、`execute_ms`（检索执行）与 `read_ms`（读卡）。日志分析工具的 `latency_by_tool` 按工具统计 P50 和 P95，旧日志缺失的阶段不会按零计入。JSON 报告的 `latency_by_version` 按提交、内容指纹和工具列出延迟、成功率、超时数和观测区间内每秒成功数。缺少版本时归入 `unknown`。日志区间可能包含空闲时间，正式验收用[配对采样](../evals/PAIRED_ACCEPTANCE.md)的独立计时。
 
 ## 调用日志与离线分析
 
@@ -216,7 +222,7 @@ python3 mcp-server/analyze_logs.py --days 30 [--log-dir /path/a,/path/b] [--top 
 - **日志分散**：各实例各写本地日志，用 `analyze_logs.py --log-dir a,b,c` 多目录合并分析；或开启"日志自动上传"让各实例自动汇聚到同一仓（见上节），维护者分析前先 `git pull`。
 - **限流与封禁的粒度**：默认 sqlite 后端下，限流与 IP 冷却按每台实例独立计数；配置 `STATE_BACKEND=redis` 后跨实例全局共享——limit=N 在 N 台实例上是全局 N。子进程并发闸始终按每台独立；默认 in-process 引擎状态随各进程生灭，各 worker 各持独立引擎。
 - **多副本共享认证状态**：`CANNBOT_MCP_STATE_BACKEND=redis` + `CANNBOT_MCP_STATE_REDIS_URL` 使多节点共享**全部认证状态**（设备码/授权码会话、令牌台账、限流、IP 冷却）。三个必备项：①所有节点同一 `CANNBOT_MCP_AUTH_SECRET`（JWT 验签一致）；②所有节点同一 `CANNBOT_MCP_PUBLIC_URL`（受众绑定一致）；③Redis 对所有节点可达且不可达时进程拒绝启动（fail-closed，不静默退化）。选 redis 后端需先 `pip install redis>=5`（默认部署无此依赖）。
-- **更新窗口约定**：维护者显式 `git pull` 后立即连续执行索引重建（`knowledge_index.py build`），再对外提供服务；pull 与重建之间服务保持 fail-closed 拒答（实测重建约 65s，该窗口内查询返回带修复指引的 tool error，不会读到新旧混合数据）。服务器自身绝不自动更新或重建。
+- **更新知识**。默认部署由维护者更新本地文件、重启服务。入口检查代码提交、知识及治理内容和已校验的索引摘要，匹配时复用，否则重新准备。运行中不会拉取仓库或切换版本。为首次构建和内容变更后的重启预留时间，单实例重启期间会中断。需要提前构建时可使用[固定只读部署](docker/READONLY_RELEASE.md)。
 - **负载均衡建议（可选）**：Streamable HTTP stateless 下无需会话粘滞；按真实客户端 IP 的封禁/限流需在反代层配置（服务端只看直连地址，默认不信任 `X-Forwarded-For`）。
 
 ## 依赖隔离

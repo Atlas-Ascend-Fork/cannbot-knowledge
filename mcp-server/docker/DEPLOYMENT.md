@@ -51,7 +51,7 @@ docker compose up -d --build
 
 > 检索索引卷挂在 `:ro` 知识仓 bind 之下的 `artifacts/`；该目录被 gitignore，全新克隆不带它，而 Docker 29.x 在只读层上无法为嵌套卷创建挂载点，缺这一步 `up` 会报 `mkdirat ... artifacts: read-only file system`。已有 `artifacts/` 的旧部署无需关心。
 
-首次启动包含构建镜像与容器内构建检索索引（约 1~3 分钟），进度用 `docker compose logs -f cannbot-mcp` 观察，出现 `starting cannbot-knowledge mcp server` 即就绪。
+首次部署或从旧镜像升级时，请执行上面的 `--build` 命令更新容器入口。入口在索引卷内准备只读快照，完整校验单库 FTS5 索引后预热。构建时间取决于语料和资源配额，请为启动探针预留时间。用 `docker compose logs -f cannbot-mcp` 观察进度，用 `GET /ready` 核对 `readonly=true` 和 `version.fts5=1`。
 
 ### 3. 验证
 
@@ -79,7 +79,8 @@ Docker 卷 cannbot-mcp-auth  ──────────►  /data/auth      
 
 - **知识仓只读**：`/data/repo` 以 `:ro` 挂载，容器内任何进程写入（`artifacts` 卷除外）都会得到 `Read-only file system`。这把服务器"对知识仓严格只读"的代码约束在系统层面再锁一次。
 - **认证状态持久化**：entrypoint 把 `CANNBOT_MCP_AUTH_DB` 固定到 `/data/auth` 卷（设备码/授权码会话、API key 库、StateStore、`auth.key` 签名密钥都在该目录），容器重建/重启后已签发令牌与已生成 API key 全部存活。未配置该卷时状态会落进容器层，重建即丢——不要删这个挂载。密钥轮换或在镜像重建间保持令牌有效：在 `tokens.env` 显式设置 `CANNBOT_MCP_AUTH_SECRET`（env 优先于 key 文件）。
-- **docker-entrypoint.sh**（每次容器启动执行）：校验 `knowledge/` 非空（防止挂错目录后静默服务空库）→ 索引缺失或与知识卡不一致（宿主机 `git pull` 过）时在容器内重建，重建与查询均只使用镜像内置依赖（PyYAML、git——git 用于记录索引与查询的 commit provenance）→ 修正日志与索引卷属主 → 以 `setpriv` 降权到 uid 1000 启动服务器。任何一步失败容器即退出，由重启策略退避重试——服务保持 fail-closed，绝不用过期索引对外作答。
+- **启动流程**。入口准备日志、认证与索引卷后，切换到 UID 1000。首次部署将知识和治理文件复制到卷内 `mcp-cache/`，构建并完整验证一个 SQLite 索引。服务使用只读副本，主机上的源码和本地 Skill 索引不变。已验证缓存通过检查时会打印 `reusing verified FTS5 snapshot`。同一缓存仅供一个运行实例使用。
+- **容量与恢复**。为新旧两份快照及完整校验时的临时数据库留足空间。若异常退出遗留 `build-*` 或出现 `unexpected deployment cache`，先停服务，隔离该索引卷中的 `mcp-cache/` 后重新启动。请保留认证卷和日志卷。
 - **init: true**：容器内微型 init 进程收割僵尸进程；默认 in-process 检索引擎不逐调用 fork 子进程，但显式切回 `CANNBOT_MCP_ENGINE=subprocess` 或诊断性子进程仍可能留下孤儿，长期运行保留兜底。
 - **restart: unless-stopped**：Docker daemon 重启、宿主机重启、进程崩溃都自动拉起；只有手动 `docker stop` 过才不拉。
 
@@ -91,6 +92,7 @@ Docker 卷 cannbot-mcp-auth  ──────────►  /data/auth      
 | `PIP_INDEX_URL` | `https://pypi.org/simple` | 构建镜像时的 pip 源。网络到官方源慢时，在 `mcp-server/docker/.env` 写 `PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple`（或所在网络可达的内网镜像）后重新 `up -d --build` |
 | 端口映射 | `8090:8090` | 宿主机端口冲突时改 `compose.yaml` 的 `ports` 左值，客户端地址同步调整 |
 | 令牌与服务器行为 | — | `CANNBOT_MCP_TOKENS`、限流、子进程闸等全部环境变量见 [README.md](../README.md)，可写进 `tokens.env` 一并注入 |
+| `CANNBOT_MCP_READONLY` | 未设置 | 默认自动准备 FTS5 只读快照。需要兼容普通索引时在 `tokens.env` 设为 `off`。手工预构建使用[固定只读部署](READONLY_RELEASE.md) |
 | `CANNBOT_MCP_SUBPROC_TIMEOUT` | 镜像内固化为 `60` | 仅 `CANNBOT_MCP_ENGINE=subprocess` 模式生效的子进程超时;服务器默认 30 秒在慢查询下可能被打满,镜像默认放宽到 60;默认 in-process 引擎无子进程。可在 `tokens.env` 覆盖 |
 
 ## 日常运维
@@ -102,7 +104,7 @@ cd <仓库根> && git pull
 docker restart cannbot-mcp
 ```
 
-重启时 entrypoint 检测到卡片变化（卡集合、size/mtime、治理指纹）自动重建索引（约 1~3 分钟），期间服务短暂不可用——与 [README.md](../README.md) 的更新窗口约定等价：宁可短暂停机，也不读新旧混合数据。知识无变化的普通重启只做校验，秒级完成。
+重启时入口按提交、知识与治理文件内容、索引摘要检查缓存。缓存过期或索引损坏时自动重建，完整校验失败则退出。运行期间不会定时拉取仓库，宿主机的改动在重启后生效。
 
 ### 令牌增删
 
@@ -144,7 +146,7 @@ sudo python3 mcp-server/analyze_logs.py --days 30 \
 | `docker rm -f` 后重建容器 | 不受影响 | 保留 | 保留 |
 | `docker compose down -v` | 不受影响 | **删除** | **删除** |
 
-索引是可重建产物：`down -v` 后下次启动自动重建，只损失首次启动时间。
+索引可重建。请勿用 `down -v` 修复索引，它还会删除日志卷及认证卷。
 
 ## 迁移到另一台机器
 
@@ -154,7 +156,7 @@ sudo python3 mcp-server/analyze_logs.py --days 30 \
 |---|---|
 | 1 | 新机安装 Docker 与 Compose v2 |
 | 2 | `git clone` 本仓（推荐），或拷贝 `mcp-server/docker/` 目录（Dockerfile、compose.yaml、docker-entrypoint.sh、.dockerignore 全在其中） |
-| 3 | 知识仓就位：克隆后由首次启动自动建索引；或连同 `artifacts/` 一起 rsync，跳过首次构建 |
+| 3 | 知识仓就位，预建 `artifacts/` 挂载点。首次启动由入口自动构建快照 |
 | 4 | 生成 `tokens.env`（见三步部署） |
 | 5 | `docker compose up -d --build` |
 | 6 |（可选）搬旧日志：rsync 旧机 `docker volume inspect -f '{{.Mountpoint}}' cannbot-mcp-logs` 指向的目录到新机同位置 |
