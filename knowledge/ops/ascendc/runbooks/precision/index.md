@@ -555,3 +555,11 @@
 
 - [Ascend 950 MXFP8：E8M0 尺度 NZ 方向与 L1 双缓冲](mxfp8_cube_load_l0_mx_scale_dn_nd_to_nz_double_buffer_950.md)：在 Ascend 950（arch35）MXFP8 Cube 矩阵乘（MmadMx）中，LoadDataToL0AMx 与 LoadDataToL0BMx 要求 L1 侧 E8M0 块尺度按规约轴方向精确配对 CopySingleMXScaleDNToNZ 或 CopySingleMXScaleNDToNZ（混用将静默产生 rel_l2 > 0.1 错位），并通过驻留 K/V 尺度外提与流式 P/dS 尺度双缓冲在 32K 反向中削减 1.6 ms 停顿。
 - [MXFP8 注意力前反向：FP32 LSE 与量化 P 行质量分母契约](mxfp8_fa_forward_row_sum_lse_vs_quant_p_mass_contract_950.md)：在 Ascend 950 MXFP8/FP8 量化 FlashAttention 前向 O = P_quant @ V_quant 与反向梯度联合对齐中，辨析量化前 FP32 row_sum（及 LSE = m + log(row_sum_fp32)）与量化后 P_quant 实际行质量两种归一化分母契约；跨约定混用前向 O 与反向 D = rowsum(dO * O) 会引入约 0.019 的因果 rel_l2 漂移。
+
+- [310b 环形 K 尾边界：chunksM 丢尾与 K%16≠0 尾块](chunksm_division_drops_k_tail_chunk.md)：310b 环形路线两类 K 尾错误：chunksM=K/KC 整除丢最后一段 k（确定性 mr≈0.0025，改 ceil）；K%16≠0 尾块需 kw=Ceil16(klen)、ZeroHalo 环槽补零与 A 右补零（K=2056/6888 PASS）。
+- [dav-m200 向量 repeat 步长与掩码陷阱](dav_m200_mixed_dtype_cast_repeat_stride.md)：dav-m200 repeat-form 向量指令的三类步长/掩码陷阱：混合 dtype Cast 的源/目的 repeat 步长、逐 lane Sub 的 src1BlkStride=1，以及 Duplicate 掩码位选 1.0 落错 lane 需每列一 repeat；均给出修复配方与实测信号。
+- [310P FP32 精度判定：rtol 主判据、K=1 探针与 fp16 指纹](eco_float32_rtol_main_criterion_single_limb_reject.md)：310P FP32 精度路线判定链：主判据是 rtol=2^-10（单 hi limb 必挂）、K=1 探针区分输入舍入与累加顺序、fp16 指纹/eager-parity 门判断单链是否足够、最终输出逐案引擎矩阵避免过度补偿。
+- [310b V4 打包路线：宽度边界、三平面循环与四平面缓存](n_mod_16_packed_datacopyparams_blocklen_truncation.md)：310b fp32→fp16 三平面打包路线综合：SplitPackBEx 的 N%16 步长截断与 cw 非 NB 倍数丢尾 tile、kc×plane 双层循环折叠导致只算 hi·hi，以及 L1 四平面缓存（Nd2Nz 6→4、耗时比 0.915–0.986×）。
+- [raw Mmad BMM 接通 ND2NZ 与 L0C 读出](raw_mmad_bmm_nd2nz_l0c_readout.md)：Ascend310P3 的 raw Mmad BMM 可按 GM→L1 ND2NZ、L1→L0、FP32 L0C 累加、UB→GM 组织；缓冲区须按 DataCopy 的实际传输单位分配。
+- [指针键staging缓存被地址回收污染](tensor_pointer_keyed_cache_address_reuse.md)：torch分配器跨调用复用data_ptr，ptr+shape+dtype或ptr+version缓存均可能命中旧内容；持源引用只是必要边界。
+- [hi/lo 高低位实现陷阱：UB 偏移单位与交叉项尺度](ub_offset_unit_half_float_mismatch_hi_lo_overlap.md)：hi/lo 双 limb 实现的两类高频错：UB 半字/浮字偏移单位混用致 lo limb 覆盖 hi limb 尾部（指纹只有 hi limb 错）；SQ 交叉项漏乘 2^-15 以 32768 倍进入累加，需在每次 Add 前复标。

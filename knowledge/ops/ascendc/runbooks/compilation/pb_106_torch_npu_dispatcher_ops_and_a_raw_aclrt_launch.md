@@ -2,11 +2,11 @@
 type: Runbook
 title: "torch_npu dispatcher ops and a raw ACLRT_LAUNCH_KERNEL are NOT stream-ordered against each other"
 description: "torch_npu dispatcher op 与裸 ACLRT_LAUNCH_KERNEL 不做流序——raw launch 前的 host 暂存（pad/narrow/copy_）会与其竞争，间歇产出全零；正确的解法是 kernel 内处理或显式同步"
-tags: [task.debugging, topic.compilation]
+tags: [task.debugging, topic.compilation, topic.implementation.synchronization]
 status: stable
 sources: []
 created_at: "2026-09-15T16:00:00Z"
-updated_at: "2026-09-20T00:00:00Z"
+updated_at: '2026-12-22T00:00:00Z'
 platforms: ["310p"]
 aliases: ["PB-106"]
 ---
@@ -406,3 +406,230 @@ private:
 - **验证过的平台**：310p（以正文验证信号为准）。
 - **适用粒度**：`operator_family`——与该卡所述 API/机制/缺陷族相同的场景。
 - **不适用/未验证场景**：未在正文验证信号中列出的平台、dtype、shape 与该 API 变体；跨平台迁移须重新验证。
+
+## 补充案例：raw ACLRT launch 前 fresh tiling 的 MISS 同步
+
+以下为 2026-12 在 FFN 大型 MoE epilogue 上补充的实测案例，保留原卡「torch_npu dispatcher op 与 raw launch 不保流序」的排障入口；原卡的一般规则（优先删除 host staging 或显式排序）仍然适用，本案例补充的是 shape-keyed tiling cache MISS 分支的受控流级 drain。
+
+### 适用场景
+- 工程形态：torch lazy H2D staging + ACLRT raw-launch 的混合 host 路径。
+- API 路径：`tilingBuf.copy_(cpu)`、`aclrtSynchronizeStream`、shape-keyed tiling cache。
+- 验证过的平台与 CANN 版本：Ascend310P3（dav-m200 / NpuArch 2002），CANN 9.0.0；frontmatter 仅登记 `310p`。
+- 适用粒度：`platform_wide`。
+- 路线优先级：`recommended_fastpath`。
+- 明确不适用 / 未验证场景：所有 staging 都走同一 raw stream 的纯 AscendC 路径不适用；缓存 hit 的同步省略依赖既有完成纪律。
+
+### 现象
+FFN 大型 MoE 混合路径出现 NaN 和野寻址，较小用例常因时序侥幸通过。首次 launch 某组 tiling 时最明显，重复运行非确定；裸 vendor mm 对照不能复现。
+
+### 根因
+tiling cache MISS 时，`copy_` 是 torch lazy 队列操作，紧接着的 ACLRT raw launch 不自动等待它。kernel 因读到尚未写完的 tiling 而得到疯狂的 m/n/stride，产生 NaN 或越界。cache HIT 的内容已经由既往同步沉淀，不需要每次重复同步。
+
+### 解决配方
+修前 `StageTiling`，H2D 后直接入缓存并返回：
+
+```cpp
+at::Tensor StageTiling(const FFNTilingData &td, const at::TensorOptions &byteOpt, const std::string &key)
+{
+    {
+        std::lock_guard<std::mutex> lk(gTilingCacheMu);
+        auto it = gTilingCache.find(key);
+        if (it != gTilingCache.end()) {
+            return it->second;
+        }
+    }
+    at::Tensor cpu = at::empty({A20_TILING_BUF_BYTES}, byteOpt.device(at::kCPU));
+    std::memcpy(cpu.data_ptr(), &td, sizeof(td));
+    at::Tensor gm = at::empty({A20_TILING_BUF_BYTES}, byteOpt);
+    gm.copy_(cpu);
+    std::lock_guard<std::mutex> lk(gTilingCacheMu);
+    if (gTilingCache.size() > 256) {
+        gTilingCache.clear();
+    }
+    gTilingCache.emplace(key, gm);
+    return gm;
+}
+```
+
+修后 `StageTiling`，fresh staging 后强制 drain：
+
+```cpp
+at::Tensor StageTiling(const FFNTilingData &td, const at::TensorOptions &byteOpt, const std::string &key)
+{
+    {
+        std::lock_guard<std::mutex> lk(gTilingCacheMu);
+        auto it = gTilingCache.find(key);
+        if (it != gTilingCache.end()) {
+            return it->second;
+        }
+    }
+    at::Tensor cpu = at::empty({A20_TILING_BUF_BYTES}, byteOpt.device(at::kCPU));
+    std::memcpy(cpu.data_ptr(), &td, sizeof(td));
+    at::Tensor gm = at::empty({A20_TILING_BUF_BYTES}, byteOpt);
+    gm.copy_(cpu);
+    // PB-106 (load-bearing): the consuming launch is a RAW ACLRT launch which can
+    // jump ahead of this lazy H2D copy — drain on fresh staging only (cache hits
+    // are settled by construction). Missing this = wild-tiling NaN (big-MoE repro).
+    aclrtSynchronizeStream(c10_npu::getCurrentNPUStream().stream(false));
+    std::lock_guard<std::mutex> lk(gTilingCacheMu);
+    if (gTilingCache.size() > 256) {
+        gTilingCache.clear();
+    }
+    gTilingCache.emplace(key, gm);
+    return gm;
+}
+```
+
+修前 `LaunchEpilogue` 的独立 tiling 分支同样缺 drain：
+
+```cpp
+void LaunchEpilogue(const at::Tensor &srcBase, int64_t rowOff, const at::Tensor &biasF,
+                    const at::Tensor &dstBase, int64_t dstRowOff, int64_t m, int64_t nSrc, int64_t nDst,
+                    int actCode, bool glu, bool hasBias, const at::Tensor &ws)
+{
+    const at::Tensor &src = srcBase.narrow(0, rowOff, m);
+    const at::Tensor &dst = dstBase.narrow(0, dstRowOff, m);
+    auto *platform = platform_ascendc::PlatformAscendCManager::GetInstance();
+    const int64_t coreNum = static_cast<int64_t>(platform->GetCoreNumAiv());
+    constexpr int64_t RB = 32;
+    constexpr int64_t BC = 256;
+    const int64_t colBlocks = (nDst + BC - 1) / BC;
+    const int64_t rowBlocks = (m + RB - 1) / RB;
+    const int64_t total = rowBlocks * colBlocks;
+    const int64_t used = std::min<int64_t>(total, coreNum);
+    const int64_t base = total / used;
+    const int64_t rem = total % used;
+
+    EpiTilingHost td;
+    td.m = static_cast<uint32_t>(m);
+    td.nSrc = static_cast<uint32_t>(nSrc);
+    td.nDst = static_cast<uint32_t>(nDst);
+    td.act = static_cast<uint32_t>(actCode);
+    td.glu = glu ? 1 : 0;
+    td.hasBias = hasBias ? 1 : 0;
+    td.totalBlocks = static_cast<uint32_t>(total);
+    td.formerCores = static_cast<uint32_t>(rem);
+    td.formerBlocks = static_cast<uint32_t>(base + 1);
+    td.tailBlocks = static_cast<uint32_t>(base);
+    {
+        static int dbg = [] {
+            const char *e = std::getenv("FFN_EPI_DEBUG");
+            return e != nullptr ? std::atoi(e) : 0;
+        }();
+        td.pad0 = static_cast<uint32_t>(dbg);
+    }
+
+    // tiling content is a pure function of these fields (bases are launch args)
+    std::string key = "epi_" + std::to_string(m) + "_" + std::to_string(nSrc) + "_" + std::to_string(nDst) +
+                      "_" + std::to_string(actCode) + (glu ? "g" : "n") + (hasBias ? "b" : "-");
+    at::Tensor tilingBuf;
+    {
+        std::lock_guard<std::mutex> lk(gTilingCacheMu);
+        auto it = gTilingCache.find(key);
+        if (it != gTilingCache.end()) {
+            tilingBuf = it->second;
+        } else {
+            at::Tensor cpu = at::empty({256}, at::TensorOptions().dtype(at::kByte));
+            std::memcpy(cpu.data_ptr(), &td, sizeof(td));
+            tilingBuf = at::empty({256}, src.options().dtype(at::kByte));
+            tilingBuf.copy_(cpu);
+            if (gTilingCache.size() > 512) {
+                gTilingCache.clear();
+            }
+            gTilingCache.emplace(key, tilingBuf);
+        }
+    }
+    const uint32_t blockDimV = static_cast<uint32_t>(used);
+    EXEC_KERNEL_CMD(ffn_epi_310p, blockDimV, src, biasF, dst, ws, tilingBuf);
+}
+```
+
+修后 `LaunchEpilogue`：
+
+```cpp
+void LaunchEpilogue(const at::Tensor &srcBase, int64_t rowOff, const at::Tensor &biasF,
+                    const at::Tensor &dstBase, int64_t dstRowOff, int64_t m, int64_t nSrc, int64_t nDst,
+                    int actCode, bool glu, bool hasBias, const at::Tensor &ws)
+{
+    const at::Tensor &src = srcBase.narrow(0, rowOff, m);
+    const at::Tensor &dst = dstBase.narrow(0, dstRowOff, m);
+    auto *platform = platform_ascendc::PlatformAscendCManager::GetInstance();
+    const int64_t coreNum = static_cast<int64_t>(platform->GetCoreNumAiv());
+    constexpr int64_t RB = 32;
+    constexpr int64_t BC = 256;
+    const int64_t colBlocks = (nDst + BC - 1) / BC;
+    const int64_t rowBlocks = (m + RB - 1) / RB;
+    const int64_t total = rowBlocks * colBlocks;
+    const int64_t used = std::min<int64_t>(total, coreNum);
+    const int64_t base = total / used;
+    const int64_t rem = total % used;
+
+    EpiTilingHost td;
+    td.m = static_cast<uint32_t>(m);
+    td.nSrc = static_cast<uint32_t>(nSrc);
+    td.nDst = static_cast<uint32_t>(nDst);
+    td.act = static_cast<uint32_t>(actCode);
+    td.glu = glu ? 1 : 0;
+    td.hasBias = hasBias ? 1 : 0;
+    td.totalBlocks = static_cast<uint32_t>(total);
+    td.formerCores = static_cast<uint32_t>(rem);
+    td.formerBlocks = static_cast<uint32_t>(base + 1);
+    td.tailBlocks = static_cast<uint32_t>(base);
+    {
+        static int dbg = [] {
+            const char *e = std::getenv("FFN_EPI_DEBUG");
+            return e != nullptr ? std::atoi(e) : 0;
+        }();
+        td.pad0 = static_cast<uint32_t>(dbg);
+    }
+
+    // tiling content is a pure function of these fields (bases are launch args)
+    std::string key = "epi_" + std::to_string(m) + "_" + std::to_string(nSrc) + "_" + std::to_string(nDst) +
+                      "_" + std::to_string(actCode) + (glu ? "g" : "n") + (hasBias ? "b" : "-");
+    at::Tensor tilingBuf;
+    {
+        std::lock_guard<std::mutex> lk(gTilingCacheMu);
+        auto it = gTilingCache.find(key);
+        if (it != gTilingCache.end()) {
+            tilingBuf = it->second;
+        } else {
+            at::Tensor cpu = at::empty({256}, at::TensorOptions().dtype(at::kByte));
+            std::memcpy(cpu.data_ptr(), &td, sizeof(td));
+            tilingBuf = at::empty({256}, src.options().dtype(at::kByte));
+            tilingBuf.copy_(cpu);
+            aclrtSynchronizeStream(c10_npu::getCurrentNPUStream().stream(false));   // fresh-staging drain
+            if (gTilingCache.size() > 512) {
+                gTilingCache.clear();
+            }
+            gTilingCache.emplace(key, tilingBuf);
+        }
+    }
+    const uint32_t blockDimV = static_cast<uint32_t>(used);
+    EXEC_KERNEL_CMD(ffn_epi_310p, blockDimV, src, biasF, dst, ws, tilingBuf);
+}
+```
+
+### 设计决策
+禁止每次 launch 无差别执行全流同步：只有 fresh-cache MISS 在 `copy_` 后、raw launch 前执行一次有限 drain；HIT 直接复用已由 MISS 路径沉淀的 tiling，不重复同步。不把 torch allocator 的同流复用保证误当成 raw launch 与 lazy queue 的排序保证。路线为 `recommended_fastpath`。
+
+### 系统信息
+CANN 9.0.0 / Ascend310P3；`ffn_310p_host.cpp::StageTiling` 和 `LaunchEpilogue` 两条 tiling 生产链都需覆盖。
+
+### 预防
+- 标出每次 torch op 与 raw launch 的队列边界，尤其是刚分配的 GM buffer。
+- 优先做首次 cache MISS 与大 MoE 多 launch 测试。
+- cache HIT 能省略同步的前提是 MISS 分支已经 drain。
+
+### 验证信号
+来源为同一 big-MoE NaN 的 fresh-staging 修复。
+- 修前大 MoE 出现大量 NaN 和非确定行为（来源平台：310p；证据等级：tool_observed）。
+- 两处 MISS 路径补 drain 后，同一探针 `det=True、nf=0`（来源平台：310p；证据等级：tool_observed）。
+
+### 失效边界
+只解决 fresh tiling H2D 方向；raw 计算完成后接 torch op 的反向排序需要独立相位同步。未决项：其他 lazy staging 需按同一模型审计。其他平台未验证，推断可迁移。
+
+### 坏实践
+把 `copy_` 写成后立即 raw launch，或每次调用都同步却未真正理解 MISS/HIT 的必要条件。
+
+### 误诊
+先怀疑 bf16 widen 内容缓存和 vendor MatMul4_transdata；fresh tiling 的队列方向被单独证明后，不能把后续 vendor fault 也归入本卡。

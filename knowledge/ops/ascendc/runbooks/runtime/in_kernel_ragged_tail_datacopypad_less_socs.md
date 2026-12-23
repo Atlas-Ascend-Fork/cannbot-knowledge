@@ -1,156 +1,150 @@
 ---
 type: Runbook
-title: "in-kernel ragged tail on DataCopyPad-less SoCs"
-description: "in-kernel ragged tail on DataCopyPad-less SoCs"
-tags:
-- task.design
-- topic.architecture
-status: draft
+title: "dav-m200 count-block 重叠尾块双侧失配"
+description: "count-block 重叠尾块会让 GM/UB 同时失去 32B 对齐；改用对齐 bulk 加精确标量尾，保留 end-anchored overlap 的独立适用边界。"
+tags: [task.debugging, topic.data_movement, topic.alignment]
+status: stable
 sources: []
 created_at: "2026-09-16T00:00:00Z"
-updated_at: "2026-10-15T00:00:00Z"
+updated_at: '2026-11-19T00:00:00Z'
 platforms: ["310p"]
 aliases: ["ragged tail"]
 ---
 
-> **来源说明（2026-10-15）**：本卡内容来自车队私有实测/推理，暂无可公开复核的原始出处；按社区评审要求降为 draft，待补可复核来源后回升。
-# P-P201 — P-P201: A5Ops additive extension
+# dav-m200 count-block 重叠尾块双侧失配
 
-> 关联：同一 P-P201 主题已由既有卡 [p_p201_in_kernel_ragged_tail_on_datacopypad_less_socs.md](../performance/p_p201_in_kernel_ragged_tail_on_datacopypad_less_socs.md) 收录；本卡不再声明该 alias，仅作补充证据。
+## 现象
+
+在 Ascend310P3 的 Router kernel 中，为处理不足一个 32B block 的尾部，初版从 `count-block` 起再做一次“重叠尾块” `DataCopy`。当整块长度不是 32B 倍数时，这个重叠块的 GM 地址和 UB 地址会同时失去对齐；运行没有报错，但末 chunk 的若干行保留旧值，表现为确定性的错误 TopK ID 和 stale value。尝试寻找 `DataCopyPad` 兜底时，dav-m200 头文件又明确给出 `ASCENDC_REPORT_NOT_SUPPORT`。
 
 ## 适用场景
 
-- 适用平台与范围：soc=Ascend310P3 (dav-m200); cann=9.0.0; bisheng=n/a; op_class=elementwise。
-- 验证来源：soc=Ascend310P3; cann=9.0.0 (celu 310p 2026-08-06; add 310p 2026-08-08; is_finite 310p 2026-08-09; pows 310p 2026-08-09)。
+- 工程形态：AscendC kernel 直调，GM↔UB count 形块搬运及张量尾块。
+- API 路径：`DataCopy`、`GlobalTensor::GetValue/SetValue`、`DataCopyPad` 支持性检查。
+- 验证过的平台与 CANN 版本：Ascend310P3（dav-m200）+ CANN 9.0.0。
+- 适用粒度：`operator_family`，限相似连续行块及 count 形搬运。
+- 路线优先级：`recommended_fastpath`：对齐 bulk 加精确头尾，避免重叠块双侧失配。这里只否定 `count-block` 回退造成的 GM/UB 双侧非 32B 对齐；不一概否决原卡中地址对齐、写集幂等的 end-anchored overlap 路线。
+- 不适用/未验证场景：多核共享同一 32B 块的写所有权、stride/2D 搬运、其它 CANN 版本；这些需要另做所有权与对齐设计。
 
-**P-P201** — **in-kernel ragged tail on DataCopyPad-less SoCs** (promoted from CAND-DAV-M200-RAGGED-TAIL-IN-KERNEL, 2 independent ops): plain `DataCopy` at 256B-quantum counts for the bulk + block-0 scalar-staged tail — scalar GM loads → UB staging → `FetchEventID(S_V)`/`SetFlag`/`WaitFlag` S↔V interlocks → 64-lane padded compute (pad lanes garbage-safe, never stored) → scalar `GetValue` stores. Zero host staging (PB-106 race + extra copy eliminated); do NOT inherit upstream AlignUp copy lengths (GM OOR on ragged numels). celu 310p 2026-08-06 (5/5 T1, MERE=0) + add 310p 2026-08-08 (39/39 T1, 15/15 ragged PASS). Cross-ref [PB-105](../compilation/dav_m200_datacopypad_unsupported_both_directions.md)/[PB-106](../compilation/torch_npu_dispatcher_raw_launch_not_stream_ordered.md)/[EC-73](../compilation/ec_73_a_scalar_read_getvalue_raw_gm_deref_of_data_just_d.md)/[PB-22](../compilation/pb_22_mte2_datacopy_on_v220_cann_9_0_0_has_32_byte_8_fp3.md)/[OL-167](../compilation/ol_167_datacopy_count_form_silently_truncates_non_32b_ali.md)/[P-P202](../performance/p_p202_host_path_first_perf_on_slow_host_raw_launch_ker.md).
+## 判别方法
 
-- Former A5Ops ID: `P-P201`
-- Fusion disposition: `additive_new`
+先计算每个 copy 的两端地址，而不是只检查元素总数：`gm_byte_offset % 32` 与 `ub_byte_offset % 32` 都必须为零。尾部若采用 `count-block` 回退，要单独检查这个回退起点；它在普通块对齐时仍可能双侧失配。
 
-(promoted from CAND-DAV-M200-RAGGED-TAIL-IN-KERNEL, 2026-08-08 — 2 independent ops)
+安装头文件的直接观测为：
 
-`applies_to: soc=Ascend310P3 (dav-m200); cann=9.0.0; bisheng=n/a; op_class=elementwise`
-`verified_on: soc=Ascend310P3; cann=9.0.0 (celu 310p 2026-08-06; add 310p 2026-08-08; is_finite 310p 2026-08-09; pows 310p 2026-08-09)`
-`unverified_on: soc=Ascend310B, Ascend910 (DataCopyPad support differs per SoC — re-probe before relying); Ascend950PR (has DataCopyPad — pattern unnecessary there, use the pad API)`
+```text
+ASCENDC_REPORT_NOT_SUPPORT(false, "DataCopyPad from GM to VECIN / VECOUT");
+```
 
-**Principle**: when the target SoC lacks `DataCopyPad` (PB-105: dav-m200 reports
-`ASCENDC_REPORT_NOT_SUPPORT` in both directions, no SIMT fallback), solve the ragged-tail
-problem (`totalNum % 256B-quantum ≠ 0`) **in-kernel**, never by host-side pad+copy staging —
-host staging is doubly bad: an extra GM copy AND an active correctness race (PB-106: torch_npu
-dispatcher ops are not stream-ordered against a raw `ACLRT_LAUNCH_KERNEL`). A corollary for
-ports: upstream vendor kernels for these SoCs (e.g. ops-math `add_310p.h`) typically assume
-32B-aligned totals and `AlignUp` their copy lengths — that AlignUp is a GM out-of-bounds
-read/write on ragged numels. Do NOT inherit it; audit every upstream copy-length computation
-against the contract's ragged cases.
+因此不能把 `DataCopyPad` 当作 dav-m200 的可执行替代方案。初版全量输出还同时出现尾行 ID 错误和 value stale；这比单纯浮点 mismatch 更指向搬运未写回。
 
-**Recipe**: main body = plain `DataCopy` with counts aligned to the 256B quantum by
-construction (PB-22 satisfied structurally, zero padding buffers, branchless). Tail (block 0):
-scalar GM loads into a UB staging buffer → `FetchEventID(HardEvent::S_V)` +
-`SetFlag`/`WaitFlag` S↔V interlocks (the dav-m200-canonical scalar→vector handoff; cf. EC-73)
-→ 64-lane padded vector compute where pad lanes compute garbage-safely (saturating casts,
-clamped transcendentals) and their results are never stored → scalar `GetValue` stores back
-to GM.
+## 解决配方
 
-**Boundary caveat (lin_space 310p, 2026-08-09)**: the scalar-store tail is only safe because
-its stores start on the 256B bulk boundary — a scalar GM store that shares a **32B GM block**
-with another core's MTE3 `DataCopy` window (even on disjoint elements) tears intermittently
-(CAND-M200-CROSS-PIPE-32B-BLOCK-RACE). When a trimmed/split ownership boundary would create
-that overlap, use the identical-bytes overlap patch instead (recompute the neighbor chain
-into scratch UB, patch the overlap elements bit-identically, write the full aligned window
-with one aligned DataCopy) — zero scalar GM stores.
+初版的尾块因果段如下。两个 `Copy*Block(...count-block...)` 调用就是双侧对齐被破坏的位置：
 
-**Boundary caveat 2 — 64B-LINE granularity, same-core, deterministic (21_Scatter 310p, 2026-08-15)**:
-the scalar-store tail is only line-safe when the store's **64B line contains NO DMA-written
-valid data** — equivalently, the scalar stores start at a byte ≡ 0 (mod 64), or no `DataCopy`
-touched that line. A pure 2-byte `SetValue` whose line also holds MTE3-DMA-written bytes
-zero-clobbers the PRECEDING 32B block in EITHER issue order, same-core sequential
-(CAND-DAV-M200-SCALAR-STORE-DMA-LINE-CLOBBER) — the lin_space caveat above (same 32B block,
-cross-core, intermittent tear) is the narrower special case. The celu/add/is_finite/pows
-witnesses' tails all start at 256B-quantum boundaries (≡ 0 mod 64), exactly the geometry
-where the hazard does not fire; an unaligned-M scatter exposed it. **Universal drop-in
-replacement for ragged tails**: ONE overlapping 32B `DataCopy` anchored at the region END —
-dest `[base+cnt−ALIGN, base+cnt)`, count exactly one ALIGN block — never writes past the
-valid range, idempotently rewrites the last head lanes with identical bytes (anchor:
-内部路径（不公开）workspace/21_Scatter/kernel/scatter_kernel.h:374); on multi-core the host clamps nblk so
-no final per-core slice is sub-ALIGN.
+```cpp
+        const int32_t inputBlock = 32 / static_cast<int32_t>(sizeof(T));
+        const int32_t inputCount = rows * n_;
+        const int32_t inputAligned = inputCount & ~(inputBlock - 1);
+        const int64_t inputOffset = rowStart * n_;
+        if (inputAligned > 0) {
+            CopyInputBlock(inputOffset, 0, inputAligned, raw);
+        }
+        if (inputAligned != inputCount) {
+            CopyInputBlock(inputOffset + inputCount - inputBlock,
+                           inputCount - inputBlock, inputBlock, raw);
+        }
+```
 
-**Concrete anchor**: `output/npukernelbench-310p/src/kernels/celu/op_kernel/celu_vec.h:281`
-(S_V FetchEventID handoff); add 310p same recipe, S_V+V_S pair at
-内部路径（不公开）workspace/add/kernel/add_kernel.h:250-267 (workspace scratch, gitignored).
+```cpp
+        const int32_t valueBlock = 32 / static_cast<int32_t>(sizeof(T));
+        const int32_t valueAligned = outCount & ~(valueBlock - 1);
+        const int64_t outputOffset = rowStart * k_;
+        if (valueAligned > 0) {
+            CopyOutputBlock(outputOffset, 0, valueAligned, selectedOut);
+        }
+        if (valueAligned != outCount) {
+            CopyOutputBlock(outputOffset + outCount - valueBlock,
+                            outCount - valueBlock, valueBlock, selectedOut);
+        }
+        const int32_t idAligned = outCount & ~3;
+        if (idAligned > 0) {
+            CopyIdsBlock(outputOffset, 0, idAligned, ids);
+        }
+        if (idAligned != outCount) {
+            CopyIdsBlock(outputOffset + outCount - 4, outCount - 4, 4, ids);
+        }
+```
 
-**Evidence**:
-- celu 310p (2026-08-06, first instance): Pass A 5/5 OVERALL_T1 + MERE=0 vs CANN, det 5/5,
-  perf 0.8765× vs CANN (device-event symmetric, OL-163).
-- add 310p (2026-08-08, promoting instance): 39-case sign_off contract with 15/39 ragged
-  cases (numel % 8 ≠ 0) — all 15 PASS, 13 of them MARE=0; overall 39/39 PASS_T1, det 39/39,
-  median wall 1.198× vs on-device aclnnAdd. Upstream `add_310p.h`'s AlignUp assumption would
-  have GM-overrun on exactly these cases.
-- is_finite 310p (2026-08-09, 3rd instance): the upstream `#else` (non-220x) tail's
-  `CeilAlign(tailDataCount, dataBlock)` copy length confirmed-by-inspection as exactly the
-  GM-OOR trap this pattern warns about; replaced with the block-0 scalar-staged recipe
-  (S_V/V_S FetchEventID interlocks, padded-lane garbage-safe compute, scalar stores).
-  15+ ragged cases (n=1,7,9,55,451,4095,4097,8191,1009,12291,32771) all bit-exact;
-  42/42 PASS_T1, det 42/42.
-- lin_space 310p (2026-08-09, 4th instance): the upstream c220 DataCopyPad trim was
-  reimplemented with the identical-bytes overlap patch (see boundary caveat above —
-  the plain scalar-store trim raced at 32B-block granularity, det 39/41) → 41/41
-  bit-exact vs A3 capture, det 41/41, 30× racy-case stress CLEAN. Side observation:
-  unaligned-start `DataCopy` (UB→GM) works on the m200 runtime (last-core reverse window
-  starts mid-block on ragged tails) — not SDK-guaranteed, observed OK across the 30× stress.
-- pows 310p (2026-08-09, 5th instance): block-0 scalar-staged tail on the six-fast-path
-  scalar-exponent kernel; 10 ragged/prime-numel cases all bit-exact; overall 34/34 PASS_T1,
-  det 34/34 (bitwise int32-view compare — see CAND-NAN-SAFE-DET-BITWISE), perf 1.21× wall /
-  1.09× device-event vs on-device CANN torch.pow.
-- histogram_v2 310p (2026-08-09, 6th instance): TWO upstream over-read shapes caught at
-  source-audit, both fixed kernel-side — (a) AlignUp copy lengths reading past numel on
-  ragged tails (the trap this pattern's corollary names), (b) a fixed 32-element `DataCopy`
-  of the 1-element min/max scalars (128B over-read past a 4B tensor). Scalar
-  `GlobalTensor::GetValue` is the clean replacement for tiny/unaligned reads — no tail
-  machinery needed at that size. Both are survivable under GE page-granular allocation but
-  wrong under raw-launch torch tensors. 164/164 bit-exact, det 164/164.
-- 21_Scatter 310p (2026-08-15, 7th instance): scatter-accumulate STAGE/DELTA regimes with
-  ragged M up to 141.5M — the scalar-SetValue tail of this recipe broke at head ≡ 32
-  (mod 64) via boundary caveat 2 above; replaced with the M-anchored overlapping 32B
-  DataCopy + host nblk clamp, bit-exact vs aten CPU `scatter_` on 22 geometries ×
-  {fp32,fp16,bf16} × {add,multiply,None} × {STAGE,DELTA} × {1-core,auto-core}; Pass A 47/47
-  OVERALL_T2, Pass B 501/501, det 47/47.
+实际修复后的完整输入与输出 helper（逐字恢复）。bulk 只覆盖对齐前缀，余下元素用 `GlobalTensor` 标量访问精确写读，不再回退到重叠块：
 
-- group_norm_silu 310p (2026-08-17, 8th instance — and the DEVICE-PROVEN reason the
-  block-0-only restriction exists): on-device bisect (constant-input probes + block-census
-  debug kernels, 3/3 repro) showed multi-core scalar GM stores are dropped under
-  concurrency even with per-core EXCLUSIVE 32B datablocks (promoted as PB-119) — the
-  block-0 scalar tail is not a conservative convention but a necessity: exactly ONE core
-  may issue scalar stores. The shipped kernel went one step further — zero scalar GM
-  stores at all (single-writer-per-32B-block ownership, aligned DataCopy-only stores,
-  UB lane-picking for ragged row edges) → 68/68 PASS, det 68/68. Also bounds the lin_space
-  side observation above: unaligned-start DataCopy works STANDALONE but lost data under
-  concurrency here — do not rely on it in multi-core kernels.
+```cpp
+    __aicore__ inline void LoadInput(int64_t srcOffset, int32_t count, LocalTensor<T> raw)
+    {
+        const int32_t block = 32 / static_cast<int32_t>(sizeof(T));
+        const int32_t bulk = count & ~(block - 1);
+        if (bulk > 0) {
+            DataCopy(raw[0], xGM_[srcOffset], bulk);
+            PipeBarrier<PIPE_ALL>();
+        }
+        for (int32_t j = bulk; j < count; ++j) {
+            raw.SetValue(j, xGM_.GetValue(srcOffset + j));
+        }
+    }
 
+    __aicore__ inline void StoreOutputs(int64_t dstOffset, int32_t count,
+                                        LocalTensor<T> values, LocalTensor<int64_t> ids)
+    {
+        const int32_t valueBlock = 32 / static_cast<int32_t>(sizeof(T));
+        const int32_t valueBulk = count & ~(valueBlock - 1);
+        if (valueBulk > 0) {
+            DataCopy(valuesGM_[dstOffset], values[0], valueBulk);
+        }
+        for (int32_t j = valueBulk; j < count; ++j) {
+            valuesGM_.SetValue(dstOffset + j, values.GetValue(j));
+        }
+        const int32_t idBulk = count & ~3;
+        if (idBulk > 0) {
+            DataCopy(idsGM_[dstOffset], ids[0], idBulk);
+        }
+        for (int32_t j = idBulk; j < count; ++j) {
+            idsGM_.SetValue(dstOffset + j, ids.GetValue(j));
+        }
+        PipeBarrier<PIPE_ALL>();
+    }
+```
 
-- swi_glu 310p (2026-08-14, 9th instance, FIRST split-input-class, DEVICE-RUN):
-  benchmark-acceptance lane SwiGLU (chunk→silu→mul) on dav-m200 — only 1/41 cases is
-  32B-unaligned (L=65 fp32, bench_0-class ragged shape); the block-0 scalar-staged tail
-  (S_V/V_S FetchEventID interlocks) handles it AND the unaligned B-half run starts the
-  chunk split induces. The other 40 cases take the aligned plain-DataCopy path with counts
-  32B-quantum by construction (PB-22 structural, no DataCopyPad — PB-105). Acceptance 41/41
-  (23/41 bit-exact), det 41/41. Confirms the recipe composes with CAND-A5OPS-0021 zero-copy
-  split-input offset math — the tail must cover both halves' runs, not just a flat tail.
+## 设计决策
 
-- reduce_sum 310p (2026-08-17, 10th instance — PERF-side application, reduction op not
-  elementwise): the ragged dim=0 path was a single-core scalar-GM-load loop (3861µs on
-  [100,2007] fp16 vs 3.9µs vendor); re-expressing it as the head-tail-split two-pass
-  (aligned bulk quanta + in-kernel ragged head/tail, no host staging) brought the case to
-  106µs (+3550%). Confirms the recipe transfers beyond elementwise to reduction kernels
-  whose raggedness is in the reduction INPUT extent. NOTE the multi-core scalar-STORE
-  direction of this op hit PB-124 — loads reliable, stores not; output went all-MTE3
-  instead of this pattern's scalar-store tail.
-**Other instances (predicted)**: any elementwise or pointwise-with-broadcast op ported to
-dav-m200 (or other DataCopyPad-less SoCs) whose numel contract admits non-quantum-aligned
-totals; same recipe covers the copy-out direction.
+选择“对齐 bulk + 标量尾”而不是重叠读写，因为后者虽然避免越界，却没有解决两端地址对齐。末 chunk 按真实 `rows` 处理，删除为了凑块而回延伸行的做法。该方案优先保证单写者与精确尾语义；多核场景仍须保证一个 32B 块只有一个写者。
 
-**Cross-ref**: PB-105 (DataCopyPad absent on dav-m200), PB-106 (why host staging races), EC-73
-(scalar-read-after-DMA fence), PB-22 (alignment quantum), OL-167 (no host pad+narrow
-papering), P-P202 (host-path counterpart). backend=ascendc.
+## 系统信息
 
----
+- kernel：`kernel/op_kernel/router.cpp` 的输入、value 和 ID 搬运路径。
+- SDK：`dav_m200/kernel_operator_data_copy_impl.h` 的 `DataCopyPad` 支持性实现。
+- 验证：冻结 CPU golden 的 ID 严格相等和 value eco 比对。
+
+## 预防
+
+- 审查所有尾块公式时，同时写出 GM/UB 的字节地址取模。
+- 在 m200 上先检查头文件支持性，不把其它平台的 `DataCopyPad` 经验直接移入。
+- 给末行使用独立 sentinel，能区分 stale 未写与计算错误。
+
+## 验证信号
+
+- 初版全量比对工具汇总为 `PASS=9`、`FAIL=41`，严格 ID 相等仅部分成立；失败包含末行索引损坏和 value 异常（来源平台：310p；证据等级：tool_observed）。
+- 改成对齐 bulk 与标量尾、并完成另外两个独立数值修复后，全量精度为 `PASS=50`、`FAIL=0`，ID 严格相等全部通过（来源平台：310p；证据等级：artifact_verified）。本卡的对齐归因由失配地址公式和实际尾行信号绑定，终态不作为单变量消融。
+
+## 失效边界
+
+当前标量尾路径在单写者场景验证；多核并发写同一 32B 块时不应直接复制。二维 stride、非连续 layout、其它 CANN 版本未验证。未决项：对多核尾块采用 UB 组块后单核写回，并补对齐参数化测试。
+
+## 坏实践
+
+- 只看 count 是否覆盖所有元素，不看 copy 两端地址。
+- 用重叠尾块掩盖越界，却引入 GM/UB 双侧失配。
+- 在 m200 上继续调用已标记 `REPORT_NOT_SUPPORT` 的 `DataCopyPad`，或删除尾用例让错误消失。
+
+## 误诊
+
+将尾行错误归为 TopK tie 处理不稳定，会误导修复方向。tie 逻辑不能解释错误集中在搬运尾块以及 stale value；应先验证内存写回，再审查选择算法。

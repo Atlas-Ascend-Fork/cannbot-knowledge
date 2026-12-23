@@ -6,10 +6,9 @@ tags: [task.debugging, topic.data_movement.memory_access]
 status: stable
 sources: []
 created_at: '2026-09-14T08:44:28Z'
-updated_at: "2026-09-17T05:05:01Z"
-platforms: ["950"]
+updated_at: '2026-11-18T15:10:34Z'
+platforms: ["950", "310p"]
 ---
-
 # 507035 崩溃：多核分发未拦截多余核越界
 
 ## 现象
@@ -283,3 +282,283 @@ __aicore__ inline void BenchHarnessScatterKernel<T, I, RANK>::CopyDataToY()
 - 判别证据是修前/修后 plog 核号列表对比；"平台是否无条件启动全部物理核、core_id 到物理核如何映射"的机制层细节仍未做受控实验（与主卡遗留问题一致），本增量结论仅基于核号对比。
 - 守卫只防"越界核号执行"，不防 num_cores 内核的越界访问（tile 超 UB、GM 越界）；tiling 未按 host `SetBlockDim` 同源填充 `num_cores` 时守卫失效。
 - 其他平台（a2 等）是否同样启动 BlockDim 外的核未验证。
+
+---
+
+## 本 trace 增量：N分片blockDim超nSplit产生幽灵核
+
+### 适用场景
+- 工程形态：torch-extension raw-launch 的 N/lane 分片 Matmul 递推 kernel。
+- API 路径：host `usedCores/blockDim`、kernel `GetBlockIdx`、lane 私有 W/state 切片。
+- 验证过的平台与 CANN 版本：本增量为 Ascend310P3（dav-m200 / NpuArch 2002）+ CANN 9.0.0；frontmatter 同时保留旧卡已验证的 950 + CANN 9.2.0。
+- 适用粒度：`operator_family`。
+- 路线优先级：`recommended_fastpath`。
+- 明确不适用 / 未验证场景：B/m-tile 分片模式不要求此恒等式；其他分片映射需重新证明每核有任务。
+
+### 现象
+LSTM 的 lane 分片版本在同形状 B-mode 可通过时出现非确定错误和挂死。相位映射修正后仍复现；审查发现 host 的 `usedCores` 由前一阶段任务数推高，而 N 分片数更小，导致 `blkIdx>=nSplit` 的核仍参与计算。
+
+### 判别方法
+对每个 launch 核对 `blockDim` 与 lane 分片数，并推导越界核的地址：当 `blkIdx>=nSplit` 时，`slBase=blkIdx*nDim` 越过 W 的 4H 行，`laneCol=blkIdx*NCH` 越过 H；按 H 行距写 `laneCol` 会落入其他行。终版 host 函数中的约束如下，完整函数用于检查它与 tiling.usedCores 同源。
+
+```cpp
+std::tuple<at::Tensor, at::Tensor, at::Tensor> lstm_310p(
+    const at::Tensor &x, const at::Tensor &weight_ih_l0, const at::Tensor &weight_hh_l0,
+    const c10::optional<at::Tensor> &bias_ih_l0, const c10::optional<at::Tensor> &bias_hh_l0,
+    const at::Tensor &h_0, const at::Tensor &c_0, bool batch_first)
+{
+    // ---- shape / dtype / surface validation (fail-loud) ----
+    TORCH_CHECK(x.dim() == 3, "lstm_310p: x must be 3-D (S,B,I) or (B,S,I)");
+    const auto dt = x.scalar_type();
+    const bool isFp16 = (dt == at::kHalf);
+    TORCH_CHECK(isFp16 || dt == at::kFloat, "lstm_310p: dtype scope = fp16/fp32 (310P has no bf16/fp64)");
+    TORCH_CHECK(x.device().type() == c10::DeviceType::PrivateUse1, "lstm_310p: x must be an NPU tensor");
+    TORCH_CHECK(weight_ih_l0.scalar_type() == dt && weight_hh_l0.scalar_type() == dt &&
+                    h_0.scalar_type() == dt && c_0.scalar_type() == dt,
+                "lstm_310p: all tensor inputs must share x's dtype");
+    TORCH_CHECK(weight_ih_l0.dim() == 2 && weight_hh_l0.dim() == 2,
+                "lstm_310p: weights must be 2-D [4H,I]/[4H,H]");
+    TORCH_CHECK(h_0.dim() == 3 && h_0.size(0) == 1, "lstm_310p: single-layer only (h_0 = [1,B,H])");
+    TORCH_CHECK(c_0.sizes() == h_0.sizes(), "lstm_310p: c_0 must match h_0");
+
+    const int64_t S = batch_first ? x.size(1) : x.size(0);
+    const int64_t B = batch_first ? x.size(0) : x.size(1);
+    const int64_t I = x.size(2);
+    const int64_t H = weight_hh_l0.size(1);
+    TORCH_CHECK(weight_ih_l0.size(0) == 4 * H && weight_ih_l0.size(1) == I,
+                "lstm_310p: weight_ih must be [4H,I] with H from weight_hh");
+    TORCH_CHECK(h_0.size(1) == B && h_0.size(2) == H, "lstm_310p: h_0 must be [1,B,H] matching x");
+    TORCH_CHECK(S > 0 && B > 0 && H > 0 && I > 0, "lstm_310p: empty tensors not supported");
+    TORCH_CHECK(H % 32 == 0 && (H % 64 == 0 || H == 32),
+                "lstm_310p: H must be a 32-multiple and either 32 or a 64-multiple (alignment contract)");
+
+    const bool hasBias = bias_ih_l0.has_value() && bias_hh_l0.has_value();
+    if (hasBias) {
+        TORCH_CHECK((*bias_ih_l0).dim() == 1 && (*bias_ih_l0).size(0) == 4 * H &&
+                        (*bias_hh_l0).size(0) == 4 * H,
+                    "lstm_310p: biases must be [4H]");
+        TORCH_CHECK((*bias_ih_l0).scalar_type() == dt && (*bias_hh_l0).scalar_type() == dt,
+                    "lstm_310p: bias dtype must match x");
+    }
+
+    const int64_t kChunk1 = E4SafeChunk(I);
+    const int64_t kChunk2 = E4SafeChunk(H);
+
+    // ---- platform facts (runtime query; never a hardcoded core count) ----
+    auto *platform = platform_ascendc::PlatformAscendCManager::GetInstance();
+    TORCH_CHECK(platform != nullptr, "lstm_310p: platform_ascendc manager init failed");
+    const int64_t coreNum = static_cast<int64_t>(platform->GetCoreNumAiv());
+    TORCH_CHECK(coreNum > 0, "lstm_310p: GetCoreNumAiv query failed");
+
+    // ---- work split ----
+    const int64_t rowsTotal = S * B;
+    const int64_t sbp = (rowsTotal + A20_MTILE - 1) / A20_MTILE * A20_MTILE;
+    const int64_t bp = (B + A20_MTILE - 1) / A20_MTILE * A20_MTILE;
+    const int64_t mTiles1 = sbp / A20_MTILE;
+    const int64_t nTiles1 = (4 * H + A20_NTILE1 - 1) / A20_NTILE1;
+    const int64_t tasks1 = mTiles1 * nTiles1;
+    const int64_t mTiles2 = bp / A20_MTILE;
+    // Constraint-1: fill available cores; small-shape exemption min(tasks, cores)
+    int64_t usedCores = std::min<int64_t>(coreNum, std::max<int64_t>(std::max(tasks1, mTiles2), 1));
+    bool nMode = (mTiles2 <= 2) && (H >= 32);
+    int64_t nSplit = 1;
+    if (nMode) {
+        // lane slices: power of two, each <= H/16 lanes; nDim = 4*H/nSplit <= 256
+        // (UB C-tile cap) forces nSplit >= ceil(H/64)
+        int64_t ns = std::min<int64_t>(8, H / 16);
+        const int64_t nsMin = (4 * H + 255) / 256;
+        ns = std::max<int64_t>(ns, nsMin);
+        while (ns > 1 && ((H % ns) != 0 || (ns & (ns - 1)) != 0)) {
+            --ns;
+        }
+        nSplit = ns;
+        if (nSplit < 2) {
+            nMode = false;  // no parallelism to gain
+        } else {
+            // blockDim MUST equal nSplit: phantom cores (blk >= nSplit) have no
+            // lane slice and would read W rows past 4H / write lanes past H
+            usedCores = nSplit;
+        }
+    }
+    const int64_t base1 = tasks1 / usedCores;
+    const int64_t rem1 = tasks1 % usedCores;
+    const int64_t base2 = mTiles2 / usedCores;
+    const int64_t rem2 = mTiles2 % usedCores;
+    const int64_t nchB = (H % 64 == 0) ? 64 : 32;  // B-mode lane chunk width
+    // N-split mode: phase 2 partitions LANES across cores when the batch axis
+    // cannot fill them (mTiles2 <= 2). Each core owns lanes [k*ln, (k+1)*ln)
+    // for ALL FOUR gates (W rows contiguous via the slice-major permutation),
+    // with its W slice resident in L1 across the whole t loop.
+    const int64_t nch = nMode ? (H / nSplit) : nchB;   // per-core lane width (N mode)
+    const int64_t ngrp = nMode ? 1 : H / nchB;         // hci groups (B mode)
+    const int64_t nDim = 4 * nch;                      // phase-2 GEMM N
+
+
+    // ---- tiling payload (host mirror of the kernel struct) ----
+    Lstm310pTilingData td;
+    std::memset(&td, 0, sizeof(td));
+    td.S = static_cast<uint64_t>(S);
+    td.B = static_cast<uint64_t>(B);
+    td.H = static_cast<uint64_t>(H);
+    td.I = static_cast<uint64_t>(I);
+    td.nch = static_cast<uint32_t>(nch);
+    td.ngrp = static_cast<uint32_t>(ngrp);
+    td.nq = static_cast<uint32_t>(nch / 16);  // fractals per gate chunk (MUST be set — struct default 0)
+    td.kChunk1 = static_cast<uint32_t>(kChunk1);
+    td.kChunk2 = static_cast<uint32_t>(kChunk2);
+    td.mTiles1 = static_cast<uint64_t>(mTiles1);
+    td.tasks1 = static_cast<uint64_t>(tasks1);
+    td.usedCores = static_cast<uint64_t>(usedCores);
+    td.formerCores = static_cast<uint64_t>(rem1);
+    td.formerTasks = static_cast<uint64_t>(base1 + 1);
+    td.tailTasks = static_cast<uint64_t>(base1);
+    td.mTiles2 = static_cast<uint64_t>(mTiles2);
+    td.mTiles2N = static_cast<uint64_t>(mTiles2);  // N-mode: every core sweeps all
+    td.formerCores2 = static_cast<uint64_t>(rem2);
+    td.formerTasks2 = static_cast<uint64_t>(base2 + 1);
+    td.tailTasks2 = static_cast<uint64_t>(base2);
+    td.isFp16Out = isFp16 ? 1 : 0;
+    td.nMode = nMode ? 1 : 0;
+
+    // ---- matmul tilings (TSCM/NZ fp16 operands, fp32 C into UB) ----
+    {
+        uint64_t l1Size = 0;
+        uint64_t l0CSize = 0;
+        platform->GetCoreMemSize(platform_ascendc::CoreMemType::L1, l1Size);
+        platform->GetCoreMemSize(platform_ascendc::CoreMemType::L0_C, l0CSize);
+
+        auto makeTiling = [&](TCubeTiling &out, int64_t n, int64_t kChunk) {
+            matmul_tiling::MatmulApiTiling mmApi(*platform);
+            mmApi.SetAType(matmul_tiling::TPosition::TSCM, matmul_tiling::CubeFormat::NZ,
+                           matmul_tiling::DataType::DT_FLOAT16, false);
+            mmApi.SetBType(matmul_tiling::TPosition::TSCM, matmul_tiling::CubeFormat::NZ,
+                           matmul_tiling::DataType::DT_FLOAT16, true);
+            mmApi.SetCType(matmul_tiling::TPosition::VECCALC, matmul_tiling::CubeFormat::NZ,
+                           matmul_tiling::DataType::DT_FLOAT);
+            mmApi.SetShape(static_cast<int32_t>(A20_MTILE), static_cast<int32_t>(n),
+                           static_cast<int32_t>(kChunk));
+            mmApi.SetOrgShape(static_cast<int32_t>(A20_MTILE), static_cast<int32_t>(n),
+                              static_cast<int32_t>(kChunk));
+            mmApi.SetBufferSpace(static_cast<int32_t>(l1Size / 2), static_cast<int32_t>(l0CSize));
+            TORCH_CHECK(mmApi.GetTiling(out) != -1, "lstm_310p: MatmulApiTiling GetTiling failed");
+        };
+        makeTiling(td.mm1, A20_NTILE1, kChunk1);
+        makeTiling(td.mm2, 64, kChunk2);  // N=64 per-block GEMMs (conv-proven shape)
+    }
+
+    // ---- tiling -> GM buffer (kernel E5 channel; shape-keyed cache) ----
+    std::ostringstream ks;
+    ks << S << "_" << B << "_" << H << "_" << I << "_" << (isFp16 ? 1 : 0) << "_" << kChunk1 << "_"
+       << kChunk2 << "_" << usedCores << "_" << (nMode ? nSplit : 0);
+    at::Tensor tilingBuf;
+    {
+        std::lock_guard<std::mutex> lk(gTilingCacheMu);
+        auto it = gTilingCache.find(ks.str());
+        if (it != gTilingCache.end()) {
+            tilingBuf = it->second;
+        } else {
+            at::Tensor tilingCpu = at::empty({A20_TILING_BUF_BYTES}, at::TensorOptions().dtype(at::kByte));
+            std::memcpy(tilingCpu.data_ptr(), &td, sizeof(td));
+            tilingBuf = at::empty({A20_TILING_BUF_BYTES}, x.options().dtype(at::kByte));
+            tilingBuf.copy_(tilingCpu);
+            gTilingCache.emplace(ks.str(), tilingBuf);
+        }
+    }
+
+    // ---- GM operand staging ----
+    const auto halfOpt = x.options().dtype(at::kHalf);
+    const auto f32Opt = x.options().dtype(at::kFloat);
+
+    // x16 [sbp, I]: fp16 staging (route-1 quantization for fp32 cases), tail zero-pad
+    at::Tensor xSeq = batch_first ? x.transpose(0, 1).contiguous() : x.contiguous();
+    at::Tensor x16 = at::zeros({sbp, I}, halfOpt);
+    x16.slice(0, 0, rowsTotal).copy_(xSeq.reshape({rowsTotal, I}));
+
+    // weights, row-permuted hci-major: [4, ngrp, nch, K] -> [ngrp, 4, nch, K] -> [4H, K]
+    // split-major permutation: B-mode (hci, gate, lane) == N-mode (core, gate, lane)
+    const int64_t permSplit = nMode ? nSplit : ngrp;
+    auto permRows = [](const at::Tensor &w, int64_t split, int64_t laneW, int64_t K, bool toHalf) {
+        at::Tensor t = w.reshape({4, split, laneW, K}).permute({1, 0, 2, 3}).reshape({4 * laneW * split, K});
+        return toHalf ? t.to(at::kHalf) : t;
+    };
+    // (ptr-keyed staging caches RETIRED: the torch caching allocator recycles
+    //  data_ptrs across calls with different content — case-22 poisoning evidence)
+    at::Tensor wih4 = permRows(weight_ih_l0, permSplit, nch, I, !isFp16);
+    at::Tensor whh4 = permRows(weight_hh_l0, permSplit, nch, H, !isFp16);
+
+    // bias fp32 (exact ref semantics: fp32 add of the two biases), permuted cols,
+    // then baked into a [4H/16, 64, 16] broadcast tile for the phase-1 fold
+    at::Tensor bias4;
+    if (hasBias) {
+        bias4 = bias_ih_l0->to(at::kFloat) + bias_hh_l0->to(at::kFloat);
+    } else {
+        bias4 = at::zeros({4 * H}, f32Opt);
+    }
+    const int64_t fract = 4 * H / 16;
+    bias4 = bias4.reshape({4, permSplit, nch}).permute({1, 0, 2}).reshape({4 * H}).contiguous();
+    at::Tensor biasBc = bias4.reshape({fract, 1, 16}).expand({fract, 64, 16}).contiguous();
+
+    // state workspaces (padded to 64-row multiples; pad rows stay zero)
+    at::Tensor h16ws = at::zeros({2, bp, H}, halfOpt);  // double-buffered h operand
+    h16ws.select(0, 0).slice(0, 0, B).copy_(h_0.select(0, 0));
+    at::Tensor cws = at::zeros({bp, H}, f32Opt);
+    cws.slice(0, 0, B).copy_(c_0.select(0, 0).to(at::kFloat));
+
+    // outputs (fully written by the kernel for every real row)
+    at::Tensor y = at::empty({rowsTotal, H}, x.options());
+    at::Tensor hn = at::empty({1, B, H}, x.options());
+    at::Tensor cn = at::empty({1, B, H}, x.options());
+
+    at::Tensor gatesx = at::empty({rowsTotal, 4 * H}, f32Opt);
+    // fresh per call (static cache's cross-call sys-ws state hung); the 24MB matmul
+    // scratch needs no zeroing — only the warmup source + barrier flags do
+    at::Tensor ws = at::empty({static_cast<int64_t>(A20_SYS_WS + A20_CARVE_WS + 2048)},
+                              x.options().dtype(at::kByte));
+
+    ws.slice(0, static_cast<int64_t>(A20_SYS_WS + A20_CARVE_WS),
+             static_cast<int64_t>(A20_SYS_WS + A20_CARVE_WS + 2048)).zero_();  // warm+flags
+    aclrtSynchronizeStream(c10_npu::getCurrentNPUStream().stream(false)); // PB-106
+
+    const uint32_t blockDimV = static_cast<uint32_t>(usedCores);
+    EXEC_KERNEL_CMD(lstm_310p, blockDimV, x16, wih4, whh4, biasBc, h16ws, cws, gatesx, y, hn, cn, ws,
+                    tilingBuf);
+
+    at::Tensor out = y.view({S, B, H});
+    if (batch_first) {
+        out = out.transpose(0, 1);  // zero-copy view, same contract as the golden model
+    }
+    if (std::getenv("LSTM310P_DEBUG_BUFFERS") != nullptr) {
+        // debug channel: expose the staged intermediates for path-level verification
+        return {out, gatesx.clone(), at::cat({h16ws.to(at::kFloat).flatten(), cws.flatten()}, 0)};
+    }
+    return {out, hn, cn};
+}
+```
+
+### 根因
+N 分片协议要求每个启动核恰好拥有一个 lane slice，但 host 按其他阶段的任务数决定 `blockDim`，幽灵核的越界读写与正常核竞争，形成非确定破坏。单纯补 SyncAll 不能解决无任务核的地址非法。
+
+### 设计决策
+N-mode 强制 `usedCores=nSplit`，让第一阶段也在这些核上分配，而不是启动后在内核里猜测空核应读哪里。此卡为诊断规则；后续其他故障不能借这个修复被一并掩盖。
+
+### 系统信息
+CANN 9.0.0 / Ascend310P3；`lstm_310p_host.cpp::lstm_310p` 同时生成 `blockDimV` 与 `td.usedCores`，kernel 从 tiling 读取同一值。
+
+### 预防
+- 为每种分片写出 `blockIdx→slice` 的总映射，不接受隐式空 slice。
+- host launch、tiling.usedCores 和 kernel GetBlockNum 三处必须一致。
+- 同形状关闭 N-mode 是有效对照，但不能替代地址推导。
+
+### 验证信号
+来源为同一 N-mode 故障的 host 映射审查与同形 B-mode 对照。
+- 观测到 N-mode 非确定故障而同形 B-mode 通过（来源平台：310p；证据等级：tool_observed）。
+- 修后构建成功；随即暴露的第二 B1 队列缺陷被单独二分，未把后续失败误记为本规则无效（来源平台：310p；证据等级：tool_observed）。
+
+### 失效边界
+本卡针对 N/lane 分片，不适用于每核扫全部 m-tile 的其他协议。未决项：无。其他平台未验证，推断可迁移。
+
+### 坏实践
+以“多核总算更快”为由让 `blockDim` 大于逻辑分片数，或只给越界核跳过写出而保留越界读。
+
+### 误诊
+最初把挂死归因于 SyncAll 不对称和驻留 B 的竞态；地址推导表明幽灵核是独立前置缺陷。

@@ -12,7 +12,7 @@ sources:
   - resource: https://gitcode.com/cann/asc-devkit/blob/8746f7ced6cef47e3fd7abd64c0eb827e28e2b56/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/SIMD_compute/high_dim_split.md
     role: constraint
 created_at: "2026-10-28T09:51:47Z"
-updated_at: "2026-11-02T07:57:34Z"
+updated_at: "2026-12-02T00:00:00Z"
 platforms: ["310p"]
 ---
 
@@ -203,8 +203,18 @@ for (int32_t r = 0; r < C64; ++r) {
 - **看到单输出错就先去调同步/加屏障**：本例三处放置同值，同步假设直接排除。
 - **放宽容差或只跑单用例就宣布修好**：本例必须全量 50 例 + 重新构建后复验。
 - **同时改两处（广播 + 掩码）再看结果**：误差指纹会互相掩盖，二分必须单变量。
+- 只比对写入元素个数不比对数值 → 漏判：隔离探针看到 256 个元素全部写入就判定广播正确，实际目的地拿到的是连续源而非重复源；元素计数只能证明“写了多少”，不能证明“写的是什么”。
 
 ## 误诊
 
 - 曾怀疑 host 掩码链的 `unsqueeze(3) & causalValid.view(...)` 顺序、`lseT` 的 permute 索引布局、跨单元 V_MTE2 WAR、删掉的 `V_MTE3` 事件对——逐项排除后确认与它们无关（这些假设为会话内推理，未逐一做隔离实验，标注 agent_reported）。
 - 另一条独立轨迹曾以为 `gk` 广播错是"前缀和算错"，实际是广播矩阵本身错位，前缀和的错误只是下游表现（agent_reported）。
+
+## 复现记录（2026-12-02，WeightedPermuteMLP 310P）
+
+同一 `srcStride=0` 语义在另一条 310P 轨迹上用独立隔离核再次观测到（CANN 9.0.0；本卡既有结论的版本边界为 CANN 9.1.0，两条轨迹平台相同、版本不同，结论一致）。隔离探针的形态：每轮先用哨兵 7777 预填整块 UB，只做一种多块 DMA，结束后把整块 UB dump 到 GM，连跑两轮比较轮间是否逐位一致；判据同时看“哪些元素被写过”和“两轮是否一致”。
+
+- 原始观测（`blockCount=16, blockLen=2 datablocks`（16 个 fp32）, `srcStride=dstStride=0`）：目的地写入 256 个元素，UB 前 40 个值为连续 `[0,1,2,...,39]`，判定 `repeat of 0..15: False / contiguous 0..39: True`——期望的 `[0..15]` 重复并未出现（来源平台：310p；证据等级：tool_observed）。
+- 地址算式：设第 k 块起始为 `p_k`、每块长度 `L = blockLen × 32B`、块间间隙 `G = srcStride × 32B`，则 `p_{k+1} = p_k + L + G`。`srcStride=0` 只是 `G=0`，源地址按块长继续前进；要实现重复只能在数据侧预先物化，stride 取值表达不了“下一块回到同一地址”（来源平台：310p；证据等级：tool_observed）。
+- 错误形状规则：16×16 瓦片里每个 16 行组**只有第 0 行正确**，第 1..15 行吃到后面的源列；而且**写入元素个数完全正确**（256/256），只是值错——单看元素计数无法发现（来源平台：310p；证据等级：tool_observed）。
+- 修复路线一致：host 侧一次性把权重展开成 `[3][B][C/16][16][16]`，kernel 每瓦片只做一条 256-float 连续 load；隔离对拍两个 shape 的 `max_abs_err=0.0`（来源平台：310p；证据等级：tool_observed）。

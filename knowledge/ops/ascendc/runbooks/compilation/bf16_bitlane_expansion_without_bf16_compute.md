@@ -12,7 +12,7 @@ sources:
   - resource: https://gitcode.com/cann/asc-devkit/blob/8746f7ced6cef47e3fd7abd64c0eb827e28e2b56/docs/zh/api/SIMD-API/basic_api/memory_vector_compute/data_padding/Duplicate.md
     role: constraint
 created_at: "2026-10-28T09:52:17Z"
-updated_at: "2026-12-07T15:49:00Z"
+updated_at: "2026-12-23T01:11:43Z"
 platforms: ["310p"]
 ---
 
@@ -34,7 +34,7 @@ platforms: ["310p"]
 - API 路径：`GlobalTensor<int16_t>` 整块 `DataCopy`（MTE2）→ `LocalTensor::ReinterpretCast<int16_t>` → `Duplicate<int16_t>` → `Scatter<int16_t>`（offsets 为偏移表）；host 侧用 `torch::arange(...)` 生成偏移表并 `npuSynchronizeDevice()` 后传入。
 - 验证过的平台与 CANN 版本：Ascend310P3（DAV_2002 / dav_m200）+ CANN 9.1.0，tikcpp `ascendc.cmake` 构建。
 - 适用粒度：`platform_wide`（310P 缺 bf16 硬件导致的通用规避手法，不限本算子）。
-- 路线优先级：`recommended_fastpath`（在 310P 上这是唯一"无损且不引入额外 kernel"的 bf16 入口路线；性能上不是最优，见「性能影响」）。
+- 路线优先级：`recommended_fastpath`（CANN 9.1.0 已验证的 Scatter 无损入口路线；并非唯一方案。CANN 9.0.0 可按本 trace 增量选择 Muls/And/Gather，奇数长度或对齐条件不满足时走标量 fallback）。
 - 明确不适用 / 未验证场景：不适用于有原生 bf16 通路的平台（A2/A3/A5 直接用 `Cast`/原生 bf16 运算即可，位展开只会变慢）；未验证在"块元素数超过偏移表长度"的形态下的可扩展性（见「失效边界」）；未验证 `Scatter` 偏移单位在其他 CANN 版本是否仍按字节语义（本卡按字节实测有效）。
 
 ## 根因
@@ -561,6 +561,140 @@ TORCH_LIBRARY_IMPL(npu, PrivateUse1, m) {
 - 误诊一："310P 不支持 bf16，所以这个算子的 bf16 用例只能跳过"——bf16 位型可以原样搬运和展开，精度完全是 0 误差。
 - 误诊二："bf16 例比 fp16 例慢是因为 bf16 精度低/计算慢"——慢的是 `Duplicate`+`Scatter` 这对展开操作（vec-bound），不是后续扫描。
 - 误诊三："`Scatter` 的 offsets 是元素下标，所以要写 `2i+1`"——本工程按字节偏移 `4i+2` 实测有效；这类"单位假设"必须用小案例实测，不能靠猜。
+
+---
+
+## 本 trace 增量：m200 无 bf16 类型时用位运算向量扩展
+
+### 现象
+
+在 Ascend310P3 的 AscendC kernel 中尝试把 uint16 存储的 bf16 扩展成 fp32，直接 `ReinterpretCast<bfloat16_t>()` 编译报 `unknown type name 'bfloat16_t'`；改走 `Cast(u16→u32)+ShiftLeft/ShiftRight` 又分别遇到无匹配实现和 `ASCENDC_REPORT_NOT_SUPPORT`。32 位 `And` 也被静态断言限制为 16 位类型。需要一条不依赖这些不可用类型的向量路径，并与标量 `uint16 << 16` 逐位一致。
+
+### 适用场景
+
+- 工程形态：dav-m200 AscendC kernel，bf16 以 `uint16_t` 存储并扩展为 fp32。
+- API 路径：`ReinterpretCast`、`Muls(int32)`、16 位 `And`、`Gather`、UB 双平面暂存。
+- 验证过的平台与 CANN 版本：Ascend310P3 + CANN 9.0.0。
+- 适用粒度：`same_operator`；其它偶数长度 bf16 缓冲区可按同一字布局复用。
+- 路线优先级：`recommended_fastpath`（CANN 9.0.0 已验证路线，限于偶数元素且 Gather 目的行满足 32B 对齐；任一条件不满足时保留标量 `uint16 << 16` fallback。CANN 9.1.0 的 Scatter 路线见旧段，两条路线不互称唯一）。
+- 不适用/未验证场景：奇数元素数、不同端序、未满足 Gather 对齐的短行、其它 CANN 版本。
+
+### 根因
+
+问题不是数值公式，而是该平台 kernel TU 缺少实现所需类型和指令。可将两个 bf16 看作一个小端 32 位字 `w = b_odd<<16 | b_even`：有符号 int32 的 `Muls(w,65536)` 按 32 位回绕，正好得到 `b_even<<16`；对 u16 lane 使用交替 `[0x0000,0xffff]` 掩码，等效每字 `w & 0xffff0000`，保留 `b_odd<<16`。再将两个平面按元素奇偶交错即可。
+
+### 完整代码
+
+下面是从最终原始 kernel 逐字恢复的完整设备探针，包含标量参考、向量变换、交错表和 GM dump，不依赖 `bfloat16_t`：
+
+```cpp
+extern "C" __global__ __aicore__ void router_probe_bf16cast(GM_ADDR dump)
+{
+    using namespace AscendC;
+    TPipe pipe;
+    TBuf<TPosition::VECCALC> rawBuf;
+    TBuf<TPosition::VECCALC> workBuf;
+    TBuf<TPosition::VECCALC> outBuf;
+    TBuf<TPosition::VECCALC> tabBuf;
+    pipe.InitBuffer(rawBuf, 64 * sizeof(uint16_t));
+    pipe.InitBuffer(workBuf, 256 * sizeof(uint32_t));
+    pipe.InitBuffer(outBuf, 128 * sizeof(float));
+    pipe.InitBuffer(tabBuf, 64 * sizeof(uint32_t));
+    LocalTensor<uint16_t> raw = rawBuf.Get<uint16_t>();
+    LocalTensor<uint32_t> work = workBuf.Get<uint32_t>();
+    LocalTensor<float> out = outBuf.Get<float>();
+    LocalTensor<uint32_t> tab = tabBuf.Get<uint32_t>();
+    const uint16_t pat[16] = {0x0000, 0x0001, 0x007f, 0x0080, 0x3f80, 0x3f81,
+                              0x4000, 0x7f7f, 0x7f80, 0xbf80, 0xbf81, 0xc000,
+                              0x7f81, 0xff80, 0x1234, 0x5678};
+    for (int32_t i = 0; i < 64; ++i) {
+        raw.SetValue(i, pat[i & 15]);
+    }
+    /* manual reference into out[0..63] */
+    for (int32_t i = 0; i < 64; ++i) {
+        union {
+            uint32_t u;
+            float f;
+        } bits;
+        bits.u = static_cast<uint32_t>(raw.GetValue(i)) << 16;
+        out.SetValue(i, bits.f);
+    }
+    PipeBarrier<PIPE_ALL>();
+    /* Word k (LE) = b_{2k+1}<<16 | b_{2k}. And is 16-bit-only on dav-m200 but
+     * acts per 32-bit word: an alternating [0x0000, 0xffff] u16 mask = per-word
+     * 0xffff0000 keeps the ODD bf16 in place (fp32 bits of b_{2k+1}).
+     * Muls(int32, 65536) wraps the EVEN bf16 into fp32 bit position. */
+    LocalTensor<int32_t> words = raw.ReinterpretCast<int32_t>();
+    LocalTensor<uint16_t> words16 = raw.ReinterpretCast<uint16_t>();
+    LocalTensor<int32_t> evenBits = work.ReinterpretCast<int32_t>();
+    LocalTensor<uint16_t> oddBits16 = (work[64]).ReinterpretCast<uint16_t>();
+    LocalTensor<int32_t> halves = (work[128]).ReinterpretCast<int32_t>();
+    LocalTensor<uint16_t> maskAlt = (work[192]).ReinterpretCast<uint16_t>();
+    for (int32_t j = 0; j < 64; ++j) {
+        maskAlt.SetValue(j, (j & 1) ? static_cast<uint16_t>(0xffff) : static_cast<uint16_t>(0x0000));
+    }
+    PipeBarrier<PIPE_ALL>();
+    Muls(evenBits, words, static_cast<int32_t>(65536), 32);
+    And(oddBits16, words16, maskAlt, 64);
+    PipeBarrier<PIPE_ALL>();
+    DataCopy(halves, evenBits, 32);
+    DataCopy(halves[32], oddBits16.ReinterpretCast<int32_t>(), 32);
+    PipeBarrier<PIPE_ALL>();
+    for (int32_t j = 0; j < 64; ++j) {
+        const uint32_t srcElem = (j & 1) ? (32 + j / 2) : (j / 2);
+        tab.SetValue(j, srcElem * 4);
+    }
+    PipeBarrier<PIPE_ALL>();
+    LocalTensor<float> outC = out[64];
+    Gather(outC, halves.ReinterpretCast<float>(), tab, 0, 64);
+    PipeBarrier<PIPE_ALL>();
+    GlobalTensor<float> gm;
+    gm.SetGlobalBuffer(reinterpret_cast<__gm__ float *>(dump), 128);
+    for (int32_t i = 0; i < 128; ++i) {
+        gm.SetValue(i, out.GetValue(i));
+    }
+}
+```
+
+### 设计决策
+
+放弃三条已被工具证伪的路线：原生 `bfloat16_t`、u16→u32 `Cast` 加移位、32 位 `And`。最终选择 16 位 `And` 是因为它在每个 32 位字的两个 half-word lane 上独立作用，恰好能表达 `0xffff0000`；`Muls` 的 int32 回绕则替代左移。生产实现进一步限制为 Gather 目的行 32B 对齐的路径，较短行保留逐元素 `<<16`，避免用性能优化引入对齐回归。
+
+路线选择条件：CANN 9.1.0 的旧实证使用 `Duplicate + Scatter`，要求连续块字节数 32B 对齐且偏移表容量足够；CANN 9.0.0 的本增量使用 `Muls + 16-bit And + Gather`，额外要求偶数元素和 Gather 目的行 32B 对齐。奇数长度、对齐不足或指令版本不匹配时走标量 fallback。两条路线都有各自版本实证，但没有同输入性能 A/B，不把任何一条称为唯一或无条件最快。
+
+### 系统信息
+
+- kernel：`kernel/op_kernel/router.cpp` 的 `router_probe_bf16cast` 与生产 bf16 widening 段。
+- 主机验证：`scripts/run_probes_v2.py`，将向量结果与标量参考按 int32 位比较。
+- 工具链：Ascend310P3 / CANN 9.0.0。
+
+### 预防
+
+- 先确认元素数为偶数以及小端字布局，再解释 int32 字。
+- 不要把 32 位掩码直接交给 m200 `And`；使用 u16 lane 视图。
+- 检查 Gather 的源偏移表与目的行对齐，并在标量构造表后补同步。
+- 用符号位、零、非规格化、Inf/NaN 等位模式做逐位比较，而非只做近似误差比较。
+
+### 验证信号
+
+- 编译工具分别报告 `bfloat16_t` 未知、u16→u32 `Cast` 无匹配实现，以及 32 位 `And` 的类型静态断言失败；dav-m200 头文件对 ShiftLeft/ShiftRight 给出 `REPORT_NOT_SUPPORT`（来源平台：310p；证据等级：tool_observed）。
+- 最终设备探针报告 `bf16_vec_widen.ok=true`、`n_diff=0`，同时返回进程码 0（来源平台：310p；证据等级：tool_observed）。
+- 采用该生产路径后的全量 eco 精度为 `PASS`，严格 ID 相等全部通过（来源平台：310p；证据等级：artifact_verified）。
+
+### 失效边界
+
+只证明上述位模式和生产输入域。奇数元素、其它端序、非 32B 对齐 Gather 目的地址以及其它平台未验证；短行必须走保留的标量 fallback。未决项：将探针扩展为覆盖所有 16 位位模式的穷举测试，并测量不同行宽下标量与向量路线的相对成本。
+
+### 坏实践
+
+- 看到 SDK 其它头文件存在 `bfloat16_t` typedef 就认定 m200 kernel TU 可用，忽略架构宏门。
+- 用数值近似比较代替位比较，导致符号或特殊值位型错误被容差吞掉。
+- 在未检查 Gather 对齐时对所有行宽强制启用向量路径。
+
+### 误诊
+
+早期把 even/odd 两个平面的角色写反，表现为交错结果错一位。完整十六进制 dump 显示 `Muls` 对应偶元素、交替 u16 掩码对应奇元素；修正的是实现角色，不是通过修改 golden 让探针变绿。
+
 
 ## 相关
 

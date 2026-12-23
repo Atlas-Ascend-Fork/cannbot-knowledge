@@ -6,10 +6,9 @@ tags: [task.debugging, topic.implementation.synchronization, topic.precision]
 status: stable
 sources: []
 created_at: '2026-09-14T08:44:28Z'
-updated_at: '2026-09-14T08:44:28Z'
-platforms: ["950"]
+updated_at: '2026-11-18T15:10:34Z'
+platforms: ["950", "310p"]
 ---
-
 # PRINTF 扰动时序：去 PRINTF 复验再定论
 
 ## 现象
@@ -167,3 +166,111 @@ asc_vf_call<RmsNormRowVF>((__ubuf__ float*)bufB2_.Get<float>().GetPhyAddr(),
 
 - 方向一会话一度怀疑是数值/公式问题而在调试构建下比对中间值——调试构建全对，方向错误；正确动作是切换构建形态复现失败。
 - 方向二第一反应"连续 asc_vf_call 之间缺 V 同步、设计文档被推翻"——被无 PRINTF 基线 vs 全链 PipeBarrier 干预的逐项一致对照证伪；异常只在 PRINTF 观测通道里存在。
+
+---
+
+## 本 trace 增量：device printf代码生成触发brief-dump
+
+### 适用场景
+- 工程形态：dav-m200 torch-extension 向量 kernel 的 device printf 调试。
+- API 路径：`printf` 条件分支、E5-only/Process-skip 二分、`aic_err_brief_dump`。
+- 验证过的平台与 CANN 版本：本增量为 Ascend310P3（dav-m200 / NpuArch 2002）+ CANN 9.0.0；frontmatter 同时保留旧卡已验证的 950 + CANN 9.2.0。
+- 适用粒度：`platform_wide`。
+- 路线优先级：`banned`。
+- 明确不适用 / 未验证场景：其他 kernel 模板和其他 CANN 版本未验证；不是主张所有 printf 都必然触发。
+
+### 现象
+FFN epilogue 数值已恢复后，每次 launch 仍打印 8 核 DumpHead，并带来明显固定开销。逐步跳过 store、整个 Process、乃至 Init（E5-only）都没有消除；补 workspace 参数也无效。只有从源码中彻底删除条件 printf 后，DumpHead 归零。
+
+### 失败路线
+实际调试尝试是在 `RunBlock` 保留 `if (debug > 0) printf(...)`。即使后续把 Process/Init 全跳过，该函数仍进入同一个编译单元。下面是从该尝试形态恢复的完整函数：
+
+```cpp
+__aicore__ inline void RunBlock(int64_t b)
+    {
+        const int64_t colBlocks = (nDst + BC - 1) / BC;
+        if (debug > 0) {
+            printf("[epi] blk=%d b=%d colBlocks=%d r0=%d c0=%d rows=%d cols=%d\n",
+                   static_cast<int>(GetBlockIdx()), static_cast<int>(b), static_cast<int>(colBlocks),
+                   static_cast<int>((b / colBlocks) * RB), static_cast<int>((b - (b / colBlocks) * colBlocks) * BC),
+                   static_cast<int>(m), static_cast<int>(nDst));
+        }
+        const int64_t r0 = (b / colBlocks) * RB;
+        const int64_t c0 = (b - (b / colBlocks) * colBlocks) * BC;
+        const int64_t rows = (m - r0) < RB ? (m - r0) : RB;
+        const int64_t cols = (nDst - c0) < BC ? (nDst - c0) : BC;
+        const int64_t elems = rows * cols;
+
+        if (debug == 6) {
+            Duplicate(g16, static_cast<half>(0.5f), static_cast<int32_t>(TILE));
+        } else {
+            LoadRows(g16, r0, c0, rows, cols);
+        }
+        Cast(g32, g16, RoundMode::CAST_NONE, static_cast<uint64_t>(64),
+             static_cast<uint8_t>(TILE / 64), UnaryRepeatParams{1, 1, 8, 4});   // fp16 -> fp32
+
+        if (hasBias) {
+            PipeBarrier<PIPE_ALL>();
+            DataCopy(biasT, bGm[c0], static_cast<int32_t>(cols));
+            SetFlag<HardEvent::MTE2_V>(evM2V);
+            WaitFlag<HardEvent::MTE2_V>(evM2V);
+            PipeBarrier<PIPE_ALL>();
+            for (int64_t rr = 0; rr < rows; ++rr) {
+                Add(g32[rr * BC], g32[rr * BC], biasT, static_cast<int32_t>(cols));
+            }
+        }
+
+        ApplyAct(elems);
+
+        if (glu) {
+            LoadRows(u16, r0, c0 + nDst, rows, cols);
+            Cast(u32, u16, RoundMode::CAST_NONE, static_cast<uint64_t>(64),
+                 static_cast<uint8_t>(TILE / 64), UnaryRepeatParams{1, 1, 8, 4});
+            Mul(g32, g32, u32, static_cast<int32_t>(elems));
+        }
+
+        if (debug < 3) {
+            LocalTensor<half> o16 = oQue.AllocTensor<half>();
+            Cast(o16, g32, RoundMode::CAST_NONE, static_cast<uint64_t>(64),
+                 static_cast<uint8_t>(TILE / 64), UnaryRepeatParams{1, 1, 4, 8});   // fp32 -> fp16
+            oQue.EnQue(o16);
+            o16 = oQue.DeQue<half>();
+            // GM WRITE: row gap goes in the DSTSTRIDE slot (ol_415 asymmetry)
+            DataCopy(dstGm[r0 * nDst + c0], o16,
+                     DataCopyParams{static_cast<uint16_t>(rows), static_cast<uint16_t>(cols / 16),
+                                    static_cast<uint16_t>(0), static_cast<uint16_t>((nDst - cols) / 16)});
+            oQue.FreeTensor(o16);
+            PipeBarrier<PIPE_MTE3>();   // block-boundary MTE3 drain
+        }
+    }
+```
+
+客观 A/B：`debug=3`（跳 store）、`debug=1`（跳 Process）、`debug=9`（连 Init 也跳过）均为 `dumphead=8`；`printf removed: True` 后为 `dumphead=0`，同一数值子集继续通过。
+
+### 根因
+在此编译环境中，device printf 的代码生成本身与 `aic_err_brief_dump` 触发相关，运行时是否进入分支不是可靠判据。继续调整执行路径无法消除一个编译期引入的副作用。
+
+### 设计决策
+该调试路线判为 `banned`：需要排障时使用 GM dump、输出张量或独立探针，不将条件 printf 留在生产编译单元。不是简单把 debug 设为 0，而是源码删除后重建。
+
+### 系统信息
+CANN 9.0.0 / Ascend310P3；`ffn_epi_310p.cpp::RunBlock`。`SetSysWorkspace` 对照未改变 DumpHead，故不是本卡根因。
+
+### 预防
+- DumpHead 排查加入“删除 printf 代码本身”的 A/B，不只关闭分支。
+- 性能测量前检查编译单元没有遗留 device printf。
+- 用独立输出探针替代生产 kernel 内打印。
+
+### 验证信号
+来源为同一 epilogue 的逐阶段跳过与 printf 删除实验。
+- 跳 store、Process、Init 三种形态均观察到 8 条 DumpHead（来源平台：310p；证据等级：tool_observed）。
+- 删除 printf 后 DumpHead=0，数值子集 10/10 通过（来源平台：310p；证据等级：tool_observed）。
+
+### 失效边界
+只覆盖此 CANN/编译单元组合，未证明其他 printf 形式同样触发。未决项：若必须使用 printf，需独立最小 kernel 复现并确认编译器机制。其他平台未验证，推断可迁移。
+
+### 坏实践
+认为 `if(debug>0)` 不执行就没有 printf 副作用，或把 DumpHead 当成业务 kernel 的正常输出忽略。
+
+### 误诊
+曾怀疑 workspace 缺失和 Init 内某个 API；E5-only 仍触发排除了这些运行时路径。

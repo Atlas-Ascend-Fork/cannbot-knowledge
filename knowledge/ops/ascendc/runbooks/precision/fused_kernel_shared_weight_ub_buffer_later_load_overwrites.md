@@ -6,8 +6,8 @@ tags: [task.debugging, topic.compute.normalization, topic.memory]
 status: stable
 sources: []
 created_at: '2026-09-14T08:44:28Z'
-updated_at: '2026-09-14T08:44:28Z'
-platforms: ["950"]
+updated_at: '2026-11-18T15:13:09Z'
+platforms: ["950", "310p"]
 ---
 
 # 共享权重buffer被覆写致l≥1误用wc
@@ -26,10 +26,10 @@ platforms: ["950"]
 
 - 工程形态：aclnn 算子仓（operators/\<pkg>/op_kernel/arch35）Kernel 直调 ST 联调，多权重融合 kernel。
 - API 路径：AscendC `TBuf<TPosition::VECCALC>` + `DataCopyPad`（GM→UB 权重加载）+ `asc_vf_call<VF>`（__simd_vf__ 行函数）。
-- 验证过的平台与 CANN 版本：950（arch35/DAV）+ CANN 9.2.0。
+- 验证过的平台与 CANN 版本：950（arch35/DAV）+ CANN 9.2.0；新增 phase alias 补充验证于 Ascend310P3 + CANN 9.0.0。
 - 适用粒度：operator_family——任何"L 循环内多步复用同一块共享 UB 权重 buffer"的融合 kernel。
 - 路线优先级：recommended_fastpath（专用 buffer 循环外预加载）。
-- 明确不适用/未验证场景：权重只在循环外使用一次的 kernel；循环内每迭代确实要换权重的场景（需另行设计加载-使用同步，本卡方案不覆盖）；非 arch35 平台未验证。
+- 明确不适用/未验证场景：权重只在循环外使用一次的 kernel；循环内每迭代确实要换权重的场景（需另行设计加载-使用同步，本卡方案不覆盖）；其他平台未验证；310P 仅覆盖新增补充中的 phase alias 路径。
 
 ## 根因
 
@@ -113,11 +113,18 @@ asc_vf_call<RmsNormRowVF>((__ubuf__ float*)bufB2_.Get<float>().GetPhyAddr(),
 - 定界证据：l=0 全部中间值匹配 golden；l=1 起 `nk` 比值 0.9038 = `wc[0]/w1[0]`（来源平台：950；证据等级：tool_observed）。
 - 修复后：12/23 用例通过，F1_StandardPrefill / F2_ReduceD1 / F5_K1StateLen0 / F6_DecodeL1ConvState / F8_Dilation1 / E5_RawGatePos / E6_RawGateNeg 转 PASSED，E1/E2 失败元素数从 42/64、38/64 收敛到 16/64（来源平台：950；证据等级：tool_observed）。
 
+以下来自 Ascend310P3 的原始精度输出和两组实际编辑后的连续复测；每个数值只归因于对应覆盖点。
+
+- 初版多输出相对误差约等于或大于 1，且 `det=True`，符合稳定使用错误操作数而非随机竞态（来源平台：310p；证据等级：tool_observed）。
+- K/V 与 Q/dO 交错后，dQ 相对误差降至约 `1.58e-5～3.83e-4`，而 dK/dV 仍错，证明只关闭第一组覆盖点（来源平台：310p；证据等级：tool_observed）。
+- Pᵀ staging 提前后，代表性非 causal dV 从约 `1.22～1.59` 降至约 `0.16～0.48`，构建错误计数为 0（来源平台：310p；证据等级：tool_observed）。
+
+
 ## 失效边界
 
 - 本卡只闭合"权重用错"这一根因；修复后仍失败的用例属其他根因（大 D 输入 cast 截断、NaN/Inf 注入等），不在本卡范围。
 - UB 紧张、权重种类继续增多时，专用 buffer 方案需重新评估容量预算。
-- 仅验证 bf16 输入 + fp32 计算通路、arch35（950）+ CANN 9.2.0；其他平台未验证（推断可迁移）。
+- 原专用 buffer 方案仅验证 bf16 输入 + fp32 计算通路、arch35（950）+ CANN 9.2.0；新增 load→stage 交错方案仅验证 310P 补充所述路径，其他平台未验证（推断可迁移）。
 
 **未决项**：
 
@@ -132,3 +139,128 @@ asc_vf_call<RmsNormRowVF>((__ubuf__ float*)bufB2_.Get<float>().GetPhyAddr(),
 
 - 最初看到 kernel `statK=0.028437` vs golden `0.020096`，误判为"测试 PRNG 差异导致 golden 与 kernel 输入不同"。实际原因是多个用例连续运行时 kernel PRINTF 输出经 host 缓冲后交错乱序，把 minimal_call_path 的输出当成了 F1 的——按数值内容（而非输出顺序）匹配各用例的 DBG 行后，F1 的 statK 与 golden 完全一致。kernel 侧 PRINTF 是缓冲乱序输出的，多用例联跑时必须按内容值匹配。
 - 排除输入搬运问题的过程：keys 逐元素值与 golden 一致、statK 一致 → 排除 GM offset/DataCopy 错误，聚焦权重乘法。
+
+## 310P 实测补充：phase alias 必须先 staging 再覆盖
+
+### 现象
+
+在 Ascend310P3 的 SDPA-Backward 中，为把双 pass kernel 压入 UB 预算，实现让 `vHalf=kcHalf`、`doHalf=qHalf`、`dstHalf=ptHalf` 分相位复用。初版精度输出呈现 dQ/dK/dV 多输出大相对误差且 `det=True`，不是随机竞态。
+
+第一处代码先把 K、V 都装载到 UB，再统一 staging；由于 V 与 K 同址，V 的装载覆盖了尚未进入 L1 的 K。改为 K 装载后立即 staging、再装载 V 后，dQ 恢复到约 `1e-5～1e-4`，但 dK/dV 仍错。继续检查第二个 kernel，发现 dSᵀ 的 `Cast(dstHalf)` 也会覆盖尚未 staging 的 Pᵀ；把 Pᵀ staging 提前后，非 causal dV 又明显下降。两处是同一个“覆盖早于持久化”根因。
+
+### 适用场景
+
+- 工程形态：AscendC torch-extension raw-launch，UB 预算内以 phase alias 复用操作数缓冲区。
+- API 路径：GM→UB Load、`StageHalfToL1`、`Cast`、`PipeBarrier`，后续由 cube GEMM 消费 L1 操作数。
+- 验证过的平台与 CANN 版本：Ascend310P3，CANN 9.0.0；frontmatter 平台为 `310p`。
+- 适用粒度：`operator_family`，适用于同一 UB 区域在不同计算相位承载不同逻辑操作数的实现。
+- 路线优先级：`recommended_fastpath`。
+- 明确不适用 / 未验证场景：无别名的独立缓冲区；仅同步事件而未调整覆盖顺序的方案；其他平台未验证。
+
+### 根因
+
+共用 UB 的后一输入在前一操作数尚未 staging 到 L1 时就执行 Load 或 Cast，覆盖了前者，导致后续 GEMM 读到被替换的数据。
+
+### 解决配方
+
+**K/V 修前：**先连续装载，再统一 staging。
+
+```cpp
+        if (dtypeMode == 1) {
+            LoadTileKeysF32(kcHalf, kGm32, kvBase, kRows, D, tmpF32);
+            LoadTileKeysF32(vHalf, vGm32, kvBase, kRows, D, tmpF32);
+        } else {
+            LoadTileKeysHalf(kcHalf, kGm16, kvBase, kRows, D);
+            LoadTileKeysHalf(vHalf, vGm16, kvBase, kRows, D);
+        }
+        StageHalfToL1(kL1, kcHalf, strips * SB_KTILE * 16);
+        StageHalfToL1(vL1, vHalf, strips * SB_KTILE * 16);
+        PipeBarrier<PIPE_ALL>();
+```
+
+**K/V 修后：**每个输入装载后立即持久化，再允许下一输入覆盖。
+
+```cpp
+        // load+stage INTERLEAVED: vHalf aliases kcHalf, so K must reach L1 before V loads
+        if (dtypeMode == 1) {
+            LoadTileKeysF32(kcHalf, kGm32, kvBase, kRows, D, tmpF32);
+            StageHalfToL1(kL1, kcHalf, strips * SB_KTILE * 16);
+            LoadTileKeysF32(vHalf, vGm32, kvBase, kRows, D, tmpF32);
+            StageHalfToL1(vL1, vHalf, strips * SB_KTILE * 16);
+        } else {
+            LoadTileKeysHalf(kcHalf, kGm16, kvBase, kRows, D);
+            StageHalfToL1(kL1, kcHalf, strips * SB_KTILE * 16);
+            LoadTileKeysHalf(vHalf, vGm16, kvBase, kRows, D);
+            StageHalfToL1(vL1, vHalf, strips * SB_KTILE * 16);
+        }
+        PipeBarrier<PIPE_ALL>();
+```
+
+Q/dO 同样从“Q、dO 全装载后再 staging”改为 Q→stage Q→dO→stage dO。
+
+**Pᵀ/dSᵀ 修前：**`dstHalf` 的 Cast 早于 `ptHalf` staging。
+
+```cpp
+        Cast(tmpP32, ptHalf, RoundMode::CAST_NONE, static_cast<int32_t>(sElems));
+        Mul(ptNz, tmpP32, ptNz, static_cast<int32_t>(sElems));
+        PipeBarrier<PIPE_V>();
+        Cast(dstHalf, ptNz, RoundMode::CAST_NONE, static_cast<int32_t>(sElems));
+        PipeBarrier<PIPE_V>();
+
+        LocalTensor<half> ptL1 = ptL1Que.AllocTensor<half>();
+        LocalTensor<half> dstL1 = dstL1Que.AllocTensor<half>();
+        StageHalfToL1(ptL1, ptHalf, sElems);
+        StageHalfToL1(dstL1, dstHalf, sElems);
+```
+
+**Pᵀ/dSᵀ 修后：**先保存 Pᵀ，再写共享区域。
+
+```cpp
+        Cast(tmpP32, ptHalf, RoundMode::CAST_NONE, static_cast<int32_t>(sElems));
+        Mul(ptNz, tmpP32, ptNz, static_cast<int32_t>(sElems));
+        PipeBarrier<PIPE_V>();
+
+        LocalTensor<half> ptL1 = ptL1Que.AllocTensor<half>();
+        LocalTensor<half> dstL1 = dstL1Que.AllocTensor<half>();
+        StageHalfToL1(ptL1, ptHalf, sElems);   // P^T halves FIRST (dstHalf aliases this region)
+        Cast(dstHalf, ptNz, RoundMode::CAST_NONE, static_cast<int32_t>(sElems));
+        PipeBarrier<PIPE_V>();
+        StageHalfToL1(dstL1, dstHalf, sElems);
+```
+
+### 设计决策
+
+保留 phase alias 以满足 UB 容量，而不是退回独立大缓冲区；代价是必须显式维护“最后使用→staging→可覆盖”的生命周期。仅增加 fence 不能恢复已被覆盖的数据，因此本配方调整操作顺序，而非把它当成同步不足。
+
+### 系统信息
+
+- SoC / 架构：Ascend310P3 / dav-m200。
+- 文件：`tx_kernel/op_kernel/arch20/sdpa_bwd_310p.h`。
+- 函数：`KernelSdpaDq::ProcessTile`、`KernelSdpaDkdv::ProcessRowTile`。
+- 相关 buffer：`kcHalf/vHalf`、`qHalf/doHalf`、`ptHalf/dstHalf` 及对应 L1 区域。
+
+### 完整代码
+
+两处独立覆盖点的修前、修后机制单元均已内联于“解决配方”，无外部附件。
+
+### 预防
+
+- 为每个别名缓冲区写出生命周期表：最后读取者、持久化位置、最早可覆盖点。
+- Load→stage 交错应覆盖所有 dtype 分支；不能只修 fp32 或只修 fp16 分支。
+- Cast 也算覆盖写入，不能只审计 GM→UB Load。
+- 精度回绿一部分输出后继续检查剩余别名点，不能把第一处修复当作全部闭环。
+
+### 失效边界
+
+- 本卡不证明 phase alias 在所有 tiling 下都能装入 UB；容量需要 host 镜像预算另行验证。
+- 修后仍有逐 lane 与 causal 的独立错误，不能用本卡宣称全量精度通过。
+- 其他平台未验证，推断可迁移的是生命周期审计方法，而不是具体 buffer 地址。
+- 未决项：把各类 UB 别名及最后读取点纳入构建期静态检查，避免后续优化重新引入覆盖。
+
+### 坏实践
+
+把 UB 复用理解成“只要不同计算阶段使用就天然安全”，或只添加 `PipeBarrier` 而不调整写入顺序，都会保留覆盖错误。先 load-load、再 stage-stage 与别名直接冲突。
+
+### 误诊
+
+初版 `det=True` 被用来排除数据布局问题是不正确的；确定性使用被覆盖的 K 或 Pᵀ同样会逐位确定地产生错误输出。

@@ -8,11 +8,10 @@ sources:
   - resource: https://gitcode.com/cann/cannbot-skills/blob/bb96c9c595c7a8e96745d365291769dc48319c22/plugins-community/ascendc-port-orchestrator/kb/okf/runbooks/field-notes/build/ec-73-a-scalar-read-getvalue-raw-gm-deref-of-data-just-d.md
     role: primary
 created_at: "2026-07-09T16:00:00Z"
-updated_at: '2026-10-29T05:07:58Z'
+updated_at: '2026-11-18T15:10:34Z'
 platforms: ["310p", "950"]
 aliases: ["EC-73", "GetValue", "__gm__", "DataCopyPad"]
 ---
-
 # DataCopyPad 后标量读：MTE2_V 不够，310P 需全屏障
 
 > 原 OKF v1 卡号：**EC-73**。
@@ -122,3 +121,235 @@ int32_t len = metaUb.GetValue(7);      // 已有序
 - 误诊：终态字段全对，就认为"数据没问题、是业务逻辑错"（agent_reported）；这是读序问题的典型错觉。
 
 <!-- 迁移自 porter kb/target/ascendc/（EC-73，convert_family_to_okf.py，M1，整档忠实搬运）。confidence/severity/reproduce_count 未升格。 -->
+
+---
+
+## 本 trace 增量：MTE2_V后首个GetValue陈旧，补全栅栏
+
+### 适用场景
+- 工程形态：dav-m200 向量核中 GM→UB DataCopy 后读取标量并用于 Adds。
+- API 路径：`SetFlag/WaitFlag<MTE2_V>`、`PipeBarrier<PIPE_ALL>`、`LocalTensor.GetValue`。
+- 验证过的平台与 CANN 版本：本增量为 Ascend310P3（dav-m200 / NpuArch 2002）+ CANN 9.0.0；frontmatter 同时保留旧卡已验证的 950。
+- 适用粒度：`platform_wide`。
+- 路线优先级：`recommended_fastpath`。
+- 明确不适用 / 未验证场景：其他事件类、不同编译器版本和批量标量读未验证。
+
+### 现象
+在 kw-split cube kernel 内把 bias 从 GM 搬到 UB 后，按输出通道读取 `biasUb.GetValue(co)` 并执行 Adds。 bias 整体开启时，第一次标量读对应的一组元素没有加上 bias；交换循环顺序后，缺失模式跟随“第一次 GetValue”移动，而不是跟随某个输出通道。
+
+### 根因
+`SetFlag/WaitFlag<MTE2_V>` 覆盖了 MTE2 到 V 管的方向，但本次首个 S 管标量读仍取得旧 UB 内容。循环换序实验证明失效点是“第一次 GetValue”，不是 bias 张量、通道索引或 Adds 公式。
+
+### 解决配方
+修前 `RunTask`（事件链恢复）：
+
+```cpp
+__aicore__ inline void RunTask(int64_t task)
+    {
+        // task = (coTile, n, lTile); C'[co, l] tile [NT, MT] per (n, lTile).
+        const int64_t tasksPerN = lTiles;
+        const int64_t coTile = task / (N * tasksPerN);
+        const int64_t rem = task - coTile * N * tasksPerN;
+        const int64_t np = rem / tasksPerN;
+        const int64_t lIdx = rem - np * tasksPerN;
+        const int64_t co0 = coTile * V7_NT;
+        const int64_t coRows = (Co - co0) < V7_NT ? (Co - co0) : V7_NT;
+        const int64_t m0 = lIdx * V7_MT;   // l offset within this n
+
+        Duplicate(acc, 0.0f, static_cast<int32_t>(V7_NT * V7_MT));
+
+        LocalTensor<half> aL1 = aL1Que.AllocTensor<half>();
+        LocalTensor<half> bL1 = bL1Que.AllocTensor<half>();
+
+        // kw outer trips; per trip the ci contraction runs in E4-safe chunks.
+        // Every chunk: B = x^T window [len(ci) rows, MT(l) cols] at
+        // (np*Ci + k0, m0 + tw); A = filter window [NT(co), len(ci)] at
+        // (co0, tw*Ci + k0). L0C products accumulate in fp32 UB across ALL
+        // (tw, k0) chunks of the task.
+        for (int64_t tw = 0; tw < kw; ++tw) {
+            for (int64_t k0 = 0; k0 < Ci;) {
+                const int64_t len = NextKLen(Ci - k0);
+                LoadNd2Nz(bL1, xGm, np * Ci + k0, m0 + tw, len, V7_MT, xStride, len);
+                LoadNd2Nz(aL1, fGm, co0, tw * Ci + k0, V7_NT, len, Kf, V7_NT);
+                SetFlag<HardEvent::MTE2_MTE1>(evM2M1);
+                WaitFlag<HardEvent::MTE2_MTE1>(evM2M1);
+
+                mmh->mm.SetOrgShape(static_cast<int32_t>(V7_NT), static_cast<int32_t>(V7_MT),
+                                    static_cast<int32_t>(len));
+                mmh->mm.SetTail(static_cast<int32_t>(V7_NT), static_cast<int32_t>(V7_MT),
+                                static_cast<int32_t>(len));
+                mmh->mm.SetTensorA(aL1, false);
+                mmh->mm.SetTensorB(bL1, false);   // B tile physically [k, l] = natural B
+                mmh->mm.IterateAll(cur);
+                mmh->mm.End();
+                SetFlag<HardEvent::M_MTE1>(evMMte1);
+                WaitFlag<HardEvent::M_MTE1>(evMMte1);
+
+                // FIX-pipe C landing is not covered by PIPE_V on 2002 (no FIX_V).
+                PipeBarrier<PIPE_ALL>();
+                Add(acc, acc, cur, static_cast<int32_t>(V7_NT * V7_MT));
+                PipeBarrier<PIPE_ALL>();
+
+                k0 += len;
+            }
+        }
+        aL1Que.FreeTensor(aL1);
+        bL1Que.FreeTensor(bL1);
+
+        // ---- bias: v6-proven fp32 scalar Adds per (f, co) 16-l row.
+        // The v1 vector-broadcast form is banned (structurally corrupts acc).
+        if (hasBias) {
+            DataCopy(biasUb, bGm[co0], static_cast<int32_t>(V7_NT));
+            SetFlag<HardEvent::MTE2_V>(evMte2V);
+            WaitFlag<HardEvent::MTE2_V>(evMte2V);
+            for (int64_t co = 0; co < coRows; ++co) {
+                const float bv = biasUb.GetValue(static_cast<uint32_t>(co));
+                for (int64_t f = 0; f < V7_MT / 16; ++f) {
+                    Adds(acc[f * V7_NT * 16 + co * 16], acc[f * V7_NT * 16 + co * 16], bv,
+                         static_cast<int32_t>(16));
+                }
+            }
+            PipeBarrier<PIPE_V>();
+        }
+
+        // ---- writeout: CAST_NONE fp16, pitched 16-l blocks.
+        // Per f (16-l group): yLocal = [coRows..NT) x 16 halves co-major;
+        // one strided MTE3 with dstStride = pitch/16 - 1 (32B units) walks
+        // the co rows. Write sets are disjoint across tasks (pitch >= MT);
+        // N-tail garbage l-cols land in pitch slack (host narrow hides).
+        for (int64_t f = 0; f < V7_MT / 16; ++f) {
+            LocalTensor<half> yLocal = yQue.AllocTensor<half>();
+            Cast(yLocal, acc[f * V7_NT * 16], RoundMode::CAST_NONE, static_cast<uint64_t>(64),
+                 static_cast<uint8_t>(V7_NT * 16 / 64), UnaryRepeatParams{1, 1, 4, 8});
+            yQue.EnQue(yLocal);
+            yLocal = yQue.DeQue<half>();
+            const int64_t dst = (np * Co + co0) * yPitch + m0 + f * 16;
+            DataCopy(yGm[dst], yLocal,
+                     DataCopyParams{static_cast<uint16_t>(coRows), 1, 0,
+                                    static_cast<uint16_t>(yPitch / 16 - 1)});
+            yQue.FreeTensor(yLocal);
+        }
+        PipeBarrier<PIPE_MTE3>();
+    }
+```
+
+修后 `RunTask`，在标量读循环前加入 `PipeBarrier<PIPE_ALL>`：
+
+```cpp
+__aicore__ inline void RunTask(int64_t task)
+    {
+        // task = (coTile, n, lTile); C'[co, l] tile [NT, MT] per (n, lTile).
+        const int64_t tasksPerN = lTiles;
+        const int64_t coTile = task / (N * tasksPerN);
+        const int64_t rem = task - coTile * N * tasksPerN;
+        const int64_t np = rem / tasksPerN;
+        const int64_t lIdx = rem - np * tasksPerN;
+        const int64_t co0 = coTile * V7_NT;
+        const int64_t coRows = (Co - co0) < V7_NT ? (Co - co0) : V7_NT;
+        const int64_t m0 = lIdx * V7_MT;   // l offset within this n
+
+        Duplicate(acc, 0.0f, static_cast<int32_t>(V7_NT * V7_MT));
+
+        LocalTensor<half> aL1 = aL1Que.AllocTensor<half>();
+        LocalTensor<half> bL1 = bL1Que.AllocTensor<half>();
+
+        // kw outer trips; per trip the ci contraction runs in E4-safe chunks.
+        // Every chunk: B = x^T window [len(ci) rows, MT(l) cols] at
+        // (np*Ci + k0, m0 + tw); A = filter window [NT(co), len(ci)] at
+        // (co0, tw*Ci + k0). L0C products accumulate in fp32 UB across ALL
+        // (tw, k0) chunks of the task.
+        for (int64_t tw = 0; tw < kw; ++tw) {
+            for (int64_t k0 = 0; k0 < Ci;) {
+                const int64_t len = NextKLen(Ci - k0);
+                LoadNd2Nz(bL1, xGm, np * Ci + k0, m0 + tw, len, V7_MT, xStride, len);
+                LoadNd2Nz(aL1, fGm, co0, tw * Ci + k0, V7_NT, len, Kf, V7_NT);
+                SetFlag<HardEvent::MTE2_MTE1>(evM2M1);
+                WaitFlag<HardEvent::MTE2_MTE1>(evM2M1);
+
+                mmh->mm.SetOrgShape(static_cast<int32_t>(V7_NT), static_cast<int32_t>(V7_MT),
+                                    static_cast<int32_t>(len));
+                mmh->mm.SetTail(static_cast<int32_t>(V7_NT), static_cast<int32_t>(V7_MT),
+                                static_cast<int32_t>(len));
+                mmh->mm.SetTensorA(aL1, false);
+                mmh->mm.SetTensorB(bL1, false);   // B tile physically [k, l] = natural B
+                mmh->mm.IterateAll(cur);
+                mmh->mm.End();
+                SetFlag<HardEvent::M_MTE1>(evMMte1);
+                WaitFlag<HardEvent::M_MTE1>(evMMte1);
+
+                // FIX-pipe C landing is not covered by PIPE_V on 2002 (no FIX_V).
+                PipeBarrier<PIPE_ALL>();
+                Add(acc, acc, cur, static_cast<int32_t>(V7_NT * V7_MT));
+                PipeBarrier<PIPE_ALL>();
+
+                k0 += len;
+            }
+        }
+        aL1Que.FreeTensor(aL1);
+        bL1Que.FreeTensor(bL1);
+
+        // ---- bias: v6-proven fp32 scalar Adds per (f, co) 16-l row.
+        // The v1 vector-broadcast form is banned (structurally corrupts acc).
+        if (hasBias) {
+            DataCopy(biasUb, bGm[co0], static_cast<int32_t>(V7_NT));
+            SetFlag<HardEvent::MTE2_V>(evMte2V);
+            WaitFlag<HardEvent::MTE2_V>(evMte2V);
+            // First scalar (S-pipe) read of an MTE2-landed UB region can
+            // return stale on m200 — hard-fence before the GetValue loop.
+            PipeBarrier<PIPE_ALL>();
+            for (int64_t co = 0; co < coRows; ++co) {
+                const float bv = biasUb.GetValue(static_cast<uint32_t>(co));
+                for (int64_t f = 0; f < V7_MT / 16; ++f) {
+                    Adds(acc[f * V7_NT * 16 + co * 16], acc[f * V7_NT * 16 + co * 16], bv,
+                         static_cast<int32_t>(16));
+                }
+            }
+            PipeBarrier<PIPE_V>();
+        }
+
+        // ---- writeout: CAST_NONE fp16, pitched 16-l blocks.
+        // Per f (16-l group): yLocal = [coRows..NT) x 16 halves co-major;
+        // one strided MTE3 with dstStride = pitch/16 - 1 (32B units) walks
+        // the co rows. Write sets are disjoint across tasks (pitch >= MT);
+        // N-tail garbage l-cols land in pitch slack (host narrow hides).
+        for (int64_t f = 0; f < V7_MT / 16; ++f) {
+            LocalTensor<half> yLocal = yQue.AllocTensor<half>();
+            Cast(yLocal, acc[f * V7_NT * 16], RoundMode::CAST_NONE, static_cast<uint64_t>(64),
+                 static_cast<uint8_t>(V7_NT * 16 / 64), UnaryRepeatParams{1, 1, 4, 8});
+            yQue.EnQue(yLocal);
+            yLocal = yQue.DeQue<half>();
+            const int64_t dst = (np * Co + co0) * yPitch + m0 + f * 16;
+            DataCopy(yGm[dst], yLocal,
+                     DataCopyParams{static_cast<uint16_t>(coRows), 1, 0,
+                                    static_cast<uint16_t>(yPitch / 16 - 1)});
+            yQue.FreeTensor(yLocal);
+        }
+        PipeBarrier<PIPE_MTE3>();
+    }
+```
+
+### 设计决策
+在数据装载与首个标量消费之间使用全管栅栏，不继续换循环顺序掩盖时序。该路线为 `recommended_fastpath`；后续若要削栅栏，必须用独立开关做单变量精度和性能对照。
+
+### 系统信息
+CANN 9.0.0 / Ascend310P3；文件 `op_kernel/arch20/conv3d_v2_310p_v7.h`，位置在 bias DataCopy 的 MTE2_V 旗语之后。
+
+### 预防
+- 把 V 管可见性与 S 管标量读可见性分开审核。
+- 用循环换序和复用同一标量来识别“首次读取”效应。
+- 修后同时验证 bias 开关与多核确定性。
+
+### 验证信号
+来源为同一 kw-split kernel 的循环换序探针和全栅栏修复。
+- 修前缺失模式随第一次 GetValue 改变，co-outer 时首组 bias 未生效（来源平台：310p；证据等级：tool_observed）。
+- 加 PIPE_ALL 后定向 bias 用例通过（来源平台：310p；证据等级：tool_observed）。
+- 同构建 32 项精度、确定性和非有限检查全通过（来源平台：310p；证据等级：tool_observed）。
+
+### 失效边界
+本卡不声称所有 MTE2_V 都失效，只覆盖该编译器/装载/首个 S 读组合。未决项：若减少栅栏，需重新确定最小必要事件类。其他平台未验证，推断可迁移。
+
+### 坏实践
+把 MTE2_V 当成所有管道读者的统一完成保证，或通过调整循环顺序让错误移到不易检查的位置。
+
+### 误诊
+先怀疑 tiling 缓存键缺 hasBias 和 bias 广播覆盖；两者是独立缺陷，修完后首次标量读 stale 才暴露，不能合并成同一根因。

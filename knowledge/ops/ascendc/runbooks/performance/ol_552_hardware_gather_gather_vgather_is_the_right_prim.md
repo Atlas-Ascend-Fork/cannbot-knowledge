@@ -6,7 +6,7 @@ tags: [task.optimization, topic.data_movement.data_copy, topic.compute.elementwi
 status: stable
 sources: []
 created_at: "2026-09-15T16:00:00Z"
-updated_at: "2026-10-10T00:00:00Z"
+updated_at: "2026-12-02T01:35:00Z"
 platforms: ["310p"]
 aliases: ["OL-552"]
 ---
@@ -114,3 +114,74 @@ Anchor: 内部路径（不公开）workspace/18_Index/kernel/index_kernel.h:185 
 - OL-80 / OL-130 (the API lookup chain used to find and verify the primitive).
 
 ---
+
+## 第二次独立来源（conv1d Stage 6）：Gather 字节偏移修复补充
+
+> 同 nugget（偏移是字节单位）的第二条独立来源轨迹（单轨迹内部计数仍为 single_run），附可复用的修复配方：用 `CreateVecIndex` 生成的表是**元素下标**，直接喂给 `Gather` 会静默 gather 到错误元素；表的每一项和 `srcBaseAddr` 都要乘 `sizeof(T)`。另外 `Gather` 的 `srcOffset` 形参是 `LocalTensor<uint32_t>`，而本 SDK 的 `CreateVecIndex` 只出 int32——表按 int32 建，再用 `TBuf::Get<uint32_t>()` 取同一段的 uint32 视图传给 `Gather`。
+
+### 修复配方（verbatim）
+
+修前（探针 kernel：元素下标表直接 Gather）：
+
+```cpp
+        CreateVecIndex(tab, static_cast<int32_t>(0), static_cast<uint32_t>(bufElems));
+        PipeBarrier<PIPE_V>();
+        for (int32_t r = 0; r < reps; ++r) {
+            Gather(outUb, xUb, tabU, static_cast<uint32_t>(0), static_cast<uint32_t>(count));
+```
+
+修后（表乘 `sizeof(half)=2` 变字节偏移；行内偏移与 `srcBaseAddr` 同样乘 2）：
+
+```cpp
+        CreateVecIndex(tab, static_cast<int32_t>(0), static_cast<uint32_t>(bufElems));
+        PipeBarrier<PIPE_V>();
+        Muls(tab, tab, static_cast<int32_t>(2), static_cast<uint32_t>(bufElems));     // element idx -> byte offset (fp16)
+        PipeBarrier<PIPE_V>();
+        for (int32_t r = 0; r < reps; ++r) {
+            Gather(outUb, xUb, tabU, static_cast<uint32_t>(0), static_cast<uint32_t>(count));
+```
+
+```cpp
+        Adds(tab[c * Lp], row, static_cast<int32_t>(((c0 + c) * L + tOff) * 2), static_cast<uint32_t>(Lp));   // (c*L + t + l)*2 bytes
+```
+
+```cpp
+        Adds(tab, tab, static_cast<int32_t>(tOff * 2), static_cast<uint32_t>(Ci * Lp));     // (o + t)*2 bytes
+```
+
+生产 prep kernel 慢路径（L 非 16 倍数：Gather 稠密化到整块再转置）里的同一陷阱——`li` 斜坡按元素加到了字节偏移上：
+
+```cpp
+        CreateVecIndex(tab_, static_cast<int32_t>(0), static_cast<uint32_t>(16));                 // li ramp
+        PipeBarrier<PIPE_V>();
+        for (int32_t c = 0; c < Ci_; ++c) {
+            Adds(tab_[16 + c * 16], tab_, static_cast<int32_t>((c * L_ + 16 * lbi) * 2), static_cast<uint32_t>(16));
+        }
+```
+
+修后（verbatim）：
+
+```cpp
+        CreateVecIndex(tab_, static_cast<int32_t>(0), static_cast<uint32_t>(16));                 // li ramp (elements)
+        PipeBarrier<PIPE_V>();
+        Muls(tab_, tab_, static_cast<int32_t>(2), static_cast<uint32_t>(16));                         // -> bytes (Gather offsets are bytes)
+        PipeBarrier<PIPE_V>();
+        for (int32_t c = 0; c < Ci_; ++c) {
+            Adds(tab_[16 + c * 16], tab_, static_cast<int32_t>((c * L_ + 16 * lbi) * 2), static_cast<uint32_t>(16));
+        }
+```
+
+（该慢路径在后续 opt_iter_02 被重写为共享表 Gather 稠密化 + 转置，最终源码 `conv3d_v2_310p_v8.h` 已不含此段；上面是 opt_iter_01 版本的逐字恢复，当时以 val_prec5 两套 32/32 验证。）
+
+### 判别
+
+- 探针/校验器对拍全部错值且 `max_abs` 在数据量级（不是随机垃圾）： gather 到了"下标当字节"的位置——fp16 下等于只读了前 1/2 的元素、相邻两元素取同一地址。
+- 生产 kernel 中只影响走 Gather 慢路径的例（本例 L 非 16 倍数的 15 个精度例全部确定性失败、对齐例全过），冒烟用新分配的清零内存时可能"碰巧"通过、精度长跑用复用的脏内存时必现。
+
+### 验证信号（2026-12-02，Ascend310P3，CANN 9.0.0）
+
+来源：一次 conv1d Stage 6 优化会话中的 P2 Gather 吞吐探针（r3→r4）与 prep kernel 慢路径精度修复。
+
+- 探针修前：`cfg mode=0 count=16/256/4096/16384 -> correct=False max_abs=4.61/5.59/5.85/5.98`（来源平台：Ascend310P3/dav-m200，CANN 9.0.0；证据等级：tool_observed）
+- 探针修后（表 ×2）：四个 count 全部 `correct=True max_abs=0.0`，mode-1 行表 + Gather 在 c4/c5/c9 形状 bit-exact，单核吞吐 ≈955 elem/us（来源平台：Ascend310P3；证据等级：tool_observed）
+- 生产慢路径修前：冻结精度例 c9 `Bp WRONG nnz=9760/11520`，首个错值 `(0,0,1,0)`，e2e `matched_official=0.0021`；修后（DSO d61e865b…）：c9/c28/c17/c25 `A ok | Bp ok`，e2e `matched_official=1.0000`，精度两套判定 32/32 + 3 次逐位一致（来源平台：Ascend310P3；证据等级：tool_observed）
