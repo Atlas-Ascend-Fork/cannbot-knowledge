@@ -55,7 +55,7 @@ def batch(directory, sequence=1, offset=0, characters=6000):
         if (available == 0 and start < len(text)) or len(pages) == 50:
             return {'pages': pages, 'next_sequence': event['sequence'], 'next_offset': start, 'has_more': True}
 
-        def page(size):
+        def page(size, start=start, text=text, event=event):
             end = start + size
             selected = text[start:end]
             return {**{key: event[key] for key in ('outcome', 'result_metadata', 'limitations', 'session_id',
@@ -66,7 +66,7 @@ def batch(directory, sequence=1, offset=0, characters=6000):
                     'complete_event': start == 0 and end == len(text), 'has_more': end < len(text),
                     'text_parts': [selected[index:index + 240] for index in range(0, len(selected), 240)]}
 
-        def fits(candidate):
+        def fits(candidate, event=event):
             trial = {'pages': [*pages, candidate], 'next_sequence': event['sequence'] + 1,
                      'next_offset': candidate['next_offset'], 'has_more': True}
             return len(json.dumps(trial, ensure_ascii=False, indent=2).encode('utf-8')) < 23900
