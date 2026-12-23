@@ -11,7 +11,7 @@
 | `A2/A3` | `[a2, a3]` |
 | `950` | `["950"]` |
 
-```markdown
+````markdown
 ---
 type: Operator
 title: "<逻辑算子名> <平台标签> <入口标签> 算子知识"
@@ -292,4 +292,4 @@ workspace_total = <逐 slice 对齐字节公式>
 | 同步 | <...> | <event/flag/pipe/Atomic/stream 协议> | <...> |
 | 精度与尾块 | <...> | <cast/round/accumulate/mask/tail> | <...> |
 | 失败边界 | <...> | <fallback、空域、错误终点> | <...> |
-```
+````

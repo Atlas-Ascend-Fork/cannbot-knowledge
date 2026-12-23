@@ -13,7 +13,7 @@
 
 CV 分流针对目标算子的全部可达 Route；整体至少有一个 Cube/AIC 或 MIX_CV 节点即可。某条 Route 没有 Cube 节点时仍保留在本卡，不补造 Cube 节点或拆交 VV；按该 Route 的真实执行族填写资源与同步。
 
-```markdown
+````markdown
 ---
 type: Operator
 title: "<逻辑算子名> <平台标签> <入口标签> 算子知识"
@@ -291,4 +291,4 @@ UB_total <= <Host 使用的平台可用 UB>
 | 同步 | <...> | <event/flag/pipe/Atomic/stream 协议> | <...> |
 | 精度与尾块 | <...> | <cast/round/accumulate/mask/tail> | <...> |
 | 失败边界 | <...> | <fallback、空域、错误终点> | <...> |
-```
+````

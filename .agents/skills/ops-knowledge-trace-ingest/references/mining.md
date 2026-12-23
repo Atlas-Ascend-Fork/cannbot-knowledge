@@ -290,7 +290,7 @@ Agent(references/subagents/ops-knowledge-trace-relevance-gate.md)
 | 跨卡引用 | miner 不读取现有知识库；curate 查重时可在 staged card 中按需添加普通链接与选用条件，不要求图谱关系判定（见 runbooks-contract §7） |
 | `created_at` / `updated_at` | 从同一次系统时钟读取并写 RFC 3339 UTC，miner 新草稿两者相同；不创建 schema 外的 `timestamp` |
 | 正文 `## 验证信号` | 如实记 R<n> + 精度 N/M / Δ / 编译通过，**每条信号标注来源平台 + 可用证据等级**（如“精度 32768/32768 通过（来源平台:950；证据等级:tool_observed）”）；`agent_reported`/`inferred` 必须移入 `## 误诊`，不得写进本章节 |
-| 正文 `## 适用场景` | **所有卡必填**：工程形态/API 路径/验证过的平台与 CANN 版本/适用粒度（transfer_scope 五档取最窄）/路线优先级（recommended_fastpath|safety_fallback|banned）/明确不适用或未验证场景；`safety_fallback` 卡必须明写 fallback 声明（纪律 19-20） |
+| 正文 `## 适用场景` | **所有卡必填**：工程形态/API 路径/验证过的平台与 CANN 版本/适用粒度（transfer_scope 五档取最窄）/路线优先级（recommended_fastpath\|safety_fallback\|banned）/明确不适用或未验证场景；`safety_fallback` 卡必须明写 fallback 声明（纪律 19-20） |
 | 正文 `## 性能影响` | 有性能故事时必填：同一算子内部两条路线的相对性能代价（如"相对 SIMT 路线约 0.05x"，标注参照路线+来源平台）；禁绝对分数、禁通用预期收益（纪律 22） |
 | 正文 `## 系统信息` / `## 完整代码` | 完整配方类 runbook 必填（guide 轨）；现象卡有完整可复用代码时也鼓励补全 |
 | 正文 `## 设计决策` | 完整配方类 runbook 必填；现象卡涉及设计取舍（tiling/buffer/API/template）时必填——**强制记录①为何选这套方案②放弃的候选及原因③当前方案属哪档路线**（纪律 9/§设计决策提取） |
