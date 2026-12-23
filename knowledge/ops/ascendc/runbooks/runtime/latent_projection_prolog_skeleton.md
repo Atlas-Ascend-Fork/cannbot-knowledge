@@ -21,7 +21,7 @@ aliases: ["CAND-MLA-1"]
 - 适用平台与范围：任何具备公开 AscendC Matmul-tile 原语 + RmsNorm + 跨核同步的 SoC；cann=9.0.0+；op_class=latent_attention_prolog / low_rank_dual_projection_prefix / mla_prefix。
 - 验证来源：cann ops-transformer attention/mla_prolog（kernel_mla_prolog_split_n.h 两段式 MM_CQ→RMSNORM_CQ→MM_QCQR ladder + aclnnMlaProlog.md 公式块，2026-05-10）；a5_ops 未验证（无 MLA-prolog 类算子交付，unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: any soc with public AscendC Matmul-tile primitives + RmsNorm + cross-core sync; cann=9.0.0+; op_class=latent_attention_prolog / low_rank_dual_projection_prefix / mla_prefix`
 `derived-from: cann-source (mla-class prolog, 2026-05-10 multicann)`

@@ -110,7 +110,7 @@ Sub(sBuf, sBuf, work, rt * DP);   // x - max
 修复后：
 
 ```cpp
-            PipeBarrier<PIPE_ALL>();   // MTE2→V 可见性（无标量读取, 不需 MTE2_S 事件）
+            PipeBarrier<PIPE_ALL>();   // MTE2→V 可见性（无标量读取，不需 MTE2_S 事件）
 ```
 
 （`constexpr int32_t EV_M2S = 0;` 随之删除。）

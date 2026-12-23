@@ -64,7 +64,7 @@ inline uint16_t FloatToFp16(float f) {
             // 太小，归零（保留符号）
             return static_cast<uint16_t>(sign);
         }
-        // 非规格化数: 原始 frac 补上隐含的 1，右移
+        // 非规格化数：原始 frac 补上隐含的 1，右移
         uint32_t mantissa = (u & 0x7FFFFF) | 0x800000;
         int shift = 14 - exp;  // exp<=0 时 shift>=14
         frac = mantissa >> shift;
@@ -88,7 +88,7 @@ inline float Fp16ToFloat(uint16_t h) {
             // ±0
             u = sign;
         } else {
-            // 非规格化: 规范化
+            // 非规格化：规范化
             int e = 1;
             while ((frac & 0x400) == 0) {
                 frac <<= 1;
@@ -202,7 +202,7 @@ inline std::vector<float> UnpackDataToFloat(const void* data, size_t numel, DTyp
 输入 roundtrip（`PrepareTestData` 内，对全部输入张量统一应用）：
 
 ```cpp
-    // fp16/bf16 用例: 对输入数据做 roundtrip（fp32→dtype→fp32），
+    // fp16/bf16 用例：对输入数据做 roundtrip（fp32→dtype→fp32），
     // 模拟输入为 fp16/bf16 的精度损失，对齐 kernel 实际读到的量化输入。
     if (tc.dtype != lstm_golden::DType::FP32) {
         lstm_golden::CastRoundtripVec(td.x, tc.dtype);

@@ -21,7 +21,7 @@ aliases: ["CAND-FA-TILESIZE-1"]
 - 适用平台与范围：soc=Ascend910_9382 (V220/A910C)；cann=9.0.0；op_class=fa_class_A3_membase。
 - 验证来源：soc=Ascend910_9382 cann=9.0.0（FA 类 A3 membase tile-size 实测：取能放进 L0 的最大 tile，block_N≥128——见正文）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_9382(V220/A910C); cann=9.0.0; op_class=fa_class_A3_membase`
 `verified_on: soc=Ascend910_9382; cann=9.0.0`

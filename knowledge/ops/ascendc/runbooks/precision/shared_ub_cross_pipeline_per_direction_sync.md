@@ -141,7 +141,7 @@ ascend950 的 MTE2（GM→UB 搬入）、V（向量计算）、MTE3（UB→GM �
         SetFlag<HardEvent::MTE2_V>(eventId_);
         WaitFlag<HardEvent::MTE2_V>(eventId_);
         Cast<float>(xFp32, xRaw, RoundMode::CAST_NONE, N32);
-        // V→MTE2 同步: 确保 Cast 读完 xRaw 后 gamma 加载才能覆写
+        // V→MTE2 同步：确保 Cast 读完 xRaw 后 gamma 加载才能覆写
         SetFlag<HardEvent::V_MTE2>(eventId2_);
         WaitFlag<HardEvent::V_MTE2>(eventId2_);
         PipeBarrier<PIPE_V>();
@@ -173,7 +173,7 @@ ascend950 的 MTE2（GM→UB 搬入）、V（向量计算）、MTE3（UB→GM �
             WaitFlag<HardEvent::MTE2_V>(eventId_);
             wFloat = reduceTmpBuf_.Get<float>();
             Cast<float>(wFloat, wDataRaw, RoundMode::CAST_NONE, static_cast<int32_t>(K));
-            // V→MTE2 同步: 确保 Cast 读完 castFloatBuf_ 后下一轮 DataCopyPad 才能写入
+            // V→MTE2 同步：确保 Cast 读完 castFloatBuf_ 后下一轮 DataCopyPad 才能写入
             SetFlag<HardEvent::V_MTE2>(eventId2_);
             WaitFlag<HardEvent::V_MTE2>(eventId2_);
             PipeBarrier<PIPE_V>();
@@ -313,7 +313,7 @@ __aicore__ inline void BenchNoHarnessGqa<D_T_Q, IS_CAUSAL, SCALE_MODE>::StoreHal
 
 ```cpp
                 // strips(anz←a16) 是 V 管写, l1aP 拷贝是 MTE3 读 —— 逐 visit
-                // 双探针实证: 同一时刻 a16(V 侧)=P_w 精确新鲜, 而 MTE3 序内
+                // 双探针实证：同一时刻 a16(V 侧)=P_w 精确新鲜，而 MTE3 序内
                 // anz 仍为上一 visit 内容(strips 未落地), l1aP 抢跑 → L0A
                 // 装载 P_{w-1} → PV=P_{w-1}@V_w。上位那一对事件只护
                 // a16→strips, 丢了 strips→l1aP; 同工程内另一份已收敛的内核

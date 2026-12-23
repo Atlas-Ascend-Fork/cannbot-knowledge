@@ -48,7 +48,7 @@ CANN 9.1.0 的 tiling 上下文**根本拿不到输入的逻辑 stride**：`GetI
 修复前（`op_api/aclnn_bench_no_harness_swi_glu.cpp`，verbatim，非连续输入直达 L0 算子）：
 
 ```cpp
-    // 迭代三: 移除 l0op::Contiguous(), 由 Host Tiling 动态检测连续性
+    // 迭代三：移除 l0op::Contiguous(), 由 Host Tiling 动态检测连续性
     // 非连续输入通过 TilingKey=2 路径在 Kernel 中拷贝到 workspace
     // 调用 L0 算子 (input 可能非连续, Kernel 内部处理)
     const aclTensor* opResult = l0op::BenchNoHarnessSwiGlu(input, dim, uniqueExecutor.get());
@@ -57,7 +57,7 @@ CANN 9.1.0 的 tiling 上下文**根本拿不到输入的逻辑 stride**：`GetI
 修复后（verbatim，恢复 L2 API 层连续化）：
 
 ```cpp
-    // 迭代三: 恢复 l0op::Contiguous() 处理非连续输入
+    // 迭代三：恢复 l0op::Contiguous() 处理非连续输入
     // 原因: CANN 9.1.0 的 gert::TilingContext::GetInputStride() 不返回有效 stride 信息
     //        (dim_num=0, 全 0), 无法在 Tiling 层检测非连续性。
     //        保留 DetectContiguity() 和 TilingKey=2 代码路径供未来框架支持后启用。
@@ -77,7 +77,7 @@ CANN 9.1.0 的 tiling 上下文**根本拿不到输入的逻辑 stride**：`GetI
             .DataType({ge::DT_FLOAT16, ge::DT_FLOAT, ge::DT_BF16}) // 支持数据类型
             .Format({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
             .UnknownShapeFormat({ge::FORMAT_ND, ge::FORMAT_ND, ge::FORMAT_ND})
-            .AutoContiguous();  // 迭代三: 恢复 AutoContiguous (框架自动处理非连续输入)
+            .AutoContiguous();  // 迭代三：恢复 AutoContiguous (框架自动处理非连续输入)
 ```
 
 （修复前该处为无 AutoContiguous 的裸链 + 注释"移除 AutoContiguous, 由 Host Tiling 动态检测连续性"。）输出的 `AutoContiguous()` 与 `l0op::ViewCopy()`（连续 kernel 输出写回可能非连续的用户输出）保持不变。

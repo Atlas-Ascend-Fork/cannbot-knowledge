@@ -21,7 +21,7 @@ aliases: ["CAND-FA4"]
 - 适用平台与范围：op_class=row_reduction（每行 W ≥ 64 个 fp32、R 个并行行在 UB）；soc=Ascend910_V220 / Ascend950PR（fp32 BlockReduceMax/Sum 已确认为公开 API）；cann=9.0.0+。
 - 验证来源：cann-source 只读（FA 类 fp32 online-softmax 行归约，2026-05-10）；a5_ops 未验证（unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: op_class=row_reduction (W ≥ 64 fp32 elements per row, R parallel rows in UB); soc=Ascend910_V220 / Ascend950PR (fp32 BlockReduceMax/BlockReduceSum confirmed public-API); cann=9.0.0+`
 `derived-from: cann-source (FA-class fp32 online-softmax row reductions, 2026-05-10 revise-cl5)`

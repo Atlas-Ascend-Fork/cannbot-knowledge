@@ -7191,7 +7191,7 @@ s≥8先BlockReduceMax每8FP32一组，再log2(s/8)次偶奇GatherMask+Max；s<8
                     reduceOutBuff, sortIndiceUbInt.template ReinterpretCast<uint32_t>(), tmpSortBuf,
                     cuS2LenVecAlign / 32);
                 AscendC::PipeBarrier<PIPE_V>();
-                // 缓存4块512或者S2结束, 需要进行精排
+                // 缓存4块512或者S2结束，需要进行精排
                 if (globalTopkUbCacheIdx == 3 || isS2End || info.isAllLoopEnd) {
                     LocalTensor<float> tt = SortedBasicBlock_[innerS1Idx * BASE_TOPK * 2];
 
@@ -7199,7 +7199,7 @@ s≥8先BlockReduceMax每8FP32一组，再log2(s/8)次偶奇GatherMask+Max；s<8
                     if (info.s2Idx - blockS2StartIdx_ < 4) {
                         MrgBasicBlock(globalTopkUb_[innerS1Idx * BASE_TOPK * 2], tt,
                                       static_cast<int64_t>(globalTopkUbCacheIdx + 1), s2BaseSize_);
-                    } else { // 后面缓存在 SortedBasicBlock_, 先精排, 再merge到globalTopkUb_
+                    } else { // 后面缓存在 SortedBasicBlock_, 先精排，再merge到globalTopkUb_
                         if (globalTopkUbCacheIdx > 0) {
                             MrgBasicBlock(tmpSortBuf, tt, static_cast<int64_t>(globalTopkUbCacheIdx + 1), s2BaseSize_);
                             PipeBarrier<PIPE_V>();

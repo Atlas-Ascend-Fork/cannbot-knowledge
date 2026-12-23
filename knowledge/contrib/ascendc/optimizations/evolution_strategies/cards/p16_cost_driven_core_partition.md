@@ -56,7 +56,7 @@ BlockCost<int64_t> CalcCostTable(uint32_t s1NormalSize, uint32_t s2NormalSize,
 
 ## 关键修改点
 
-1. 预期收益: 精确反映硬件实际计算开销，尾块代价自动降低，避免按数量均分导致的隐性不均衡
+1. 预期收益：精确反映硬件实际计算开销，尾块代价自动降低，避免按数量均分导致的隐性不均衡
 
 ## 常见陷阱
 

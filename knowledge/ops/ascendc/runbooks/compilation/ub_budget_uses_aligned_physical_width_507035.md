@@ -33,7 +33,7 @@ Host 旧公式用逻辑行宽计算 `perRow_old = 4*D*elementSize + 64`，Device
 
 Host 与 Device 共用同一对齐公式；预算同时计入 x/y 深度队列、两个 32B scalar slot、gamma 与每个 buffer 的 tail padding。以下为完整 tiling 函数 before/after。
 
-#### before
+### before
 
 - revision/state: 行对齐修复后、UB 预算修复前的 worktree
 - path: `operators/rms_norm/rms_norm.asc`
@@ -68,7 +68,7 @@ std::tuple<int64_t, int64_t, int64_t> calc_rms_norm_tiling_params(
 }
 ```
 
-#### after
+### after
 
 - revision/state: eba9af3（轨迹可见 Git 前缀）
 - path: `operators/rms_norm/rms_norm.asc`

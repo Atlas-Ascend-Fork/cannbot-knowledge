@@ -72,7 +72,7 @@ Cube 链里第二个乘加需要"左矩阵 × V"。V 的 GM 布局是行主序�
 配套的装载（直接读 V 的自然布局，跳过 host 预转置）：
 
 ```cpp
-            // -- O += W@V（Dv 半片; 跨 kt L0C 累加）--
+            // -- O += W@V（Dv 半片；跨 kt L0C 累加）--
             for (int32_t dv = 0; dv < ND; ++dv) {
                 // v 自然布局直读（同 K 装载公式; ift=true → B=V）
                 const int64_t vOff =

@@ -60,7 +60,7 @@ platforms: ["950"]
 修复后（fork 子进程 + 完整 ACL 生命周期）：
 
 ```cpp
-    // Real 模式: 每个 test case 在独立子进程中执行，避免 executor 析构导致的堆污染
+    // Real 模式：每个 test case 在独立子进程中执行，避免 executor 析构导致的堆污染
     int32_t deviceId = 0;
 
     for (const auto& tc : test_cases) {
@@ -70,7 +70,7 @@ platforms: ["950"]
 
         pid_t pid = fork();
         if (pid == 0) {
-            // 子进程: 完整 ACL 初始化
+            // 子进程：完整 ACL 初始化
             aclInit(nullptr);
             aclrtSetDevice(deviceId);
             aclrtStream childStream;

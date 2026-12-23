@@ -27,7 +27,7 @@ platforms:
 
 // === 改造前（基线）===
 ```cpp
-// 固定基本块大小, 不考虑 CV 平衡
+// 固定基本块大小，不考虑 CV 平衡
 constexpr uint32_t mBaseSize = 256;
 constexpr uint32_t s2BaseSize = 512;
 // 问题: Decode 场景 s2 很长时, Cube 工作量远大于 Vector
@@ -44,7 +44,7 @@ void FiaTilingNonQuant::CalcMBaseSize()
         mBaseSize_ = M_BASE_SIZE_512;  // TND/NTD 默认最大
     } else {
         if (fiaInfo_->s1Size <= S1_SIZE_16) {
-            // Decode 场景: s1 很小, 根据 sInnerSizeAlign 分档
+            // Decode 场景: s1 很小，根据 sInnerSizeAlign 分档
             if (sInnerSizeAlign_ <= 512)       mBaseSize_ = 512;
             else if (sInnerSizeAlign_ <= 1024) mBaseSize_ = 256;
             else if (sInnerSizeAlign_ <= 2048) mBaseSize_ = 128;
@@ -66,7 +66,7 @@ sInnerSize_ = sInnerSize[idx];
 
 ## 关键修改点
 
-1. 预期收益: 通过 mBaseSize 与 s2BaseSize 的反比关系，在不同 shape 下自动平衡 Cube 和 Vector 的工作量，workspace 大小保...
+1. 预期收益：通过 mBaseSize 与 s2BaseSize 的反比关系，在不同 shape 下自动平衡 Cube 和 Vector 的工作量，workspace 大小保...
 
 ## 常见陷阱
 

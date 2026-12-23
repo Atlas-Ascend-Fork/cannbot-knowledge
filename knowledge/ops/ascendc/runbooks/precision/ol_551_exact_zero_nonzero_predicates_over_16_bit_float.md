@@ -19,7 +19,7 @@ aliases: ["OL-551"]
 `verified_on: soc=Ascend310P3; cann=9.0.0 (22_Nonzero 310p, 2026-08-15: 160/160 probe sweep + 50/50 Pass A + 518/518 Pass B bit-exact after the scalar-predicate rewrite)`
 `unverified_on: soc=Ascend950PR (arch35 has native 32-lane VEC + working vcmp NaN — the A5 CompareScalar+GatherMask design P-P80 remains canonical there and is NOT invalidated by this entry)`
 
-### Principle — three traps that co-occur when predicating 16-bit floats through the VEC unit on a narrow-VEC SoC
+## Principle — three traps that co-occur when predicating 16-bit floats through the VEC unit on a narrow-VEC SoC
 
 1. **Algebra (provable, compiler-independent)**: with only linear ops (`+`, `-`, `<<`, all mod 2^32) a 16-bit half of a packed 32-bit pair CANNOT be isolated — every composition collapses to `x ↦ k·x mod 2^32`; zeroing the high half for ALL inputs forces `k ≡ 0 (mod 2^16)`, which also zeroes the low half. The tempting "pair-domain" trick `oddT = 2·(b32 − (b32<<16))` therefore tests "**the pair has ANY nonzero element**", not "the odd half is nonzero": false-positive for even≠0/odd=0, false-NEGATIVE for odd=−0.0 (`2·0x80000000 ≡ 0 mod 2^32`).
 2. **Fence**: a scalar read of V-pipe results (packed compares, masks) needs an explicit **V→S fence BEFORE the read** (the OL-195 / OL-25 class). Measured stale signature: merged popcount `count == pairs` EXACTLY — the all-ones uninitialized read.
@@ -27,12 +27,12 @@ aliases: ["OL-551"]
 
 **Decision rule**: when a zero/nonzero (or presence) predicate over fp16/bf16 data must be EXACT on a narrow-VEC SoC, do not build it from VEC half-word algebra at all — carry the tile as int16_t and test the magnitude bits scalar-side.
 
-### Evidence
+## Evidence
 - 22_Nonzero 310p kw-1 (2026-08-15, benchmark): the VEC pair-domain path failed BOTH axes — algebra (61/80 sampled mismatches) and fence (count==pairs uninit signature); the fix removed 16-lane VEC predication entirely and unified fp16/bf16 with the int paths under the scalar predicate → 160/160 probe sweep + 50/50 Pass A + 518/518 Pass B bit-exact (`22_Nonzero/failures_ledger.md` D-1).
 
-### Other instances (predicted)
+## Other instances (predicted)
 - where / masked_select / sparse-COO build / scatter-with-mask on dav-m200 — same exact-predicate requirement over 16-bit floats.
 - Any int16-carried 16-bit data movement (CAND-DAV-M200-INT16-BF16-DATAMOVE) that later needs a per-element predicate — the carrier and the predicate compose directly.
 
-### Cross-references
+## Cross-references
 OL-195 (V→S fence class), OL-25 (no-auto-sync), CAND-DAV-M200-VEC-NAN-EMISSION (2nd witness of the 16-bit-VEC-predicate trap class — see its 22_Nonzero row), CAND-DAV-M200-GATHER-SELECT (VEC select substitute when a SELECT rather than a zero-test is needed), PB-120 (16-bit vconv cast hazards), P-P80 (A5 canonical predicate design — arch-scoped, not invalidated). backend=ascendc.

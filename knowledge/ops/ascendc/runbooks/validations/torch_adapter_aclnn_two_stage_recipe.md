@@ -503,7 +503,7 @@ python3 golden.py                                                    # 仅 CPU g
 
 并入同 nugget 的并行批次配方卡（compilation/torch_adapter_aclnn_two_stage_recipe.md，两条独立 trace），架构与本卡完全同构（`TORCH_LIBRARY_FRAGMENT` + Meta/PrivateUse1 双 impl、主线程 GetWorkspaceSize、lambda 经 `OpCommand::RunOpApiV2` 入队、`torch::empty` 管 workspace、`c10_npu::getCurrentNPUStream().stream(false)` 取流），补两类算子形态的移植要点。
 
-#### 并入：MoE 重排类多输出 + 可选输入形态
+### 并入：MoE 重排类多输出 + 可选输入形态
 
 算子形态：多输入多输出（tokens (A,H)、expert_token_num_per_rank (N,E)、可选 per_token_scales (A,)；输出 permute_tokens/permute_scales/permute_idx/expert_token_num 四元组，schema 返回 `(Tensor, Tensor, Tensor, Tensor)`）。
 
@@ -517,7 +517,7 @@ python3 golden.py                                                    # 仅 CPU g
 - CPU golden 自测 5/5 PASS（基础重排/单卡 N=1 idx==identity/单 token A=1/int64 dtype/无 scales）（来源平台：CPU；证据等级：tool_observed）。
 - NPU 执行：L0 12/12 通过（含 A=1/H=1/N=1/E=1 等边界），L1 45/45 通过（含 A=524288 大规模、bf16/H 非对齐等组合），典型比对 `permute_tokens: [PASS] MERE=0.00e+00, MARE=0.00e+00 (thr=9.77e-04, 2097152 elems)`；全量 L0+L1（57 条）一次通过，`libtorch_adapter.so`（约 966KB）正确链接 libcust_opapi.so（来源平台：950；证据等级：tool_observed）。
 
-#### 并入：argmax 单输出变体（Meta 形状推导对齐 aten 语义与报错路径覆盖）
+### 并入：argmax 单输出变体（Meta 形状推导对齐 aten 语义与报错路径覆盖）
 
 argmax 算子（自定义 aclnn 两段式，Ascend950PR + CANN 9.1.0 + torch 2.7.1+cpu / torch_npu 2.7.1.post5 / Python 3.13）的单输出适配层实例，五个移植要点：
 
@@ -532,7 +532,7 @@ argmax 算子（自定义 aclnn 两段式，Ascend950PR + CANN 9.1.0 + torch 2.7
 - 环境：`OpCommand::RunOpApiV2(const string&, const PROC_FUNC&, bool)` / `PROC_FUNC = std::function<int()>` 签名经头文件核实；CPU golden 自测 `--golden-only` 29 项全 PASS（来源平台：950/CPU；证据等级：tool_observed）。
 - 全量 ST 159 条：通过 157、失败 0、已知限制 2（98.74%），全 5 dtype + 非连续 + 0 维报错路径覆盖；0 维输入抛 RuntimeError: aclnnStatus=161002 与 C++ ST 行为一致；最终精度验收独立复跑退出码 0（来源平台：950；证据等级：tool_observed）。
 
-#### 并入：坏实践 / 误诊 / 边界补充
+### 并入：坏实践 / 误诊 / 边界补充
 
 坏实践（并入）：
 

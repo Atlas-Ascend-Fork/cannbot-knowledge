@@ -129,7 +129,7 @@ platforms:
 ## 2. 性能问题模式
 
 - 优化目标：消除 s-pipe 标量依赖链（segAcc[sid]+=data[jj] 同址 GetValue/SetValue L0 延迟串行化），其使两个 R5 case 达 96-97% aiv_scalar bound。
-- 适用数据流：1-D segment-sum 归约数据流（featureLen==1, fp32 累加, 每核可私有输出切片）
+- 适用数据流：1-D segment-sum 归约数据流（featureLen==1, fp32 累加，每核可私有输出切片）
 - Feature signature：`{"bottleneck": ["scalar-dependency-chain", "s-pipe-serialization"], "dtypes": ["fp32"], "pattern": "simt-gm-direct-atomic", "structure": ["simt-grid-stride", "gm-atomic-add", "per-core-workspace", "cross-core-vector-reduce"]}`
 
 ## 3. 正确性红线

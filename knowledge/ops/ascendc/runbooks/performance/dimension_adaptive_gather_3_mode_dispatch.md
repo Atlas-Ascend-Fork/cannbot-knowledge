@@ -21,7 +21,7 @@ aliases: ["CAND-FA-CV-9"]
 - 适用平台与范围：卡内无 applies_to 行；适用条件见正文（任意维度 gather/index/select 算子，按 gather 维分 3 模式派发：last_dim / permute_last_dim / scalar）。
 - 验证来源：cv-agent gather_elements_v2 3-kernel 架构（last_dim / transpose / scalar + per-mode VEC 对齐策略）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `verified_on: cv-agent gather_elements_v2 3-kernel architecture (last_dim / transpose / scalar) with per-mode VEC alignment strategy`
 

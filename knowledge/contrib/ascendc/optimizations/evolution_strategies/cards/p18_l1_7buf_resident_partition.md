@@ -83,7 +83,7 @@ for (uint32_t nL1 = 0; nL1 < nL1Loops; nL1++) {
 ## 关键修改点
 
 1. 用细粒度同步替代粗粒度 SyncAll
-2. 预期收益: 消除 N 方向内循环中 Q/P 数据的冗余 GM→L1 搬运，搬运次数从 O(N_loops) 降为 O(1)；对于 s2BaseSize=512、N_L1_S...
+2. 预期收益：消除 N 方向内循环中 Q/P 数据的冗余 GM→L1 搬运，搬运次数从 O(N_loops) 降为 O(1)；对于 s2BaseSize=512、N_L1_S...
 
 ## 常见陷阱
 

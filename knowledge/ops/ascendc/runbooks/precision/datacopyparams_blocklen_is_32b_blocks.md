@@ -97,9 +97,9 @@ grep -rn "ONE_BLK_SIZE =" /usr/local/Ascend/cann-9.1.0/aarch64-linux/asc/include
 ```cpp
             for (int32_t r = 0; r < lenQEff; ++r) {  // 逐行 MTE3
                 // 行宽 = T64 个 fp32 = 256B = 8 块（gmOut/t2 均为 f32）。
-                // 注意: 与源算子的 (8,1,0,0) 字节数相同纯属巧合——那边是
+                // 注意：与源算子的 (8,1,0,0) 字节数相同纯属巧合——那边是
                 // D=128 半精度行。曾误改成 (4,1,0,0) 只写半行（列 32-63
-                // 成残留零, 且跨 rep 自我固化成稳定零假象）
+                // 成残留零，且跨 rep 自我固化成稳定零假象）
                 DataCopy(gmOut[(static_cast<int64_t>(qRow + r) * H + h) * D +
                                dv * T64],
                          t2[r * T64], DataCopyParams(8, 1, 0, 0));

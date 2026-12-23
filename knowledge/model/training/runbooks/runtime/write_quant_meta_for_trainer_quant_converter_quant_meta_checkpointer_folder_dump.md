@@ -24,16 +24,16 @@
 
 ## 触发与观测
 
-- 用户报告（user_reported，source 0 seq 4）："前边修复quant_meta 的存放问题, 但是其实还是有一些问题……我希望 quant_meta 应该和 tp / checkpoint 同级存放, 存放到 checkpoint 中会影响到初始权重的加载."
-- 根因（source_observed，source 0 seq 104）："`write_quant_meta_for_trainer`（`quant_converter.py:166`）目前把 `quant_meta.json` 写到 `checkpointer.folder`，也就是 `<dump_folder>/checkpoint/`，和 DCP 的 `step-N` 分片放在同一个目录里。这会在 checkpoint 目录里留下一个非 DCP 的杂散文件，干扰初始权重加载。而读取侧 `find_quant_meta`（`quant_meta.py:100-111`）的 docstring 自己就写明:meta 应该位于 `<dump>`,checkpoint 在 `<dump>/checkpoint/step-N`——它会从 checkpoint 路径向上回溯最多 5 层来找。**也就是说写入侧和读取侧的约定本来就不一致,读取侧早已支持 `<dump>` 根目录。**"
+- 用户报告（user_reported，source 0 seq 4）："前边修复quant_meta 的存放问题，但是其实还是有一些问题……我希望 quant_meta 应该和 tp / checkpoint 同级存放，存放到 checkpoint 中会影响到初始权重的加载."
+- 根因（source_observed，source 0 seq 104）："`write_quant_meta_for_trainer`（`quant_converter.py:166`）目前把 `quant_meta.json` 写到 `checkpointer.folder`，也就是 `<dump_folder>/checkpoint/`，和 DCP 的 `step-N` 分片放在同一个目录里。这会在 checkpoint 目录里留下一个非 DCP 的杂散文件，干扰初始权重加载。而读取侧 `find_quant_meta`（`quant_meta.py:100-111`）的 docstring 自己就写明:meta 应该位于 `<dump>`,checkpoint 在 `<dump>/checkpoint/step-N`——它会从 checkpoint 路径向上回溯最多 5 层来找。**也就是说写入侧和读取侧的约定本来就不一致，读取侧早已支持 `<dump>` 根目录。**"
 
 ## 探针与操作
 
 - 探查：git show 439f112（前次 fix）、grep quant_meta 引用、核验 `dump_folder` 为 `Trainer.Config` 顶层字段且 `checkpointer.folder = os.path.join(dump_folder, checkpoint.folder)`、读 `find_quant_meta` 回溯逻辑。
 - 修复（before/after，source 0 seq 155）：
   - before：写入 `checkpointer.folder`（`<dump>/checkpoint`），且受 `checkpointer.enable` 门控。
-  - after："写入目标:`checkpointer.folder`(`<dump>/checkpoint`)→ `trainer.config.dump_folder`(`<dump>`,与 `checkpoint/`、`tp/`、`tb/` 同级)。去掉 `checkpointer.enable` 门控,不依赖 checkpointer——只要配了 fake-quant converter 就写,checkpoint 关闭也写。"
-  - 读取侧不改："读取侧 `find_quant_meta` 本来就从 ckpt 路径向上回溯命中 `<dump>`,无需改动,离线 convert/eval 的 `--fake-quant auto` 照常工作。"
+  - after："写入目标:`checkpointer.folder`(`<dump>/checkpoint`)→ `trainer.config.dump_folder`(`<dump>`,与 `checkpoint/`、`tp/`、`tb/` 同级)。去掉 `checkpointer.enable` 门控，不依赖 checkpointer——只要配了 fake-quant converter 就写,checkpoint 关闭也写。"
+  - 读取侧不改："读取侧 `find_quant_meta` 本来就从 ckpt 路径向上回溯命中 `<dump>`,无需改动，离线 convert/eval 的 `--fake-quant auto` 照常工作。"
   - 配套注释同步四处（quant_converter build()、train.py docstring、config_registry.py、run_yelp_sft_qat_mini1b.sh）。
 
 ## 机制与判别

@@ -21,7 +21,7 @@ aliases: ["CAND-FA-CV-14"]
 - 适用平台与范围：卡内无 applies_to 行；适用条件见正文（vLLM 式 paged KV cache 的 LLM 推理；block_table 逻辑→物理块间接寻址）。
 - 验证来源：cv-agent sparse_flash_attn_mask_pa kernel（block_table indirection + sparse top-k indices + GQA）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `verified_on: cv-agent sparse_flash_attn_mask_pa kernel (block_table indirection + sparse top-k indices + GQA)`
 

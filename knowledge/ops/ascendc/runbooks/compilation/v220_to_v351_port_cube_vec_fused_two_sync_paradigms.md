@@ -21,7 +21,7 @@ aliases: ["CAND-V220-to-V351-PortPattern-CubeVecFusedOp"]
 - 适用平台与范围：soc_pair=V220→V351 (Ascend910_V220 source → Ascend950PR_9579 V351 target); cann=9.0.0; bisheng=15.0.5; op_class=non-FA-fused-cube-vec | fused-quant-matmul | fused-norm-matmul | indexer-attention-non-softmax-class | backward-gradient-cube-vec（卡内 applies_to 行）。
 - 验证来源：forward path = lightning_indexer arch22→arch35 (CANN .../lightning_indexer/op_kernel/ diff 2026-05-24); backward path = sparse_lightning_indexer_grad_kl_loss arch35 (CANN .../sparse_lightning_indexer_grad_kl_loss/op_kernel/arch35/ direct grep 2026-05-24 — independent review catch + main correction)（卡内 verified_on 行）；未验证范围：kw runtime PASS yet for LIG_grad backward port using these patterns — bg orch bmz9tfk7b in flight（卡内 unverified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc_pair=V220→V351 (Ascend910_V220 source → Ascend950PR_9579 V351 target); cann=9.0.0; bisheng=15.0.5; op_class=non-FA-fused-cube-vec | fused-quant-matmul | fused-norm-matmul | indexer-attention-non-softmax-class | backward-gradient-cube-vec`
 `verified_on: forward path = lightning_indexer arch22→arch35 (CANN .../lightning_indexer/op_kernel/ diff 2026-05-24); backward path = sparse_lightning_indexer_grad_kl_loss arch35 (CANN .../sparse_lightning_indexer_grad_kl_loss/op_kernel/arch35/ direct grep 2026-05-24 — independent review catch + main correction)`

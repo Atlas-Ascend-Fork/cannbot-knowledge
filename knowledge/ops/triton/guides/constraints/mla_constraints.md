@@ -121,73 +121,73 @@ bm 从 32/64（Dc≥512 取 32）往下减、bkv 从 128 往下取，取首组�
 
 ## Layer 1 设计约束（Agent 必须遵守，首次生成就要全部满足）
 
-#### L1.1 ★★★ `BLOCK_QO=1` 仿射寻址（决定性）
+### L1.1 ★★★ `BLOCK_QO=1` 仿射寻址（决定性）
 
 - **必须** 固定 `BLOCK_QO = 1`，`h = h_group * GH + rows`、`q_row` 标量，全部 Q/O/LSE load/store 对 Ascend **可证仿射**。**禁止**多 query 混排 / `rows//GH` 取行号。
 - **Why:** Ascend 后端将无法证明仿射的 store（行号由 `rows//GH` 等除法/取模推导，即使恒为 0 也无法折叠）lowering 为逐元素标量写，且该路径间歇死循环；判别：profiling 单 store 毫秒级或间歇 aicore timeout。这是端到端最大收益的一步。
 - **How to apply:** `rows = tl.arange(0, BLOCK_M)` 直接作 head 索引，`q_row` 为标量 → 回到向量化 store。
 
-#### L1.2 页表映射与 `BLOCK_KV` 解耦；越界页显式掩码；索引公式逐字复刻参考
+### L1.2 页表映射与 `BLOCK_KV` 解耦；越界页显式掩码；索引公式逐字复刻参考
 
 - **必须** 虚拟位置 → 物理 cache 行在 kernel 内映射（int32），`BLOCK_KV` 按 UB 预算自适应、**不得依赖** `page_size` 对齐；越界页 `other=0` 显式掩码；**展平索引逐字复刻参考**（torch 参考 `reshape(-1, Dc)[:kv_len]`，或参考 kernel 的 `PAGE_SIZE*H` 展平循环）。
 - **Why:** 页可乱序、可冗余；越界页未掩码产生"幽灵列"（padding 陷阱）。展平错位是最频精度失败（matched_ratio≈0 且 H>1 全崩）。
 - **How to apply:** 虚拟位置 j → `(page=j//(page_size*H), offset=(j//H)%page_size, head=j%H)`（F2 公式）。**head 交错 cache（`H_cache == H` 且逐 head 独立数据）下每个 head-slot 都是序列中的独立 KV 位置**；`GH` 分组"共享 KV / load head-0 only"**仅当 cache head 维 == 1（跨 head 共享）才允许**——head 交错 cache 下禁止 head-0 替代整组（曾有实现只 load head-0 → H>1 全量失败）。首次生成必须读参考的 reshape/切片/permute 推导索引。
 
-#### L1.3 精度契约先钉死：fp32 输入 fp32 dot；16-bit 输入按 F5 判据
+### L1.3 精度契约先钉死：fp32 输入 fp32 dot；16-bit 输入按 F5 判据
 
 - **必须** 对齐参考算术路径：fp32 输入走 fp32 dot；16-bit 输入先跑单 f16 PV dot，闸门超差才补 `p_hi+p_lo` 双点积。
 - **Why:** 复制 FA 卡"fp32 误用 16-bit dot"经验会把 fp32 输入降精度；精度失败通常集中在特定 dtype。
 - **How to apply:** `p.to(f16)` 单 dot 过闸门，超差（紧闸门 / 大数值范围）才开 `P_SPLIT`（F5）。
 
-#### L1.4 KV 复用（GH 共享）
+### L1.4 KV 复用（GH 共享）
 
 - **必须** 一个 program 处理同一 request 的 GH 个 head，共享每个 KV tile。
 - **Why:** `BLOCK_QO=1` 的收益来源——KV 只 load 一次。
 - **How to apply:** grid 按 `(num_requests, num_splits)`，program 内 GH 个 head 复用同一 KV tile。
 
-#### L1.5 split-KV + reduce 标量循环
+### L1.5 split-KV + reduce 标量循环
 
 - **必须** 长 KV 必开 split-KV；reduce kernel 用 `for s in range(num_splits)` 标量循环。
 - **Why:** reduce kernel 的 3D masked load 在 Ascend 后端触发 vector core timeout（死循环）。
 - **How to apply:** 长 KV 切到多个 program，小 reduce kernel 归并 partial `(acc, m, l)`。
 
-#### L1.6 mask constexpr 特化
+### L1.6 mask constexpr 特化
 
 - **必须** `causal` / 增量因果（`j > kv_len - qo_len + i`）/ `window_left` / `logits_soft_cap` / `softcap` 全部作为 `tl.constexpr` 传入，禁止运行时标量分支。
 - **Why:** 运行时标量分支在 Ascend 前端不可靠；constexpr 特化可让 decode 单 query 主循环折叠。
 - **How to apply:** mask 属性走 constexpr 参数下发，kernel 内按 constexpr 分支。
 
-#### L1.7 UB 预算自适应（<140KB 静态估算）
+### L1.7 UB 预算自适应（<140KB 静态估算）
 
 - **必须** 用 F7 公式静态估算，且预算留出编译器额外缓冲余量（~10+KB）。
 - **Why:** triton-ascend 编译会再分配临时缓冲，贴满 140KB 的配置会超 UB 编译失败（实测 ~12KB 是成败分界）。
 - **How to apply:** bm/bkv 双层循环取首组可编译配置（bm 从 32/64、bkv 从 128 往下取）。
 
-#### L1.8 lse 底数逐字对照参考（F8）
+### L1.8 lse 底数逐字对照参考（F8）
 
 - **必须** 参考 base-e（`tl.log`）→ kernel 内 `tl.exp`/`tl.log`，禁止 ×LOG2E；参考 base-2 / 带 `return_lse_base_on_e`（FlashInfer 约定）→ 内部 LOG2E，输出按 flag 归一。
 - **Why:** ×LOG2E 会把 base-e 输出变 base-2，MERE 指纹 ≈ 0.442695。
 - **How to apply:** kernel 内只用 `tl.log`/`tl.exp`，禁止 `torch.*` 接口。
 
-#### L1.9 host 不做 permute / contiguous / pad
+### L1.9 host 不做 permute / contiguous / pad
 
 - **必须** 分页语义下禁止 host 侧任何重排（permute / contiguous / pad）。
 - **Why:** host 侧重排破坏虚拟位置 → 物理行的映射。
 - **How to apply:** 分页/块表 KV 以原始布局传入。
 
-#### L1.10 融合维切分：kernel 内按 constexpr 切 `nope`/`pe`
+### L1.10 融合维切分：kernel 内按 constexpr 切 `nope`/`pe`
 
 - **必须** `query [.., 576]` / `kv_cache [.., 64]` 在 kernel 内按 constexpr 切 q_nope/q_pe（融合维布局），host 不拆张量。
 - **Why:** TRT-LLM 等把 `kv_lora_rank`+`qk_rope_head_dim` 拼成融合维，拆分只是布局差异，核心吸收模式相同。
 - **How to apply:** 融合维时用 constexpr 下标的二维 load 分别取 nope/pe 段。
 
-#### L1.11 掩码用有限常量；softcap 用 native `tl.math.tanh`
+### L1.11 掩码用有限常量；softcap 用 native `tl.math.tanh`
 
 - **必须** 掩码一律用有限常量 `NEG_INF = -1.0e9`（或 -3.0e38），**禁止 `float("-inf")`**；`logits_soft_cap > 0` 时打分后/softmax 前的 tanh **一律用 `tl.math.tanh`（native 饱和）**，**禁止 exp 公式手写 `_tanh(x) = (e^x−e^{-x})/(e^x+e^{-x})`**。
 - **Why:** 全掩码 tile/行（window 前置区、GH 组内被 mask 的 head 行）在 online softmax 中 `exp(-inf - (-inf))` 产生 NaN；exp 公式手写 tanh 遇 NEG_INF 大负值（x = −1e9/cap ≈ −2e7）使 `e^{|x|}=inf` → `-inf/inf = NaN` → 经 `tl.max` 传播整 tile 全 NaN。
 - **How to apply:** 掩码用 `-1.0e9`；softcap 用 `tl.math.tanh`（tanh(大负)→-1 不溢出）。
 
-#### L1.12 ★★★ cube dot 的 M 维分界：M=1 禁区（vector 归约），M≥8 的 head 组可用 cube dot
+### L1.12 ★★★ cube dot 的 M 维分界：M=1 禁区（vector 归约），M≥8 的 head 组可用 cube dot
 
 - **必须** 禁止不设防的 M=1 cube `tl.dot`（单头 `H=1`，或 `GH` 被 UB/语义钳到 1）。**二选一**：① 保证 head-group 落点 ≥ 8（head 数足时 `BLOCK_QO=1` + GH 共享天然满足，GH=8 实测稳定通过且最优）；② 整体改走 vector 归约（`grid = (total_q * H,)` 每 program 单 head，QK/PV 全用 `tl.sum(逐元素乘, axis=…)`，**零 `tl.dot`**）。
 - **Why:** Ascend cube `tl.dot` 的 M 维分界是 **M=1 才是禁区**——整组只有 1 行的 dot 在 aicore 上**挂死**（间歇 `ACL stream synchronize failed 507014`，全量 timeout）或严重退化。**不要把"M=1 禁区"泛化成"所有 M<16 都不能用 dot"**：head 组 M≥8 的 cube dot 完全可用，且比 vector 归约快。

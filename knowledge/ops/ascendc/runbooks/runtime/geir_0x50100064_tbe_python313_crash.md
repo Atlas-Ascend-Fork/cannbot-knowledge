@@ -105,7 +105,7 @@ UserWarning: resource_tracker: There appear to be 9 leaked semaphore objects to 
 最终处置（可复用的收尾模式）：示例保留为"编译验证"交付；`run.sh` 加 Python 版本自动检测与切换；README 注明 GE IR 需要 TBE 在线编译、要求 Python ≥3.8 且 <3.13。`run.sh` 中新增的检测段（verbatim）：
 
 ```bash
-# GE IR 示例需要 TBE 在线编译, 要求 Python >= 3.8 且 < 3.13
+# GE IR 示例需要 TBE 在线编译，要求 Python >= 3.8 且 < 3.13
 # 如果默认 Python >= 3.13, 尝试使用系统 Python 3.12
 if [ "$RUN_GEIR" = true ]; then
     PY_VERSION=$(python3 -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')" 2>/dev/null)

@@ -21,7 +21,7 @@ aliases: ["CAND-FAG-4"]
 - 适用平台与范围：soc=Ascend910_V220 / Ascend950PR；cann=9.0.0+；op_class=multi_output_backward / fused_attention_backward / 前向为单融合 kernel 产出 N 个输出的任何反向算子。
 - 验证来源：cann ops-transformer flash_attention_score_grad/op_kernel/arch35/（dq/dk/dv 三输出共享一个 Init 签名，2026-05-10）；a5_ops 未验证（unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_V220 / Ascend950PR; cann=9.0.0+; op_class=multi_output_backward / fused_attention_backward / any_bwd_op_whose_forward_was_one_fused_kernel_producing_N_outputs`
 `derived-from: cann-source (fa-grad-class backward, 2026-05-10 multicann)`

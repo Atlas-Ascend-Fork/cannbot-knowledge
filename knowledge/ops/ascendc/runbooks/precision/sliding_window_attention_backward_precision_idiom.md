@@ -21,7 +21,7 @@ aliases: ["CAND-FA-SWA-BWD-1"]
 - 适用平台与范围：soc=Ascend910_V220；cann=9.0.0；op_class=attention-backward（sliding-window / local-causal）。
 - 验证来源：soc=Ascend910_V220 cann=9.0.0（A3 Ascend910_9382，flash_attention_grad_swa 白盒 2026-06-19：fp16/bf16 300/300、det 6/6；起始 perf 中位 0.366× 低于门槛，perf 问题已由 CAND-FA-SWA-BWD-2 解决）；soc=Ascend950PR 未验证（unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_V220; cann=9.0.0; bisheng=n/a; op_class=attention-backward`
 `verified_on: soc=Ascend910_V220; cann=9.0.0 (A3 Ascend910_9382)`

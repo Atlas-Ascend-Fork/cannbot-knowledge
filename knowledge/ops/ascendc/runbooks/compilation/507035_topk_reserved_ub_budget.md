@@ -66,7 +66,7 @@ constexpr uint32_t UB_SAFETY_MARGIN = 32U * 1024U;  // 32KB 安全余量（reser
     uint64_t perRowRowIdxOutCost = static_cast<uint64_t>(kPadIndex) * sizeof(int32_t);
     uint64_t perRowCost = perRowInputCost + perRowSoftmaxCost + perRowSumMaxCost +
                           perRowYCost + perRowIdxCost + perRowRowIdxOutCost;
-    //                      ^^^^ 修复前: 没有 finishBuf_ 的每行开销
+    //                      ^^^^ 修复前：没有 finishBuf_ 的每行开销
 
     // fixedCost
     uint64_t rowIdxBaseBufSize = static_cast<uint64_t>(kPadIndex) * sizeof(int32_t);  // base only
@@ -90,7 +90,7 @@ constexpr uint32_t UB_SIZE_LIMIT = 248U * 1024U;  // DAV_3510 UB 248KB
 constexpr uint32_t UB_SAFETY_MARGIN = 128U * 1024U;  // 128KB 安全余量（TopK __ASC_USE_RESERVED_UBUF__ + Sort 内部栈）
 ...
     uint64_t perRowRowIdxOutCost = static_cast<uint64_t>(kPadIndex) * sizeof(int32_t);
-    // 修复: finishBuf_ 在 kernel 中按 batchRows * 32B 分配, 需计入 perRowCost
+    // 修复: finishBuf_ 在 kernel 中按 batchRows * 32B 分配，需计入 perRowCost
     uint64_t perRowFinishCost = static_cast<uint64_t>(ALIGN_BYTES);  // 32B/行
     uint64_t perRowCost = perRowInputCost + perRowSoftmaxCost + perRowSumMaxCost +
                           perRowYCost + perRowIdxCost + perRowRowIdxOutCost + perRowFinishCost;

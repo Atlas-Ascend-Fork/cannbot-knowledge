@@ -21,7 +21,7 @@ aliases: ["CAND-CHUNKED-CAT-2D-STRIDED-DATACOPYPARAMS"]
 - 适用平台与范围：soc=Ascend950 (351x)；CANN 9.1.0；op_class=cat/split/chunked-copy 且内维较小；要求所有 chunk 32B 对齐、chunk <= TILE、stride <= 65535 blocks。
 - 验证来源：13_Cat M-I run-1 ko-2 Opt3（cases 7/8/9：0.30-0.60x -> >=0.97x）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950 (351x); cann=9.1.0; op_class=cat/split/chunked-copy with small inner dim`
 `verified_on: 13_Cat M-I run-1 ko-2 Opt3 (cases 7/8/9: 0.30-0.60x -> >=0.97x)`

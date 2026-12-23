@@ -98,7 +98,7 @@ loadB(l1b0, 0, gQT, qBase, ndCont, true, 0);
 loadB(l1b1, M64 * C64, gDOT, qBase, ndCont, true, 0);
 loadB(l1b2, 2 * M64 * C64, gQTt, qBase, ndCont, true, 0);
 loadB(l1b3, 3 * M64 * C64, gDOTt, qBase, ndCont, true, 0);
-// 逐 visit 的 lse/δ（列参数）→ 行广播矩阵（Adds 拷贝, 行广播）
+// 逐 visit 的 lse/δ（列参数）→ 行广播矩阵（Adds 拷贝，行广播）
 DataCopy(lseL, gLse[uA * C64], C64);
 DataCopy(dltL, gDlt[uA * C64], C64);
 SetFlag<HardEvent::MTE2_V>(ev2V);
@@ -111,10 +111,10 @@ PipeBarrier<PIPE_ALL>();
 ```cpp
 // ---- [性能·批装载] B 操作数两相装载(单 visit 多张操作数共用一次同步) ----
 // 原 loadB 每张操作数各带 MTE2_MTE1 对 + PIPE_ALL 全排空 + MTE1_M 对
-// (A visit 3 次 / B visit 4 次); 全屏障是本算子 visit 的主开销, 合并后
-// 每 visit 仅 1 次全屏障。相序等价: 全部 GM→L1 先发(MTE2 并发), 一次
+// (A visit 3 次 / B visit 4 次); 全屏障是本算子 visit 的主开销，合并后
+// 每 visit 仅 1 次全屏障。相序等价：全部 GM→L1 先发(MTE2 并发), 一次
 // MTE2_MTE1 + 全屏障(同时排空上一 Mmad 的 M→MTE1 WAR), 再逐张 LoadData2D,
-// 单次 MTE1_M 收尾。l1b/l0b 槽位互不相同, 批内无冲突(实证骨架不变)。
+// 单次 MTE1_M 收尾。l1b/l0b 槽位互不相同，批内无冲突(实证骨架不变)。
 auto loadBprep = [&](LocalTensor<half>& l1d,
                      const GlobalTensor<half>& gm, int64_t base,
                      const Nd2NzParams& nd) __aicore__ {
@@ -150,7 +150,7 @@ loadBprep(l1b0, gQT, qBase, ndCont);
 loadBprep(l1b1, gDOT, qBase, ndCont);
 loadBprep(l1b2, gQTt, qBase, ndCont);
 loadBprep(l1b3, gDOTt, qBase, ndCont);
-// 逐 visit 的 lse/δ（列参数）→ 行广播矩阵（Adds 拷贝, 行广播）
+// 逐 visit 的 lse/δ（列参数）→ 行广播矩阵（Adds 拷贝，行广播）
 DataCopy(lseL, gLse[uA * C64], C64);
 DataCopy(dltL, gDlt[uA * C64], C64);
 SetFlag<HardEvent::MTE2_MTE1>(ev21);

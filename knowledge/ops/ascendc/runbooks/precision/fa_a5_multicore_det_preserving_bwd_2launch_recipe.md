@@ -21,7 +21,7 @@ aliases: ["CAND-FA-A5-MULTICORE-DET-RECIPE"]
 - 适用平台与范围：soc=Ascend950PR (V351/arch35, dav-c310)；cann=9.1.T500（亦适用 9.1.0.B060）；op_class=attention-backward（managed matmul::Matmul<> MIX_AIC_1_2、多核 S1-split、要求确定性）。
 - 验证来源：soc=Ascend950PR_957b cann=9.1.T500（.171/NPU2，det_probe 5×同输入 + cannbot 精度 + torch_npu.profiler 实测，driver 独立重构复跑，author≠measurer）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR (V351/arch35, dav-c310); cann=9.1.T500 (also 9.1.0.B060); op_class=attention-backward (managed matmul::Matmul<> MIX_AIC_1_2, multi-core S1-split, det-required); scope=any A5/V351 multi-core FA-grad / FA-class-backward that splits the query (S1) axis across cores`
 `verified_on: soc=Ascend950PR_957b; cann=9.1.T500 (.171/NPU2, det_probe 5×same-input + cannbot precision + torch_npu.profiler perf, on-NPU, independently re-built+re-run by the driver — author≠measurer)`

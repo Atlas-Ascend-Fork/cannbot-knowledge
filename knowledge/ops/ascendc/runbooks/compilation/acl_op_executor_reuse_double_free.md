@@ -54,7 +54,7 @@ CANN 9.1.0 公共头文件没有 `aclDestroyExecutor` 一类显式释放接口�
 ```cpp
     auto outputShape = ComputeOutputShape(tc.inputShape, tc.dim);
 
-    // 性能测试策略: 每次迭代创建新的 executor (GetWorkspaceSize + aclnnXxx)
+    // 性能测试策略：每次迭代创建新的 executor (GetWorkspaceSize + aclnnXxx)
     // 对大 shape, kernel 时间远大于 GetWorkspaceSize 开销
     // 对小 shape, 通过批量执行 amortize 开销
 

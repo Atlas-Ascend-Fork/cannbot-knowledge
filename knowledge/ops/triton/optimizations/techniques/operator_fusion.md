@@ -13,7 +13,7 @@ platforms: [a2, a3]
 ---
 # 算子融合策略
 
-融合消除连续算子间的中间 HBM 读写。对内存密集型算子（elementwise, normalization），HBM 往返是主要成本。融合将数据保留在 UB（192KB, 片上, 零 HBM 开销）。
+融合消除连续算子间的中间 HBM 读写。对内存密集型算子（elementwise, normalization），HBM 往返是主要成本。融合将数据保留在 UB（192KB, 片上，零 HBM 开销）。
 
 ## 融合收益分析
 

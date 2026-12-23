@@ -21,7 +21,7 @@ aliases: ["CAND-PP81"]
 - 适用平台与范围：卡内无 applies_to 行；场景为 two-tier 评估器对 kernel 与 CANN 参考同位置饱和 NaN case 的误分类（正文 Pattern/Symptom 段）。
 - 验证来源：卡内无 verified_on 行；来源 op#14 14_AdaptiveInstanceNormalization2DBackward pp-1（2026-05-03，卡内 Source 行，DEBT-070 candidate），op#14 分类翻转实测（22/50 strict T1 → 28/50 effective T2）见正文 Symptom 段。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **Pattern**: When kernel and CANN reference both saturate to NaN in the same positions where CPU truth is finite, the current `precision_eval_two_tier.py` `classify_output` function evaluates `pass_t2 = (NaN <= NaN)` which is False in Python (NaN comparisons). Net effect: cases where ours matches CANN bit-for-bit on NaN positions get labeled FAIL despite OL-109 parity-or-better intent (we are not strictly worse than CANN — both saturate).
 

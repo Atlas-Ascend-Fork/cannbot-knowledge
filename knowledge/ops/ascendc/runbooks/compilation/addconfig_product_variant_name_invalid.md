@@ -234,7 +234,7 @@ grep -rhoE "AddConfig\(\"ascend[0-9a-z_]*\"" /home/<user>/Ascend/ | sort -u
 
 ## 后续增量（2026-09-17，并卡合并：系列级注册的正向配方、BUILD_SOC_VERSION 变体分流与六门验收）
 
-#### 并入自 ascend950_addconfig_series_level_compute_unit（正向冷启动配方、变体条件编译与六门机械验收）
+### 并入自 ascend950_addconfig_series_level_compute_unit（正向冷启动配方、变体条件编译与六门机械验收）
 
 - **变体差异由 `BUILD_SOC_VERSION` 宏承担**：注册与构建统一用系列级 `ascend950` 后，PR/DT 等变体级条件编译走 `-D BUILD_SOC_VERSION=Ascend950` 编译定义（CMakeLists 同时 `set(ASCEND_COMPUTE_UNIT ascend950)`，opbuild 传 `--compute_unit=${ASCEND_COMPUTE_UNIT}`）；`platform_config/` 下 PR/DT 是同一 950 系列的两个变体 .ini，家族内所有型号共用一个 AddConfig 值。
 - **核心映射（取自已验证工程，与上文错误路径互为正反例）**：`op_host/<op>_def.cpp` 构造器注册 `this->AICore().AddConfig("ascend950", aicoreConfig)`（系列级计算单元名，不是 spec `supported_chips` 里的变体名）；按 `Input()/Output().DataType({...})` 列出的 N 个 dtype 自动生成 N 个 `<OpType>_<hash>.o` kernel 二进制，安装到 `vendors/<OpType>/op_impl/ai_core/tbe/kernel/ascend950/<kernel入口名snake_case>/` 下。

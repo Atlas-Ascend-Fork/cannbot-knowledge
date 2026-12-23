@@ -21,7 +21,7 @@ aliases: ["CAND-PP82-ANTIPATTERN"]
 - 适用平台与范围：卡内无 applies_to 行；场景为 reduction 输出上“CANN bit-exact vs 本侧有限漂移”时的 cast-point 修复冲动（Direction-4 反模式，正文 Anti-pattern 段）。
 - 验证来源：卡内无 verified_on 行；来源 op#14 14_AdaptiveInstanceNormalization2DBackward pp-1（2026-05-03，卡内 Source 行），修复前诊断流程见正文 Recommended diagnostic 段。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **Anti-pattern**: when probe observes "CANN gets bit-exact 0.0 MERE vs ours has finite drift" on a REDUCTION output (e.g. `grad_weight = (...).sum()`), the immediate hypothesis is "CANN must keep fp32 internally and cast at the very end; we're casting too early — emit fp32 + pybind `.to(T)` will close the gap." This is the Direction-4 hypothesis.
 

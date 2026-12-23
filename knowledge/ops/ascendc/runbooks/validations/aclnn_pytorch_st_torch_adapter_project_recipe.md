@@ -128,7 +128,7 @@ aclDataType ScalarTypeToAclDType(c10::ScalarType st) {
 }
 
 // ============================================================================
-// 辅助函数: 从裸指针创建 aclTensor
+// 辅助函数：从裸指针创建 aclTensor
 // ============================================================================
 
 static std::vector<int64_t> ComputeStrides(const std::vector<int64_t>& shape) {
@@ -213,7 +213,7 @@ aclnnStatus OpExecute(OpWorkspace* ws, void* workspace_ptr, aclrtStream stream) 
 } // anonymous namespace
 
 // ============================================================================
-// Meta 函数: 形状推导
+// Meta 函数：形状推导
 // ============================================================================
 
 static torch::Tensor forward_meta(const torch::Tensor& x) {
@@ -498,7 +498,7 @@ def _compare_float(golden: torch.Tensor, actual: torch.Tensor) -> bool:
 
 
 # ============================================================================
-# 整型比对: 精确匹配
+# 整型比对：精确匹配
 # ============================================================================
 
 def _compare_integer(golden: torch.Tensor, actual: torch.Tensor) -> bool:

@@ -60,7 +60,7 @@ __aicore__ inline LocalTensor<TRANS_T> LoadData(int curRow, int curCol,
 
 ## 关键修改点
 
-1. 预期收益: 将 Q/左矩阵搬运次数从 O(N_loops) 降到 O(1)，跨 S2/N 方向循环越深收益越明显。
+1. 预期收益：将 Q/左矩阵搬运次数从 O(N_loops) 降到 O(1)，跨 S2/N 方向循环越深收益越明显。
 
 ## 常见陷阱
 

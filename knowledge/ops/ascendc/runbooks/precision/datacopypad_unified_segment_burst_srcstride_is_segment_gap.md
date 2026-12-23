@@ -35,7 +35,7 @@ platforms: ["950"]
 - 工程形态：AscendC 算子仓开发（aclnn ST 精度联调阶段），op_kernel 设备侧 UB→GM 搬出代码。
 - API 路径：`AscendC::DataCopyPad` + `AscendC::DataCopyExtParams`（blockCount/blockLen/srcStride/dstStride），多 burst 二维切片式搬运。
 - 验证过的平台与 CANN 版本：Ascend 950（AIV/arch35）+ CANN 9.0.0-beta.2。与 frontmatter `platforms` 严格一致。
-- 适用粒度：`operator_family`（任何用 DataCopyPad 做行内多段（行,段）统一 burst 搬出的算子）。
+- 适用粒度：`operator_family`（任何用 DataCopyPad 做行内多段（行，段）统一 burst 搬出的算子）。
 - 路线优先级：recommended_fastpath。
 - 明确不适用/未验证场景：blockCount=行数、blockLen=整行宽的"每 burst 一整行"搬运中 srcStride 语义即行距（本卡陷阱不存在）；其它芯片代次未验证。
 

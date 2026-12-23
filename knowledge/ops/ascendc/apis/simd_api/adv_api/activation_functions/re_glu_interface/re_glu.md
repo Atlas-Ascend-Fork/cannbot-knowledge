@@ -121,10 +121,10 @@ ReGlu是一种GLU变体，使用Relu作为激活函数，计算公式如下：
 // src1Local: 存放ReGlu计算输入的Tensor
 // sharedTmpBuffer: 存放ReGlu计算过程中临时缓存的Tensor
 
-// 接口框架申请临时空间，部分参与计算,需要参与计算的元素个数为30
+// 接口框架申请临时空间，部分参与计算，需要参与计算的元素个数为30
 AscendC::ReGlu(dstLocal, src0Local, src1Local, 30);
 
-// 通过sharedTmpBuffer入参传入临时空间，部分参与计算,需要参与计算的元素个数为30
+// 通过sharedTmpBuffer入参传入临时空间，部分参与计算，需要参与计算的元素个数为30
 AscendC::ReGlu(dstLocal, src0Local, src1Local, sharedTmpBuffer, 30);
 ```
 

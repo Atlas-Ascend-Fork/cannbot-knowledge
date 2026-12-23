@@ -21,7 +21,7 @@ aliases: ["CAND-A3A5-18"]
 - 适用平台与范围：soc=Ascend950PR；cann=9.0.0；op_class=elementwise-split-input / gate-and-multiply（split-input pointwise 算子）。
 - 验证来源：soc=Ascend950PR cann=9.0.0 上 1 个算子证据（fatrelu_mul，8/8 T1 PASS）；其他 SwiGLU/GeGLU/ReGLU 门控族移植未验证（unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.0.0; bisheng=all; op_class=elementwise-split-input,gate-and-multiply`
 `verified_on: soc=Ascend950PR; cann=9.0.0 (1-op evidence: fatrelu_mul)`

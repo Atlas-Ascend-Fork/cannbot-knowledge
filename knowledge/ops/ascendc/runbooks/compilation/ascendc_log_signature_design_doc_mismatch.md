@@ -114,7 +114,7 @@ __aicore__ inline void Log(const LocalTensor<T>& dstTensor, const LocalTensor<T>
         // 注意: p<0 时要求输入元素非零 (Host 侧已校验), log(|x|) 对 x≠0 有效
         Abs(workBuf0, workBuf0, chunkElem);
         PipeBarrier<PIPE_V>();
-        // in-place Log: isReuseSource=true 允许 API 复用 src 缓冲区, 避免额外临时空间
+        // in-place Log: isReuseSource=true 允许 API 复用 src 缓冲区，避免额外临时空间
         Log<ComputeT, true>(workBuf0, workBuf0, static_cast<uint32_t>(chunkElem));
         PipeBarrier<PIPE_V>();
         Muls(workBuf0, workBuf0, scalarVal_, chunkElem);
@@ -147,8 +147,8 @@ __aicore__ inline void Log(const LocalTensor<T>& dstTensor, const LocalTensor<T>
 ```cpp
     uint32_t normType = GetNormType(scalarVal);
 
-    // p<0 (非 -inf) 时, 要求所有输入元素非零, 否则 log(0)=-inf 导致结果异常
-    // Host 侧无法逐元素检查, 仅记录告警; 调用方需保证 p<0 时输入无零元素
+    // p<0 (非 -inf) 时，要求所有输入元素非零，否则 log(0)=-inf 导致结果异常
+    // Host 侧无法逐元素检查，仅记录告警；调用方需保证 p<0 时输入无零元素
     if (normType == 5 && scalarVal < 0.0f) {
         OP_LOGW(context, "scalar p=%f is negative (NORM_TYPE=5), all input elements must be non-zero", scalarVal);
     }

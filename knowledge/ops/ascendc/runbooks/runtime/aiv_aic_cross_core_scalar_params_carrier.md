@@ -21,7 +21,7 @@ aliases: ["CAND-FA-CARRIER-1"]
 - 适用平台与范围：卡内无 applies_to 行；适用 op-class 见正文 Op-class 段（需要 host 标量参数块同时到达 cube 引擎与配对 AIV 子块的 MIX cube+vec 融合 kernel）。
 - 验证来源：derived-from cann-source（FA arch35 forward kernel-base 跨核标量交接区 + op_host tiling 生命周期，2026-06-03）；尚未在 A5 上运行时验证（见正文 Status/Evidence）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **Date**: 2026-06-03
 **derived-from**: cann-source (FA arch35 forward — kernel-base cross-core scalar handoff region + op_host arch35 tiling lifecycle/workspace sizing + per-layout output-offset arithmetic)

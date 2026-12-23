@@ -59,7 +59,7 @@ platforms: ["950"]
         OP_ATTR(lr, beta1, beta2, weight_decay, epsilon, step, maximize));
 
 // 修复后（float 属性显式 static_cast<float>，与 op_def 的 Float 声明宽度一致）：
-    // 注意: 必须将 double 显式转为 float，否则 OP_ATTR 会按 double(8字节) 存储，
+    // 注意：必须将 double 显式转为 float，否则 OP_ATTR 会按 double(8字节) 存储，
     // 导致 GetAttrPointer<float> 读取错误（op_def 声明为 Float = 4字节）
     auto ret = ADD_TO_LAUNCHER_LIST_AICORE(BenchNoHarnessApplyAdamW,
         OP_INPUT(var, grad, m, v),

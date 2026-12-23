@@ -21,7 +21,7 @@ aliases: ["CAND-FA-LAUNCH-DISPATCH-1"]
 - 适用平台与范围：soc=Ascend950PR/V351；cann=9.0.0；op_class=attention-fwd/CUBE_MIX（raw-launch pybind 全量移植的 cube-MIX 算子）。
 - 验证来源：soc=Ascend950PR cann=9.0.0（FA-A5 forward no-dropout 白盒：15 个 kp=1 可比对用例中 13 个逐 bit 一致 + 2 个在 T1 容差内；wholeport base 64/64）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR/V351; cann=9.0.0; bisheng=n/a; op_class=attention-fwd/CUBE_MIX`
 `verified_on: soc=Ascend950PR; cann=9.0.0 (FA-A5 forward no-dropout whitebox — 13 bit-exact + 2 within-T1-tol of 15 kp=1 comparable cases [case43 d64, case37 d256]; wholeport base 64/64)`

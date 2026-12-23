@@ -56,7 +56,7 @@ PipeBarrier<PIPE_V>();
 ## 关键修改点
 
 1. 用细粒度同步替代粗粒度 SyncAll
-2. 预期收益: 指令数 5→1（80% 减少），PipeBarrier 4→1（75% 减少），省去 onesLocal buffer
+2. 预期收益：指令数 5→1（80% 减少），PipeBarrier 4→1（75% 减少），省去 onesLocal buffer
 
 ## 常见陷阱
 

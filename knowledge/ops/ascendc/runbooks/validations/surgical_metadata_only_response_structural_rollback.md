@@ -21,7 +21,7 @@ aliases: ["CAND-PP92"]
 - 适用平台与范围：soc=all; cann=all; bisheng=n/a; op_class=workflow（卡内 applies_to 行）。
 - 验证来源：synthetic pytest fixture (test_iter_cap_p0aa_drives_fina0 — 9_topktopp underlying)（卡内 verified_on 行）；未验证范围：real-op rollback in production（卡内 unverified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=all; cann=all; bisheng=n/a; op_class=workflow`
 `verified_on: synthetic pytest fixture (test_iter_cap_p0aa_drives_fina0 — 9_topktopp underlying)`

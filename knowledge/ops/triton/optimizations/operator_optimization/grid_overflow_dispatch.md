@@ -14,9 +14,9 @@ platforms: [a2, a3]
 
 # grid 超 65535 的两种分派改写
 
-### 3.2 大 Shape 处理
+## 3.2 大 Shape 处理
 
-#### 问题描述
+### 问题描述
 对于输入 shape 较大的算子，直接按照 `BLOCK_SIZE` 切分得到的 grid 总数可能超过 65535。
 
 **示例**：
@@ -29,13 +29,13 @@ platforms: [a2, a3]
 
 当 `grid = (triton.cdiv(n, BLOCK_SIZE),)` 超过 65535 时，需采用以下策略之一。
 
-#### 方法一：交错循环（Interleaved Loop）
+### 方法一：交错循环（Interleaved Loop）
 
-#### 适用场景
+### 适用场景
 - 按行/按块独立处理的算子
 - Element-wise、Reduce、Normalization 等
 
-#### 核心思想
+### 核心思想
 - **固定 Grid 为核心数**
 - **每个核心以步长方式交错处理数据**
 - **负载均衡最好，代码最简洁**
@@ -56,9 +56,9 @@ def kernel(ptr, n_elements, num_cores: tl.constexpr, BLOCK_SIZE: tl.constexpr):
         tl.store(ptr + offsets, result, mask=mask)
 ```
 
-#### 方法二：连续分块法（Continuous Block Method）
+### 方法二：连续分块法（Continuous Block Method）
 
-##### 适用场景
+#### 适用场景
 - 连续内存访问优化
 
 将一维 grid 映射为多维，或使用 `(grid_x, grid_y)` 形式：

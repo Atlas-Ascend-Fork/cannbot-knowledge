@@ -32,7 +32,7 @@ platforms: ["950"]
 **第 1 步：强制单路径二分隔离。** 在 TilingFunc 里临时硬编码走最简路径，重编安装重跑（verbatim 探针代码）：
 
 ```cpp
-    // 4. 迭代三: 检测输入连续性
+    // 4. 迭代三：检测输入连续性
     NonContiguousInfo ncInfo = DetectContiguity(context, totalInput);
     uint32_t isContiguous = ncInfo.isContiguous ? 1 : 0;
     uint32_t tilingPath = isContiguous ? 1 : 2;

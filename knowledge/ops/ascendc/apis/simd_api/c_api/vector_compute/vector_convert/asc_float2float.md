@@ -1,7 +1,7 @@
 ---
 type: API
 title: asc_float2float
-description: 对float类型数据进行精度转换处理,支持多种舍入模式：
+description: 对float类型数据进行精度转换处理，支持多种舍入模式：
 tags:
 - task.lookup
 - topic.implementation.api_layer.c_api

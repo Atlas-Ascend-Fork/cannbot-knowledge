@@ -140,7 +140,7 @@ platforms: ["950", "a2"]
             // mask3 = isRunNan = self-NE(running)
             AscendC::Compare(mask3_, tmpX_, tmpX_, AscendC::CMPMODE::NE,
                             static_cast<uint32_t>(alignedCount_));
-            // mask4 = LE(current, running)  (NaN 位垃圾, 下面被 AND 屏蔽)
+            // mask4 = LE(current, running)  (NaN 位垃圾，下面被 AND 屏蔽)
             AscendC::Compare(mask4_, yRow, tmpX_, AscendC::CMPMODE::LE,
                             static_cast<uint32_t>(alignedCount_));
             // mask_ = NOT isRunNan
@@ -216,7 +216,7 @@ constexpr bool kNanAwareV = std::is_same_v<X, half> || std::is_same_v<X, float>;
         pipe_.InitBuffer(valuesOutQue_,  1, alignedCount_ * sizeof(X));
         pipe_.InitBuffer(indicesOutQue_, 1, alignedCount_ * sizeof(int64_t));
 
-        // 一次性分配持久 LocalTensor (compute-only scratch, 跨行复用, 不 FreeTensor)
+        // 一次性分配持久 LocalTensor (compute-only scratch, 跨行复用，不 FreeTensor)
         tmpX_    = tmpXQue_.template AllocTensor<X>();
         tmpArg_  = tmpArgQue_.template AllocTensor<int32_t>();
         minDst_  = minDstQue_.template AllocTensor<X>();

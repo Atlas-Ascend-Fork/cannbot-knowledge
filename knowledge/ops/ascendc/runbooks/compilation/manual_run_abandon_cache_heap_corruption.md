@@ -99,7 +99,7 @@ extern "C" aclnnStatus aclnnBenchNoHarnessCummin(
     // CommonOpExecutorRun 内部调用 FinalizeCache 修改 executor cache 状态,
     // 导致后续 aclDestroyAclOpExecutor 重复释放内部资源。
     // 直接调用 executor->Run() 并在执行前 AbandonCache 禁用 cache 机制,
-    // 使 aclDestroyAclOpExecutor 不走 cache 释放路径, 避免 heap 损坏。
+    // 使 aclDestroyAclOpExecutor 不走 cache 释放路径，避免 heap 损坏。
     executor->AbandonCache(true);
     executor->SetStream(stream);
     if (workspaceSize > 0 && workspace != nullptr) {

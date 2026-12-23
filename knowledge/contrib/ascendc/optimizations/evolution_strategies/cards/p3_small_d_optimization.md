@@ -52,7 +52,7 @@ LocalTensor<float> tmpLocal = ubLocal[ubFactor * 3];
 
 ## 关键修改点
 
-1. 预期收益: 对于小batch推理场景，单核性能达到极致，减少GM访问次数
+1. 预期收益：对于小batch推理场景，单核性能达到极致，减少GM访问次数
 
 ## 常见陷阱
 

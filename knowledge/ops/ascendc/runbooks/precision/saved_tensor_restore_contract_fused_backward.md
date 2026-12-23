@@ -40,7 +40,7 @@ aliases: ["CAND-FAG-3", "attention backward saved LSE max sum"]
 - 适用平台与范围：soc=Ascend910_V220 / Ascend950PR；cann=9.0.0+；op_class=fused_backward_with_recompute / flash_attention_backward / online_softmax_backward / 前向已产出逐行归一化统计的任何反向算子。
 - 验证来源：cann ops-transformer flash_attention_score_grad/op_kernel/arch35/（反向 kernel 以 Init 参数接收 softmaxMax/softmaxSum GM 指针，2026-05-10）；a5_ops 未验证（unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_V220 / Ascend950PR; cann=9.0.0+; op_class=fused_backward_with_recompute / flash_attention_backward / online_softmax_backward / any_bwd_op_whose_fwd_emitted_per_row_normalization_state`
 `derived-from: cann-source (fa-grad-class backward, 2026-05-10 multicann)`

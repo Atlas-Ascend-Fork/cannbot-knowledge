@@ -23,7 +23,7 @@ platforms: ["310p"]
 为了让“两个半 tile chunk 打包进一个整 tile”的方案精确（块对角下三角：保留两块各自的严格下三角，掩掉跨块两个子块），kernel 里用嵌套循环 `SetValue` 构造了一张 int8 掩码 `m2`：
 
 ```cpp
-        // m2 = tril(-1) AND 同半块（pair: 块对角下三角, 掩掉跨 chunk 块 (b,a)）
+        // m2 = tril(-1) AND 同半块（pair: 块对角下三角，掩掉跨 chunk 块 (b,a)）
         for (int32_t i = 0; i < T64; ++i) {
             for (int32_t j = 0; j < T64; ++j) {
                 const bool same = (j < T64 / 2) == (i < T64 / 2);
@@ -97,7 +97,7 @@ exp[1,:4]: [0.1054, 0.0, 0.0, 0.0]
                    SELMODE::VSEL_TENSOR_TENSOR_MODE, T64);   // tril(-1)
         }
         if (pairMode) {
-            // 第二遍: 掩掉块 (b,a) —— 行 32-63 保留列 32-63（j >= 32）
+            // 第二遍：掩掉块 (b,a) —— 行 32-63 保留列 32-63（j >= 32）
             LocalTensor<float> thr = tD;
             LocalTensor<float> cj = t2;
             for (int32_t j = 0; j < T64; ++j) {

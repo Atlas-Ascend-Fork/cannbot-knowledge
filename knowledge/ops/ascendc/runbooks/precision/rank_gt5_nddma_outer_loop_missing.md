@@ -212,7 +212,7 @@ after（`nd_elems` 预计算 + `outer_iters` 分档 + `seg_coord` 逐段分解 +
 
             // 外层 Flat loop 段数与单段元素数
             //   split.axis >= RANK-ND → NDDMA 单次覆盖整个 tile (seg=count, iters=1)
-            //   split.axis <  RANK-ND → NDDMA 单次覆盖最内 ND 维, 外层 Flat loop 多段搬运
+            //   split.axis <  RANK-ND → NDDMA 单次覆盖最内 ND 维，外层 Flat loop 多段搬运
             int64_t seg_elems, outer_iters;
             if constexpr (RANK > ND) {
                 if (td_->split.axis < RANK - ND) {
@@ -311,7 +311,7 @@ after（`nd_elems` 预计算 + `outer_iters` 分档 + `seg_coord` 逐段分解 +
                     CopyOutOne(B0, seg_coord, seg_elems);
                 }
 
-                // 下段 CopyIn 需等本段 CopyOut 完成 (buffer 复用, 段间串行)
+                // 下段 CopyIn 需等本段 CopyOut 完成 (buffer 复用，段间串行)
                 bool is_last_seg = (flat == end - 1) && (outer == outer_iters - 1);
                 if (!is_last_seg)
                     AscendC::SetFlag<AscendC::HardEvent::MTE3_MTE2>(evMTE3toMTE2);

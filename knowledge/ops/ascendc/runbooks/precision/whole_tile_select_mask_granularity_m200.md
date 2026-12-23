@@ -93,7 +93,7 @@ bad upper sample: [(9,10, -0.0014, -0.0014), (9,11, 0.0256, 0.0256), ...]
 **after 1（逐行 Select，正确）**：
 
 ```cpp
-        // tril(-1) 掩码: 逐行 Select（掩码按行距摆放，Select 必须按行消费）
+        // tril(-1) 掩码：逐行 Select（掩码按行距摆放，Select 必须按行消费）
         for (int32_t i = 0; i < T64; ++i) {
             Select(lf[i * T64], m1[i * T64], t2[i * T64], zeros2,
                    SELMODE::VSEL_TENSOR_TENSOR_MODE, T64);

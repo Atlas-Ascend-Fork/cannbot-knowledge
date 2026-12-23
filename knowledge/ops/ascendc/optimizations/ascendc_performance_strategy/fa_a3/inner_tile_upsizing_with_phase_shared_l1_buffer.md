@@ -38,7 +38,7 @@ for task in tasks:
   for s2Tile in CeilDiv(S_kv, s2Tile):          # tile 尺寸小、S_kv 长 ⇒ tile 数多
     Q = Load GM->L1 ; K = Load GM->L1 ; Mmad Q@K^T ; Fixpipe wsS
     softmax ; P = Load wsP->L1 ; V = Load GM->L1 ; Mmad P@V ; Fixpipe wsO
-    # 每 tile 固定开销: 多条 SetWaitFlag、cube scalar(Alloc/EnQue/DeQue/Free)、
+    # 每 tile 固定开销：多条 SetWaitFlag、cube scalar(Alloc/EnQue/DeQue/Free)、
     #                   softmax 建 rowmax/rowsum 状态、wsS/wsP/wsO tile DMA
 ```
 

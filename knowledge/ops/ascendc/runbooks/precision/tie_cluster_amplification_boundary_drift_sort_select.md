@@ -21,7 +21,7 @@ aliases: ["CAND-PP79"]
 - 适用平台与范围：卡内无 applies_to 行；场景为 bf16/fp16 大 N（≥16384）sort+select 管线中 tie 簇放大 OL-83 边界漂移（正文 Pattern 段）。
 - 验证来源：卡内无 verified_on 行；来源为 op#9 9_TopKTopP pp-3（2026-05-03）探针输出（pp3_t1_vs_cpu_diff.json + pp3_tie 分析，卡内 Source 行），症状签名见正文 Symptom signature 段。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **Pattern**: When a sort+top-K+top-P (or sort+threshold-mask) op runs on `bf16` or `fp16`
 with large N (≥16384), random-Gaussian inputs produce dense tie clusters at the top-K

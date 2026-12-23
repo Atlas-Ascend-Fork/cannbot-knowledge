@@ -54,7 +54,7 @@ __aicore__ inline void ReduceMaxInplace(const LocalTensor<float>& srcLocal, int3
 ## 关键修改点
 
 1. 用细粒度同步替代粗粒度 SyncAll
-2. 预期收益: 大数据量场景下性能提升显著，减少同步开销
+2. 预期收益：大数据量场景下性能提升显著，减少同步开销
 
 ## 常见陷阱
 

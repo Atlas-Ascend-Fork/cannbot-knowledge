@@ -46,7 +46,7 @@ platforms: ['950']
 **Why**: 双 kernel 增加一次 launch 开销和中间结果（mean/rstd）的内存流量。历史验证双 kernel 版本最高仅 0.669x，无法达标。
 
 ```python
-# ✅ 正确: 单 kernel fused
+# ✅ 正确：单 kernel fused
 @triton.jit
 def group_norm_swish_kernel(...):
     # Pass 1: reduce
@@ -57,7 +57,7 @@ def group_norm_swish_kernel(...):
     for d_start in range(0, elems_per_group, BLOCK_SIZE):
         ...
 
-# ❌ 错误: 双 kernel split
+# ❌ 错误：双 kernel split
 @triton.jit
 def group_norm_stats_kernel(...): ...
 @triton.jit

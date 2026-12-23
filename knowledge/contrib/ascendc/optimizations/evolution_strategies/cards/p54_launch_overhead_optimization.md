@@ -55,7 +55,7 @@ class Kernel {
 
 ## 关键修改点
 
-1. 预期收益: 减少 Cache miss 导致的 LD/ST 延迟，降低头开销
+1. 预期收益：减少 Cache miss 导致的 LD/ST 延迟，降低头开销
 
 ## 常见陷阱
 

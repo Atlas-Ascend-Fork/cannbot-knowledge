@@ -105,7 +105,7 @@ MARE≈1.0、大部分元素失配，是"输出丢值"而非数值误差形态�
             // 标量写出 → DataCopyPad (MTE3) 写出 GM
             // 根因修复: GlobalTensor::SetValue 走 Scalar store buffer, kernel 返回时
             //  可能未完全 flush 到 GM, 导致最后几次写入丢失。
-            //  修复方案: 用 LocalTensor.SetValue 收集到 UB outBuf, 再用 DataCopyPad
+            //  修复方案：用 LocalTensor.SetValue 收集到 UB outBuf, 再用 DataCopyPad
             //  (MTE3 管线) 写出 GM, MTE3 有 GM 一致性保证。
             int64_t roiOffset = roiIdx * C_ * outputHeight_ * outputWidth_;
             int64_t channelBase = cStart * outputHeight_ * outputWidth_;
@@ -140,7 +140,7 @@ MARE≈1.0、大部分元素失配，是"输出丢值"而非数值误差形态�
 ```cpp
     int64_t ubAvail = static_cast<int64_t>(static_cast<float>(ubSize) * UB_USAGE_RATIO);
 
-    // outBuf 大小 (固定, 不随 cTile 缩放), 32 字节对齐
+    // outBuf 大小 (固定，不随 cTile 缩放), 32 字节对齐
     int64_t outBufBytes = (ohTile * ow * typeSize + 31) / 32 * 32;
 
     int64_t denom;

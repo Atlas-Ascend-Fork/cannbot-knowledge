@@ -17,7 +17,7 @@ updated_at: "2026-10-15T00:00:00Z"
 > **来源说明（2026-10-15）**：本卡内容来自车队私有实测/推理，暂无可公开复核的原始出处；按社区评审要求降为 draft，待补可复核来源后回升。
 # CAND-PP82 — Direction-4 anti-pattern — cast-point fix without reduction-shape pilot
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **Anti-pattern**: when probe observes "CANN gets bit-exact 0.0 MERE vs ours has finite drift" on a REDUCTION output (e.g. `grad_weight = (...).sum()`), the immediate hypothesis is "CANN must keep fp32 internally and cast at the very end; we're casting too early — emit fp32 + pybind `.to(T)` will close the gap." This is the Direction-4 hypothesis.
 

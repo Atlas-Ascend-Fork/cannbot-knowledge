@@ -22,7 +22,7 @@ aliases: ["CAND-UB-LIMIT-APPLICABILITY-REGBASE-SIMD"]
 - 验证来源：soc=Ascend950PR; cann=9.0.0 (bracket-probe + per-grad bit-identical, selective_scan bwd DB, PR #82, 2026-07-01→02)（卡内 verified_on 行）。
 - 注意：来源文件在本候选之外内嵌 CAND-DB-COARSE-FENCE-CATCHES-PREFETCH / CAND-O5-REPRO-VIA-RUNNER-NOT-MANUAL-SSH 两节（双缓冲与复现流程类候选，与本卡不同题），正文逐字节保留。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.0.0; bisheng=AIV; op_class=all (UB-budget, regbase-SIMD)`
 `verified_on: soc=Ascend950PR; cann=9.0.0 (bracket-probe + per-grad bit-identical, selective_scan bwd DB, PR #82, 2026-07-01→02)`

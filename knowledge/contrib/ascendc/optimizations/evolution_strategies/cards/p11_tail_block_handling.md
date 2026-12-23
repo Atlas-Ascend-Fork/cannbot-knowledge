@@ -25,7 +25,7 @@ platforms:
 
 // === 改造前（基线）===
 ```cpp
-// 参考实现: 固定tile处理
+// 参考实现：固定tile处理
 for (uint32_t i = 0; i < this->innerLoops; i++) {
     CopyIn(i);
     Compute(i);
@@ -35,7 +35,7 @@ for (uint32_t i = 0; i < this->innerLoops; i++) {
 
 // === 改造后（优化实现）===
 ```cpp
-// 参考实现: 余数处理
+// 参考实现：余数处理
 for (uint32_t i = 0; i < copyTimes; i++) {
     bool isRemainder = (i == copyTimes - 1 && copyTimesRemainder > 0);
     uint32_t tempDataCount = isRemainder ? copyTimesRemainder : Base::maxDataCount;
@@ -51,7 +51,7 @@ for (uint32_t i = 0; i < copyTimes; i++) {
 
 ## 关键修改点
 
-1. 预期收益: 保证数据安全性，避免越界访问，同时主循环保持高效; 确保所有边界情况下的计算正确性
+1. 预期收益：保证数据安全性，避免越界访问，同时主循环保持高效；确保所有边界情况下的计算正确性
 
 ## 常见陷阱
 

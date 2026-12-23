@@ -21,7 +21,7 @@ aliases: ["CAND-A3A5-22"]
 - 适用平台与范围：soc=Ascend950PR；cann=9.0.0；op_class=port_a3_to_a5；arch_pair=A3(V220)↔A5(V351)。
 - 验证来源：soc=Ascend950PR cann=9.0.0 上 1 个算子证据（apply_adam_w_v2）；其他 Adam 族移植与 normalize/fuse/quant atvoss-DAG 移植未验证（unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.0.0; bisheng=n/a; op_class=port_a3_to_a5; arch_pair=A3(V220)↔A5(V351)`
 `verified_on: soc=Ascend950PR; cann=9.0.0 (1-op evidence: apply_adam_w_v2)`

@@ -21,7 +21,7 @@ aliases: ["CAND-FAG-1"]
 - 适用平台与范围：soc=Ascend910_V220 / Ascend950PR；cann=9.0.0+；op_class=low_precision_backward_with_multi_source_gradient_accumulation / flash_attention_backward / fused_norm_backward / scatter_grad 等。
 - 验证来源：cann ops-transformer flash_attention_score_grad/op_kernel/arch35/ 三个并列 kernel 头文件覆盖 pre/main/post 拆分（源码结构证据，2026-05-10）；a5_ops 未验证（当时无已交付反向算子，unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_V220 / Ascend950PR; cann=9.0.0+; op_class=low_precision_backward_with_multi_source_gradient_accumulation / flash_attention_backward / fused_norm_backward / scatter_grad / any_bwd_op_with_atomic_add_across_cores_on_low_precision_output`
 `derived-from: cann-source (fa-grad-class backward, 2026-05-10 multicann)`

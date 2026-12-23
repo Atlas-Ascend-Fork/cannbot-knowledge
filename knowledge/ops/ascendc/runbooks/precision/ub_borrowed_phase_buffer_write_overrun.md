@@ -24,7 +24,7 @@ platforms: ["310p"]
 
 ```cpp
             // ---- 带参照 ρ_r（per-K 带中点）→ rhoAll [4,32,128] 广播 ----
-            //   向量算子按 calCount 平铺读: 带 Sub 需与 gk 行块等长的 ρ 块,
+            //   向量算子按 calCount 平铺读：带 Sub 需与 gk 行块等长的 ρ 块,
             //   rho[128] 直用会越读相邻 msBuf —— 先行拷贝广播进 aq（因子期空闲）
             ...
             for (int32_t r = 0; r < 4; ++r) {

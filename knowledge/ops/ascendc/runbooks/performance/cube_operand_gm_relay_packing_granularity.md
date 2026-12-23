@@ -67,7 +67,7 @@ constexpr int32_t B_KGQB = 28672;    // 4×[64,128] k·2^(ρ_r-gk)（交错, B=s
 **② 推送聚合：一次线性 push 整 tile，每推尾只加一个全屏障。**
 
 ```cpp
-    // ---- 推送（V→MTE3 发射; 每推尾栅栏）----
+    // ---- 推送（V→MTE3 发射；每推尾栅栏）----
     auto pushAt = [&](int32_t off, const LocalTensor<half>& src,
                       int32_t nBlk) __aicore__ {
         SetFlag<HardEvent::V_MTE3>(evV3);

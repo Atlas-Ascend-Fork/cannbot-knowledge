@@ -21,7 +21,7 @@ aliases: ["CAND-ARCH35-VF-VARIANT-GENERATE-FROM-SOURCE"]
 - 适用平台与范围：soc=Ascend950PR；cann=9.1.T500；op_class=port_a3_to_a5（recurrent / linear-attention / SSM 族）；scope=generation-strategy。
 - 验证来源：recurrent_gated_delta_rule，A5 Ascend950PR_957b cann-9.1.T500，30/30 T1 PASS + 1.36× perf + deterministic（2026-06-18）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.1.T500; bisheng=n/a; op_class=port_a3_to_a5 (recurrent / linear-attention / SSM family); scope=generation-strategy`
 `verified_on: recurrent_gated_delta_rule, a5 Ascend950PR_957b cann-9.1.T500, 30/30 T1 PASS + 1.36× perf + deterministic (2026-06-18)`

@@ -75,7 +75,7 @@ struct BenchNoHarnessRoiAlignTilingData {
     int64_t cTile = 0;          // 通道块大小
     int64_t ohTile = 0;         // oh 块大小
 
-    // 辅助方法: 设置/获取 spatialScale (float)
+    // 辅助方法：设置/获取 spatialScale (float)
     void SetSpatialScale(float val) {
         int32_t bits = 0;
         std::memcpy(&bits, &val, sizeof(float));

@@ -88,7 +88,7 @@ gmake[2]: *** [op_kernel/CMakeFiles/<Op>_ascend950.dir/all] Error 2
 
 - 无（编译器约束，一次修复即闭环）。
 
-#### 并入自 aicore_double_precision_operation_not_allowed（显式 double 标量变量的同族成因）
+### 并入自 aicore_double_precision_operation_not_allowed（显式 double 标量变量的同族成因）
 
 同一报错的另一独立成因（BenchNoHarnessAdaptiveAvgPool3d 迭代一，3D 自适应平均池化 fp32 精度调优路线）：为改善跨批累加精度（近零值 MARE 失败归因于 kernel float32 累加与 CPU golden double 累加的精度差），把 `ComputeWindow` 的标量累加/除法整体改为 double（当时的依据是"AICore 标量处理器支持 double、仅向量运算限 float32"的假设），同样触发编译失败。该形态补齐本卡失效边界所述"显式 double 变量"分支的实测证据：
 

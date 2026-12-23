@@ -94,7 +94,7 @@ print("resid max:", (y - fit.flatten()).abs().max().item())
 
 ```cpp
                     if (db > 0) {
-                        // [fix4] B 块1 线性重舞台化到独立 L1 基址, 自对令牌
+                        // [fix4] B 块1 线性重舞台化到独立 L1 基址，自对令牌
                         DataCopy(l1qn2, gmQN[... + T64 * T64], cpKzHalf);
                         SetFlag<HardEvent::MTE2_MTE1>(e21QN2);
                         WaitFlag<HardEvent::MTE2_MTE1>(e21QN2);
@@ -110,7 +110,7 @@ print("resid max:", (y - fit.flatten()).abs().max().item())
 
 ```cpp
                 // [fix-race] 逐 Mmad 自对（k1 同式）: 前一次 Mmad 已在发出处
-                // 排空, 无需跨迭代等待——旧延迟等待纪律在 plain-DMA 快装下暴露
+                // 排空，无需跨迭代等待——旧延迟等待纪律在 plain-DMA 快装下暴露
                 // 跨迭代 L0A 覆写竞态（g=0 的 dk Mmad 读到 g=1 的 A；
                 // 偏积回归(agent_reported，未独立复测)指示 dk=P10+P11;
                 // r1 靠 Nd2Nz 软件模拟的慢速串行遮掩该竞态）

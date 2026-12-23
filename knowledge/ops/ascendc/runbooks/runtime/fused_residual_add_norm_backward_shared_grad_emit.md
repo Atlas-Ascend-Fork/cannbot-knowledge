@@ -21,7 +21,7 @@ aliases: ["CAND-PP106"]
 - 适用平台与范围：soc=Ascend910_V220; cann=9.0.0; op_class=norm_family_backward (fused residual-add + rms/layer norm grad)（卡内 applies_to 行）。
 - 验证来源：soc=Ascend910_V220; cann=9.0.0 (fused_add_rmsnorm_grad 4/4 PASS)（卡内 verified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_V220; cann=9.0.0; op_class=norm_family_backward (fused residual-add + rms/layer norm grad)`
 `verified_on: soc=Ascend910_V220; cann=9.0.0 (fused_add_rmsnorm_grad 4/4 PASS)`

@@ -63,7 +63,7 @@ for (int k = 0; k < kLoops; k++) {
 ## 关键修改点
 
 1. 用细粒度同步替代粗粒度 SyncAll
-2. 预期收益: 精确控制 L0 搬运与 Cube 执行时序；允许多个 Matmul 共享 L0 buffer，避免 Matmul 库调度限制。
+2. 预期收益：精确控制 L0 搬运与 Cube 执行时序；允许多个 Matmul 共享 L0 buffer，避免 Matmul 库调度限制。
 
 ## 常见陷阱
 

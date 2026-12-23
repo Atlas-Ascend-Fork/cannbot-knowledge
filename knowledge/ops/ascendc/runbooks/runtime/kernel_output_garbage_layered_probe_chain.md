@@ -42,7 +42,7 @@ ASCEND_SLOG_PRINT_TO_STDOUT=1 ./test_<op> /tmp/debug_cases/fail_case.csv
 
 ```cpp
 if (isKEqE_ == 1) {
-    // DEBUG 探针: 常量写入验证分支执行
+    // DEBUG 探针：常量写入验证分支执行
     PipeBarrier<PIPE_ALL>();
     Duplicate<COMPUTE_T>(yCompute, static_cast<COMPUTE_T>(1.0),
                          static_cast<uint32_t>(curBatch * kPad_));

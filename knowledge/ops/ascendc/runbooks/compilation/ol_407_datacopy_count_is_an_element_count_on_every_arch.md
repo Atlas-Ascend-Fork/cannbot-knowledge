@@ -20,13 +20,13 @@ aliases: ["OL-407"]
 `verified_on: soc=Ascend310P3 (dav-m200); cann=9.0.0 (scatter_elements_v2 310p 2026-08-08) — element-count semantics additionally confirmed on Ascend950PR (351x) + Ascend910 (220x) via OL-167, i.e. 3 SoC families`
 `unverified_on: none for the element-count FACT (typed-tensor API contract, arch-uniform). The int8-byte-count PORT-TRAP is empirically anchored on dav-m200 only.`
 
-### Principle
+## Principle
 
 The plain `DataCopy(LocalTensor<T>, GlobalTensor<T>, count)` form takes `count` as an **element count**, not a byte count, for any typed `LocalTensor<T>` on every AscendC arch (dav-m200 / 220x / 351x). This is typed-tensor API contract, **not** a per-arch quirk — do not assume "newer archs differ" (a worker on the source op speculated dav-m200 is element-count while "220+ may differ"; both halves are wrong — it is element-count uniformly).
 
 The over-copy bug enters at **port time**, not at API time. An upstream source authored for a **byte-typed** tensor (`int8_t` / `uint8_t`) frequently computes the DataCopy length as a **byte count** — which equals the element count *only* because `sizeof(int8)==1`. Widening the element type to fp16/fp32 while copying the byte-count expression verbatim passes `count*sizeof(T)` as the count, copying `sizeof(T)×` too many elements. Symptom: **silent** data corruption — the over-copy reads adjacent GM into UB and writes past the UB/GM tile bounds — with no error, no warning, no crash (until it happens to clobber a sentinel). For float32 this is a 4× over-copy.
 
-### Evidence
+## Evidence
 
 - scatter_elements_v2 310p (2026-08-08, Ascend310P3/dav-m200, CANN 9.0.0, port_a3_to_a5): worker carried an upstream byte-count DataCopy expression into the float32 port; `count*sizeof(float)` over-copied 4× → silent data corruption. Fix = pass element count directly (`代码片段 scatter_elements_v2/scatter_elements_v2_kernel.h.snippet.h（见文末） [snippet-unavailable: source workspace not on this box]`). After fix: 9/9 T1 PASS, all `max_abs_diff_vs_cpu_fp64 = 0.0` (`scatter_elements_v2/verification.json`). Logged as a novel precision failure (failures_ledger iter 1). Cross-checked against the celu 310p peer op, which uses the same dav-m200 element-count convention.
 - Multi-arch basis for the element-count FACT: OL-167 already exercises element-count `DataCopy(dst, src, count)` semantics on both Ascend950PR (351x) and Ascend910/220x (A3) — its `count*sizeof(T)%32==0` alignment constraint only makes sense if `count` is an element count. This entry adds dav-m200 as the 3rd SoC family.

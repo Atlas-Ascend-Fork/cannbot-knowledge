@@ -108,7 +108,7 @@ template <typename T> struct Spv2gIsFp32 { static constexpr bool value = false; 
 template <> struct Spv2gIsFp32<float> { static constexpr bool value = true; };
 
 // ============================================================
-// Kernel 侧辅助函数 (int64_t* 版本, 无 std::vector)
+// Kernel 侧辅助函数 (int64_t* 版本，无 std::vector)
 // ============================================================
 
 __aicore__ inline void GetCoreRange(int64_t core_id, int64_t tiles_main, int64_t cores_tail,
@@ -182,7 +182,7 @@ __simd_vf__ inline void SoftplusV2GradVF(
 //   TOut  = DTYPE_OUTPUT_BACKPROPS. 三者可不同 (异 dtype 组合输出 FP32)。
 //   UB 全程 FP32 (float): FP16/BF16 输入 Cast→FP32, VF FP32, 结果 Cast→输出 dtype。
 //   Buffer 划分 (kPhysNodes=4):
-//     B0 = staging (非 FP32 输入 CopyIn 源 / 非 FP32 输出 Cast 目的, 可复用)
+//     B0 = staging (非 FP32 输入 CopyIn 源 / 非 FP32 输出 Cast 目的，可复用)
 //     B1 = input_features FP32 (Cast 后或直读)
 //     B2 = input_gradients FP32 (Cast 后或直读)
 //     B3 = result FP32 (VF 输出)

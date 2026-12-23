@@ -146,7 +146,7 @@ sed -i 's/DataCopyPadExtParams{false, 0, 0, 0}/{false, 0, 0, 0}/g' \
 
     // Step 4: 逐行拷贝 (GM → UB → GM)
     for (uint64_t row = coreRowStart; row < coreRowEnd; row++) {
-        // 分解行索引为多维索引, 计算源偏移
+        // 分解行索引为多维索引，计算源偏移
         uint64_t remaining = row;
         int64_t srcOffset = inputOffset_;
         for (uint32_t d = 0; d < outerRank; d++) {
@@ -179,7 +179,7 @@ sed -i 's/DataCopyPadExtParams{false, 0, 0, 0}/{false, 0, 0, 0}/g' \
 
     // Step 4: 逐行拷贝 (GM → UB → GM)
     for (uint64_t row = coreRowStart; row < coreRowEnd; row++) {
-        // 分解行索引为多维索引, 计算源偏移
+        // 分解行索引为多维索引，计算源偏移
         uint64_t remaining = row;
         int64_t srcOffset = inputOffset_;
         for (uint32_t d = 0; d < outerRank; d++) {

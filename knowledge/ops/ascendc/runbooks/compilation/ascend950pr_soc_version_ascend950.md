@@ -89,7 +89,7 @@ R2 增量信号（TopK 类算子交付检视 + 上板验证，Ascend950PR + CANN
 
 ## 后续增量（2026-09-17，并卡合并：构建系统 SOC 名单与 opdesc_parser 映射机制）
 
-#### 并入自 npu_smi_chip_name_vs_build_soc（ASC_VALID_SOC_LIST 全集、opdesc_parser 映射表与 CMake 固定写法）
+### 并入自 npu_smi_chip_name_vs_build_soc（ASC_VALID_SOC_LIST 全集、opdesc_parser 映射表与 CMake 固定写法）
 
 - **构建系统合法 SOC 名单（`fwk_modules/config.cmake` 的 `ASC_VALID_SOC_LIST`，可直接 grep）**：`ascend310b ascend310p ascend610 ascend910 ascend910b ascend910_93 ascend950 bs9sx1a bs9sx2a ascend610lite mc61am21a mc62 ascend910_96 kirinx90 kirin9030 mc32dm11a ascend350`——名单收录的是**计算单元名**，不含 `ascend950pr` 等变体名。
 - **变体→计算单元映射（`fwk_modules/util/opdesc_parser.py`，机制链直读）**：

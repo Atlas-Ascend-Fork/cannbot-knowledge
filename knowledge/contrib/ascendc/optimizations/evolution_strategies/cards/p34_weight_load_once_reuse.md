@@ -43,7 +43,7 @@ __aicore__ inline void Process() {
 
 ## 关键修改点
 
-1. 预期收益: 消除 weight 重复搬运开销，MTE2 带宽留给数据 tile
+1. 预期收益：消除 weight 重复搬运开销，MTE2 带宽留给数据 tile
 
 ## 常见陷阱
 

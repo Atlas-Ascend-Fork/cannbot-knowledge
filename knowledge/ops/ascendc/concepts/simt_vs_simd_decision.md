@@ -92,7 +92,7 @@ Step 4: 计算是否可用 SIMD 向量指令表达?
 
 **SIMD 优化不能以精度降级为代价。**
 
-常见陷阱: 为了 SIMD 性能，将 per-group 操作改为 tile-wide 操作。
+常见陷阱：为了 SIMD 性能，将 per-group 操作改为 tile-wide 操作。
 - ❌ MXFP4: 1024 元素共享一个 exponent（spec 要求每 32 个）→ **精度 bug**
 - ❌ A3 手写 SIMD: BATCH=512 共享 exponent → **精度 bug（已确认）**
 - ✅ SG forward: per-token 计算，每个 token 独立 → 无精度问题
@@ -111,7 +111,7 @@ Step 4: 计算是否可用 SIMD 向量指令表达?
 | 数据访问 | 连续 (expert embedding) |
 | **结果** | SIMD TQue<4> **1.6-2.3x** faster than PipeBarrier |
 
-为什么 SIMD 赢: 每个元素执行完全相同的 Muls+Add，无 group-local 依赖，MTE2 prefetch 有效。
+为什么 SIMD 赢：每个元素执行完全相同的 Muls+Add，无 group-local 依赖，MTE2 prefetch 有效。
 
 ### Case 2: Sparse-Gather Backward Sorted (SIMD wins)
 
@@ -148,7 +148,7 @@ Step 4: 计算是否可用 SIMD 向量指令表达?
 | 精度 | ⚠️ **不符合 MXFP4 spec** |
 | **结果** | SIMD **1.08x** faster than SIMT on 4K |
 
-为什么 SIMD 赢: 消除 per-group 循环后，全部是 tile-wide SIMD 向量操作，MTE2 pipeline 生效。
+为什么 SIMD 赢：消除 per-group 循环后，全部是 tile-wide SIMD 向量操作，MTE2 pipeline 生效。
 **但不可用于 production** — 精度降级不可接受。
 
 ## Pattern P-P9 Summary

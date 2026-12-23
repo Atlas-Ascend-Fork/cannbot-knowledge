@@ -76,7 +76,7 @@ using PrimType = PrimT<T>;
 ## 调用示例<a name="section17531157161314"></a>
 
 ```cpp
-// operator()使用方法,用于左值，相当于Setvalue接口，用于右值，相当于Getvalue接口
+// operator()使用方法，用于左值，相当于Setvalue接口，用于右值，相当于Getvalue接口
 // 输入数据(inputLocal): [100 100 100 ... 100]
 inputLocal(2) = 200;
 // 输出数据(inputLocal): [100 100 200 ... 100]

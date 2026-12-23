@@ -21,7 +21,7 @@ aliases: ["CAND-FA-CV-3"]
 - 适用平台与范围：soc=Ascend910_9382 (V220)；cann=9.0.0；op_class=cube_matmul_with_strided_input。
 - 验证来源：cv-agent stock FA 16/16 PASS（cube matmul1 Q@K^T 与 matmul2 P@V 均用此 pattern）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_9382 (V220); cann=9.0.0; op_class=cube_matmul_with_strided_input`
 `derived-from: cv-agent flash_attention_cube.h:57 — LoadQ implementation`

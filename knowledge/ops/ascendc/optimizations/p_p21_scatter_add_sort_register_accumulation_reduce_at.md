@@ -68,7 +68,7 @@ if (prev_target >= 0) atomicAdd(&output[prev_target * dim + d], accum);
 - Precision: the order of float register accumulation differs from per-edge atomicAdd, but differences remain within atol (61/61 PASS).
 - **dim cutoff**: dim ≤ ~128 use D variant (BRE=emb_dim); dim > 128 use C variant (BRE=32, template sorted).
 
-#### Multi-Dim Accumulator Array (iter_emb > 1)
+### Multi-Dim Accumulator Array (iter_emb > 1)
 
 When BRE < emb_dim (large dims where BRE=emb_dim is not feasible), `iter_emb > 1` and a single scalar `accum` is insufficient. Use an accumulator array:
 

@@ -21,7 +21,7 @@ aliases: ["CAND-FA2"]
 - 适用平台与范围：任何具备公开 AscendC VEC Exp/Sub/Mul/Add/Max/Div + Brcb 原语的 SoC；cann=9.0.0+；op_class=online_softmax / streaming_normalization / fused_softmax_matmul。
 - 验证来源：cann ops-transformer FA 类 block epilogue 源码结构（2026-05-10，source-structure-only）；无 a5_ops 实测。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: any SoC with public AscendC VEC Exp/Sub/Mul/Add/Max/Div + Brcb primitives; cann=9.0.0+; op_class=online_softmax / streaming_normalization / fused_softmax_matmul`
 `derived-from: cann-source (FA-class kernel structure, 2026-05-10 revise-cl3)`

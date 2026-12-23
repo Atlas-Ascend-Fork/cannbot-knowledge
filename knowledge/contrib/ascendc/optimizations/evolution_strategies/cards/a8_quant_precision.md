@@ -57,7 +57,7 @@ __aicore__ inline void ComputeDequantWithBiasFloat(...) {
 ## 关键修改点
 
 1. 用细粒度同步替代粗粒度 SyncAll
-2. 预期收益: 保证INT32 bias场景的数值精度，避免舍入误差累积
+2. 预期收益：保证INT32 bias场景的数值精度，避免舍入误差累积
 
 ## 常见陷阱
 

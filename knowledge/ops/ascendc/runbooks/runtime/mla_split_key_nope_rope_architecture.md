@@ -21,7 +21,7 @@ aliases: ["CAND-FA-CV-6"]
 - 适用平台与范围：soc=all；cann=all；op_class=multi_head_latent_attention_with_compressed_kv_cache（MLA，Q/K 分解为 nope+rope 的 4-tensor 输入契约）。
 - 验证来源：cv-agent stock MLA 设计文档 + kernel 三件套架构确认；DS A3 运行时验证与 a5_ops harness 集成未验证（unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=all; cann=all; op_class=multi_head_latent_attention_with_compressed_kv_cache`
 `derived-from: cv-agent tile2asc flash_attention_mla model.py + kernel`

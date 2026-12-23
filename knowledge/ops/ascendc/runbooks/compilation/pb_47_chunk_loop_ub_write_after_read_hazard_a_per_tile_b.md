@@ -62,9 +62,9 @@ aliases: ["PB-47"]
 修前（块尾无栅栏，下一块重载可抢覆写）：
 
 ```cpp
-            // 和: 原值（行垫零天然排除; [n,CHUNK) 恒 0 初值不参与）
+            // 和：原值（行垫零天然排除; [n,CHUNK) 恒 0 初值不参与）
             Add(sumA, sumA, af, n);
-            // max: 垫列加法掩码 —— 有效列 x+0=x 精确, 垫列 0+NEG_BIG 排除
+            // max: 垫列加法掩码 —— 有效列 x+0=x 精确，垫列 0+NEG_BIG 排除
             if (needMask) {
                 Add(af, af, nbRow, n);
             }
@@ -75,16 +75,16 @@ aliases: ["PB-47"]
 修后（`Max` 之后、循环闭括号前加 V→MTE2 对）：
 
 ```cpp
-            // 和: 原值（行垫零天然排除; [n,CHUNK) 恒 0 初值不参与）
+            // 和：原值（行垫零天然排除; [n,CHUNK) 恒 0 初值不参与）
             Add(sumA, sumA, af, n);
-            // max: 垫列加法掩码 —— 有效列 x+0=x 精确, 垫列 0+NEG_BIG 排除
+            // max: 垫列加法掩码 —— 有效列 x+0=x 精确，垫列 0+NEG_BIG 排除
             if (needMask) {
                 Add(af, af, nbRow, n);
             }
             Max(maxA, maxA, af, n);
             // 跨块竞态律（case49 实测: HWP=16384=4 块时 max/avg 非确定错）:
-            // 下一块 MTE2 重载 af/c16 前, 必须排空 V 对本块的消费
-            // （单块平面由树后 V_S+GetValue 天然排空护住; 多块平面无此屏障）
+            // 下一块 MTE2 重载 af/c16 前，必须排空 V 对本块的消费
+            // （单块平面由树后 V_S+GetValue 天然排空护住；多块平面无此屏障）
             SetFlag<HardEvent::V_MTE2>(6);
             WaitFlag<HardEvent::V_MTE2>(6);
         }

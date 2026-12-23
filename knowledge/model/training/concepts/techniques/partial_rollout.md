@@ -79,7 +79,7 @@ rollout 不是「所有样本都推完才停」，而是「攒够 `GBS_train` �
 flowchart TB
   subgraph iter["一轮 rollout（迭代 k）"]
     D["dispatch：取 prompt + 上轮 responses/age"] --> G
-    G["vLLM 生成一段<br/>同步: max_tokens//N · n=1<br/>异步: 流式逐样本返回"] --> M["拼回累积 response<br/>算 rollout_completed"]
+    G["vLLM 生成一段<br/>同步: max_tokens//N · n=1<br/>异步：流式逐样本返回"] --> M["拼回累积 response<br/>算 rollout_completed"]
     M --> C["collect 回 TransferDock<br/>(置 rollout_completed)"]
     C --> Q{"完成组数 ≥ GBS_train?"}
     Q -- 否 --> D

@@ -37,7 +37,7 @@ platforms: [a2, a3]
 4. 若通过 → 应用循环消除（P0）
 5. 若不通过 → 应用 Pass 合并（P1）
 
-#### 循环消除的自适应 BLOCK_SIZE 计算
+### 循环消除的自适应 BLOCK_SIZE 计算
 
 ```python
 # 根据实际维度 N 自适应计算最小覆盖 BLOCK_SIZE

@@ -21,7 +21,7 @@ aliases: ["CAND-PP75"]
 - 适用平台与范围：卡内无 applies_to 行；场景为 case_gen 极端量级分布（`large_mag`/`denormal`/`const_near_zero`）在 dequant→quant 融合管线上产生 overflow/underflow 参考值（正文 Symptom 段）。
 - 验证来源：卡内无 verified_on 行；1 op confirmed（11_DequantSwigluQuant a3 Pass B 4 cases，2026-04-28），实测数值见正文 Confirmed evidence 段。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **Source**: pp-2 / 11_DequantSwigluQuant a3 Pass B 4 cases (2026-04-28)
 **Validation status**: 1 op confirmed; pattern likely general for any dequant→activation→quant pipeline.

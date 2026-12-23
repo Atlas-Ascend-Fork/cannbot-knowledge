@@ -22,7 +22,7 @@ aliases: ["CAND-A3A5-19"]
 - 验证来源：soc=Ascend950PR cann=9.0.0 上 2 个算子证据（clipped_swiglu、fatrelu_mul）；其余 GLU 族变体未验证（unverified_on）。
 - 注意：来源文件在 CAND-A3A5-19 之后内嵌 CAND-WF-1 / CAND-WF-2 两节（orchestrator 工作流候选，与 GLU 模板不同题），正文逐字节保留。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.0.0; bisheng=all; op_class=port_a3_to_a5,glu-family,split-input-gated-mul`
 `verified_on: soc=Ascend950PR; cann=9.0.0 (2-op evidence: clipped_swiglu, fatrelu_mul)`

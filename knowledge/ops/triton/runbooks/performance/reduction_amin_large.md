@@ -52,7 +52,7 @@ triton.Config({'BLOCK_SIZE': 131072, 'SUB_BLOCK_SIZE': 16384})
 # 3. grid=32, UB未用满 -> 10.29 us
 triton.Config({'BLOCK_SIZE': 131072, 'SUB_BLOCK_SIZE': 8192})
 
-# 4. grid=40, UB用满, 有尾块 -> 10.17 us
+# 4. grid=40, UB用满，有尾块 -> 10.17 us
 triton.Config({'BLOCK_SIZE': 104858, 'SUB_BLOCK_SIZE': 16384})
 
 # 5. grid=64>40, UB用满 -> 11.64 us
@@ -77,7 +77,7 @@ triton.Config({'BLOCK_SIZE': 65536, 'SUB_BLOCK_SIZE': 32768})
   - 1. grid=16<40, UB用满 -> 15.12 us
   - 2. grid=32<40, UB用满 -> 9.61 us 最优
   - 3. grid=32, UB未用满 -> 10.29 us
-  - 4. grid=40, UB用满, 有尾块 -> 10.17 us
+  - 4. grid=40, UB用满，有尾块 -> 10.17 us
   - 5. grid=64>40, UB用满 -> 11.64 us
   - 极大规模1D归约（amin）优化：二次切分避免超UB+计算重组减少归约次数，网格数接近AI Core数量（grid=32）、UB用满、无尾块时性能最优（9.61us），适用于极
 - **证据**：benchmark_run `reduction_amin_large`，最优 9.61us（源插件仓库 `ops/triton-op-designer/references/cases/reduction-amin-large.md`，未搬入）

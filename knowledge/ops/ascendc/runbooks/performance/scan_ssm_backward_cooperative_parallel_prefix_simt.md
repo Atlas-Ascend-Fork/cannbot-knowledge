@@ -21,7 +21,7 @@ aliases: ["CAND-SSM-BWD-COOPSIMT-PERF"]
 - 适用平台与范围：soc=Ascend950PR; cann=all; bisheng=n/a; op_class=scan/SSM/linear-recurrent backward (selective_scan, mamba, GDN); scope=architecture-selection+perf; kernel_type=SIMT-cooperative（卡内 applies_to 行）。
 - 验证来源：selective_scan_full_grad backward, a5 Ascend950PR_957b cann-9.1.T500 device1, 30/30 PASS all dtypes, device-time self-measured + __file__-proven (2026-06-18)（卡内 verified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=all; bisheng=n/a; op_class=scan/SSM/linear-recurrent backward (selective_scan, mamba, GDN); scope=architecture-selection+perf; kernel_type=SIMT-cooperative`
 `verified_on: selective_scan_full_grad backward, a5 Ascend950PR_957b cann-9.1.T500 device1, 30/30 PASS all dtypes, device-time self-measured + __file__-proven (2026-06-18)`

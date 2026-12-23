@@ -129,7 +129,7 @@ AI Core SIMT的基本编译流程如下：Host代码使用Host编译器编译成
 | -help | 否 | 查看帮助。 |
 | --npu-arch | 是 | 编译时指定的AI处理器架构，取值为dav-&lt;arch-version&gt;，其中&lt;arch-version&gt;为NPU架构版本号，各产品型号对应的架构版本号请通过[对应关系表](../../language_extension/simd_builtin_keywords.md#npu-arch)进行查询。 |
 | --npu-soc | 否 | 编译时指定的AI处理器型号，npu-soc和npu-arch同时配置时，优先采用npu-arch的配置。AI处理器型号的获取方式请参考[下方说明](#note-reference)。 |
-| -x | 否 | 指定编译语言,如：-x asc,表示指定为Ascend C编程语言。 |
+| -x | 否 | 指定编译语言，如：-x asc,表示指定为Ascend C编程语言。 |
 | -o &lt;file&gt; | 否 | 指定输出文件的名称和位置。 |
 | -c | 否 | 编译生成目标文件。 |
 | -dc | 否 | 编译生成relocatable目标文件。 |

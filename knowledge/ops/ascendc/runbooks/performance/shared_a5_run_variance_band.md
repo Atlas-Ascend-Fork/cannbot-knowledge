@@ -21,7 +21,7 @@ aliases: ["CAND-SHARED-A5-RUN-VARIANCE-BAND"]
 - 适用平台与范围：共享设备的性能测量；op_class=小 case 占比高的 benchmark。
 - 验证来源：13_Cat M-I run-1 ko-2 L5（2026-09-17 外部作业争用窗口观测）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: shared-device perf measurement; op_class=tiny-case-heavy benchmarks`
 `verified_on: 13_Cat M-I run-1 ko-2 L5 (foreign-job contention window 2026-09-17)`

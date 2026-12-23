@@ -100,7 +100,7 @@ public:
         xQueue.EnQue(xLocal);
         xLocal = xQueue.template DeQue<float>();
     } else {
-        // fp16/bf16: 搬入 T 类型, 再 Cast 到 fp32
+        // fp16/bf16: 搬入 T 类型，再 Cast 到 fp32
         LocalTensor<T> xInput = xQueue.template AllocTensor<T>();
         DataCopyExtParams copyParams;
         copyParams.blockCount = 1;

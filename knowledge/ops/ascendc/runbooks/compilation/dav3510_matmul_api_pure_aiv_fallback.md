@@ -179,9 +179,9 @@ host tiling 侧配套（`op_host/arch35/mla_prolog_tiling.cpp`，verbatim）：�
     // UB=248KB=253952B, 预留 40% 余量 → 可用 ~152KB
     // mmTileN = (152000 - 153600) ... 负数，需要减小
     // 实际上 K=7680 时 5 个 K-sized buffer = 153600B ≈ 150KB，已接近极限
-    // 解决方案: 对于大 K，减小 mmTileN；对于小 K，增大 mmTileN
+    // 解决方案：对于大 K，减小 mmTileN；对于小 K，增大 mmTileN
     int64_t mmTileN = 64;  // 默认 64 列
-    // 动态调整: 确保 UB 不超限
+    // 动态调整：确保 UB 不超限
     int64_t ubBudget = 200 * 1024;  // 200KB 预算
     int64_t fixedBufSize = 5 * He * 4;  // 5 个 K-sized float buffer
     if (fixedBufSize + mmTileN * 4 > ubBudget) {

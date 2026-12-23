@@ -21,7 +21,7 @@ aliases: ["CAND-A-P-NONALIGNED-DIVERGENCE"]
 - 适用平台与范围：卡内无 applies_to 行；当前仅 op#11 case 32（[216, 5056] mode=1 al=True，非 128 对齐 2H）一个确认数据点，NOT yet a generic pattern。
 - 验证来源：卡内无 verified_on 行；证据与未决项见正文 What we KNOW / DO NOT have durable evidence for 两段（/tmp 探针未归档，未达晋升标准）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **Status**: 1 confirmed datapoint, 6 suspect, 0 archived sweeps. NOT yet a generic pattern, flagged 2026-04-28 in review earlier A-P37 codification as over-generalized — moved here to candidates pending durable evidence.
 

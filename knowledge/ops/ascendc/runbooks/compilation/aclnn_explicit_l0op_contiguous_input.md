@@ -53,8 +53,8 @@ extern "C" aclnnStatus aclnnBenchNoHarnessCumminGetWorkspaceSize(
         return ACLNN_SUCCESS;
     }
 
-    // 非连续 tensor 支持: 显式 Contiguous 转换。
-    // op_def 已声明 AutoContiguous 作为兜底, 这里显式调用以确保任意非连续输入
+    // 非连续 tensor 支持：显式 Contiguous 转换。
+    // op_def 已声明 AutoContiguous 作为兜底，这里显式调用以确保任意非连续输入
     // (如 transpose/slice 后的 view) 在进入 Kernel 前被转换为连续 (A, C, B) 布局。
     // 若输入已连续, Contiguous 原样返回 (无额外拷贝)。
     const aclTensor* inputContiguous = l0op::Contiguous(input, uniqueExecutor.get());

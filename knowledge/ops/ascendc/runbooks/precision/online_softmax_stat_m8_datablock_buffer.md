@@ -21,7 +21,7 @@ aliases: ["CAND-FA-SOFTMAX-STAT-1"]
 - 适用平台与范围：任何具备公开 AscendC online-softmax（Softmax/SoftmaxFlashV2）+ VEC Mul/Div/Brcb + BinaryRepeatParams 的 SoC；cann=9.0.0+；op_class=online_softmax_row_rescale / flash_attention_forward / fused_attention_with_softmax_stat / streaming_softmax_divide。
 - 验证来源：公开 AscendC Softmax API 文档（sumTensor/maxTensor 末轴固定 32B=1 datablock、全 lane 同值）+ FA forward 参考 vec divide/rescale epilogue（kernel 结构证据，2026-06-03）；a5_ops 未验证（unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: any SoC with public AscendC online-softmax (Softmax/SoftmaxFlashV2) + VEC Mul/Div/Brcb + BinaryRepeatParams; cann=9.0.0+; op_class=online_softmax_row_rescale / flash_attention_forward / fused_attention_with_softmax_stat / streaming_softmax_divide`
 `derived-from: cann-source (FA forward reference vec epilogue, 2026-06-03 gb4softmaxstat)`

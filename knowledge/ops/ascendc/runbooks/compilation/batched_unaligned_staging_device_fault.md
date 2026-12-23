@@ -21,7 +21,7 @@ aliases: ["CAND-BATCHED-UNALIGNED-STAGING-DEVICE-FAULT-507035"]
 - 适用平台与范围：soc=Ascend950 (351x)；CANN 9.1.0；op_class=chunked-copy 且 GM 地址非对齐。
 - 验证来源：13_Cat M-I run-1 ko-2 Opt4（该方案触发设备故障，已回退）；本卡记录的是已测失败路线，未解决故障机理前不要重试。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950 (351x); cann=9.1.0; op_class=chunked-copy with unaligned GM addresses`
 `verified_on: 13_Cat M-I run-1 ko-2 Opt4 (faulted, reverted)`

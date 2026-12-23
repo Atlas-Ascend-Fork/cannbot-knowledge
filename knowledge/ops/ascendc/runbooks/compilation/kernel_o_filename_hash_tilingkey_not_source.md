@@ -55,7 +55,7 @@ MD5 变了 → 已重编译，去查运行侧（tiling 缓存、加载路径、�
 
 ```cpp
 if (isKEqE_ == 1) {
-    // DEBUG 探针: 常量写入验证分支执行
+    // DEBUG 探针：常量写入验证分支执行
     PipeBarrier<PIPE_ALL>();
     Duplicate<COMPUTE_T>(yCompute, static_cast<COMPUTE_T>(1.0),
                          static_cast<uint32_t>(curBatch * kPad_));

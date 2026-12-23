@@ -36,7 +36,7 @@ Cast(outLocal[index * maxCastDataCount], float32Tensor[offset], RoundMode::CAST_
 ## 关键修改点
 
 1. 用细粒度同步替代粗粒度 SyncAll
-2. 预期收益: 确保计算顺序正确性，防止数据竞争，保证数值精度
+2. 预期收益：确保计算顺序正确性，防止数据竞争，保证数值精度
 
 ## 常见陷阱
 

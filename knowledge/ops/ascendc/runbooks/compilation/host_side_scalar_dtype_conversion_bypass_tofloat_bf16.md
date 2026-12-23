@@ -21,7 +21,7 @@ aliases: ["CAND-A3A5-23"]
 - 适用平台与范围：soc=Ascend950PR；cann=9.0.0；op_class=port_a3_to_a5 / elementwise-with-scalar-param（pybind/ACLRT_LAUNCH_KERNEL 路径）。
 - 验证来源：soc=Ascend950PR cann=9.0.0 上 1 个算子证据（fatrelu_mul，8/8 T1 PASS）；A3 未验证（V220 无 W11 限制，该 pattern 为 A5 移植特有，unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.0.0; bisheng=all; op_class=port_a3_to_a5,elementwise-with-scalar-param`
 `verified_on: soc=Ascend950PR; cann=9.0.0 (1-op evidence: fatrelu_mul)`

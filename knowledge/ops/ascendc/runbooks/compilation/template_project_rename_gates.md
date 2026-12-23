@@ -122,7 +122,7 @@ ls $ASCEND_OPP_PATH/vendors/<Pascal>/op_impl/ai_core/tbe/kernel/ascend950/<snake
 
 - `do not registe tiling struct` 告警的机制层成因未追（何类 tiling 注册缺失会触发），当前仅作门禁阴性信号使用。
 
-#### 并入自 template_package_derive_new_operator_cold_start（BenchHarnessSoftmax 形态：sed 批量替换与 11 文件结构）
+### 并入自 template_package_derive_new_operator_cold_start（BenchHarnessSoftmax 形态：sed 批量替换与 11 文件结构）
 
 同配方的另一独立落地（BenchHarnessSoftmax，softmax 类单输入单输出 fp16/fp32/bf16，ascend950）：模板包含 `op_graph/` 与 `arch35/` 子目录时共 11 个源文件需 mv，替换策略改用**大小写敏感 sed 批量替换**（与本卡"逐文件手工 edit"互补：文件多时 sed 更稳；替换精确、验收从严——检查仍用大小写不敏感 grep 兜底）：
 

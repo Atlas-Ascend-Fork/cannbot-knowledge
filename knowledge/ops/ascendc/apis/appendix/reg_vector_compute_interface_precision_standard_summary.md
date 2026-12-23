@@ -37,7 +37,7 @@ Ascend 950PR&950DT系列产品
 | 基础算术 | Muls | half/float: 0ulp, support denormalized numbers | - |
 | 复合指令 | AbsSub | 指令串行，AbsSub(x) = Abs(Sub(x)) | - |
 | 复合指令 | ExpSub | &bull; 输入half，输出float：<br>ExpSub(x, y) = Exp(Sub(cast_to_f32(x), cast_to_f32(y)))<br>&bull; 输入float，输出float：<br>ExpSub(x, y) = Exp(Sub(x, y)) | - |
-| 复合指令 | Axpy | 结果等效于：乘累加采用高精度计算, 同比Fma(x, y, z) | - |
+| 复合指令 | Axpy | 结果等效于：乘累加采用高精度计算，同比Fma(x, y, z) | - |
 | 复合指令 | MulDstAdd | 结果等效于：乘累加采用高精度计算，同比Fma(x, y, z) | - |
 | 复合指令 | MulAddDst | 结果等效于：乘累加采用高精度计算，同比Fma(x, y, z) | - |
 | 复合指令 | MulsCast | MulsCast(x, y) = cast_to_f16&lt;roundingmode&gt;(x * y) | - |

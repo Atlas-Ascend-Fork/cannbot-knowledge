@@ -106,7 +106,7 @@ __aicore__ inline void BenchNoHarnessGru<D_T, HAS_BIAS>::VectorMatmul(
             SetFlag<HardEvent::MTE2_V>(eventId_);
             WaitFlag<HardEvent::MTE2_V>(eventId_);
             // 将 bias 从顺序布局 [z(H), r(H), n(H)] 重排为门对齐布局 [z(H8), r(H8), n(H8)]
-            // 逆序移动避免覆盖: 先 n, 再 r, z 不动
+            // 逆序移动避免覆盖：先 n, 再 r, z 不动
             for (int64_t i = hiddenSize_ - 1; i >= 0; i--) {
                 biasIhData.SetValue(2 * hiddenSize8_ + i,
                     biasIhData.GetValue(2 * hiddenSize_ + i));

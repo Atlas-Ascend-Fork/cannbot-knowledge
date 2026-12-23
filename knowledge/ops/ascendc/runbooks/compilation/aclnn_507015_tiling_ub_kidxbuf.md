@@ -121,10 +121,10 @@ inline uint32_t CalcUbMaxTaskNum(uint64_t availableUbSize, uint32_t loopPointCou
 
 本 trace 内可核的实测信号（均为失败侧/探针侧，**修复后未复跑**）：
 
-- 507015 device error type 3 抛出于 `copy_between_host_and_device_opapi` 拷回 `conv3d_out.features` 时（来源平台:未定位；证据等级:tool_observed）。
-- tiling 打印输出 `ubMaxTaskNum=613566720 @ loopPointCount=20480, inChannels=256, outChannels=192, featureWspOffset=9175040`（`featureWspOffset = 20480 × (256+192) = 9175040` 自洽，印证 `loopPointCount` 与 channel 字段无误，异常仅在 `ubMaxTaskNum`）（来源平台:未定位；证据等级:tool_observed）。
-- kernel 侧 `InitBuffer` 4 个 buffer 的字节算式取自 `op_kernel/cloud_sparse_inverse_conv3d_with_matmul.h` L141-156 逐字读事件（来源平台:未定位；证据等级:artifact_verified）。
-- nn 版 arch35 tiling 在 `availableUbSize` 中显式减 `kIdxBufSize` 与 `+32` 并有 `ubMaxTaskNum==0` 守卫，取自 `cloud_sparse_inverse_conv3d_grad_tiling_arch35.cpp` L34-48 逐字读事件（来源平台:未定位；证据等级:artifact_verified）。
+- 507015 device error type 3 抛出于 `copy_between_host_and_device_opapi` 拷回 `conv3d_out.features` 时（来源平台：未定位；证据等级:tool_observed）。
+- tiling 打印输出 `ubMaxTaskNum=613566720 @ loopPointCount=20480, inChannels=256, outChannels=192, featureWspOffset=9175040`（`featureWspOffset = 20480 × (256+192) = 9175040` 自洽，印证 `loopPointCount` 与 channel 字段无误，异常仅在 `ubMaxTaskNum`）（来源平台：未定位；证据等级:tool_observed）。
+- kernel 侧 `InitBuffer` 4 个 buffer 的字节算式取自 `op_kernel/cloud_sparse_inverse_conv3d_with_matmul.h` L141-156 逐字读事件（来源平台：未定位；证据等级:artifact_verified）。
+- nn 版 arch35 tiling 在 `availableUbSize` 中显式减 `kIdxBufSize` 与 `+32` 并有 `ubMaxTaskNum==0` 守卫，取自 `cloud_sparse_inverse_conv3d_grad_tiling_arch35.cpp` L34-48 逐字读事件（来源平台：未定位；证据等级:artifact_verified）。
 
 无修后通过信号；"修复应消除 507015"属未验证推断，未作为实测信号写入。
 

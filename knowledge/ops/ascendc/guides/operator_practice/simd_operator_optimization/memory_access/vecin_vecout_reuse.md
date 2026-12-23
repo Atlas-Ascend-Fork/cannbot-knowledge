@@ -40,7 +40,7 @@ template <typename ComputeT> class KernelExample {
              for (int j = 0; j < jLen; ++j) { 
                  ...
                  auto oLocal = QueO.AllocTensor<ComputeT>();
-                 DataCopy(oLocal, iLocal, size); // LocalTensor -> LocalTensor的DataCopy指令,以实现数据从UB（VECIN）到UB（VECOUT）的搬运
+                 DataCopy(oLocal, iLocal, size); // LocalTensor -> LocalTensor的DataCopy指令，以实现数据从UB（VECIN）到UB（VECOUT）的搬运
                  QueO.EnQue(oLocal);
 
                  auto oLocal = QueO.DeQue<ComputeT>();

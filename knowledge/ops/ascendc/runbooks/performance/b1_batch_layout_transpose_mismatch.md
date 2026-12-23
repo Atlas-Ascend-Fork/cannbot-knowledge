@@ -68,11 +68,11 @@ tiling 代码中的决策落点（op_host/arch35/bench_no_harness_cummin_tiling.
 ```cpp
     // 10. B=1 批量化检测
     // 设计文档 §3.1 给出的批量化偏移公式 element(a,c,b) = (a/K)*C*K + c*K + b
-    // 假设批量化后数据为 (C, K) 行序连续布局; 但实际 B==1 时 GM 布局为 (A, C) 行序
-    // (C 沿最内维连续), 即 (K, C) 行序, 二者互为转置, 公式与实际布局不一致。
-    // 正确实现需在 UB 内做转置 (TransDataTo5HD), 设计方案未涵盖该步骤, 属设计缺陷,
+    // 假设批量化后数据为 (C, K) 行序连续布局；但实际 B==1 时 GM 布局为 (A, C) 行序
+    // (C 沿最内维连续), 即 (K, C) 行序，二者互为转置，公式与实际布局不一致。
+    // 正确实现需在 UB 内做转置 (TransDataTo5HD), 设计方案未涵盖该步骤，属设计缺陷,
     // 详见 issues/issue_20260715_b1_batch_layout_mismatch_0.md。
-    // 当前保持 isB1=0: B==1 经 FullColumn padded 路径处理 (功能正确, 仅未优化向量化效率)。
+    // 当前保持 isB1=0: B==1 经 FullColumn padded 路径处理 (功能正确，仅未优化向量化效率)。
     uint32_t isB1 = 0;
     uint64_t effectiveA = A;
     uint64_t effectiveB = B;

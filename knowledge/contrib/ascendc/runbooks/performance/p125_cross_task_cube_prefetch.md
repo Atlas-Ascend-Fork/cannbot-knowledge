@@ -140,7 +140,7 @@ P125 约束核查：
 
 # 检查 5: pingpongIdx 无任务边界清零（process 循环体内无 =0 赋值）
 (grep -cE "pingpongIdx = 0|pingpongIdx=0" modified_files/op_kernel/*.{cpp,h}; true)
-# 期望: 仅允许出现在 process 循环体外的初始化处（0 或 1 处，且在循环前）
+# 期望：仅允许出现在 process 循环体外的初始化处（0 或 1 处，且在循环前）
 ```
 
 **完成后在 `{NOTE_FILE}` 末尾贴**：

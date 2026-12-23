@@ -85,7 +85,7 @@ gather_kernel<<<64, 0, stream>>>(input_device, index_device, output_device, ...)
 大数据量下通过<<<>>>启动64个线程块（等于物理核数），所有线程块一次占满物理核并行执行，无需排队等待，并行度充足。代码示例如下：
 
 ```cpp
-// 大数据量: 启动64个线程块（等于物理核数），每个线程处理16个元素
+// 大数据量：启动64个线程块（等于物理核数），每个线程处理16个元素
 gather_kernel<<<64, 0, stream>>>(input_device, index_device, output_device, ...);
 ```
 
@@ -94,7 +94,7 @@ gather_kernel<<<64, 0, stream>>>(input_device, index_device, output_device, ...)
 小数据量下通过实测性能数据得到最优核数为32。线程数量按每核实际处理元素数分配，消除空转线程，代码示例如下：
 
 ```cpp
-// 小数据量: 启动32个线程块（实测最优），线程数量设置为512
+// 小数据量：启动32个线程块（实测最优），线程数量设置为512
 gather_kernel<<<32, 0, stream>>>(..., 512);
 ```
 

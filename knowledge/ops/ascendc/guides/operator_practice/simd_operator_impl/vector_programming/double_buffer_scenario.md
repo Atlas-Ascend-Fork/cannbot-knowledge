@@ -145,7 +145,7 @@ __aicore__ inline void Process()
         // Compute：Add(zLocal, xLocal, yLocal, this->tileLength);;
         // CopyOut：DataCopy(zGm[i * this->tileLength], zLocal, this->tileLength);;
     }
-    // 尾块进行计算, 不做DoubleBuffer操作
+    // 尾块进行计算，不做DoubleBuffer操作
     if (this->lastTileLength > 0U) {
         // CopyIn：DataCopy(xLocal, xGm[loopCount], this->lastTileLength);
         //         DataCopy(yLocal, yGm[loopCount], this->lastTileLength);

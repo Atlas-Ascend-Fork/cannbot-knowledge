@@ -37,7 +37,7 @@ platforms: [a2]
 | [exp_flashattn_gqa_001](#exp_flashattn_gqa_001) | 40% | SIMD index select 多头复用 KV | GQA/MQA |
 | [exp_flashattn_splitk_gqa_001](#exp_flashattn_splitk_gqa_001) | 40% | Split-K + 分页 KV | GQA, 大 seq |
 | [exp_attn_ascend_dual_pipeline_001](#exp_attn_ascend_dual_pipeline_001) | 45% | 双流水线软件流水 | seq≥2048 |
-| [exp_paged_attn_flash_001](#exp_paged_attn_flash_001) | 35% | Block Pointer 分页注意力 | 推理, 分页 KV |
+| [exp_paged_attn_flash_001](#exp_paged_attn_flash_001) | 35% | Block Pointer 分页注意力 | 推理，分页 KV |
 | [exp_sparse_attn_topk_001](#exp_sparse_attn_topk_001) | 30% | top-k 稀疏 mask | 稀疏注意力 prefill |
 | [exp_sdpa_flash_001](#exp_sdpa_flash_001) | 35% | SDPA + Cube hints | PyTorch SDPA 对齐 |
 | [exp_attn_fp8_ub_slice_001](#exp_attn_fp8_ub_slice_001) | 35% | UB 溢出分片处理 | fp8 输入 |

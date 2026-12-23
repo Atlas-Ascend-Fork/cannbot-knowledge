@@ -183,7 +183,7 @@ def nms_fused_kernel(boxes_ptr, areas_ptr, suppressed_ptr,
                      BLOCK_N: tl.constexpr):
     pid = tl.program_id(0)
 
-    # 1. kernel 内 suppressed 检查 (L1.8 关键: 消除 host 侧 .item())
+    # 1. kernel 内 suppressed 检查 (L1.8 关键：消除 host 侧 .item())
     is_supp = tl.load(suppressed_ptr + cur_idx)
     not_supp = is_supp == 0
 
@@ -271,7 +271,7 @@ if pid == 0:
 
 **解决**: `CHUNK = 256` 是经验值。
 - 同步开销: N/256 次 `.item()`，相比 v1 的 N 次减少 256x
-- 提前终止粒度: 最多多算 255 轮，对大 N 可接受
+- 提前终止粒度：最多多算 255 轮，对大 N 可接受
 
 **可替代方向**:
 - 若 max_output_size 通常远小于 N（如 N=32768, max=1000），可动态调整 CHUNK（前期大、后期小）

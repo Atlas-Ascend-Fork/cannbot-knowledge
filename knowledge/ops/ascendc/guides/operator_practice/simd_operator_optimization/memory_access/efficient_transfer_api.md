@@ -26,7 +26,7 @@ platforms: []
 【反例】
 
 ```
-// 搬运数据存在间隔，从GM上每行16KB中搬运2KB数据,共16行
+// 搬运数据存在间隔，从GM上每行16KB中搬运2KB数据，共16行
 LocalTensor<float> tensorIn;
 GlobalTensor<float> tensorGM;
 ...

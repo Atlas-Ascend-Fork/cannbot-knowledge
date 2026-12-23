@@ -17,7 +17,7 @@ platforms: [a2, a3]
 > 主卡见 [tensor_transform__interpolate.md](tensor_transform__interpolate.md)，
 > 类别约束见 [tensor_transform_constraints.md](../constraints/tensor_transform_constraints.md)。
 
-#### L3.3 bilinear 0.5x 下采样退化为 avg pool `bilinear_half_pool_kernel`
+## L3.3 bilinear 0.5x 下采样退化为 avg pool `bilinear_half_pool_kernel`
 
 ```python
 @triton.jit
@@ -76,7 +76,7 @@ def bilinear_half_pool_kernel(
             tl.store(output_ptr + output_row_off + w_idx, val, mask=mask)
 ```
 
-#### L3.4 通用 bilinear `bilinear_general_vec_kernel`
+## L3.4 通用 bilinear `bilinear_general_vec_kernel`
 
 ```python
 @triton.jit
@@ -169,7 +169,7 @@ def bilinear_general_vec_kernel(
             tl.store(output_ptr + output_row_off + w_idx, val, mask=mask)
 ```
 
-#### L3.4b bilinear 下采样/general 预计算 x 坐标版 `bilinear_general_precomputed_x_kernel`（L1.14 强制）
+## L3.4b bilinear 下采样/general 预计算 x 坐标版 `bilinear_general_precomputed_x_kernel`（L1.14 强制）
 
 L3.4 的 `bilinear_general_vec_kernel` 在 kernel 内重算 x 坐标，性能差。**必须**用本节版本：x0/x1/xlambda 由 host 预计算传入。
 
@@ -244,7 +244,7 @@ def bilinear_general_precomputed_x_kernel(
 
 > host 分派：bilinear 的 general/下采样分支（非 2x 上采样、非 0.5x 下采样）调用本 kernel，先 `x0,x1,xl = _precompute_bilinear_x_coords(W_in, W_out, align_corners, scale_w)` 再传入。
 
-#### L3.5 上采样 2D 垂直分块 + host 预计算 x 坐标 `bilinear_2d_tiled_precomputed_x_kernel`
+## L3.5 上采样 2D 垂直分块 + host 预计算 x 坐标 `bilinear_2d_tiled_precomputed_x_kernel`
 
 **关键**：x 坐标（x0/x1/xlambda）对所有输出行相同，**必须 host 预计算**为三张量表传入 kernel，禁止 kernel 内每个 w tile 重算。kernel 内重算 x 坐标的旧版本（vec_kernel）会导致上采样 shape 极慢。
 

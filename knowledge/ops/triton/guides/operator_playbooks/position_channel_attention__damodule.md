@@ -102,7 +102,7 @@ fp32 累加器。仅非 fp32 输入需要（fp32 case 参考本来就 fp32 算�
 ### §4.3 ★★ k×k conv implicit GEMM 配方（k² 移位 dot + halo mask）
 
 ```python
-p_r = offs_n // W;  q_c = offs_n % W            # token n 的 (行,列)
+p_r = offs_n // W;  q_c = offs_n % W            # token n 的 (行，列)
 for k in range(KK):                             # k×k = k² 次移位 dot
     dh = k // KS - KS // 2;  dw = k % KS - KS // 2
     halo = (p_r+dh >= 0) & (p_r+dh < H) & (q_c+dw >= 0) & (q_c+dw < W)

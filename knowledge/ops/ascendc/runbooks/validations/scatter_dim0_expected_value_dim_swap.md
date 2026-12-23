@@ -78,7 +78,7 @@ golden 算法本身（移植 torch scatter_）计算正确；错的是手写期�
     {
         // data = [[1, 2], [3, 4]], indices = [[0, 1]], updates = [[10, 20]], dim=0
         // (0,0): y[0][0] = 10
-        // (0,1): y[1][1] = 20 (dim=0: 行索引=indices值, 列索引=j)
+        // (0,1): y[1][1] = 20 (dim=0: 行索引=indices值，列索引=j)
         // y = [[10, 2], [3, 20]]
         HostTensor data(DType::FLOAT32, {2, 2});
         HostTensor indices(DType::INT32, {1, 2});

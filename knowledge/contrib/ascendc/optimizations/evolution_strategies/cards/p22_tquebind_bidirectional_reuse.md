@@ -43,7 +43,7 @@ xQueue_.FreeTensor(x16Local_);
 ## 关键修改点
 
 1. 用细粒度同步替代粗粒度 SyncAll
-2. 预期收益: 节省约 50% 的 buffer 占用，适合 UB 资源紧张的场景
+2. 预期收益：节省约 50% 的 buffer 占用，适合 UB 资源紧张的场景
 
 ## 常见陷阱
 

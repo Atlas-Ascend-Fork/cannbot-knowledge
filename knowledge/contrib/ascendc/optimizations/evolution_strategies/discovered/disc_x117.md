@@ -67,7 +67,7 @@ platforms:
 来自内部进化运行；运行标识、设备、用例与逐 case 数据见证据包。
 
 ## 增量来源（）
-内部进化运行, 本轮变体，Ascend910B2C。
+内部进化运行，本轮变体，Ascend910B2C。
 同一机制的第二个独立算子复现，并给出**可 grep 的消失证据**：
  来源是 wrapper 的 `w2_lane = weight.reshape(C,3,HID).permute(1,0,2)...contiguous()`、
  `b2_lane = bias.reshape(C,3).permute(1,0)...contiguous()` 与 `dummy = torch.zeros(1)`。

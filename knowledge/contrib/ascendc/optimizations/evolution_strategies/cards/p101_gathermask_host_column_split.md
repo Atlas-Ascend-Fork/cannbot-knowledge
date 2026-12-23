@@ -54,7 +54,7 @@ CopyIn(y2Tile, y2Gm[tileStart], tileLen);
 CopyIn(interleaved, bboxesGm[tileStart * 4], tileLen * 4);  // 1 次 DataCopyPad
 PipeBarrier<PIPE_ALL>();
 
-// Normal 模式: 每次 repeat 处理 256B = 64 float32 → 16 dst per repeat
+// Normal 模式：每次 repeat 处理 256B = 64 float32 → 16 dst per repeat
 // pattern 3 (00010001): 每 4 个取第 1 个 → x1
 // pattern 4 (00100010): 每 4 个取第 2 个 → y1
 // pattern 5 (01000100): 每 4 个取第 3 个 → x2
@@ -102,7 +102,7 @@ grep -nE "size\(1\)\s*==\s*[234]" op_host/*.cpp
 grep -nE "GatherMask.*static_cast<uint8_t>\([3-6]\)" op_kernel/*.cpp
 ```
 
-## 必然推论: 被消除的 GM Tensor 所承载的计算必须迁移到 Kernel 侧
+## 必然推论：被消除的 GM Tensor 所承载的计算必须迁移到 Kernel 侧
 
 当 Host 侧列拆分被消除后，GM 输入数量从 N 路减少到 1 路（interleaved）。**任何原先对这 N 路 GM tensor 做的 Host 侧预处理或预计算，其结果不再有独立的 GM 通道传入 kernel**，必须满足以下二选一：
 

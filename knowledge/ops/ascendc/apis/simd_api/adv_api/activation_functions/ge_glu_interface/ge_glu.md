@@ -129,12 +129,12 @@ GeGLU是采用GELU作为激活函数的GLU变体。具体计算公式如下：
 
 // 接口框架申请临时空间，全部参与计算
 AscendC::GeGLU<srcType, false>(dstLocal, src0Local, src1Local);
-// 接口框架申请临时空间，部分参与计算,需要参与计算的元素个数为512
+// 接口框架申请临时空间，部分参与计算，需要参与计算的元素个数为512
 AscendC::GeGLU<srcType, false>(dstLocal, src0Local, src1Local, 512);
 
 // 通过sharedTmpBuffer入参传入临时空间，全部参与计算
 AscendC::GeGLU<srcType, false>(dstLocal, src0Local, src1Local, sharedTmpBuffer);
-// 通过sharedTmpBuffer入参传入临时空间，部分参与计算,需要参与计算的元素个数为512
+// 通过sharedTmpBuffer入参传入临时空间，部分参与计算，需要参与计算的元素个数为512
 AscendC::GeGLU<srcType, false>(dstLocal, src0Local, src1Local, sharedTmpBuffer, 512);
 ```
 

@@ -19,8 +19,8 @@ global_constraints.md（`../constraints/global_constraints.md`）。
 
 ## cv_attn_agg（3 张）
 
-- [S2Attention 算子（s2attention） 实现手册](cv_attn_agg__s2attention.md)：典型特征: 通道扩展-分支分发——通道先扩 3x（Linear C→3C）拆 3 分支做 spatial shift，mean 归约到 [B,C] 后经 MLP3+GeLU+softmax 逐通道加权，加权结果经 MLP2 聚合回空间。
-- [CoTAttention 算子（cotattention） 实现手册](cv_attn_agg__cotattention.md)：典型特征: 空间-通道双 attention——Coordinate Attention：grouped conv key embed 产空间注意权重，value_embed conv1x1 产通道权重，经 2 次轻量 attention（att1/att2）+ bias/mean 汇聚。
+- [S2Attention 算子（s2attention） 实现手册](cv_attn_agg__s2attention.md)：典型特征：通道扩展-分支分发——通道先扩 3x（Linear C→3C）拆 3 分支做 spatial shift，mean 归约到 [B,C] 后经 MLP3+GeLU+softmax 逐通道加权，加权结果经 MLP2 聚合回空间。
+- [CoTAttention 算子（cotattention） 实现手册](cv_attn_agg__cotattention.md)：典型特征：空间-通道双 attention——Coordinate Attention：grouped conv key embed 产空间注意权重，value_embed conv1x1 产通道权重，经 2 次轻量 attention（att1/att2）+ bias/mean 汇聚。
 - [DoubleAttention 算子（doubleattention） 实现手册](cv_attn_agg__doubleattention.md)：典型特征: conv 特征-双 softmax 汇聚——conv1x1 变换（convA/convB/convV）→ 2 次 softmax-over-hw + 2 次 bmm 汇聚（gather GD），分发双路（结合律重排 vs golden-order）后聚合回空间；终态 P10 gather 重关联 2.2794×。
 
 ## diffusion_embedding（1 张）
@@ -35,7 +35,7 @@ global_constraints.md（`../constraints/global_constraints.md`）。
 
 ## elementwise（2 张）
 
-- [Activation 算子（GELU / SiLU / SwiGLU） 实现手册](elementwise__activation.md)：典型特征: 逐元素非线性激活，1D 展平连续访存，fp32 计算存回原 dtype。
+- [Activation 算子（GELU / SiLU / SwiGLU） 实现手册](elementwise__activation.md)：典型特征：逐元素非线性激活，1D 展平连续访存，fp32 计算存回原 dtype。
 - [Add 算子（elementwise 逐元素加法） 实现手册](elementwise__add.md)：典型特征: out = x + y，scalar/row/跨轴广播（1D-4D），fp32/fp16/bf16 混合；单 kernel 统一 persistent no-autotune，融合搜索基因 G017/G021/G018/G019/G014/G016/G020（§1.5）。
 
 ## flash_attention（2 张）
@@ -56,7 +56,7 @@ global_constraints.md（`../constraints/global_constraints.md`）。
 
 ## linear_recurrent（3 张）
 
-- [FusedRecurrentGatedDeltaRule 算子（Gated Delta Rule） 实现手册](linear_recurrent__fused_recurrent_gated_delta_rule.md)：典型特征: 每 (b,vh) 一套 [K,V] fp32 状态，T 步串行递推，delta rule rank-1 修正，状态驻留 UB 单融合 persistent kernel。
+- [FusedRecurrentGatedDeltaRule 算子（Gated Delta Rule） 实现手册](linear_recurrent__fused_recurrent_gated_delta_rule.md)：典型特征：每 (b,vh) 一套 [K,V] fp32 状态，T 步串行递推，delta rule rank-1 修正，状态驻留 UB 单融合 persistent kernel。
 - [causal_conv1d_update 算子 NPU 优化手册](linear_recurrent__causal_conv1d_update.md)：SSM decode 的 conv1d state 更新：batch 维分核 + 通道维核内循环、大块连续 load 去 mask、align_val=16 分块转置、slice 替代 where+masked store。
 - [chunk_scaled_dot_kkt 算子 NPU 优化手册](linear_recurrent__chunk_scaled_dot_kkt.md)：FLA chunk 算法的 beta·K·Kᵀ：chunk 维单维分核收敛 B*H 串行、beta 行缩放外提、去冗余边界 mask、safe_exp 与 [H,B,T] 预 permute。
 
@@ -94,15 +94,15 @@ global_constraints.md（`../constraints/global_constraints.md`）。
 
 ## paged_memory_copy（1 张）
 
-- [StorePagedKVCache 算子（Scatter-Copy） 实现手册](paged_memory_copy__store_paged_kv_cache.md)：典型特征: 按预计算元数据 scatter-copy K/V token 到 paged cache，离散写入 memory-bound。
+- [StorePagedKVCache 算子（Scatter-Copy） 实现手册](paged_memory_copy__store_paged_kv_cache.md)：典型特征：按预计算元数据 scatter-copy K/V token 到 paged cache，离散写入 memory-bound。
 
 ## patch_window_attention（1 张）
 
-- [MobileViT 系局部 transformer（patch_window_attention） 实现手册](patch_window_attention__mobilevit_local_transformer.md)：典型特征: 卷积-块化窗口 transformer——conv 局部表示（k×k+1×1）→ NCHW→(b,p,n,D) patch 块化 unfold → 窗口内稠密多头 attention → fold → 尾部 conv(cat([x,y])) 双输入融合卷积。
+- [MobileViT 系局部 transformer（patch_window_attention） 实现手册](patch_window_attention__mobilevit_local_transformer.md)：典型特征：卷积-块化窗口 transformer——conv 局部表示（k×k+1×1）→ NCHW→(b,p,n,D) patch 块化 unfold → 窗口内稠密多头 attention → fold → 尾部 conv(cat([x,y])) 双输入融合卷积。
 
 ## position_channel_attention（1 张）
 
-- [DAModule（DANet 双重注意力模块） 实现手册](position_channel_attention__damodule.md)：典型特征: 无投影位置/通道双分支——Q=K=V 同一 Y（conv 输出），position 分支 (B,N,C) 与 channel 分支 (B,C,N) 各做一次 softmax(Y·Yᵀ)·Y 三段式，out=out_pos+out_ch 残差相加。
+- [DAModule（DANet 双重注意力模块） 实现手册](position_channel_attention__damodule.md)：典型特征：无投影位置/通道双分支——Q=K=V 同一 Y（conv 输出），position 分支 (B,N,C) 与 channel 分支 (B,C,N) 各做一次 softmax(Y·Yᵀ)·Y 三段式，out=out_pos+out_ch 残差相加。
 
 ## quantization（4 张）
 
@@ -117,7 +117,7 @@ global_constraints.md（`../constraints/global_constraints.md`）。
 
 ## sampling（1 张）
 
-- [Top-P Filter 算子（核采样过滤） 实现手册](sampling__top_p_filter.md)：典型特征: 逐行双 pass softmax over 排序后 top-k 概率，按 batch 行分 program。
+- [Top-P Filter 算子（核采样过滤） 实现手册](sampling__top_p_filter.md)：典型特征：逐行双 pass softmax over 排序后 top-k 概率，按 batch 行分 program。
 
 ## sparse_unfold（1 张）
 

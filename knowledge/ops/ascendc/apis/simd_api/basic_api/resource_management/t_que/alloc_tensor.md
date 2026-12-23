@@ -152,7 +152,7 @@ non-inplace接口返回值为LocalTensor对象，inplace接口没有返回值。
     AscendC::TQue<AscendC::TPosition::VECIN, 1> que5;
     // 不建议：
     // 比如，算子有6个输入，需要申请6块buffer
-    // 通过6个队列为其申请内存，分别为que0~que5，每个que分配1块,申请VECIN TPosition上的buffer总数为6
+    // 通过6个队列为其申请内存，分别为que0~que5，每个que分配1块，申请VECIN TPosition上的buffer总数为6
     // 假设，同一个TPosition上连续Alloc的Buffer数量限制为4，超出该限制后，使用AllocTensor/FreeTensor会出现分配资源失败
     // 在NPU上可能体现为卡死等异常行为，在CPU Debug场景会出现报错提示
     pipe.InitBuffer(que0, 1, len);
@@ -170,7 +170,7 @@ non-inplace接口返回值为LocalTensor对象，inplace接口没有返回值。
     AscendC::LocalTensor<T> local5 = que4.AllocTensor<T>();
     
     // 此时建议通过以下方法解决：
-    // 如果确实有多块buffer使用,可以将多个buffer合并到一块buffer,通过偏移使用
+    // 如果确实有多块buffer使用，可以将多个buffer合并到一块buffer,通过偏移使用
     pipe.InitBuffer(que0, 1, len * 3);
     pipe.InitBuffer(que1, 1, len * 3);
     /*

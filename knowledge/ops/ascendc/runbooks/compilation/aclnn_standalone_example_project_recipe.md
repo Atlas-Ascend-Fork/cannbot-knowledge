@@ -234,7 +234,7 @@ static bool CreateOutputAclTensor(int64_t numel,
     CHECK_RET(ret == ACL_SUCCESS, "[FATAL] aclrtSynchronizeStream failed: %d", ret);
     LOG_PRINT("  执行完成");
 
-    // 拷贝结果到 Host 并验证: 输出非全 0
+    // 拷贝结果到 Host 并验证：输出非全 0
     std::vector<float> yHost(static_cast<size_t>(yNumel), 0.0f);
     std::vector<float> hnHost(static_cast<size_t>(hnNumel), 0.0f);
     std::vector<float> cnHost(static_cast<size_t>(cnNumel), 0.0f);

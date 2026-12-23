@@ -317,7 +317,7 @@ tiling UB 预算公式（`op_host/arch35/bench_no_harness_roi_align_tiling.cpp`�
     int64_t ohTile = (outputHeight < OH_TILE_MAX) ? outputHeight : OH_TILE_MAX;
 
     // 行缓冲复用优化版 UB 预算公式:
-    //   accBuf    = ohTile * ow * cTile * sizeof(float)   [累加缓冲, 中间计算全程 fp32]
+    //   accBuf    = ohTile * ow * cTile * sizeof(float)   [累加缓冲，中间计算全程 fp32]
     //   rowBufLow = cTile * wAlignedBytes                 [y_low 行缓存, DataCopyPad 批量搬运]
     //   rowBufHigh= cTile * wAlignedBytes                 [y_high 行缓存]
     //   boxesBuf  = 32B

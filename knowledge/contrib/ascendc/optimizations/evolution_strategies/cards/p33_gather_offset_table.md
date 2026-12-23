@@ -40,7 +40,7 @@ Gather(hPostBuff_, matmulRes_, postOffsetBuf_, 0, lenT * N_);
 
 ## 关键修改点
 
-1. 预期收益: 偏移表只计算一次，后续 Gather 提取无需逐元素寻址
+1. 预期收益：偏移表只计算一次，后续 Gather 提取无需逐元素寻址
 
 ## 常见陷阱
 

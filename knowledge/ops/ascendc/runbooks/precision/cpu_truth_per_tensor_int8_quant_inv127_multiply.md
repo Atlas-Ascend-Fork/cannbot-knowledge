@@ -21,7 +21,7 @@ aliases: ["CAND-PP103"]
 - 适用平台与范围：soc=all; cann=all; op_class=quant（卡内 applies_to 行）。
 - 验证来源：soc=Ascend950PR; cann=9.0.0（卡内 verified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=all; cann=all; op_class=quant`
 `verified_on: soc=Ascend950PR; cann=9.0.0`

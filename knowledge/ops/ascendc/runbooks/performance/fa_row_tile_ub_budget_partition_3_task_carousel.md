@@ -21,7 +21,7 @@ aliases: ["CAND-CANN-FA-ROW-TILE-1"]
 - 适用平台与范围：soc=Ascend910_V220 / Ascend950PR；cann=9.0.0+；op_class=forward_flash_attention_with_high_level_matmul_library 且 row_dim 超 UB 预算。
 - 验证来源：cann-source 只读结构提取（ops-transformer flash_attention_score arch22 s1s2_bn2gs1，2026-05-26）；a5_ops 未验证（unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_V220 / Ascend950PR; cann=9.0.0+; op_class=forward_flash_attention_with_high_level_matmul_library AND row_dim_exceeds_ub_budget`
 `derived-from: cann-source (ops-transformer flash_attention_score arch22 s1s2_bn2gs1 variant, 2026-05-26)`

@@ -100,7 +100,7 @@ betaBlk = zerosF[T64] 起于 1152、长 T64*H = 64×16 = 1024
     LocalTensor<float> betaBlk = betaBuf.Get<float>();        // [64,16] 独立 TBuf
     ...
     // （rho/gl/betaF/eV/e2V/rV/zerosF = 1152 el; beta 块独立 TBuf——曾以 msBuf
-    //   尾切片承载 4KB 载入, 值渗入相邻 sTt2 首 240 奇槽（beta 位型）, 勿回退）
+    //   尾切片承载 4KB 载入，值渗入相邻 sTt2 首 240 奇槽（beta 位型）, 勿回退）
 ```
 
 同时把 `betaBuf` 加进 TBuf 声明列表：

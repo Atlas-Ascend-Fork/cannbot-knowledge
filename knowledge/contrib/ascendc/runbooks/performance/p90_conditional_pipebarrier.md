@@ -51,7 +51,7 @@ grep -n "LoadData\|l0a\|l0b\|l0c" {KERNEL_DIR}/*.cpp >> /tmp/p90_locations.txt
 - **Mmad 调用列表**：每个 Mmad 的位置 + M/N 参数来源
 - **PipeBarrier 列表**：每个 PIPE_M 同步的位置
 - **L0C 累加标志**：isL0CAccum 的定义和使用位置
-- **是否为手动 Matmul 流水线**：有 LoadData + Mmad + 手动同步 → 是; 只有 MatmulImpl → 不适用 P90
+- **是否为手动 Matmul 流水线**：有 LoadData + Mmad + 手动同步 → 是；只有 MatmulImpl → 不适用 P90
 
 ## Step 2: 改造计划表（强制填写）
 

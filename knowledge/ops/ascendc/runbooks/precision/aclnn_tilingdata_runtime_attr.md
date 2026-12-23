@@ -66,7 +66,7 @@ cases.push_back({"FP32 scalar=0 [1024] listLen=1 (零标量, y=x1)",
 
 ```cpp
 // 修复后：互异 shape，注释固化规则
-// 注意: 使用不同 shape 避免 tiling cache 复用旧 scalar
+// 注意：使用不同 shape 避免 tiling cache 复用旧 scalar
 cases.push_back({"FP32 scalar=nan [1000] listLen=1 (nan传播)",
      {{1000}}, std::numeric_limits<float>::quiet_NaN(), ...});
 cases.push_back({"FP32 scalar=0 [960] listLen=1 (零标量, y=x1)",

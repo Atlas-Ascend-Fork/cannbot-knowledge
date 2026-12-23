@@ -372,7 +372,7 @@ R5–R7 来自 BenchHarnessEngramGateFusion SIMT kernel（CANN 9.2.0，与上文
 ```
 
 ```cpp
-        // 终版：标量 Newton-Raphson 快速反平方根, 完全避免 V-pipeline API
+        // 终版：标量 Newton-Raphson 快速反平方根，完全避免 V-pipeline API
         float mean = sum / static_cast<float>(N);
         float meanEps = mean + epsilon;
         union { float f; int32_t i; } u;

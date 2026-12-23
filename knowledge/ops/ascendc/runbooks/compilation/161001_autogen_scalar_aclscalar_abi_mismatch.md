@@ -70,10 +70,10 @@ vendor 安装头把 float 属性 `epsilon` 声明成 `double`，而源码 `op_ap
 第一步：CMake 把**源码 op_api 目录**放在安装目录之前（本会话验证的写法）：
 
 ```cmake
-# 源码 op_api 目录 (手写 aclScalar* API 头文件, 优先于安装目录中自动生成的原始类型头文件)
-# 安装的头文件是自动生成的, 使用原始类型 (int64_t, double, bool);
+# 源码 op_api 目录 (手写 aclScalar* API 头文件，优先于安装目录中自动生成的原始类型头文件)
+# 安装的头文件是自动生成的，使用原始类型 (int64_t, double, bool);
 # 但实际库导出的是 aclScalar* 接口 (与源码头文件一致)。
-# C++ ST 测试也使用源码头文件, 见 tests/st/CMakeLists.txt 中 SOURCE_OP_API_DIR。
+# C++ ST 测试也使用源码头文件，见 tests/st/CMakeLists.txt 中 SOURCE_OP_API_DIR。
 set(SOURCE_OP_API_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../op_api)
 
 find_path(CUSTOM_OP_INCLUDE_DIR
@@ -189,7 +189,7 @@ float 属性以 `aclCreateScalar(&eps_value, ACL_FLOAT)` 传 ACL_FLOAT（与手�
 
 并入同根因家族的两张卡（int_attr_header_scalar_abi_mismatch、aclnn_scalar_attr_abi_mismatch_segfault，均为 Ascend950PR + CANN 9.1.0）。本卡主文的修复方向是**调用方适配源码头**（include 顺序把源码 op_api 排最前 + 按 aclScalar* 传参，适用于"库由源码编译、符号以源码为准"的场景）；并入的两条 trace 走**对侧路线：源码迁就生成头**（把 op_api 源码 L2/L0 签名改为直接标量后重编重装）。两条路线都能闭合"头/库签名不一致"，取舍见下。
 
-#### 并入自 aclnn_scalar_attr_abi_mismatch_segfault（Attr 类型→生成头标量映射规则与源码侧对齐路线）
+### 并入自 aclnn_scalar_attr_abi_mismatch_segfault（Attr 类型→生成头标量映射规则与源码侧对齐路线）
 
 - **类型映射规则（构建系统按 op_def 的 Attr 声明类型生成安装头与对外 ABI）**：`Float()`→`double`、`Int()`→`int64_t`、`Bool()`→`bool` 的直接标量形参（按值传递）；op_graph 侧 `.ATTR(epsilon, Float, 1e-5)` 同样生成 `double epsilon`。
 - **修复路线（源码向生成头对齐，AdamW 类算子，7 个标量属性）**：L2 头/实现、L0 头/实现**四个文件**的形参全部改为与生成头一致的直接标量——只改 L2 不改 L0 会让两层签名再次不一致，问题只是换个位置。参数检查中相应去掉对标量形参的 `OP_CHECK_NULL`；L0 实现直接把标量交给 `OP_ATTR(lr, beta1, ...)`。
@@ -203,7 +203,7 @@ float 属性以 `aclCreateScalar(&eps_value, ACL_FLOAT)` 传 ACL_FLOAT（与手�
 - 参照证据：安装生成头签名为 `double lr ... int64_t step, bool maximize`，源码 L2/L0 头与实现均为 `aclScalar*` 形参（来源平台：950；证据等级：tool_observed）。
 - 修复后（四文件改直接标量、重编重装、安装头与源码签名一致）：段错误消失，ST 12 个用例全部执行并产出数值结果（数值错误另有根因，见宽度差预警）（来源平台：950；证据等级：tool_observed）。
 
-#### 并入自 aclnn_scalar_attr_abi_mismatch_segfault（并行策展批：float vs double 按值宽度错配——值错读而非段错误）
+### 并入自 aclnn_scalar_attr_abi_mismatch_segfault（并行策展批：float vs double 按值宽度错配——值错读而非段错误）
 
 **第三种形态**：主卡与本卡前文是**按值 vs 指针**（aclScalar*）错配（段错误/堆破坏），本形态是**按值宽度**错配（float vs double，均为裸标量）——不崩溃，而是参数被错位读成垃圾值后在参数校验处以 161002 拒绝。
 
@@ -229,7 +229,7 @@ grep -n "ATTR(epsilon" op_graph/*.h   # .ATTR(epsilon, Float, 1e-5) → 生成�
 - 修复前 diff：安装头为 `double epsilon`、源码头为 `float epsilon`（安装头文件头注释 "generated automaticlly"）（来源平台：950；证据等级：tool_observed）。
 - 修复后（全链路改 double、重编重装）：161002 参数校验失败全部消失，用例进入执行阶段（通过数从 4 升至 21；剩余失败为独立根因）（来源平台：950；证据等级：tool_observed）。
 
-#### 并入自 int_attr_header_scalar_abi_mismatch（Int 属性实例、编译期同源信号与打点夹逼）
+### 并入自 int_attr_header_scalar_abi_mismatch（Int 属性实例、编译期同源信号与打点夹逼）
 
 - **Int 属性实例（Cummin 算子）**：算子定义 `this->Attr("dim").Int()` 使安装头生成 `int64_t dim`，op_api 手写源码/本地源码头用 `const aclScalar* dim`（内部 `dim->ToInt64()`）。ST Real 模式首用例（dtype=float16 shape=(1557) dim=-1）在 `aclnnBenchNoHarnessCumminGetWorkspaceSize(inT, dimVal, valT, idxT, ...)` 调用内部段错误（`[DBG] before GetWorkspaceSize dimVal=-1` 打印后、`[DBG] after GetWorkspaceSize` 之前），`timeout: the monitored command dumped core`。
 - **编译期同源信号（另一面）**：此前测试按旧写法构造 `aclScalar* dimS = aclCreateScalar(&dimVal, ACL_INT64)` 传入时，编译报 `error: invalid conversion from 'aclScalar*' to 'int64_t' {aka 'long int'} [-fpermissive]`——即同一错配在编译期的暴露形态。
@@ -244,7 +244,7 @@ grep -n "ATTR(epsilon" op_graph/*.h   # .ATTR(epsilon, Float, 1e-5) → 生成�
 - 修复前：`[DBG] before GetWorkspaceSize dimVal=-1` 打印后 `timeout: the monitored command dumped core`，崩溃点在 GetWorkspaceSize 内部；编译期同源信号 `test_aclnn_bench_no_harness_cummin.cpp:950:63: error: invalid conversion from 'aclScalar*' to 'int64_t'`（来源平台：950；证据等级：tool_observed）。
 - 修复后：重装头确认 `int64_t dim,`，Real 模式首用例 `[DBG] after GetWorkspaceSize ret=0 wsSize=512`，后续 `aclnnBenchNoHarnessCummin` ret=0、`SyncStream` ret=0，段错误消失（来源平台：950；证据等级：tool_observed）。
 
-#### 并入后路线谱系与家族索引
+### 并入后路线谱系与家族索引
 
 - **两条闭环路线**：(A) 调用方适配源码头（本卡主文：源码 op_api 目录排 include 首位 + aclScalar* 传参，库由源码编译导出时适用）；(B) 源码迁就生成头（并入的 AdamW/Cummin/GroupNorm 路线：L2/L0 源码全链改直接标量/正确宽度后重编重装，安装头是随包发布的外部契约时适用）。共同前提：先 `nm -D` 确认库的真实导出签名，再决定改哪一侧。
 - 同家族的 autogen `aclTensor*` 变体（安装头把 scalar 生成为 `const aclTensor*`、类型混淆致跨用例堆污染 dtype 43）是**另一独立现象卡**：见 [安装头 scalar 类型与源码不符致堆破坏 161002 卡](161002_autogen_header_scalar_type_mismatch.md)；属性**个数**分叉（aclnn_exclude 路径多出属性参数）与属性类型改动只改 _def.cpp 的分叉见 [aclnn_exclude 头文件自动生成覆盖源码致签名不符卡](aclnn_exclude.md)。

@@ -420,7 +420,7 @@ def _best_block_w(ow, mbw):
         return 8                    # ← 关键！太小必须保底
     if ow <= mbw:
         return ow                   # exact fit
-    # OW > max_bw: 找 OW 的除数, 消除尾块浪费
+    # OW > max_bw: 找 OW 的除数，消除尾块浪费
     best = 1
     limit = int(ow ** 0.5)
     for i in range(1, limit + 1):
@@ -619,7 +619,7 @@ def pool_kernel_nopad(x_ptr, out_ptr, N, C, D, H, W, OD, OH, OW,
     DD: tl.constexpr, DH: tl.constexpr, DW: tl.constexpr,
     num_programs, num_c_blocks, total_ow_blocks,
     BLOCK_C: tl.constexpr, BLOCK_W: tl.constexpr):
-    # ... Phase 1/2/7 结构, 无边界检查 ...
+    # ... Phase 1/2/7 结构，无边界检查 ...
 
 # ===== Phase 5: pad kernel =====
 @triton.jit
@@ -630,7 +630,7 @@ def pool_kernel(x_ptr, out_ptr, N, C, D, H, W, OD, OH, OW,
     PD: tl.constexpr, PH: tl.constexpr, PW: tl.constexpr,
     num_programs, num_c_blocks, total_ow_blocks,
     BLOCK_C: tl.constexpr, BLOCK_W: tl.constexpr):
-    # ... Phase 1/2/7 结构, 完整边界检查 ...
+    # ... Phase 1/2/7 结构，完整边界检查 ...
 
 # ===== Phase 6: BLOCK 选择 =====
 def _best_block_w(ow, mbw):

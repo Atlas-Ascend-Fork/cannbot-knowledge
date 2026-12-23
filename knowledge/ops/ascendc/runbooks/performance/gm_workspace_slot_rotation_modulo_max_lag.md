@@ -21,7 +21,7 @@ aliases: ["CAND-FA3"]
 - 适用平台与范围：任何具备跨核同步（CAND-FA1）的 SoC；cann=9.0.0+；op_class=multi_stage_pipeline_with_GM_handoff。
 - 验证来源：cann-source（FA 类 op_kernel 主调度循环，2026-05-10）；a5_ops 未验证（unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: any soc with cross-core sync (CAND-FA1); cann=9.0.0+; op_class=multi_stage_pipeline_with_GM_handoff`
 `derived-from: cann-source (FA-class workspace layout, 2026-05-10 revise-cl4)`

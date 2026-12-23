@@ -48,7 +48,7 @@ Cast(outputLocal, sumBufLocal, RoundMode::CAST_RINT, len);
 
 ## 关键修改点
 
-1. 预期收益: 有效避免FP16/BF16多次累加产生的精度损失，数值稳定性提升
+1. 预期收益：有效避免FP16/BF16多次累加产生的精度损失，数值稳定性提升
 
 ## 常见陷阱
 

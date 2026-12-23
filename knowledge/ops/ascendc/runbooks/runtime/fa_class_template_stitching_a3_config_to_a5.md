@@ -21,7 +21,7 @@ aliases: ["CAND-FA-STITCH-1"]
 - 适用平台与范围：soc=Ascend950PR/V351；cann=9.0.0；op_class=attention-fwd/CUBE_MIX——给定 A3-FA 配置拼接 KB FA 类模板为自包含 A5 算子的 graybox 生成配方。
 - 验证来源：soc=Ascend950PR cann=9.0.0（FA-A5 forward 白盒为已走通实例）；尚未接入 harness（Phase 2 = G1）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR/V351; cann=9.0.0; bisheng=n/a; op_class=attention-fwd/CUBE_MIX`
 `verified_on: soc=Ascend950PR; cann=9.0.0 (FA-A5 forward whitebox is the worked instance)`

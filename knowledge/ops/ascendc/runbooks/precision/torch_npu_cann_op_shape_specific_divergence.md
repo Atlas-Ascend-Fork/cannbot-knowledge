@@ -21,7 +21,7 @@ aliases: ["CAND-PP74"]
 - 适用平台与范围：卡内无 applies_to 行；场景为 torch_npu CANN 融合算子在特定 shape 上偏离公开公式（观测 11_DequantSwigluQuant a3 case 32，卡内 Source 行；正文 Symptom 段）。
 - 验证来源：卡内无 verified_on 行；1 confirmed instance（mode=1 gpt-oss SwiGLU，H=2528 N=216），证据落盘（正文 Validation status 段）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **Source**: pp-2 / 11_DequantSwigluQuant a3 case 32 (2026-04-28)
 **Validation status**: 1 confirmed instance (mode=1 gpt-oss SwiGLU, H=2528 N=216), evidence on disk.

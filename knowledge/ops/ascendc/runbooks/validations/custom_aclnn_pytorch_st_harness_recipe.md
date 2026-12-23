@@ -226,7 +226,7 @@ ST 测试 - Transpose 算子 ACLNN 两段式接口 PyTorch 接入验证
 测试用例：L0 (5 个门槛用例) + L1 (44 个功能用例) = 49 个
 覆盖：7 dtype (fp16/fp32/bf16/int8/int16/int32/int64)
       ndim 2~8, perm 模式: identity/swap/cyclic/full-reverse
-      边界: 空 tensor / size-1 / 质数非对齐 / 大 numel / 最大 ndim
+      边界：空 tensor / size-1 / 质数非对齐 / 大 numel / 最大 ndim
       TilingKey: TK0/TK1/TK2 三分支
 
 使用方法：
@@ -309,7 +309,7 @@ def _make_case(case_id, dtype_str, shape, perm, description, level):
 
 
 def get_test_cases(level=None):
-    """返回测试用例列表, 可按 level 过滤"""
+    """返回测试用例列表，可按 level 过滤"""
     cases = get_l0_test_cases() + get_l1_test_cases()
     if level:
         cases = [c for c in cases if c["level"] == level]
@@ -411,7 +411,7 @@ def main():
     print(f"\n加载共享库: {args.lib}")
     args.lib = os.path.realpath(args.lib)
     if not os.path.exists(args.lib):
-        print(f"错误: 文件不存在 {args.lib}")
+        print(f"错误：文件不存在 {args.lib}")
         sys.exit(1)
 
     torch.ops.load_library(args.lib)
@@ -425,7 +425,7 @@ def main():
     print(f"\nGolden 自测: {'PASS' if golden_passed else 'FAIL'}")
 
     if not golden_passed:
-        print("错误: Golden 自测失败, 终止测试")
+        print("错误: Golden 自测失败，终止测试")
         sys.exit(1)
 
     # 2. 获取测试用例
@@ -433,13 +433,13 @@ def main():
 
     if args.case is not None:
         if args.case < 0 or args.case >= len(test_cases):
-            print(f"错误: 测试用例编号超出范围 (0-{len(test_cases)-1})")
+            print(f"错误：测试用例编号超出范围 (0-{len(test_cases)-1})")
             sys.exit(1)
         test_cases = [test_cases[args.case]]
 
     # 3. 执行测试
     print(f"\n{'=' * 60}")
-    print(f"设备: {'NPU' if torch.npu.is_available() else 'CPU (NPU 不可用, 将跳过)'}")
+    print(f"设备: {'NPU' if torch.npu.is_available() else 'CPU (NPU 不可用，将跳过)'}")
     print(f"用例数: {len(test_cases)}")
     print(f"{'=' * 60}")
 
@@ -551,7 +551,7 @@ def _compare_float(golden: torch.Tensor, actual: torch.Tensor) -> bool:
         return True
 
     # 2. 降级 MERE/MARE 比对
-    print("    [INFO] Bitwise 不匹配, 降级为 MERE/MARE 比对")
+    print("    [INFO] Bitwise 不匹配，降级为 MERE/MARE 比对")
 
     golden_f = golden.flatten().float()
     actual_f = actual.flatten().float()

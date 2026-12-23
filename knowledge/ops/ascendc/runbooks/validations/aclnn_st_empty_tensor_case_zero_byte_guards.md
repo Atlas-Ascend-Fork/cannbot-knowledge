@@ -489,7 +489,7 @@ EXIT_CODE=139
 配套的最小分配（本实例取 1 个元素，与本卡先前增量 的 64B、先前增量 的 1 字节语义等价）：
 
 ```cpp
-    // 空 Tensor (0 元素): 分配最小 1 个元素, 避免 aclrtMalloc(0) 失败
+    // 空 Tensor (0 元素): 分配最小 1 个元素，避免 aclrtMalloc(0) 失败
     size_t allocSize = static_cast<size_t>(physicalSize > 0 ? physicalSize : 1) * elemSize;
 ```
 
@@ -501,7 +501,7 @@ EXIT_CODE=139
 
     // ========================================================================
     // 空 Tensor 快速返回 (0 元素, DESIGN.md §5.3 边界处理)
-    // 当所有张量元素总数为 0 时, 无需启动 Kernel, 直接返回
+    // 当所有张量元素总数为 0 时，无需启动 Kernel, 直接返回
     // ========================================================================
     uint64_t listLen = x1->Size();
     int64_t totalElems = 0;
@@ -593,8 +593,8 @@ int CreateAclTensor(const std::vector<uint8_t>& hostData,
                     aclTensor** tensor) {
     size_t size = hostData.size();
 
-    // 空 Tensor 特殊处理: 跳过设备内存分配 (aclrtMalloc(0) 会失败)
-    // Kernel 对空 Tensor 已有 early return 保护, 不会访问设备内存
+    // 空 Tensor 特殊处理：跳过设备内存分配 (aclrtMalloc(0) 会失败)
+    // Kernel 对空 Tensor 已有 early return 保护，不会访问设备内存
     if (size == 0) {
         *deviceAddr = nullptr;
         auto strides = ComputeStrides(shape);

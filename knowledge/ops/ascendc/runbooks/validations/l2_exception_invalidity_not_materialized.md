@@ -52,8 +52,8 @@ L2 异常用例的"非法性"停留在 CSV 的 note 字段（人类可读描述�
 1. 重写 `RunRealExceptionTest`：默认构造合法输入，按 case 注入对应非法属性（verbatim 节选）：
 
 ```cpp
-// 其余 L2: 根据用例意图构造非法输入, 调用 GetWorkspaceSize
-// 默认构造合法输入, 然后按 case_id 注入对应的非法属性
+// 其余 L2: 根据用例意图构造非法输入，调用 GetWorkspaceSize
+// 默认构造合法输入，然后按 case_id 注入对应的非法属性
 DType data_dt = tc.data_dtype;
 DType idx_dt  = tc.indices_dtype;
 DType upd_dt  = tc.data_dtype;               // updates dtype 默认 = data

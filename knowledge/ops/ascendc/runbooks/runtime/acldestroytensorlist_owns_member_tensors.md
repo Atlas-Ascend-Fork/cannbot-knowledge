@@ -81,7 +81,7 @@ free(): double free detected in tcache 2
     aclDestroyTensorList(x3List);
     aclDestroyTensorList(yList);
     for (size_t t = 0; t < listLen; ++t) {
-        // 注意: aclDestroyTensorList 已释放 tensor 元数据, 不再显式 aclDestroyTensor
+        // 注意: aclDestroyTensorList 已释放 tensor 元数据，不再显式 aclDestroyTensor
         // 仅释放 device 内存
         aclrtFree(x1Devs[t]);
         aclrtFree(x2Devs[t]);
@@ -95,7 +95,7 @@ PyTorch 适配层的等价修复（`OpWorkspace` 析构：列表存在只销毁�
 ```cpp
     ~OpWorkspace() {
         // aclDestroyTensorList 会销毁其包含的 aclTensor，因此：
-        // - 列表已创建时: 仅销毁列表 (列表负责销毁内部 tensor)
+        // - 列表已创建时：仅销毁列表 (列表负责销毁内部 tensor)
         // - 列表未创建时 (创建失败): 逐个销毁 tensor
         if (x1_list) { aclDestroyTensorList(x1_list); x1_list = nullptr; }
         else { for (auto* t : x1_tensors) { if (t) aclDestroyTensor(t); } }

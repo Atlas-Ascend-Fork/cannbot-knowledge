@@ -147,7 +147,7 @@ main 中按失败用例取参（本例：seed=68、size=10000、shape={100,100}�
 **3. 每用例子进程隔离配方**（Python 侧等价于 C++ ST 的 fork 隔离；父进程只做调度与结果汇总，子进程带 `--case <id> --skip-golden` 自跑自比，verbatim 核心段）：
 
 ```python
-        # 全量模式: 每个用例在独立子进程中执行
+        # 全量模式：每个用例在独立子进程中执行
         # （CANN 9.1.0 已知问题: ACLNN 执行后堆被污染，acl 资源泄漏累积导致
         #   NPU 状态损坏。子进程隔离确保每个用例获得干净的 ACL 状态。）
         test_script = os.path.realpath(__file__)

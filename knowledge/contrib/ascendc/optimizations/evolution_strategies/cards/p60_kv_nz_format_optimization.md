@@ -49,7 +49,7 @@ LoadDataToL1(kvL1Tensor, kvGm, nd2nzParams);  // 格式转换开销
 
 ## 关键修改点
 
-1. 预期收益: 消除 KV 的 ND→NZ 格式转换开销，显著提升 MM1/MM2 性能
+1. 预期收益：消除 KV 的 ND→NZ 格式转换开销，显著提升 MM1/MM2 性能
 
 ## 常见陷阱
 

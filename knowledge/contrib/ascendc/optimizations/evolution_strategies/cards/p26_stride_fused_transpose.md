@@ -37,7 +37,7 @@ DataCopyPad(attentionOutGm[attenOutOffset], attenOutUb[attenOutUbOffset], dataCo
 
 ## 关键修改点
 
-1. 预期收益: 零额外拷贝完成布局转换，节省 UB 空间和搬运带宽
+1. 预期收益：零额外拷贝完成布局转换，节省 UB 空间和搬运带宽
 
 ## 常见陷阱
 

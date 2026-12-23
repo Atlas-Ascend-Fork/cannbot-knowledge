@@ -143,7 +143,7 @@ Removed explicit V_S event synchronization in Isamin::SingleProcess -> MTE2 util
 -    SetFlag<HardEvent::V_S>(unnecessaryEvent);
 -    WaitFlag<HardEvent::V_S>(unnecessaryEvent);
 -
-     // 如果是第63次（k=62）或者是最后一次,本循环内马上就要进行压缩，此时必须把本次结果取出来参与压缩，不能等下次再处理；
+     // 如果是第63次（k=62）或者是最后一次，本循环内马上就要进行压缩，此时必须把本次结果取出来参与压缩，不能等下次再处理；
      if (((k + 1) % DEAL_TIMES_EACH_CORE_REDUCE == 0 && k > 0) || k == this->dealTimesEachCore - 1) {
          GetReduceMinCount(k);
 ````

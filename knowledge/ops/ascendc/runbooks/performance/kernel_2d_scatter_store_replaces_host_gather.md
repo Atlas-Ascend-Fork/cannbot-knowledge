@@ -68,7 +68,7 @@ kernel 尾声把每个工作单元的 64×64 结果**整块连续**写进一块�
 ```cpp
             // 整块存 GM 尾部 scratch: (u·ND+dv)·4096 —— 每 unit 半片互不
             // 重叠（行区直接落会在 H>1 时跨 h 互踩）; host 按同一公式 gather。
-            // 出口沉降: 对前写会被出口截断 → 对后幂等重存整块
+            // 出口沉降：对前写会被出口截断 → 对后幂等重存整块
             DataCopy(gmScr[metaPad + (static_cast<int64_t>(u) * ND + dv) *
                                     T64 * T64],
                      t2, DataCopyParams(512, 1, 0, 0));
@@ -83,7 +83,7 @@ kernel 尾声把每个工作单元的 64×64 结果**整块连续**写进一块�
 
 ```cpp
             // 2D 散射直存 gmOut 行主序（替代整块存 scratch + host gather）。
-            // 目标: 行 (qRow+i) 列 h·D+dv·64+j → 每 burst = t2 一行
+            // 目标：行 (qRow+i) 列 h·D+dv·64+j → 每 burst = t2 一行
             // 64 f32(256B=8×32B), dst 行距 H·D f32 → dstStride=(H·D−64)/8
             // （H·D∈{128,256,512} → 8/24/56, 整数）。unit/tile/h/dv 写区
             // 互不重叠（行区间各归各 unit, 列区间各归各 h·dv）。仅存有效行
@@ -108,7 +108,7 @@ kernel 尾声把每个工作单元的 64×64 结果**整块连续**写进一块�
 **host：改前（staging 里保留 vT 预转置 + 出口 gather）**
 
 ```cpp
-//   vT:      逐 b 紧拼 [ΣnJt_b, H, ND, 64d, 64j]（行=d 列=j 列连续, 行距 64;
+//   vT:      逐 b 紧拼 [ΣnJt_b, H, ND, 64d, 64j]（行=d 列=j 列连续，行距 64;
 //            Nd2Nz+ift=false 的 B=(vT)ᵀ=V 要求）。
 //   out32:   [sumL, H, D] f32; 出口按暂存区索引 gather 重排后 .to()
 ```

@@ -41,7 +41,7 @@ __aicore__ inline void CopyToL1Nd2Nz(const LocalTensor<INPUT_T> &l1Tensor,
 
 ## 关键修改点
 
-1. 预期收益: 省去独立 TransData 指令，减少一次 L1 读写往返
+1. 预期收益：省去独立 TransData 指令，减少一次 L1 读写往返
 
 ## 常见陷阱
 

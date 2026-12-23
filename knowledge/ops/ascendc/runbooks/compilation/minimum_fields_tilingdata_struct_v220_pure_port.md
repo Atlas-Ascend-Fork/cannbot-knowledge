@@ -21,7 +21,7 @@ aliases: ["CAND-PP101"]
 - 适用平台与范围：soc=Ascend950PR; cann=9.0.0; op_class=port_a3_to_a5_V220-pure。
 - 验证来源：soc=Ascend950PR; cann=9.0.0（卡内 verified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.0.0; op_class=port_a3_to_a5_V220-pure`
 `verified_on: soc=Ascend950PR; cann=9.0.0`

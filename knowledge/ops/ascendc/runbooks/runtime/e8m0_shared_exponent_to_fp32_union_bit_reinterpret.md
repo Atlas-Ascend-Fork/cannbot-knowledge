@@ -21,7 +21,7 @@ aliases: ["CAND-PP96"]
 - 适用平台与范围：soc=Ascend950PR; cann=9.1.0; bisheng=15.x; op_class=mx-quant,mxfp8,mxfp4,microscaling-decode; kernel_type=AIV scalar pipe（卡内 applies_to 行）。
 - 验证来源：soc=Ascend950PR_957c; cann=9.1.0.B010 (MxFp8LayerNorm — single op evidence)（卡内 verified_on 行）；未验证范围：soc=Ascend910_V220 (no E8M0 type support per OL-144); op_class=mxfp4-matmul, mxfp8-attention, future MX-format consumers（卡内 unverified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.1.0; bisheng=15.x; op_class=mx-quant,mxfp8,mxfp4,microscaling-decode; kernel_type=AIV scalar pipe`
 `verified_on: soc=Ascend950PR_957c; cann=9.1.0.B010 (MxFp8LayerNorm — single op evidence)`

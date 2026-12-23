@@ -21,7 +21,7 @@ aliases: ["CAND-PP109"]
 - 适用平台与范围：soc=Ascend910_9382 (V220/arch22); cann=9.0.0; bisheng=n/a; op_class=elementwise_backward（卡内 applies_to 行）。
 - 验证来源：soc=Ascend910_9382 (V220/arch22); cann=9.0.0（卡内 verified_on 行）；未验证范围：soc=Ascend950PR (V351/arch35); dtype=fp16/bf16; large-N tiling-loop path (single-tile only so far)（卡内 unverified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_9382 (V220/arch22); cann=9.0.0; bisheng=n/a; op_class=elementwise_backward`
 `verified_on: soc=Ascend910_9382 (V220/arch22); cann=9.0.0`

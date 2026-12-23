@@ -233,7 +233,7 @@ grep -rn "DT_BFLOAT16" op_api/ op_host/ op_graph/   # 应为空
 
 ## 后续增量（2026-09-17，并卡合并：aicpu 例外、跨层对照表、ACL 层细节与替换纪律）
 
-#### 并入自 bf16_enum_dt_bf16_not_dt_bfloat16（aicpu 例外、dtype 跨层对照表与 sed 替换纪律）
+### 并入自 bf16_enum_dt_bf16_not_dt_bfloat16（aicpu 例外、dtype 跨层对照表与 sed 替换纪律）
 
 - **aicpu 例外（不适用本卡替换方向）**：`aicpu/cpu_types.h:49` 中合法名恰是全拼 `DT_BFLOAT16 = 27`——aicpu（CPU kernel）上下文不能反换成 DT_BF16；`DT_BFLOAT16` 只在 aicpu 与 `matmul_tiling::DataType`(=33) 两套枚举中合法且值不同。tiling 的 `SetAType/SetBType` 统一用 `matmul_tiling::DataType::DT_BF16` 编译通过（实测）。
 - **常用 dtype 跨层对照（写码前对照，aclDataType 属另一套头文件 acl_base_rt.h）**：
@@ -264,7 +264,7 @@ grep -rn "DT_BFLOAT16" op_api/ op_host/ op_graph/   # 应为空
 - 修复后（GQA 算子，CANN 9.1.0）：tiling_key.h/host/api/graph 三处批量替换后，后续三轮重建中 vector<ParamStruct> / DT_BFLOAT16 类错误不再出现（来源平台：950 编译链；证据等级：tool_observed）。
 - 修复后（MoE 重排算子，CANN 9.1.0）：五处替换（def/tiling_key/tiling switch/op_api/proto）完成后编译推进到下一阶段，最终 6 个 TilingKey 的 kernel 二进制与算子包编译成功（来源平台：950 编译链；证据等级：tool_observed）。
 
-#### 并入自 acl_bf16_enum_not_acl_bfloat16（ACL 层非 scoped 枚举、Mock 掩盖机制与枚举取值）
+### 并入自 acl_bf16_enum_not_acl_bfloat16（ACL 层非 scoped 枚举、Mock 掩盖机制与枚举取值）
 
 - **aclDataType 是普通 enum（非 enum class）**：`ACL_BF16` 全局作用域可见，写 `aclDataType::ACL_BF16` 作用域限定在部分编译器配置下同样报 not-a-member——直接用裸名。
 - **枚举取值节选（CANN 9.1.0/9.2.0 实读）**：`ACL_FLOAT=0, ACL_FLOAT16=1, …, ACL_BF16=27, ACL_INT4=29, ACL_FLOAT8_E5M2=35, …} aclDataType;`。

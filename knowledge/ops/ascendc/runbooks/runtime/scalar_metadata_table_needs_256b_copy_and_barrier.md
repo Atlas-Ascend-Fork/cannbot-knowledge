@@ -139,7 +139,7 @@ host 侧把表按每单元 64 个 int32 构造（垫零）并落到大缓冲；k
 ```cpp
     for (int32_t u = core; u < units; u += blockDim) {
         // ---- unit meta ----
-        // 8 块(256B)整拷: 单块 32B 的 (1,1,0,0) 在 310P 上实测不落地。
+        // 8 块(256B)整拷：单块 32B 的 (1,1,0,0) 在 310P 上实测不落地。
         // MTE2_V 对不保证标量管有序, GetValue 前须 PIPE_ALL 硬序。
         // unit 级 5 个标量, tile 循环内零标量。
         int32_t qRow, kRow, h, t, vBase;

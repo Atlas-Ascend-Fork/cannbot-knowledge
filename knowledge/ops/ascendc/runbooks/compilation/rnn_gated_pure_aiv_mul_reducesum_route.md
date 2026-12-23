@@ -191,7 +191,7 @@ __aicore__ inline void BenchNoHarnessLstm<D_T, HAS_BIAS>::TimeStepLoop(int64_t l
             Adds<float>(hPrevUb[hOff], tmpUb, 0.0f, hiddenSize8_);
             Adds<float>(cPrevUb[hOff], tanhCUb, 0.0f, hiddenSize8_);
 
-            // 存储输出: 最后一层→gmY_, 中间层→gmLayerOut_（分支略，见源文件）
+            // 存储输出：最后一层→gmY_, 中间层→gmLayerOut_（分支略，见源文件）
         }
 
         inQueueGi_.FreeTensor(giUb);

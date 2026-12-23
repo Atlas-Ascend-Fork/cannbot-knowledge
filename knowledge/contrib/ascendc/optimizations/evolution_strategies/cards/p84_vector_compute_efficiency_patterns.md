@@ -55,7 +55,7 @@ ResetMask();
 
 ## 关键修改点
 
-1. 预期收益: 减少 repeat/tail/mask 的 Scalar 计算和分支，降低 Vector loop 的控制开销。
+1. 预期收益：减少 repeat/tail/mask 的 Scalar 计算和分支，降低 Vector loop 的控制开销。
 
 ## 常见陷阱
 

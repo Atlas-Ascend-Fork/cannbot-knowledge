@@ -200,7 +200,7 @@ kernel 侧读表（懒加载，只在 bf16 分支执行一次，随后 `MTE2_V` 
 //   尾部 WaitFlag 排空悬挂事件 + PipeBarrier<PIPE_ALL> 收尾
 //   核数: units = B·(T/64)，用例实证 32..262144，blockDim=min(units,8)；
 //   分片为连续段（同批 chunk 相邻 → GM 局部性，段边界天然 64·H 元素对齐）
-//   向量化: 热路径零标量逐元素（每单元 64 向量 Add + ≤2 个整块向量 op）
+//   向量化：热路径零标量逐元素（每单元 64 向量 Add + ≤2 个整块向量 op）
 //   UB 预算: inBuf 16KB + fBuf 16KB + outBuf 16KB + offBuf 16KB = 64KB ≪ 240KB
 //
 // 覆盖 shape 包络（host 门，包络外回退 golden 同款 torch 组合）:
@@ -231,7 +231,7 @@ extern "C" __global__ __aicore__ void generic_scan_310p(
     }
     const int32_t blk = ROWS * H;  // 每单元元素数（f32 计）
 
-    // 分片: 连续段（u → b=u/chunks, c=u%chunks；块内元素偏移 int64 计算）
+    // 分片：连续段（u → b=u/chunks, c=u%chunks；块内元素偏移 int64 计算）
     const int32_t uPer = (units + nCores - 1) / nCores;
     const int32_t u0 = core * uPer;
     const int32_t u1 = (u0 + uPer < units) ? (u0 + uPer) : units;

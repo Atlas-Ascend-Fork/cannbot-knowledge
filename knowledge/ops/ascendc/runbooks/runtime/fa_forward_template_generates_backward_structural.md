@@ -21,7 +21,7 @@ aliases: ["CAND-FA-TEMPLATE-GEN-BWD-1"]
 - 适用平台与范围：soc=Ascend910_9382 (V220/dav-c220) vs Ascend950PR (V351/dav-c310)；cann=9.0.0；op_class=flash-attention-backward / CUBE_MIX。
 - 验证来源：graybox-feasibility-whitebox 2026-06-19——映射经源码 PROVEN；V220 构建实测 3/3 REFUTED（MicroAPI ISA-gate）；V220 精度信号 UNREACHED；V351 上的后续构建/精度实测见正文历史记录段。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_9382 (V220/dav-c220) vs Ascend950PR (V351/dav-c310); cann=9.0.0; op_class=flash-attention-backward / CUBE_MIX`
 `status: graybox-feasibility-whitebox 2026-06-19 (mapping PROVEN by source; build REFUTED on V220 measured 3/3; precision UNREACHED on V220)`

@@ -21,7 +21,7 @@ aliases: ["CAND-FA-COREDIST-1"]
 - 适用平台与范围：卡内无 applies_to 行；适用 op-class 见正文 Op-class 段（工作为 [heads][S1_outer] 二维网格、三角/稀疏掩码造成前后块成本不均、且希望相邻核复用 K/V L2 的 attention 族 kernel）。
 - 验证来源：derived-from cann-source（FA arch35 forward core-split helpers，2026-06-03）；索引算术经 kw-wb5 封闭 graybox 重推导 + 划分 oracle PASS 确认；尚未在 A5 kernel 内运行时验证。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **Date**: 2026-06-03
 **derived-from**: cann-source (FA arch35 forward kernel, core-split helpers + Process loop region)

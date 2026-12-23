@@ -84,7 +84,7 @@ CANN 9.0.0 补充视角：bf16 的尾数（7 位）小于 fp16（10 位），在
 
 ```cpp
     // 2B 元素模式对齐 16 元素（32B 整块）; 尾段 16 元素 = 恰一 32B 块,
-    // 第二次裸调用精确补（torch bf16 cast 走 aicpu 固定开销显著, 禁用其尾段回退）
+    // 第二次裸调用精确补（torch bf16 cast 走 aicpu 固定开销显著，禁用其尾段回退）
     const bool twoByte = (mode == 0 || mode == 1 || mode == 5);
     const int64_t aln = twoByte ? 16 : 8;
     const int64_t n32 = n & ~(aln - 1);

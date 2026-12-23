@@ -26,7 +26,7 @@ platforms:
 // === 改造前（基线）===
 ```cpp
 // 所有 buffer 使用默认 L2 缓存
-// blockDimM==1 时: 多核竞争 → cache thrashing → 有效带宽下降
+// blockDimM==1 时：多核竞争 → cache thrashing → 有效带宽下降
 ```
 
 // === 改造后（优化实现）===

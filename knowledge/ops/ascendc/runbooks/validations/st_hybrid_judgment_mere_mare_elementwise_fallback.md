@@ -101,7 +101,7 @@ def _compare_float(golden: torch.Tensor, actual: torch.Tensor) -> bool:
     if mere_pass and mare_pass:
         return True
 
-    # 逐元素混合判定: 每个元素 abs(a-g) <= atol OR rel_err <= rtol
+    # 逐元素混合判定：每个元素 abs(a-g) <= atol OR rel_err <= rtol
     elem_pass = (abs_diff <= atol) | (rel_err <= rtol)
     all_elem_pass = elem_pass.all().item()
 

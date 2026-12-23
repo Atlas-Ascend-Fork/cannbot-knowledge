@@ -21,7 +21,7 @@ aliases: ["CAND-V351-arch35-RegBase-service-class-skeleton"]
 - 适用平台与范围：soc=Ascend950PR_9579 (V351/arch35); cann=9.0.0; bisheng=15.0.5; op_class=backward (gradient) multi-stage cube+vec | non-FA-class (no online-softmax tile-scheduling)（卡内 applies_to 行）。
 - 验证来源：sparse_lightning_indexer_grad_kl_loss arch35 service-class structure (CANN reference 2026-05-24, 3758 LOC read; NOT yet shipped on ours; complementary evidence layer to CAND-V220-to-V351-PortPattern-CubeVecFusedOp which covered sync-mode delta)（卡内 verified_on 行）；未验证范围：kw runtime ship using these service-class skeletons; V220 (V220 LIG_grad uses different vec primitives — V351 vf/ MicroAPI is arch35-only)（卡内 unverified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR_9579 (V351/arch35); cann=9.0.0; bisheng=15.0.5; op_class=backward (gradient) multi-stage cube+vec | non-FA-class (no online-softmax tile-scheduling)`
 `verified_on: sparse_lightning_indexer_grad_kl_loss arch35 service-class structure (CANN reference 2026-05-24, 3758 LOC read; NOT yet shipped on ours; complementary evidence layer to CAND-V220-to-V351-PortPattern-CubeVecFusedOp which covered sync-mode delta)`

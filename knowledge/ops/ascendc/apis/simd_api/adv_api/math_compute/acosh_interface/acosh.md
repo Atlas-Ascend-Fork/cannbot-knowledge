@@ -104,7 +104,7 @@ source_headers:
 ```
 // dstLocal: 存放计算结果的Tensor
 // srcLocal: 参与计算的输入Tensor
-// sharedTmpBuffer: 临时缓存,内部复杂计算时存储中间变量
+// sharedTmpBuffer: 临时缓存，内部复杂计算时存储中间变量
 // 输入tensor长度为1024,算子输入的数据类型为half,实际计算个数为512
 AscendC::Acosh(dstLocal, srcLocal, sharedTmpBuffer, 512);
 ```

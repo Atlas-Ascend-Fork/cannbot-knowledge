@@ -69,7 +69,7 @@ if (cube23_mix_flag) {
 
 ## 关键修改点
 
-1. 预期收益: 减少一次完整的 L1→L0 搬运；L0A 的 matrixA 和 matrixA^T 共享同一份 L1 数据
+1. 预期收益：减少一次完整的 L1→L0 搬运；L0A 的 matrixA 和 matrixA^T 共享同一份 L1 数据
 
 ## 常见陷阱
 

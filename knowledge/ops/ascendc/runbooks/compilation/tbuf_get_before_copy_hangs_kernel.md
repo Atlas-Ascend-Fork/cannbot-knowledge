@@ -114,7 +114,7 @@ L0_008 是纯连续用例（stride=1），与本次新增的非连续分支无�
                             workBuf1.SetValue(j, workBuf0.GetValue(j * tensorStride));
                         }
                     }
-                    // S -> V 同步: 标量写完成后才能向量计算
+                    // S -> V 同步：标量写完成后才能向量计算
                     event_t eventIDSToV = static_cast<event_t>(
                         GetTPipePtr()->FetchEventID(HardEvent::S_V));
                     SetFlag<HardEvent::S_V>(eventIDSToV);

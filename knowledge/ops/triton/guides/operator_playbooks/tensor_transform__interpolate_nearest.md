@@ -17,7 +17,7 @@ platforms: [a2, a3]
 > 主卡见 [tensor_transform__interpolate.md](tensor_transform__interpolate.md)，
 > 类别约束见 [tensor_transform_constraints.md](../constraints/tensor_transform_constraints.md)。
 
-#### L3.1 nearest 2x 上采样 `nearest_2x_upsample_kernel`
+## L3.1 nearest 2x 上采样 `nearest_2x_upsample_kernel`
 
 ```python
 @triton.jit
@@ -62,7 +62,7 @@ def nearest_2x_upsample_kernel(
             tl.store(output_ptr + output_row_off + w_idx, out_vals, mask=mask)
 ```
 
-#### L3.2 nearest 0.5x 下采样 `nearest_half_downsample_kernel`
+## L3.2 nearest 0.5x 下采样 `nearest_half_downsample_kernel`
 
 ```python
 @triton.jit
@@ -100,7 +100,7 @@ def nearest_half_downsample_kernel(
             tl.store(output_ptr + output_row_off + w_idx, vals, mask=mask)
 ```
 
-#### L3.8 nearest 通用路径 `nearest_vec_kernel`
+## L3.8 nearest 通用路径 `nearest_vec_kernel`
 
 ```python
 @triton.jit

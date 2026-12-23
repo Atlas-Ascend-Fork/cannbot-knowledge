@@ -21,7 +21,7 @@ aliases: ["CAND-PP80"]
 - 适用平台与范围：卡内无 applies_to 行；方法论适用于 Pass B 同 dtype+shape 签名失败聚簇的精度分诊（正文 Pattern 段）。
 - 验证来源：a5_ops:3_FusionAttention:case_b27a259d；a5_ops:3_FusionAttention:case_ad1de4ec；a5_ops:apply_adam_w_quant:case_ab7dc8ca；a5_ops:apply_adam_w_quant:case_aa66206a；a5_ops:apply_adam_w_v2:case_e5aa3648；a5_ops:apply_adam_w_v2:case_f08368cf（卡内 verified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `verified_on: a5_ops:3_FusionAttention:case_b27a259d`
 `verified_on: a5_ops:3_FusionAttention:case_ad1de4ec`

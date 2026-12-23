@@ -227,7 +227,7 @@ static ge::graphStatus BenchNoHarnessExpTilingFunc(gert::TilingContext* context)
     tiling->ubLoopOfFormer = FloorDiv(tiling->blockFormer, tiling->ubFormer);
     tiling->ubTailOfFormer = tiling->blockFormer - tiling->ubLoopOfFormer * tiling->ubFormer;
 
-    // 尾核: 处理 totalLength - blockFormer * (blockNum - 1) 个元素
+    // 尾核：处理 totalLength - blockFormer * (blockNum - 1) 个元素
     uint64_t tailLength = totalLength - tiling->blockFormer * (tiling->blockNum - 1);
     tiling->ubLoopOfTail = FloorDiv(tailLength, tiling->ubFormer);
     tiling->ubTailOfTail = tailLength - tiling->ubLoopOfTail * tiling->ubFormer;

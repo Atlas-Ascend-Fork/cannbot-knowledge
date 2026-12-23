@@ -72,7 +72,7 @@ Ascend310P3（dav-m200）上，kernel 把一个 `[64,64]` f32 结果从 `t2`（V
 **解法 B（更稳）：干脆不要标量读**。上面这段最终被整体删掉，`glF = 2^{gkLast}` 改在标量单元直接算（`KExp2(gkLast)`）：
 
 ```cpp
-            // 2^gk_last: 设备标量 exp（向量回读的标量读不可靠, 与 gkLast 同律）
+            // 2^gk_last: 设备标量 exp（向量回读的标量读不可靠，与 gkLast 同律）
             const float glF = KExp2(gkLast);
 ```
 
@@ -82,7 +82,7 @@ Ascend310P3（dav-m200）上，kernel 把一个 `[64,64]` f32 结果从 `t2`（V
 
 ```cpp
             // ---- 列 0 GM 往返（标量 GetValue 只对 MTE2 写可靠 —— V 写的
-            //      缓冲直读在强门例取错值; 列0 每行同值, 取首块即可）----
+            //      缓冲直读在强门例取错值；列0 每行同值，取首块即可）----
             PipeBarrier<PIPE_ALL>();
             DataCopy(colF, gk, DataCopyParams(T64, 1, 7, 0));
             PipeBarrier<PIPE_ALL>();

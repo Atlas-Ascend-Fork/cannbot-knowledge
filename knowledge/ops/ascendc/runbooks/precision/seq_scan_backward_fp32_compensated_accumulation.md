@@ -21,7 +21,7 @@ aliases: ["CAND-SEQ-SCAN-BWD-FP32-COMPENSATED-ACCUM"]
 - 适用平台与范围：soc=Ascend950PR; cann=9.0.0; bisheng=n/a; op_class=backward-gradient (sequential exp-scan, e.g. Mamba SSM)（卡内 applies_to 行）。
 - 验证来源：a5_ops:selective_scan_full_grad fp32 tier 2026-07-01 (Ascend950PR_9579)（卡内 verified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.0.0; bisheng=n/a; op_class=backward-gradient (sequential exp-scan, e.g. Mamba SSM)`
 `verified_on: a5_ops:selective_scan_full_grad fp32 tier 2026-07-01 (Ascend950PR_9579)`

@@ -101,8 +101,8 @@ static int CreateAclTensorNonContig(const std::vector<float>& hostData,
 调用点（Real 模式 RunTest 中按用例标志分支）：
 
 ```cpp
-    // expanded_permuted_rows (必选, 按 dtype)
-    // 非连续用例: 创建带 padding 的非连续 tensor（Real 模式专用）
+    // expanded_permuted_rows (必选，按 dtype)
+    // 非连续用例：创建带 padding 的非连续 tensor（Real 模式专用）
     if (input.non_contiguous) {
         if (CreateAclTensorNonContig(input.expanded_permuted_rows, expanded_shape, tc.dtype,
                                      &dev_expanded, &t_expanded) != ACL_SUCCESS) {

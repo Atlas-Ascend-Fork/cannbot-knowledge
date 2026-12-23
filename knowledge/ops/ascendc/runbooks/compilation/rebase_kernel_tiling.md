@@ -64,9 +64,9 @@ tiling data 框架迁移分支只改了迁移时刻已存在的 kernel 文件，
 
 ## 验证信号
 
-- grep 命中 `conv3d_dx_small_kernel.h:38/43/72` 旧类型 `conv_bp_v2_kernel::TConv3DInputV2Tiling` 与旧嵌套访问 `conv3DDxTiling`（来源平台:未定位；证据等级:tool_observed）
-- 适配后 grep 确认 arch35 内无 `conv3DDxTiling` 嵌套访问、无 `GET_TILING_DATA_WITH_STRUCT`、无 `REGISTER_TILING_DEFAULT`、无 `TConv3DInputV2`（来源平台:未定位；证据等级:tool_observed）
-- SmallKernel + `conv3d_bp_small_kernel_func.h` 中 `tiling_->` 访问的所有字段在新结构体 `Conv3DBackpropInputArch35TilingData` 中全部存在（来源平台:未定位；证据等级:tool_observed）
+- grep 命中 `conv3d_dx_small_kernel.h:38/43/72` 旧类型 `conv_bp_v2_kernel::TConv3DInputV2Tiling` 与旧嵌套访问 `conv3DDxTiling`（来源平台：未定位；证据等级:tool_observed）
+- 适配后 grep 确认 arch35 内无 `conv3DDxTiling` 嵌套访问、无 `GET_TILING_DATA_WITH_STRUCT`、无 `REGISTER_TILING_DEFAULT`、无 `TConv3DInputV2`（来源平台：未定位；证据等级:tool_observed）
+- SmallKernel + `conv3d_bp_small_kernel_func.h` 中 `tiling_->` 访问的所有字段在新结构体 `Conv3DBackpropInputArch35TilingData` 中全部存在（来源平台：未定位；证据等级:tool_observed）
 
 ## 预防
 

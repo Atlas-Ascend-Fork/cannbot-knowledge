@@ -88,7 +88,7 @@ fp16 [1024,2048], k=8 — y: MERE=9.92e-04 (阈值 9.77e-04), 超出 1.5%
 
 ```cpp
     // SoftMax tiling
-    // 修复: 使用 softmaxMaxTmp 而非 softmaxMinTmp, 提升 SoftMax 归约精度 (fp16 大E场景)
+    // 修复：使用 softmaxMaxTmp 而非 softmaxMinTmp, 提升 SoftMax 归约精度 (fp16 大E场景)
     AscendC::tiling::SoftMaxTiling softmaxTiling;
     SoftMaxTilingFunc(srcShape, computeDtypeSize, softmaxMaxTmp, softmaxTiling);
 ```

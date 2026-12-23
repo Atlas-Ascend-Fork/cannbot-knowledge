@@ -21,7 +21,7 @@ aliases: ["CAND-QUEUE-PROTOCOL-IS-THE-MTE2-MTE3-ORDERING"]
 - 适用平台与范围：soc=Ascend950PR (351x family)；CANN 9.1.0；经 TQue/TQueBind 暂存的纯拷贝/数据搬运 kernel。
 - 验证来源：soc=Ascend950DT_9582、CANN 9.1.0（13_Cat，2026-09-16）；soc=Ascend910_V220 (A3) 与 dav-m200 不适用——该 SoC 家族需要相反构造（见正文），不可跨平台套用。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **CAND-QUEUE-PROTOCOL-IS-THE-MTE2-MTE3-ORDERING** — for a DataCopyPad copy engine staged through `TQueBind<VECIN,VECOUT>` on V351 AIV, cross-pipe MTE2→MTE3 ordering is carried by the queue protocol itself: `DeQue<VECIN>` chains MTE2→VEC, and the re-enqueue as VECOUT is what transitively gates the MTE3 leg (and tracks the slot's MTE3 use for reuse). Two measured anti-patterns, both producing garbage that looks like a kernel bug:
 1. Removing the VECOUT re-enqueue as "overhead reduction" (bare `TQue<VECIN,N>` passthrough, DeQue → DataCopyPad-out directly) loses the cross-pipe ordering → garbage on mid/large cases.

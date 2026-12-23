@@ -17,7 +17,7 @@ platforms: [a2, a3]
 > 主卡见 [tensor_transform__interpolate.md](tensor_transform__interpolate.md)，
 > 类别约束见 [tensor_transform_constraints.md](../constraints/tensor_transform_constraints.md)。
 
-#### L3.6 bicubic ac=False `bicubic_vec_kernel`
+## L3.6 bicubic ac=False `bicubic_vec_kernel`
 
 ```python
 @triton.jit
@@ -202,7 +202,7 @@ def bicubic_vec_kernel(
             tl.store(output_ptr + output_row_off + w_idx, val, mask=mask)
 ```
 
-#### L3.7 bicubic ac=True `bicubic_ac_true_vec_kernel`
+## L3.7 bicubic ac=True `bicubic_ac_true_vec_kernel`
 
 ```python
 @triton.jit
@@ -321,7 +321,7 @@ def bicubic_ac_true_vec_kernel(
             tl.store(output_ptr + output_row_off + w_idx, val, mask=mask)
 ```
 
-#### L3.9 area 通用路径 `area_vec_kernel`
+## L3.9 area 通用路径 `area_vec_kernel`
 
 ```python
 @triton.jit
@@ -380,7 +380,7 @@ def area_vec_kernel(
             tl.store(output_ptr + output_row_off + w_idx, val, mask=mask)
 ```
 
-### §2.4 Interpolate 性能基准
+## §2.4 Interpolate 性能基准
 
 | Mode | cases | 加速比区间 | 备注 |
 |------|-------|-----------|------|

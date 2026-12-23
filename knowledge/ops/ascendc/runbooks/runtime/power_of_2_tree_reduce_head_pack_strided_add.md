@@ -21,7 +21,7 @@ aliases: ["CAND-NSA-2"]
 - 适用平台与范围：any soc with public AscendC Add(BinaryRepeatParams stride/repeat) ; cann=9.0.0+; op_class=group_query_attention_head_pack_reduce | per_row_head_group_sum | gqa_fused（卡内 applies_to 行）。
 - 验证来源：nsa_compress_attention (cann ops-transformer 2026-05) — importance-score reduce across head-pack（卡内 verified_on 行）；未验证范围：a5_ops（卡内 unverified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: any soc with public AscendC Add(BinaryRepeatParams stride/repeat) ; cann=9.0.0+; op_class=group_query_attention_head_pack_reduce | per_row_head_group_sum | gqa_fused`
 `derived-from: cann-source (nsa-class compressed attention, 2026-05-10 multicann)`

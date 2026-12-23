@@ -116,9 +116,9 @@ auto dlt2 = dltT.view({unitsA, 64, 1}).expand({unitsA, 64, 64}).contiguous();
 // (r=query 行, c=key 列)。两条看似等价的省 host 路线实测都不成立:
 //  · 逐行 Adds(Adds(lseMat[r*64], lseL, 0, 64)) 产出的是"列同值"
 //    —— 每行都是整条 64 向量(即 lseMat[r][c]=lse[c]), 那是 B 域
-//    形态(B 域 tile 是键×查询, 列=查询, 正确); A 域用它 dq 误差
-//    35.07(确定性, 与放置位置无关: unit 头/loadA 后/每 visit 实测同值)
-//  · GM→UB DataCopy srcStride=0 伪广播: 实测源顺序推进不复读
+//    形态(B 域 tile 是键×查询，列=查询，正确); A 域用它 dq 误差
+//    35.07(确定性，与放置位置无关: unit 头/loadA 后/每 visit 实测同值)
+//  · GM→UB DataCopy srcStride=0 伪广播：实测源顺序推进不复读
 //    (dq 8.13e4), 与 UB→UB srcStride=0 同律
 // → 行广播矩阵只能 host 物化(lse2/dlt2), kernel 直装。列广播(B 域)
 //   仍可用 Adds, host 侧零物化。

@@ -446,7 +446,7 @@ inline bool IsPermutation(const int32_t* idx, int64_t A) {
         double g = static_cast<double>(golden[i]);
         double a = static_cast<double>(actual[i]);
 
-        // NaN 处理: 两者都为 NaN 视为匹配
+        // NaN 处理：两者都为 NaN 视为匹配
         if (std::isnan(g)) {
             if (std::isnan(a)) {
                 nanMatchCount++;
@@ -459,7 +459,7 @@ inline bool IsPermutation(const int32_t* idx, int64_t A) {
             continue;
         }
 
-        // Inf 处理: 同号 Inf 视为匹配
+        // Inf 处理：同号 Inf 视为匹配
         if (std::isinf(g)) {
             if (std::isinf(a) && (g > 0) == (a > 0)) {
                 infMatchCount++;
@@ -471,7 +471,7 @@ inline bool IsPermutation(const int32_t* idx, int64_t A) {
             continue;
         }
 
-        // 正常值: 计算相对误差
+        // 正常值：计算相对误差
         double relErr = std::abs(a - g) / (std::abs(g) + 1e-7);
         mere += relErr;
         if (relErr > mare) mare = relErr;
@@ -544,7 +544,7 @@ MlaProlog 算子（MLA 前处理融合，bf16，CANN 9.2.0 工具链环境）的
 
 ```cpp
     // --- 测试 7: 端到端 MlaProlog 与 Python golden.py 交叉验证 ---
-    // 期望输出 (Python golden.py 的 bf16 输出, 以 float 表示)
+    // 期望输出 (Python golden.py 的 bf16 输出，以 float 表示)
     std::vector<float> exp_query      = {1.0234375f, -0.490234375f};
     std::vector<float> exp_query_rope = {0.74609375f, -0.287109375f, 2.328125f, 0.76953125f};
     ...

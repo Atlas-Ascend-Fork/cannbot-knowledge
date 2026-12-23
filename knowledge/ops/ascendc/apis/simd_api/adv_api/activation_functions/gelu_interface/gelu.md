@@ -92,10 +92,10 @@ source_headers:
 // srcLocal: 存放Gelu的输入Tensor
 // sharedTmpBuffer: 存放Gelu计算过程中临时缓存的Tensor
 
-// 接口框架申请临时空间，部分参与计算,需要参与计算的元素个数为32
+// 接口框架申请临时空间，部分参与计算，需要参与计算的元素个数为32
 AscendC::Gelu<srcType, false>(dstLocal, srcLocal, 32);
 
-// 通过sharedTmpBuffer入参传入临时空间，部分参与计算,需要参与计算的元素个数为32
+// 通过sharedTmpBuffer入参传入临时空间，部分参与计算，需要参与计算的元素个数为32
 AscendC::Gelu<srcType, false>(dstLocal, srcLocal, sharedTmpBuffer, 32);
 ```
 

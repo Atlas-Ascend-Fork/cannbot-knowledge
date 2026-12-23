@@ -47,7 +47,7 @@ AscendC::Muls<float>(outLocal, outLocal, negInvLambd, count);  // = -log(u)/lamb
 3. **排除 PRNG 本身**：切换手动标量 Philox4x32-10 与 CANN `PhiloxRandom<10>` SIMD intrinsic，若输出 uint32 流相同（本 trace 实测相同），则 PRNG 实现非根因，根因在 float 转换/exponential 变换/tiling 对齐层面。
 4. **隔离变量**：本卡的 1-u 路径修复未单独隔离测量，100% match 是与 IEEE754 `Uint32ToFloat` 位操作、counter 按 4 元素 group 递增、`numPerCore` 对齐到 4 一起验证的闭包信号——判别时须把 1-u 路径作为完整修复集的一项，勿单独归因闭包 100% match。
 
-**原始观测（tool_observed）**：同 `seed=42` 下 4 shape 全 0% exact match，自定义与 native 首元素量级即不同（来源平台:未定位；证据等级:tool_observed）。手动标量 Philox 与 CANN `PhiloxRandom<10>` SIMD intrinsic 产生相同 uint32 流，排除 PRNG 根因（来源平台:未定位；证据等级:tool_observed）。
+**原始观测（tool_observed）**：同 `seed=42` 下 4 shape 全 0% exact match，自定义与 native 首元素量级即不同（来源平台：未定位；证据等级:tool_observed）。手动标量 Philox 与 CANN `PhiloxRandom<10>` SIMD intrinsic 产生相同 uint32 流，排除 PRNG 根因（来源平台：未定位；证据等级:tool_observed）。
 
 **解释（root-cause interpretation）**：`exponential_(lambd)` 的标准采样是 `-log(U)/lambd`，`U~(0,1]`。native `aclnnInplaceUniform→StatelessRandomUniformV2` 用 IEEE754 位操作生成 `u∈[0,1)`（`(h & 0x7fffff) | (127<<23)` reinterpret 后 `-1.0f`），再存 `1-u∈(0,1]` 做 `Log(1-u)+Muls(negInvLambd)`。两条"等价"写法浮点结果不同：(a) 直接生成 `u∈(0,1]` 与生成 `u∈[0,1)` 再 `1-u` 得到的比特不同（舍入/边界差异），故 `-log(u)` 与 `-log(1-u)` bit 不同；(b) `1-u` 严格大于 0，消除 `log(0)→-inf` 崩溃面，而 `log(u)` 在 `u=0` 时崩溃。因此 bit-exact 复现 native 必须走 `-log(1-u)` 路径（存 `1-u`），`log(u+eps)` 数学等价但浮点不同且不消除 log(0)。这是根因解释，明确为 interpretation，非单点实测。
 
@@ -58,8 +58,8 @@ AscendC::Muls<float>(outLocal, outLocal, negInvLambd, count);  // = -log(u)/lamb
 
 ## 验证信号
 
-- 同 `seed=42` 下 4 shape 全 0% exact match，自定义与 native 首元素量级即不同（来源平台:未定位；证据等级:tool_observed）
-- 手动标量 Philox4x32-10 与 CANN `PhiloxRandom<10>` SIMD intrinsic 产生相同 uint32 流，排除 PRNG 根因（来源平台:未定位；证据等级:tool_observed）
+- 同 `seed=42` 下 4 shape 全 0% exact match，自定义与 native 首元素量级即不同（来源平台：未定位；证据等级:tool_observed）
+- 手动标量 Philox4x32-10 与 CANN `PhiloxRandom<10>` SIMD intrinsic 产生相同 uint32 流，排除 PRNG 根因（来源平台：未定位；证据等级:tool_observed）
 
 ## 失效边界
 

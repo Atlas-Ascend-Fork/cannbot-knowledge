@@ -220,7 +220,7 @@ grep -cE "DataCopy.*actualRows|DataCopy.*rowsPerUB|DataCopy.*rowBatch" modified_
 
 # 检查 5: 形态 β 时必须有 Sort/CreateVecIndex；形态 α/γ 时不应有 Sort
 grep -cE "Sort|CreateVecIndex|Extract" modified_files/op_kernel/*.cpp
-# 期望: 形态 β >= 1，形态 α/γ == 0
+# 期望：形态 β >= 1，形态 α/γ == 0
 ```
 
 **在 {NOTE_FILE} "Playbook Step 5" 写入每条检查的实际命令输出** 和通过/未通过标记。

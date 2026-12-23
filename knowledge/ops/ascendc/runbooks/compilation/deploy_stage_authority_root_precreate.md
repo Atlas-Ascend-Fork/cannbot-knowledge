@@ -21,7 +21,7 @@ aliases: ["CAND-DEPLOY-STAGE-AUTHORITY-ROOT-PRECREATE"]
 - 适用平台与范围：所有使用 deploy_to_npu.sh stage guard 的目标。
 - 验证来源：13_Cat M-I run-1（.188 容器 deploy）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: all targets using deploy_to_npu.sh stage guards`
 `verified_on: 13_Cat M-I run-1 (.188 container deploy)`

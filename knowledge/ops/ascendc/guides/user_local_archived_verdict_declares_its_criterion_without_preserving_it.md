@@ -106,4 +106,4 @@ mapped sha 不同已足够，不需要也不应再加一条未核的架构主张
 ## 相关卡（相邻、机制不同）
 
 - [Unsupported soc version 是 torch_npu / cpython 构建错配](../runbooks/compilation/ol_244_unsupported_soc_version_build_mismatch.md) —— 正文机制三里提到的那张。那张用 `*.cpython-3XX-*.so` 标签判**可执行扩展的构建/解释器错配失败签名**；本卡的 cpython 标签指的是 whl 打包的**空 pybind 壳**。**同一命名在两条路径上含义相反**，按实际打包路径判，别互换。
-- [load-binding 写成自由文本不标记它伴随的那个数](../runbooks/validations/load_binding_needs_explicit_eligibility_field.md) —— 同属「收据里的绑定不足以支撑它旁边那个数」这一族,但机制不同：那张讲收据**缺少显式 eligibility 字段**；本卡讲判据字节**声明了却没保存**,以及用 `mapped_libraries[].sha256` 判归属。两者可互为参照,不重复。
+- [load-binding 写成自由文本不标记它伴随的那个数](../runbooks/validations/load_binding_needs_explicit_eligibility_field.md) —— 同属「收据里的绑定不足以支撑它旁边那个数」这一族，但机制不同：那张讲收据**缺少显式 eligibility 字段**；本卡讲判据字节**声明了却没保存**,以及用 `mapped_libraries[].sha256` 判归属。两者可互为参照，不重复。

@@ -68,7 +68,7 @@ tileStart/tileSize 未对齐到 innerSize 时，`rawSize` 按"跨到的 block �
     constexpr uint32_t MIN_BURST_BYTES = 32;
     bool useRawCopy = (innerSize * dtypeSize < MIN_BURST_BYTES) && (innerSize > 0);
 
-    // ISSUE-002 fix: useRawCopy 路径下, 将 blockFormer 对齐到 innerSize
+    // ISSUE-002 fix: useRawCopy 路径下，将 blockFormer 对齐到 innerSize
     // 确保 coreStart (= blockFormer * blockIdx) 是 innerSize 的倍数,
     // 从而 tileStart = coreStart + i * ubFormer 也是 innerSize 的倍数。
     // 这样 rawSize = ceil(tileSize / innerSize) * 2 * innerSize <= 2 * ubFormer (buffer 容量)
@@ -83,7 +83,7 @@ tileStart/tileSize 未对齐到 innerSize 时，`rawSize` 按"跨到的 block �
     uint64_t alignFactor = UB_ALIGN_BYTES / sizeof(float);  // 64 elements (FP32 对齐)
     uint64_t ubFormer = FloorAlign(maxElemNum, alignFactor);
 
-    // ISSUE-002 fix: useRawCopy 路径下, 将 ubFormer 对齐到 innerSize
+    // ISSUE-002 fix: useRawCopy 路径下，将 ubFormer 对齐到 innerSize
     // 确保 tileSize (<= ubFormer) 的 rawSize 不超过 buffer 容量 (2 * ubFormer)
     if (useRawCopy) {
         ubFormer = FloorAlign(ubFormer, innerSize);
@@ -102,9 +102,9 @@ tileStart/tileSize 未对齐到 innerSize 时，`rawSize` 按"跨到的 block �
     uint64_t rawEnd = (lastBlock + 1) * 2 * innerSize_;
     uint64_t rawSize = rawEnd - rawStart;
 
-    // ISSUE-002 fix: 防御性检查, 确保 rawSize 不超过 buffer 容量 (2 * ubFormer_)
+    // ISSUE-002 fix: 防御性检查，确保 rawSize 不超过 buffer 容量 (2 * ubFormer_)
     // 正确的 tiling (blockFormer/ubFormer 对齐到 innerSize) 下, rawSize <= 2 * ubFormer_
-    // 此 clamp 仅作为安全兜底, 防止 UB 内存越界
+    // 此 clamp 仅作为安全兜底，防止 UB 内存越界
     uint64_t bufCapacity = 2 * ubFormer_;
     if (rawSize > bufCapacity) {
         rawSize = bufCapacity;

@@ -21,7 +21,7 @@ aliases: ["CAND-SIMD-OVER-ROWS-SUBGRANULE-REPACK-TAX"]
 - 适用平台与范围：soc=Ascend950PR (V351/arch35); cann=9.1.T500; bisheng=AIV; op_class=scan/SSM (small-N state-space, e.g. Mamba selective_scan); dtype=fp32（卡内 applies_to 行）。
 - 验证来源：卡内无 verified_on 行；卡内 Source 行内嵌 Validation status（anti-pattern, whitebox-measured），msprof device-time 实测见正文 Measured 段（A5/Ascend950PR_957b，2026-06-23）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR (V351/arch35); cann=9.1.T500; bisheng=AIV; op_class=scan/SSM (small-N state-space, e.g. Mamba selective_scan); dtype=fp32`
 **Source**: selective_scan_source_a5 fwd-SIMD perf-loop iter-3 (2026-06-23, A5/Ascend950PR_957b) | **Validation status**: anti-pattern, whitebox-measured, NOT pursued

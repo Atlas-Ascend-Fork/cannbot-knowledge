@@ -21,7 +21,7 @@ aliases: ["CAND-FA-SWA-BWD-2"]
 - 适用平台与范围：soc=Ascend910_V220；cann=9.0.0；op_class=attention-backward（sliding-window FA 反向 multi-launch 性能）。
 - 验证来源：soc=Ascend910_V220 cann=9.0.0（A3 Ascend910_9382，ko 后 0.354→0.852× 越过 0.6× 门槛；mask-cache 为决定性杠杆，block-skip 实测近零——见正文）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_V220; cann=9.0.0; bisheng=n/a; op_class=attention-backward`
 `verified_on: soc=Ascend910_V220; cann=9.0.0 (A3 Ascend910_9382)`

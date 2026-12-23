@@ -53,7 +53,7 @@ void ReduceSumHalfInterval(LocalTensor<float>& src, int count) {
 
 **Stop condition**: Source data is destroyed. If the original data is needed later, copy it first. count must be > 0.
 
-#### Reference implementation (verified on V220, 2026-05-22)
+### Reference implementation (verified on V220, 2026-05-22)
 
 The pseudocode above omits five practical details that any production kernel needs. The reference implementation below is V220-empirically-verified (3_FusionAttention 2026-05-22 PR #109/#112/#114, max_abs ≤ 1.5e-5 PASS_T1 across 13/13 cube path shapes including S=64..1024 row-reductions). It captures the practical wrinkles:
 

@@ -21,7 +21,7 @@ aliases: ["CAND-MLA-4"]
 - 适用平台与范围：any soc with public AscendC GatherMask + Mul + Add + BinaryRepeatParams; cann=9.0.0+; op_class=rotary_position_embedding / pairwise_rotation_on_interleaved_layout（卡内 applies_to 行）。
 - 验证来源：cann ops-transformer attention/mla_prolog/op_kernel/service_rope.h (RotaryPosEmb, ~75 lines, public-API only — GatherMask, Mul, Add, BinaryRepeatParams, GatherMaskParams), attention/mla_prolog/docs/aclnnMlaProlog.md (formula block: q^R = ROPE(c^Q · W_QR) on a 64-wide head dim, sin/cos shape (B,S,Dr))（卡内 verified_on 行）；未验证范围：a5_ops (a5_ops has 1_RotaryMul which uses a different concrete shape — verify alignment before promoting)（卡内 unverified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: any soc with public AscendC GatherMask + Mul + Add + BinaryRepeatParams; cann=9.0.0+; op_class=rotary_position_embedding / pairwise_rotation_on_interleaved_layout`
 `derived-from: cann-source (mla-class prolog, 2026-05-10 multicann)`

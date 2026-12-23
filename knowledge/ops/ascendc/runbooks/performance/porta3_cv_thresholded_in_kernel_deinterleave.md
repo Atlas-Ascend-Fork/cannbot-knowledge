@@ -21,7 +21,7 @@ aliases: ["CAND-PORTA3-DEINTERLEAVE-THRESHOLDED"]
 - 适用平台与范围：soc=Ascend950PR; cann=9.1.0; bisheng=n/a; op_class=cv-box/port_a3-vec（卡内 applies_to 行）。
 - 验证来源：soc=Ascend950PR; cann=9.1.0 (A5 Ascend950PR_9579)（卡内 verified_on 行）；未验证范围：soc=Ascend910_V220（卡内 unverified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.1.0; bisheng=n/a; op_class=cv-box/port_a3-vec`
 `verified_on: soc=Ascend950PR; cann=9.1.0 (A5 Ascend950PR_9579)`

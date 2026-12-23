@@ -46,7 +46,7 @@ if (runInfo.isSmallS2) {
 
 ## 关键修改点
 
-1. 预期收益: 当 selected sparse coverage 已足够覆盖可达范围时，跳过不必要 gather/merge，减少 workspace 压力与额外搬运
+1. 预期收益：当 selected sparse coverage 已足够覆盖可达范围时，跳过不必要 gather/merge，减少 workspace 压力与额外搬运
 
 ## 常见陷阱
 

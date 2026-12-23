@@ -75,7 +75,7 @@ void CleanupParams(StandardParams& p) {
 ```cpp
     ~OpWorkspace() {
         // aclDestroyTensorList 会销毁其包含的 aclTensor，因此：
-        // - 列表已创建时: 仅销毁列表 (列表负责销毁内部 tensor)
+        // - 列表已创建时：仅销毁列表 (列表负责销毁内部 tensor)
         // - 列表未创建时 (创建失败): 逐个销毁 tensor
         if (y_list)  { aclDestroyTensorList(y_list);  y_list = nullptr; }
         else { for (auto* t : y_tensors) { if (t) aclDestroyTensor(t); } }

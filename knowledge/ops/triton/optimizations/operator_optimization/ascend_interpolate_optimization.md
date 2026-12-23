@@ -653,7 +653,7 @@ def bicubic_ac_true_vec_v2_kernel(input_ptr, output_ptr,
             # 加载 4 个 x 索引和 4 个 x 权重 (向量)
             # 16 次 gather 取出 16 个像素 p00..p33
 
-            # 标量逐项累加 (16 项全部展开, 顺序与 PyTorch C++ 一致, 对应 C7)
+            # 标量逐项累加 (16 项全部展开，顺序与 PyTorch C++ 一致，对应 C7)
             val = ZERO
             w_sum_total = ZERO
             val = val + wy0 * wx0 * p00; w_sum_total = w_sum_total + wy0 * wx0

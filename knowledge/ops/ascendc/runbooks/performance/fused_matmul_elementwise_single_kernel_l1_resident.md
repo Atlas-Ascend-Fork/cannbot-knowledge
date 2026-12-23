@@ -21,7 +21,7 @@ aliases: ["CAND-FA-CV-8"]
 - 适用平台与范围：卡内无 applies_to 行；适用条件见正文 Pattern 段（matmul 后接 elementwise 激活的算子；中间结果驻留 L1、无 GM 往返）。
 - 验证来源：cv-agent matmul_leakyrelu kernel（Cube matmul → L1 resident → VEC leaky_relu → GM output）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `verified_on: cv-agent matmul_leakyrelu kernel (Cube matmul → L1 resident → VEC leaky_relu → GM output)`
 

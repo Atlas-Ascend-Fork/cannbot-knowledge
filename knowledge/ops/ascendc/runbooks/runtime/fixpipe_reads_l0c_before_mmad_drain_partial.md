@@ -69,7 +69,7 @@ auto readout64 = [&](const LocalTensor<float>& src,
     tDAlt = !tDAlt;
     LocalTensor<float> tX = tDAlt ? tD2 : tD;
     // Mmad 分形完成前 fixpipe 读 L0C 得部分快照
-    // (实证: 列 48-63 行 2+ 恒为零 = L0C 该区从未被写) — M_S 对只约束
+    // (实证：列 48-63 行 2+ 恒为零 = L0C 该区从未被写) — M_S 对只约束
     // S 队列、管不到 MTE3 (实证 no-op); PipeBarrier<PIPE_ALL> 为全局排空点
     PipeBarrier<PIPE_ALL>();
     DataCopy(tX, src, DataCopyParams(4, 8, 0, 0), epM);

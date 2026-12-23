@@ -21,7 +21,7 @@ aliases: ["CAND-FA1"]
 - 适用平台与范围：soc=Ascend910_V220 / Ascend950PR；cann=9.0.0+；op_class=mixed_aic_aiv_fused_kernel_with_user_owned_cross_engine_handoff；硬排除：kernel 不得实例化高层 Matmul<> 库（MatmulImpl/MatmulClient/KFC）。
 - 验证来源：cann ops-transformer FA 参考源码结构（2026-05-10）+ a5_ops 3_FusionAttention 部分实测链（2026-05-21）；反例 refuted_on（MatmulImpl+手动 CrossCore 硬挂，PB-34）为负向证据；完整晋升被 MIX_AIC_1_2 sync-infra gap 阻塞（见正文）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_V220 / Ascend950PR; cann=9.0.0+; op_class=mixed_aic_aiv_fused_kernel_with_user_owned_cross_engine_handoff`
 `derived-from: cann-source (FA-class fused-attention reference structure, 2026-05-10 revise-cl3)`

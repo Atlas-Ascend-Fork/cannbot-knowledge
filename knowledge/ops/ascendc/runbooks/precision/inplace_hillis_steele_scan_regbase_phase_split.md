@@ -21,7 +21,7 @@ aliases: ["CAND-INPLACE-HS-SCAN-REGBASE-PHASE-SPLIT"]
 - 适用平台与范围：soc=Ascend950PR (V351/arch35)；cann=9.1.0；bisheng=AIV；op_class=scan/SSM（Hillis-Steele affine-prefix，原地）；dtype=fp32/fp16/bf16。
 - 验证来源：selective_scan_full_grad bwd loc1/loc2 regbase 转换（2026-07-01，A5/Ascend950PR_9579）白盒实测：行为中性（梯度与 Membase 基线逐 bit 一致）、device-time 已验证。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR (V351/arch35); cann=9.1.0; bisheng=AIV; op_class=scan/SSM (Hillis-Steele affine-prefix, in-place); dtype=fp32/fp16/bf16`
 **Source**: selective_scan_full_grad bwd loc1/loc2 regbase conversion (2026-07-01, A5/Ascend950PR_9579, branch archived/perf/ss-bwd-regbase-loc12) | **Validation status**: whitebox-measured, behavior-neutral (grads BIT-IDENTICAL to Membase baseline), device-time verified

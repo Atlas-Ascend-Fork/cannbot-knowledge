@@ -82,11 +82,11 @@ def diagnose(output_path, golden_path):
 
 来源：abs 算子精度验收会话（DAV_2201 设备，CANN 9.0.0，FP16）。修复前 T5 失败、改为 NaN 感知比对后 T5 通过，均在本轮内实测；kernel 代码全程未改。
 
-- 修复前 T5（边界/特殊值，128 元素含 NaN）：`Verification FAILED! Mismatch count: 16 / 128`，16 个不一致元素全为 NaN，位差恒为 `511`（= `0x7fff ^ 0x7e00`），与硬件 Abs 规范化 NaN payload 吻合（来源平台:未定位（ASCEND910B/DAV_2201）；证据等级:tool_observed）。
-- 修复前 PyTorch 通路 P5：`max bits diff = 511`，同一 NaN 位差根因（来源平台:未定位（ASCEND910B/DAV_2201）；证据等级:tool_observed）。
-- 改用 NaN 感知比对后 T5：`Verification PASSED! (bit-exact for non-NaN, 16 NaN elements sign-cleared)`（来源平台:未定位（ASCEND910B/DAV_2201）；证据等级:tool_observed）。
-- 改用 NaN 感知比对后 T1-T4（随机正负/零值/负零）：保持 bit-exact 通过，未因验收脚本变更而退化（来源平台:未定位（ASCEND910B/DAV_2201）；证据等级:tool_observed）。
-- kernel 代码（`AscendC::Abs(yLocal, xLocal, count)`）未改动：NaN 规范化是 `AscendC::Abs` 指令的固有行为，kernel 已符合 IEEE 754 abs 语义（来源平台:未定位（ASCEND910B/DAV_2201）；证据等级:artifact_verified）。
+- 修复前 T5（边界/特殊值，128 元素含 NaN）：`Verification FAILED! Mismatch count: 16 / 128`，16 个不一致元素全为 NaN，位差恒为 `511`（= `0x7fff ^ 0x7e00`），与硬件 Abs 规范化 NaN payload 吻合（来源平台：未定位（ASCEND910B/DAV_2201）；证据等级:tool_observed）。
+- 修复前 PyTorch 通路 P5：`max bits diff = 511`，同一 NaN 位差根因（来源平台：未定位（ASCEND910B/DAV_2201）；证据等级:tool_observed）。
+- 改用 NaN 感知比对后 T5：`Verification PASSED! (bit-exact for non-NaN, 16 NaN elements sign-cleared)`（来源平台：未定位（ASCEND910B/DAV_2201）；证据等级:tool_observed）。
+- 改用 NaN 感知比对后 T1-T4（随机正负/零值/负零）：保持 bit-exact 通过，未因验收脚本变更而退化（来源平台：未定位（ASCEND910B/DAV_2201）；证据等级:tool_observed）。
+- kernel 代码（`AscendC::Abs(yLocal, xLocal, count)`）未改动：NaN 规范化是 `AscendC::Abs` 指令的固有行为，kernel 已符合 IEEE 754 abs 语义（来源平台：未定位（ASCEND910B/DAV_2201）；证据等级:artifact_verified）。
 
 ## 失效边界
 

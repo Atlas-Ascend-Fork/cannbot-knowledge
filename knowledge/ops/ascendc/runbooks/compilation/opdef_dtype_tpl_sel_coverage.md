@@ -255,7 +255,7 @@ ccec -E -DASCENDC_TPL_PRE -I op_kernel -I op_kernel/arch35 <入口.cpp> | grep '
 
 ## 后续增量（2026-09-17，并卡合并：三条独立 trace 的修复路线补全——收窄 def、五层全收敛与 TilingData 字段分流）
 
-#### 并入自 def_dtype_list_tpl_sel_instantiation_mismatch（路线 B 收窄 def、wrapper 宏重命名细节与 DataTypeList 笛卡尔积形态）
+### 并入自 def_dtype_list_tpl_sel_instantiation_mismatch（路线 B 收窄 def、wrapper 宏重命名细节与 DataTypeList 笛卡尔积形态）
 
 - **wrapper 报错细节（判别锚点）**：生成的 `*_kernel.cpp` 内 `#define <op> <op>_0_tilingkey` 后以 GM_ADDR 实参直接调用核函数，报 `no matching function for call to '<op>_0_tilingkey'` + `note: candidate template ignored: couldn't infer template argument 'D_T_MAIN'`（typename 模板参数无法从 GM_ADDR 实参推断）；fp16 binary 先 `Generating ... Done`、失败的是未注册 dtype 的 kernel_1/kernel_2（bin_param 的 `*_param.json` 内 `inputs[0].dtype` 可证对应关系）。任一 dtype 组合实例化失败都会使整个 `binary` 目标失败——即使 fp16 那份已经编译成功。
 - **路线 B（收窄 def，接口契约未发布时）**：def.cpp 与 op_graph proto.h 的 dtype 列表全部收窄为长度 1（与 SEL 已注册组合一致），后续迭代再同步扩展。取舍：def.cpp dtype 列表同时承担"算子声明支持范围（编译期生成 binary）"与"opbuild 等长约束"两个角色；收窄后 aclnn L2 的运行时 dtype 校验列表可保留多 dtype，运行期由 `CheckDtypeValid` 拒绝未支持项。后续扩 N 组 TilingKey 时必须三处同步——def.cpp 列表、SEL、kernel 模板分支。
@@ -268,7 +268,7 @@ ccec -E -DASCENDC_TPL_PRE -I op_kernel -I op_kernel/arch35 <入口.cpp> | grep '
 - 修复后（路线 B 收窄）：清空重建全量成功，生成 kernel 二进制、`custom_opp_ubuntu_x86_64.run`（455055 字节）及 liboptiling/libcust_opapi/libcust_opsproto 等库；复跑 grep error/warning 为空、`EXIT: 0`（来源平台：950；证据等级：tool_observed）。
 - 独立 trace：DataTypeList 状态 INI 生成 9 个 dtype 组合（含非法组合），kernel 编译报 `no matching function ... 'bench_no_harness_foreach_norm_0_tilingkey'`，ld.lld 连锁缺 `_mix_aiv_27.o / _283.o / _539.o / _795.o / _1051.o / _1307.o`；改等长 DataType + 每 dtype 独立 ARGS_SEL 组后同错误消失，与 BF16 Cast 修复共同完成后 `Build completed successfully!`、产出 3 个 kernel binary（每 dtype 一个、各含 6 NORM_TYPE）（来源平台：950；证据等级：tool_observed）。
 
-#### 并入自 tpl_sel_dtype_variant_link_fail（五层全收敛路线与 TilingKey-only 收敛无效的对照实验）
+### 并入自 tpl_sel_dtype_variant_link_fail（五层全收敛路线与 TilingKey-only 收敛无效的对照实验）
 
 - **路线 F（骨架期五层全收敛单 dtype）**：除"SEL 补齐 + 空 else 占位"外，另一条实测走通的路线是把 **OpDef/proto/tiling 白名单/op_api 白名单（L0/L2）/TilingKey** 五层的 dtype 集合全部收窄为已实现集合（适用于接口契约尚未发布、迭代一只交付单 dtype 的场景）。
 - **对照实验（路线必要性证明）**：仅把 `tiling_key.h` 的 `ASCENDC_TPL_DATATYPE_DECL` 收敛为单 dtype（及 TilingKey/入口/类/SEL_PARAM 四处签名一致化）后，非 FP32 失败变体依旧存在；只有把 OpDef `.DataType({ge::DT_FLOAT})`、proto `TensorType({DT_FLOAT})`、tiling `supportedDtype = {ge::DT_FLOAT}`、L0/L2 白名单 `{DataType::DT_FLOAT}` 全链路收敛后，失败变体才消失——**变体生成集合由 OpDef dtype 列表驱动，TilingKey 声明不决定变体生成集合**。
@@ -283,7 +283,7 @@ ccec -E -DASCENDC_TPL_PRE -I op_kernel -I op_kernel/arch35 <入口.cpp> | grep '
 - ApplyAdamW（OpDef 3 dtype、SEL 只选 FP32+单缓冲）：FP16/BF16 在 FATBIN 报 `ld.lld: cannot open ..._0.o`；`-j1` 全量日志 grep 出 `kernel.cpp:27:5: error: no matching function for call to 'bench_no_harness_apply_adam_w_0_tilingkey'`；SEL 补齐 3 dtype 单缓冲组合 + `if constexpr` 占位后 3 个 kernel 全部生成、构建退出码 0（来源平台：950；证据等级：tool_observed）。
 - ForeachAddcdivScalar（五层收敛路线）：连续多轮构建失败变体只呈现 `ld.lld cannot open ..._27.o/_283.o` 与 `...json not generated`；仅收敛 TilingKey 声明后非 FP32 失败变体依旧；OpDef/proto/tiling/L0/L2 五层全收敛 FP32 后 `Build completed successfully!`，唯一变体 `.o`（10024 字节）与 run 包（446127 字节）生成（来源平台：950；证据等级：tool_observed）。
 
-#### 并入自 opdef_dtype_exceeds_tpl_sel_wrapper（template_tiling.py 机制链与 TilingData 字段分流路线）
+### 并入自 opdef_dtype_exceeds_tpl_sel_wrapper（template_tiling.py 机制链与 TilingData 字段分流路线）
 
 - **机制链补全（编译器源码直读）**：`TEMPLATE_PARAMS_LEN` 来自 template_tiling_info——由 `ASCENDC_TPL_ARGS_DECL`/`SEL` 的预处理 token 与 OpDef 的 dtype 声明**共同**解析（`template_tiling.py` 的 `extract_decl_param_options` 会读取 OpDef 输入的 dtype 列表）；OpDef 3 dtype vs SEL 1 dtype 时，SEL 内已覆盖变体 wrapper 带 `TypeFromId<...>::type` 模板实参、编译通过，未覆盖变体落入裸调用分支 → 模板推导失败 → `.o` 未生成 → FATBIN 链接失败；wrapper 同时用 `-D` 把入口函数重命名为 `<func>_<tilingKey>_tilingkey`。
 - **路线 G（单 dtype 模板参数 + 分支标识走 TilingData 字段）**：分支标识（如 downsample/global_avg/upsample）不需要编译期特化时，去掉 UINT 模板参数（`TILING_KEY`），只保留 dtype 模板参数；tilingKey 值写入 `tiling->tilingKey` 字段、kernel 侧从 TilingData 读取分支；host 侧选择调用相应收敛为 `ASCENDC_TPL_SEL_PARAM(context, dTypeX)`。取舍：CANN 9.1.0 的 `template_tiling.py` 对 UI_LIST 值串的解析（`extract_num` 用 `\d+` 抽数字）让"UI 标志位是否计入值列表"的行为不透明，去掉 UINT 模板参数可消除这一变量。

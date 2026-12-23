@@ -61,9 +61,9 @@ platforms: ["950"]
 
 ```cpp
     if (isKEqE_ == 1) {
-        // 修复: k==E 时 TopK API 产生垃圾值, 使用标量选择排序替代
+        // 修复: k==E 时 TopK API 产生垃圾值，使用标量选择排序替代
         // 注意: arch35 上 k==E 场景 SoftMax 输出 buffer 可能存在数据污染,
-        // 标量排序从 softmaxDst 读取, 尽最大努力获取正确值
+        // 标量排序从 softmaxDst 读取，尽最大努力获取正确值
         PipeBarrier<PIPE_ALL>();
         uint32_t infBits = 0xFF800000U;
         COMPUTE_T negInf = *reinterpret_cast<COMPUTE_T*>(&infBits);

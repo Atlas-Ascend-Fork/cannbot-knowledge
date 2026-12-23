@@ -137,7 +137,7 @@ for block_idx in range(pid, num_blocks, tl.num_programs(0)):
 
 **已验证的 BLOCK 配置**:
 - BLOCK_N = 64, BLOCK_M = 32 在 ascend910b1 上表现最佳
-- 可替代方向: 尝试 BLOCK_N = 128, BLOCK_M = 64 或根据具体 shape 动态选择
+- 可替代方向：尝试 BLOCK_N = 128, BLOCK_M = 64 或根据具体 shape 动态选择
 
 ### §3.3 Layer 3: 关键技巧（Agent 可参考，但实现方式可不同）
 

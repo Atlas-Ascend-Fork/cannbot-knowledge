@@ -21,7 +21,7 @@ aliases: ["CAND-PERF-NBLK-LAUNCH-DOM"]
 - 适用平台与范围：soc=Ascend950PR; cann=9.0.0; bisheng=n/a; op_class=any kernel with small per-shape row/element counts (num_rows ≤ ~8, total work < one wavefront)（卡内 applies_to 行）。
 - 验证来源：soc=Ascend950PR; cann=9.0.0 (ada_layer_norm only — single op evidence)（卡内 verified_on 行）；未验证范围：soc=Ascend910_V220 (A3 family — launch-path cost profile may differ); other op classes（卡内 unverified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.0.0; bisheng=n/a; op_class=any kernel with small per-shape row/element counts (num_rows ≤ ~8, total work < one wavefront)`
 `verified_on: soc=Ascend950PR; cann=9.0.0 (ada_layer_norm only — single op evidence)`

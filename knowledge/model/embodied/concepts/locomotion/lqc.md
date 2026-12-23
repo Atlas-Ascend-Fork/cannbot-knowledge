@@ -29,7 +29,7 @@ platforms:
 
 > 基于 IROS 2025 工作 *Learning Symmetric Legged Locomotion via State Distribution Symmetrization*（Chengrui Zhu 等）。运行依赖 **MuJoCo**（物理仿真引擎）、**FastNoise2**（噪声生成）、`EigenRand` / `exprtk`（C++ 子模块），用 conda（环境名 `lltk`）管理。
 
-### 对称化机制（State Distribution Symmetrization）
+## 对称化机制（State Distribution Symmetrization）
 
 IROS 工作的核心算法贡献是**状态分布对称化**——利用四足 / 人形机器人左右腿的镜像对称性，让策略学到对称步态。工程实现见 `lltk/utils/velocity_tracking/symmetry.py` 的 `SymmetryDef`：按对称索引对观测与动作向量做镜像重排。它以 `ex_pair`（偶对称，镜像后不变号）/ `nx_pair`（奇对称，镜像后取负，如左右横向速度）/ `cm_idx`（公共自对称分量）/ `ng_idx`（自对称取负分量）构造 `dst`（目标重排索引）与 `neg`（需取负索引）两个索引张量；对 `torch.Tensor` 即 `x[..., dst]` 取镜像再对 `neg` 维乘 `-1`。`symmetry_wrapper` 据此把策略包成 `SymmetricActor`（对称网络架构）或 `MirroredActor`（镜像世界），启用入口是 `--symmetry`：player 根据 args.symmetry 调用 symmetry_wrapper。`ppo.yml` 的 distribution 仅配置动作分布（如 init_std），不控制对称包装的启用。这是 LQC 能学到对称步态的承重机制。
 

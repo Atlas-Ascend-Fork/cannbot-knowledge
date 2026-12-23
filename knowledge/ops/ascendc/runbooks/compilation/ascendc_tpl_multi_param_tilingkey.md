@@ -75,7 +75,7 @@ ASCENDC_TPL_SEL(
 ```cpp
     // 8. 设置 TilingKey (使用 ASCENDC_TPL_SEL_PARAM)
     // 编码: DTYPE_ID(2bit) | HAS_BIAS(1bit) | IS_BIDIR(1bit) | HAS_PROJ(1bit) | IS_BATCH_FIRST(1bit)
-    // 向后兼容: 迭代一 TilingKey 值不变 (fp32+bias=4, fp32+nobias=0, fp16+bias=5, bf16+bias=6)
+    // 向后兼容：迭代一 TilingKey 值不变 (fp32+bias=4, fp32+nobias=0, fp16+bias=5, bf16+bias=6)
     uint32_t dtypeId = 0; // fp32=0, fp16=1, bf16=2
     if (dataType == ge::DT_FLOAT16) dtypeId = 1;
     else if (dataType == ge::DT_BF16) dtypeId = 2;
@@ -115,9 +115,9 @@ ASCENDC_TPL_ARGS_DECL(BenchNoHarnessLstm,
 
 // 迭代三实例化范围: 48 种 TilingKey 全模板实例化
 //   fp32: 全 16 种组合 (HAS_BIAS × IS_BIDIR × HAS_PROJ × IS_BATCH_FIRST)
-//   fp16: 全 16 种组合 (迭代三扩展, 内部 Cast fp32 计算)
-//   bf16: 全 16 种组合 (迭代三扩展, 内部 Cast fp32 计算)
-//   总计: 3 × 16 = 48 种, 覆盖全 dtype × 全分支
+//   fp16: 全 16 种组合 (迭代三扩展，内部 Cast fp32 计算)
+//   bf16: 全 16 种组合 (迭代三扩展，内部 Cast fp32 计算)
+//   总计: 3 × 16 = 48 种，覆盖全 dtype × 全分支
 ASCENDC_TPL_SEL(
     // fp32: 全分支组合 (16 种)
     ASCENDC_TPL_ARGS_SEL(
@@ -127,7 +127,7 @@ ASCENDC_TPL_SEL(
         ASCENDC_TPL_UINT_SEL(HAS_PROJ, ASCENDC_TPL_UI_LIST, 0, 1),
         ASCENDC_TPL_UINT_SEL(IS_BATCH_FIRST, ASCENDC_TPL_UI_LIST, 0, 1)
     ),
-    // fp16: 全分支组合 (16 种, 迭代三扩展)
+    // fp16: 全分支组合 (16 种，迭代三扩展)
     ASCENDC_TPL_ARGS_SEL(
         ASCENDC_TPL_UINT_SEL(DTYPE_ID, ASCENDC_TPL_UI_LIST, BENCH_LSTM_DTYPE_FP16),
         ASCENDC_TPL_UINT_SEL(HAS_BIAS, ASCENDC_TPL_UI_LIST, 0, 1),
@@ -135,7 +135,7 @@ ASCENDC_TPL_SEL(
         ASCENDC_TPL_UINT_SEL(HAS_PROJ, ASCENDC_TPL_UI_LIST, 0, 1),
         ASCENDC_TPL_UINT_SEL(IS_BATCH_FIRST, ASCENDC_TPL_UI_LIST, 0, 1)
     ),
-    // bf16: 全分支组合 (16 种, 迭代三扩展)
+    // bf16: 全分支组合 (16 种，迭代三扩展)
     ASCENDC_TPL_ARGS_SEL(
         ASCENDC_TPL_UINT_SEL(DTYPE_ID, ASCENDC_TPL_UI_LIST, BENCH_LSTM_DTYPE_BF16),
         ASCENDC_TPL_UINT_SEL(HAS_BIAS, ASCENDC_TPL_UI_LIST, 0, 1),
@@ -161,10 +161,10 @@ kernel 入口（`op_kernel/<op>_arch35.cpp` 终版，verbatim；tiling.cpp 侧�
 // coreType = AIV (非 MIX)
 //
 // 迭代二: 5 模板参数 (DTYPE_ID, HAS_BIAS, IS_BIDIR, HAS_PROJ, IS_BATCH_FIRST)
-//   - IS_BIDIR / IS_BATCH_FIRST: 运行时已支持, 模板参数用于 TilingKey 分发
-//   - HAS_PROJ: 编译期分支, 新增投影 VectorMatmul 代码路径
+//   - IS_BIDIR / IS_BATCH_FIRST: 运行时已支持，模板参数用于 TilingKey 分发
+//   - HAS_PROJ: 编译期分支，新增投影 VectorMatmul 代码路径
 //
-// 核函数参数顺序: 输入 → 输出 → workspace → tiling (固定)
+// 核函数参数顺序：输入 → 输出 → workspace → tiling (固定)
 // weightHr: 投影权重 (projSize>0 时有效)
 // ============================================================================
 template <uint32_t DTYPE_ID, uint32_t HAS_BIAS, uint32_t IS_BIDIR, uint32_t HAS_PROJ, uint32_t IS_BATCH_FIRST>

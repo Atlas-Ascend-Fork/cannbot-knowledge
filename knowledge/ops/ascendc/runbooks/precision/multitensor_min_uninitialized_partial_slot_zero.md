@@ -61,7 +61,7 @@ platforms: ["950"]
             SetFlag<HardEvent::MTE3_V>(eventIDMTE3ToV);
             WaitFlag<HardEvent::MTE3_V>(eventIDMTE3ToV);
         } else {
-            // 当前核不处理此张量: 写入中性值, 避免 MergeAndOutput 读取未初始化数据
+            // 当前核不处理此张量：写入中性值，避免 MergeAndOutput 读取未初始化数据
             // NORM_TYPE=3(max): -1e30f, NORM_TYPE=4(min): 1e30f, 其他(sum): 0.0f
             ComputeT neutralResult = 0.0f;
             if constexpr (NORM_TYPE == 3) {

@@ -39,7 +39,7 @@ copy_between_host_and_device_opapi:../torch_npu/csrc/aten/ops/op_api/CopyKernelO
 ```cpp
         // ============================================================
         // Step 1: 读取输入 (DataCopyPad CopyIn)
-        //   读取 1 个有效元素, 框架自动 padding 到 32B
+        //   读取 1 个有效元素，框架自动 padding 到 32B
         // ============================================================
         AscendC::LocalTensor<T> inLocal = inBuf_.AllocTensor<T>();
         AscendC::GlobalTensor<T> inGlobal;

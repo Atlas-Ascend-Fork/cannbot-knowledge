@@ -21,7 +21,7 @@ aliases: ["CAND-FA-VEC-D-TILE-2"]
 - 适用平台与范围：soc=Ascend910_V220 / Ascend950PR；cann=9.0.0+；op_class=fused_attention_with_large_head_dim_D ≥ 256 / FlashAttention_D_512_or_768。
 - 验证来源：cann ops-transformer FA 参考 V220 + V351 派发表（kernel 结构证据，2026-05-24 cl-fa-diff）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_V220 / Ascend950PR; cann=9.0.0+; op_class=fused_attention_with_large_head_dim_D >= 256 / FlashAttention_D_512_or_768`
 `derived-from: cann-source (FA reference V220 bn2gs1s2_b.h + V351 kernel_train, 2026-05-24 cl-fa-diff)`

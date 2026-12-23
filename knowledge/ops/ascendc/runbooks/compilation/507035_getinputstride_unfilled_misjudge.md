@@ -65,7 +65,7 @@ static NonContiguousInfo DetectContiguity(gert::TilingContext* context, uint64_t
 {
     NonContiguousInfo info;
 
-    // 如果输入不携带非连续描述信息, 则为连续
+    // 如果输入不携带非连续描述信息，则为连续
     if (!context->InputIsView(0)) {
         info.isContiguous = true;
         return info;
@@ -82,7 +82,7 @@ static NonContiguousInfo DetectContiguity(gert::TilingContext* context, uint64_t
     int64_t offset = context->GetInputOffset(0);
 
     if (strides == nullptr) {
-        // InputIsView 返回 true 但 strides 为空, 视为连续
+        // InputIsView 返回 true 但 strides 为空，视为连续
         info.isContiguous = true;
         return info;
     }
@@ -103,7 +103,7 @@ static NonContiguousInfo DetectContiguity(gert::TilingContext* context, uint64_t
 {
     NonContiguousInfo info;
 
-    // 如果输入不携带非连续描述信息, 则为连续
+    // 如果输入不携带非连续描述信息，则为连续
     if (!context->InputIsView(0)) {
         info.isContiguous = true;
         return info;
@@ -120,13 +120,13 @@ static NonContiguousInfo DetectContiguity(gert::TilingContext* context, uint64_t
     int64_t offset = context->GetInputOffset(0);
 
     if (strides == nullptr) {
-        // InputIsView 返回 true 但 strides 为空, 视为连续
+        // InputIsView 返回 true 但 strides 为空，视为连续
         info.isContiguous = true;
         return info;
     }
 
     // 检查 stride 信息是否有效 (dim_num > 0 且不全为 0)
-    // 当 AutoContiguous 被移除后, 框架可能为所有输入创建 view tensor,
+    // 当 AutoContiguous 被移除后，框架可能为所有输入创建 view tensor,
     // 但 stride 信息可能未正确填充 (dim_num=0 或全 0)
     size_t strideDimNum = strides->GetDimNum();
     bool hasValidStride = false;
@@ -139,7 +139,7 @@ static NonContiguousInfo DetectContiguity(gert::TilingContext* context, uint64_t
         }
     }
     if (!hasValidStride) {
-        // stride 信息不可用, 回退为连续判断
+        // stride 信息不可用，回退为连续判断
         info.isContiguous = true;
         return info;
     }

@@ -133,9 +133,9 @@ EOF
                                 P1[(b0 + r + halfR) * T64], cnt);
                         }
                     }
-                    PipeBarrier<PIPE_ALL>();       // 层间依赖: 每层一屏障
+                    PipeBarrier<PIPE_ALL>();       // 层间依赖：每层一屏障
                 }
-                // 跨块顺序合并（依赖链: 逐加屏障）
+                // 跨块顺序合并（依赖链：逐加屏障）
                 for (int32_t b = 1; b < 8; ++b) {
                     Add(P1[0], P1[0], P1[b * 16 * T64], cnt);
                     PipeBarrier<PIPE_ALL>();

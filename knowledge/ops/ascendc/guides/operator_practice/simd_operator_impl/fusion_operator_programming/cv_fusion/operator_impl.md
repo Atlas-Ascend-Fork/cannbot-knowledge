@@ -133,8 +133,8 @@ platforms: []
 
 Tiling策略的设计主要包括多核切分和核内切分策略。
 
--   多核切分: 根据当前核数，对输入shape的M, K, N进行多核切分，得到单核内shape大小singleCoreM, singleCoreK, singleCoreN。
--   核内切分: 根据Local Memory的大小约束，对单核内的shape大小进一步切分，得到A、B、C矩阵参与一次矩阵乘指令的shape大小baseM, baseN, baseK。切分时需要注意：GetTensorC的结果如果放在Unified Buffer（UB）上，baseM \* baseN的大小不能超出UB的限制。
+-   多核切分：根据当前核数，对输入shape的M, K, N进行多核切分，得到单核内shape大小singleCoreM, singleCoreK, singleCoreN。
+-   核内切分：根据Local Memory的大小约束，对单核内的shape大小进一步切分，得到A、B、C矩阵参与一次矩阵乘指令的shape大小baseM, baseN, baseK。切分时需要注意：GetTensorC的结果如果放在Unified Buffer（UB）上，baseM \* baseN的大小不能超出UB的限制。
 
 切分策略示意图如下，更多切分策略相关原理请参考[数据分块（Tiling）](../../matrix_advanced_api/basics.md)。
 

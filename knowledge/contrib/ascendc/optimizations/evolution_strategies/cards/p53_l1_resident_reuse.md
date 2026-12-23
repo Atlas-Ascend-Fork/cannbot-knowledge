@@ -62,7 +62,7 @@ __aicore__ inline LocalTensor<TRANS_T> LoadData(int curRow, int curCol,
 
 ## 关键修改点
 
-1. 预期收益: 消除 N 方向内循环中 Q 数据的冗余 GM→L1 搬运，搬运次数从 O(N_loops) 降为 O(1)；对于 s2BaseSize=512、N_L1_SPL...
+1. 预期收益：消除 N 方向内循环中 Q 数据的冗余 GM→L1 搬运，搬运次数从 O(N_loops) 降为 O(1)；对于 s2BaseSize=512、N_L1_SPL...
 
 ## 常见陷阱
 

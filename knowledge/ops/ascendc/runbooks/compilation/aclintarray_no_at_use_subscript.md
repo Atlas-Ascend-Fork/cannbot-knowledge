@@ -191,7 +191,7 @@ fallback 声明：该路线的代价是属性值不再直接参与校验，正�
 
 ## 后续增量（2026-09-17，并卡合并：resize_bilinear 实例与 aclFloatArray 同型覆盖）
 
-#### 并入自 aclintarray_no_at_use_operator_bracket（resize_bilinear 实例、float 元素日志告警与 aclFloatArray 覆盖）
+### 并入自 aclintarray_no_at_use_operator_bracket（resize_bilinear 实例、float 元素日志告警与 aclFloatArray 覆盖）
 
 双线性插值算子（BenchNoHarnessResizeBilinear，ascend950，CANN 9.1.0）的同类复现与补充：
 

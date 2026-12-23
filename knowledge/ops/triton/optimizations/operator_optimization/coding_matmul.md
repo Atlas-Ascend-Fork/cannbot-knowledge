@@ -68,7 +68,7 @@ def matmul_kernel(
     BLOCK_N: tl.constexpr,
     BLOCK_K: tl.constexpr,
 ):
-    # 关键:使用固定核心数启动,每个核心处理多个块
+    # 关键：使用固定核心数启动，每个核心处理多个块
     pid = tl.program_id(0)  # 核心ID: 0~num_cores-1
     NUM_BLOCKS_M = triton.cdiv(M, BLOCK_M)
     NUM_BLOCKS_N = triton.cdiv(N, BLOCK_N)
@@ -120,7 +120,7 @@ class ModelNew(torch.nn.Module):
     num_cores = 20  # Ascend 910B4有20个AI Core
     BLOCK_M, BLOCK_N, BLOCK_K = 128, 256, 256
 
-    # 关键:固定核心数启动,grid=(num_cores,)不是(NUM_BLOCKS,)
+    # 关键：固定核心数启动,grid=(num_cores,)不是(NUM_BLOCKS,)
     matmul_kernel[(num_cores,)](
         a, b, c, M, N, K, num_cores,
         BLOCK_M, BLOCK_N, BLOCK_K

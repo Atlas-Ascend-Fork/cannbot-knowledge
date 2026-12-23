@@ -37,7 +37,7 @@ DataCopy(ubTensor, gmTensor[offset], dataSize);
 
 ## 关键修改点
 
-1. 预期收益: 带宽效率提升最高 30%（32B 对齐→512B 对齐）
+1. 预期收益：带宽效率提升最高 30%（32B 对齐→512B 对齐）
 
 ## 常见陷阱
 

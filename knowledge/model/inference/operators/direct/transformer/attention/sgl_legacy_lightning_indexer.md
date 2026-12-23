@@ -1114,7 +1114,7 @@ Q两65536B槽覆盖≤512行，Key独立三槽；Q5/6 credit在当前组最后S2
                     SortedBasicBlock_[innerS1Idx * BASE_TOPK * 2 + globalTopkUbCacheIdx * s2BaseSize_ * 2],
                     reduceOutBuff, sortIndiceUbInt.template ReinterpretCast<uint32_t>(), tmpSortBuf,
                     cuS2LenVecAlign / 32);
-                // 缓存4块512或者S2结束, 需要进行精排
+                // 缓存4块512或者S2结束，需要进行精排
                 if (globalTopkUbCacheIdx == 3 || isS2End || info.isAllLoopEnd) {
                     LocalTensor<float> tt = SortedBasicBlock_[innerS1Idx * BASE_TOPK * 2];
                     // 前4块直接精排覆盖到globalTopkUb_

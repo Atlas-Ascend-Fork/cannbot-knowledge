@@ -22,7 +22,7 @@ aliases: ["CAND-FA-MICROAPI-REG-507015"]
 - 验证来源：卡内无 verified_on 行；对照证据见正文（OL-54 平凡 register elementwise 运行时干净 vs FA cube-共驻上下文 register-reduction 507015）。
 - 注意：来源文件在 CAND-FA-MICROAPI-REG-507015 之后内嵌 CAND-FA-A5-KFC-WORKSPACE 与 CAND-FA-A5-WORKSPACE-BIFURCATION 两节（custom-launch workspace 契约，均 PROVISIONAL），正文逐字节保留。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.0.0; op_class=attention (FA register-based softmax reduction)`
 

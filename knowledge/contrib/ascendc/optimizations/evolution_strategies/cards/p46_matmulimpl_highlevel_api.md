@@ -29,7 +29,7 @@ platforms:
 // === 改造前（基线）===
 ```cpp
 // 手写 ~160 行: LoadNdGmToNzL1, LoadNzL1ToZzL0A, Mmad, FixpipeNzL0cToNdGm
-// 静态 L1_PREFETCH=3, 无动态优化, 无 K 维重排
+// 静态 L1_PREFETCH=3, 无动态优化，无 K 维重排
 ```
 
 // === 改造后（优化实现）===
@@ -45,7 +45,7 @@ mm.IterateAll<true>(yGm[yOffset], false);
 
 ## 关键修改点
 
-1. 预期收益: 代码量减少 70-80%，框架自动管理 L1/L0 缓冲
+1. 预期收益：代码量减少 70-80%，框架自动管理 L1/L0 缓冲
 
 ## 常见陷阱
 

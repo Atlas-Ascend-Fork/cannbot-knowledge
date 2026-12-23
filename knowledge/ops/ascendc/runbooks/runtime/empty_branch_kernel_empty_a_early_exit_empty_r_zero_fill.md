@@ -319,7 +319,7 @@ host 侧契约（前序任务已落地、本卡 kernel 消费，摘录自 tiling
 // ============================================================================
 // EmptyKernel<T> — Empty tensor degenerate path (tilingKey=2)
 // ============================================================================
-// 空 tensor 退化路径, 无 UB 计算链、无 CopyIn/Compute/CopyOut 三级流水、
+// 空 tensor 退化路径，无 UB 计算链、无 CopyIn/Compute/CopyOut 三级流水、
 // 无跨核 SyncAll.  整个 kernel 退化为「早退 / 空转」.
 //   EMPTY_A (usedCoreNum=0): 全核早退 (blockIdx >= 0 恒成立).
 //   EMPTY_R (usedCoreNum>0): softmax 输出 shape = 输入 shape, R 轴=0 →
@@ -347,7 +347,7 @@ public:
         // EMPTY_R: usedCoreNum_>0 → 通过早退判定的核空转 (softmax 输出 0 元素,
         //   无可写 → 不执行 DuplicateEmptyROutputVf / CopyOut, no-op).
         if (AscendC::GetBlockIdx() >= static_cast<int64_t>(usedCoreNum_)) return;
-        // softmax EMPTY_R: 输出元素数=0, 无 UB 计算链, 无 CopyOut (no-op).
+        // softmax EMPTY_R: 输出元素数=0, 无 UB 计算链，无 CopyOut (no-op).
     }
 
 private:

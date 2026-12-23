@@ -21,7 +21,7 @@ aliases: ["CAND-NSA-1"]
 - 适用平台与范围：soc=Ascend910_V220 / Ascend950PR; cann=9.0.0+; op_class=fused_attention_with_high_level_matmul | matmul_lib_driven_pipeline_with_aiv_postprocess（卡内 applies_to 行）。
 - 验证来源：nsa_compress_attention (cann ops-transformer 2026-05) — top-level kernel main loop pattern（卡内 verified_on 行）；未验证范围：a5_ops (3_FusionAttention currently does NOT layer multi-phase AIV postprocess on top of high-level Matmul<>)（卡内 unverified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_V220 / Ascend950PR; cann=9.0.0+; op_class=fused_attention_with_high_level_matmul | matmul_lib_driven_pipeline_with_aiv_postprocess`
 `derived-from: cann-source (nsa-class compressed attention, 2026-05-10 multicann)`

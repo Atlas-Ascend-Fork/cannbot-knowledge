@@ -157,7 +157,7 @@ static std::vector<torch::Tensor> forward_npu(
         if (bias_acl) { aclDestroyTensor(bias_acl); }
         if (w_acl) { aclDestroyTensor(w_acl); }
         if (x_acl) { aclDestroyTensor(x_acl); }
-        // 注意: 不调用 aclDestroyAclOpExecutor — CANN 9.1.0 中 CommonOpExecutorRun
+        // 注意：不调用 aclDestroyAclOpExecutor — CANN 9.1.0 中 CommonOpExecutorRun
         // 已内部管理 executor 资源，手动释放会导致 double free
 
         return ret == ACL_SUCCESS ? 0 : 1;

@@ -21,7 +21,7 @@ aliases: ["CAND-FA-CV-13"]
 - 适用平台与范围：卡内无 applies_to 行；适用条件见正文（reshape+matmul+dynamic-quant 可融合的算子；L1 预算约束 K ≤ L1_size/(element_size×2)，超出需分 tile）。
 - 验证来源：cv-agent reshape_matmul_rowwise_quant_int8 kernel（reshape view → mm → dynamic_quant 单 kernel）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `verified_on: cv-agent reshape_matmul_rowwise_quant_int8 kernel (reshape view → mm → dynamic_quant, all in one kernel)`
 

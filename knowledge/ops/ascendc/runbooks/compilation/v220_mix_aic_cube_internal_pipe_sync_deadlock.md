@@ -21,7 +21,7 @@ aliases: ["CAND-PA-V220-MIX-AIC-SYNC-INFRA-GAP"]
 - 适用平台与范围：soc=Ascend910_9382 (V220 A2/A3); cann=9.0.0+; op_class=mixed_aic_aiv_pattern_a_tile_mmad; macro=KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_2)（卡内 applies_to 行）。
 - 验证来源：a5_ops:3_FusionAttention kw-3/kw-4/kw-5 iter chain 2026-05-21 — 4 distinct sync schemes tested over 4 worker iters; ALL produce identical silent-hang at torch.npu.synchronize()（卡内 verified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_9382 (V220 A2/A3); cann=9.0.0+; op_class=mixed_aic_aiv_pattern_a_tile_mmad; macro=KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_MIX_AIC_1_2)`
 `verified_on: a5_ops:3_FusionAttention kw-3/kw-4/kw-5 iter chain 2026-05-21 — 4 distinct sync schemes tested over 4 worker iters; ALL produce identical silent-hang at torch.npu.synchronize()`
@@ -64,7 +64,7 @@ Three layer transitions across the chain (each iter peeled one layer): Layer 1 (
 
 **HYPOTHESIS STATUS UPDATED 2026-05-23 — V220 Pattern C status UNVERIFIED (NOT closed); A5/V351 cross-arch probe (commit `56444ff8`) invalidated V220 Pattern A as cross-arch finding**:
 
-#### Prior (PR #117, 2026-05-22) claim — partially RETRACTED 2026-05-23
+### Prior (PR #117, 2026-05-22) claim — partially RETRACTED 2026-05-23
 
 PR #117 codified my V220 Pattern C probe as "Class B falsification — Pattern C structurally blocked on V220" and authored the verdict "all 3 V220 mixed AIC+AIV patterns now empirically falsified". **Both claims are now flagged for re-examination per main agent's A5/V351 probe finding (commit `56444ff8` 2026-05-23)**:
 
@@ -74,27 +74,27 @@ PR #117 codified my V220 Pattern C probe as "Class B falsification — Pattern C
 
 3. **CAND-FA-MULTI-LAUNCH-PERF-GAP V220 "real ceiling at 0.014× CANN" claim still holds via Pattern A falsification alone** (no Pattern C contribution needed); but the phrasing "multi-launch is FORCED architecture" was too strong — should be "multi-launch is the path of least resistance given Pattern A's confirmed V220 deadlock; Pattern C on V220 remains genuinely unverified due to probe-design defect".
 
-#### A5/V351 cross-arch finding (commit `56444ff8` 2026-05-23) — confirmed by main agent's `probe_a5_v300_fa_sync`
+### A5/V351 cross-arch finding (commit `56444ff8` 2026-05-23) — confirmed by main agent's `probe_a5_v300_fa_sync`
 
 Pattern A on V351/Ascend950PR_9579 + CANN B103 runs clean (0.036ms, bit-exact, 3 deterministic trials). V220 Pattern A deadlock does NOT reproduce on V351. This invalidates any "V220 → V351 inheritance" of mixed-mode-deadlock assumption. See PB-34's new `verified_does_not_reproduce_on: V351` line.
 
-#### Current status
+### Current status
 
 - **V220**: Pattern A confirmed deadlocking (PB-34/PB-35 valid). Pattern B/C status — Pattern B unwound for unrelated reasons; Pattern C UNVERIFIED (probe was misdesigned). Multi-launch architecture remains the practical V220 choice given Pattern A block, but the door is NOT formally closed on Pattern C.
 - **V351**: Pattern A runs clean. Single-launch fused FA is **viable on V351**. Use single-launch architecture for any V351 / A5 fused-attention port.
 - **Real V220 ceiling**: 0.014× CANN @ S=1024 (PR #114 measured) stays correct, supported by Pattern A deadlock (PB-34) — does NOT rely on Pattern C "falsification".
 
-#### Follow-up needed (genuine V220 Pattern C falsification)
+### Follow-up needed (genuine V220 Pattern C falsification)
 
 A correctly-designed V220 Pattern C probe must use cross-core sync (`CrossCoreSetFlag<0x2>(flagId)` on AIC + `CrossCoreWaitFlag<0x2>(flagId)` on AIV), not `HardEvent`-based intra-core sync. The original PR #116 probe source at `docs/design/fa_delta5_pattern_c_probe_snapshot/probe_pattern_c_kernel.h` is **invalidated as a Pattern C reproducer**; future probe should follow PB-35's reserved-flag-IDs convention (cross-core flags 0..3, cube-internal events ≥4 if pipe sync also needed). Cost: ~60-90 min for proper probe.
 
-#### Cost paid for this codification
+### Cost paid for this codification
 
 - PR #117 (~45 min) shipped a partially-wrong claim that was caught + corrected within ~3h by main's A5 probe.
 - Net KB still benefits from the negative finding (probe-design defect is a learned lesson, codified below), even though the original "falsified" claim was wrong.
 - **Lesson per OL-175**: probe-result codification needs probe-design-validation step. My V220 Class B hang shape (silent timeout, no error) is identical to a misdesigned-sync probe AND a real cross-core deadlock — they're not distinguishable without checking sync intrinsic semantics first.
 
-#### Cross-ref
+### Cross-ref
 
 - CAND-FA-MULTI-LAUNCH-PERF-GAP §5（A5Ops 绑定外部引用；本语料未收录目标） (re-scoped 2026-05-23 to V220-only; V351 has different path)
 - PB-34, PB-35 (still valid Pattern A V220-only falsifications)

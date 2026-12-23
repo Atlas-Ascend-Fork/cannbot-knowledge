@@ -108,6 +108,6 @@ GDN通过MambaCacheEntry声明conv_state [K-1,conv_dim]与ssm_state [v_heads,Dv,
 - [ascendc](../frameworks/ascendc.md)
 - [pypto](../frameworks/pypto.md)
 - [mtp-speculative-decoding](../techniques/mtp_speculative_decoding.md)
-- [deltanet-pretrain](../../../training/guides/recipes/deltanet_pretrain.md)（跨域·训练：训练侧 DeltaNet(Delta Rule)样例,推理侧为 Gated DeltaNet）
+- [deltanet-pretrain](../../../training/guides/recipes/deltanet_pretrain.md)（跨域·训练：训练侧 DeltaNet(Delta Rule)样例，推理侧为 Gated DeltaNet）
 - [gdn-chunk-kernels](../../../training/concepts/kernels/gdn_chunk_kernels.md)（跨域·训练：GDN chunk-parallel 训练算子族，Prefill ChunkGDN 语义在 MindSpeed Triton 上的前/反向实现）
 - [gated-deltanet-train](../../../training/concepts/modules/gated_deltanet_train.md)（训练侧 GDN 部署：chunk/Flash 后端 + GDN 上下文并行）

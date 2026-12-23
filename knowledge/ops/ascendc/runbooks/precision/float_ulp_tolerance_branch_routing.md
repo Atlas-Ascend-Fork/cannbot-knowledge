@@ -75,7 +75,7 @@ UT 中的固化写法（verbatim，节选自 tiling 分支边界测试）：
 TEST_F(BenchNoHarnessExpTilingBranchTest, branch_1_000001_float_precision_routes_to_branch3)
 {
     float base = 1.000001f;
-    // 验证 float 精度: 实际 diff < 1e-6
+    // 验证 float 精度：实际 diff < 1e-6
     float diff = std::fabs(base - 1.0f);
     cout << "[INFO] 1.000001f actual=" << base << " diff=" << diff
          << " < 1e-6=" << (diff < 1e-6f ? "true" : "false") << endl;

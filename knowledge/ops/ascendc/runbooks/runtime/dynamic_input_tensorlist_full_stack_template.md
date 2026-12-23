@@ -145,7 +145,7 @@ static ge::graphStatus BenchNoHarnessForeachNormTilingFunc(gert::TilingContext* 
         totalElem += elemCount;
     }
 
-    // 4. 获取 scalar (从输入张量, 这里仅在 tiling 阶段不读值, 由 kernel 读取)
+    // 4. 获取 scalar (从输入张量，这里仅在 tiling 阶段不读值，由 kernel 读取)
     // scalar 是 REQUIRED_INPUT (index 1), tiling 阶段不读值
     // NORM_TYPE 在骨架阶段固定为 2 (L2 范数)
     float scalarVal = 2.0f;  // 固定 L2
@@ -245,7 +245,7 @@ ASCENDC_TPL_ARGS_DECL(BenchNoHarnessForeachNorm,
     ASCENDC_TPL_UINT_DECL(NORM_TYPE, 8, ASCENDC_TPL_UI_LIST, 0, 1, 2, 3, 4, 5)
 );
 
-// 骨架阶段: 仅 FP32 + NORM_TYPE=2
+// 骨架阶段：仅 FP32 + NORM_TYPE=2
 ASCENDC_TPL_SEL(
     ASCENDC_TPL_ARGS_SEL(
         ASCENDC_TPL_DATATYPE_SEL(D_T_X, C_DT_FLOAT),

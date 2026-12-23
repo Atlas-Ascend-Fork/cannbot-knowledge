@@ -48,7 +48,7 @@ AscendC::Matmul<A_TYPE, B_TYPE, C_TYPE, BIAS_TYPE, MM_CFG> matmulPreload;
 
 ## 关键修改点
 
-1. 预期收益: 根据 bottleneck 选择最优调度模板，减少 MTE2 次数、缩短间隙并提升搬运与计算重叠度。
+1. 预期收益：根据 bottleneck 选择最优调度模板，减少 MTE2 次数、缩短间隙并提升搬运与计算重叠度。
 
 ## 常见陷阱
 

@@ -112,7 +112,7 @@ struct OpWorkspace {
 
     ~OpWorkspace() {
         // aclDestroyTensorList 会销毁其包含的 aclTensor，因此：
-        // - 列表已创建时: 仅销毁列表 (列表负责销毁内部 tensor)
+        // - 列表已创建时：仅销毁列表 (列表负责销毁内部 tensor)
         // - 列表未创建时 (创建失败): 逐个销毁 tensor
         if (x1_list) { aclDestroyTensorList(x1_list); x1_list = nullptr; }
         else { for (auto* t : x1_tensors) { if (t) aclDestroyTensor(t); } }
@@ -126,7 +126,7 @@ struct OpWorkspace {
     }
 };
 
-// 第一阶段: 创建 aclTensor/aclTensorList + GetWorkspaceSize
+// 第一阶段：创建 aclTensor/aclTensorList + GetWorkspaceSize
 OpWorkspace* OpGetWorkspace(
     const std::vector<torch::Tensor>& x1_contig,
     const std::vector<torch::Tensor>& x2_contig,
@@ -183,7 +183,7 @@ OpWorkspace* OpGetWorkspace(
     return ws;
 }
 
-// 第二阶段: 执行算子
+// 第二阶段：执行算子
 aclnnStatus OpExecute(OpWorkspace* ws, void* workspace_ptr, aclrtStream stream) {
     if (!ws || !ws->executor) {
         return ACL_ERROR_INVALID_PARAM;

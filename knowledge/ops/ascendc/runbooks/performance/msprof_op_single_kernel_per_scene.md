@@ -79,7 +79,7 @@ using float16_t = _Float16;
 #define LOG_PRINT(fmt, ...) printf(fmt "\n", ##__VA_ARGS__)
 
 // ============================================================================
-// 辅助: 计算shape元素数
+// 辅助：计算shape元素数
 // ============================================================================
 static int64_t GetShapeSize(const std::vector<int64_t>& shape) {
     if (shape.empty()) return 1;  // 0 维标量
@@ -99,7 +99,7 @@ static std::vector<int64_t> ComputeStrides(const std::vector<int64_t>& shape) {
 }
 
 // ============================================================================
-// 创建 aclTensor (设备内存, 预填充数据)
+// 创建 aclTensor (设备内存，预填充数据)
 // ============================================================================
 static int CreateAclTensorFp16(const std::vector<int64_t>& shape,
                                void** deviceAddr, aclTensor** tensor) {
@@ -132,7 +132,7 @@ static int CreateAclTensorFp16(const std::vector<int64_t>& shape,
 }
 
 // ============================================================================
-// 创建输出 aclTensor (设备内存, 零初始化)
+// 创建输出 aclTensor (设备内存，零初始化)
 // ============================================================================
 static int CreateOutputAclTensorFp16(const std::vector<int64_t>& shape,
                                      void** deviceAddr, aclTensor** tensor) {
@@ -194,7 +194,7 @@ static PerfScene MakeScene1() {
 
 // 场景2: STRIDED_POS [1024,1024] fp16 strides=[2,2]
 //   输出=[512,512], 最内层 srcStride=2 → TilingKey 2
-//   搬运量: 读 1024*1024*2=2MB(间隔读), 写 512*512*2=0.5MB
+//   搬运量：读 1024*1024*2=2MB(间隔读), 写 512*512*2=0.5MB
 static PerfScene MakeScene2() {
     PerfScene s;
     s.name = "scene2_STRIDED_POS";
@@ -216,8 +216,8 @@ static PerfScene MakeScene2() {
 // 场景3: STRIDED_NEG [1048576] fp16 strides=[-1], begin_mask=1, end_mask=1
 //   begin_mask=1(负步长→begin=dimSize-1), end_mask=1(负步长→end=-1, 含索引0)
 //   输出=[1048576], 最内层 srcStride=-1 → TilingKey 3
-//   等价于 x[::-1]（完整逆序），搬运量: 读 2MB, 写 2MB
-//   注: 任务原文为 [1024] fp16，但 2KB 数据量过小（头开销占比 >90%），
+//   等价于 x[::-1]（完整逆序），搬运量：读 2MB, 写 2MB
+//   注：任务原文为 [1024] fp16，但 2KB 数据量过小（头开销占比 >90%），
 //   改用 1M 元素 (2MB) 以获得稳定的带宽利用率测量。
 static PerfScene MakeScene3() {
     PerfScene s;
@@ -247,7 +247,7 @@ static bool RunScene(const PerfScene& scene, aclrtStream stream, int loopCount) 
     LOG_PRINT("循环次数: %d", loopCount);
     LOG_PRINT("========================================");
 
-    // 1. 创建输入/输出 tensor (在循环外, 避免内存分配影响)
+    // 1. 创建输入/输出 tensor (在循环外，避免内存分配影响)
     void* x_dev = nullptr;
     void* y_dev = nullptr;
     aclTensor* x_tensor = nullptr;
@@ -264,7 +264,7 @@ static bool RunScene(const PerfScene& scene, aclrtStream stream, int loopCount) 
         return false;
     }
 
-    // 2. 创建 aclIntArray (在循环外, 复用)
+    // 2. 创建 aclIntArray (在循环外，复用)
     aclIntArray* begin_arr = aclCreateIntArray(scene.begin.data(), scene.begin.size());
     aclIntArray* end_arr = aclCreateIntArray(scene.end.data(), scene.end.size());
     aclIntArray* strides_arr = aclCreateIntArray(scene.strides.data(), scene.strides.size());
@@ -286,7 +286,7 @@ static bool RunScene(const PerfScene& scene, aclrtStream stream, int loopCount) 
         return false;
     }
     // 释放这个探针 executor (后续循环中重新创建)
-    // 注意: 标准做法是每次调用都 GetWorkspaceSize + aclnn，此处为了性能测试的公平性，
+    // 注意：标准做法是每次调用都 GetWorkspaceSize + aclnn，此处为了性能测试的公平性，
     //       每次循环都走完整两段式流程
 
     LOG_PRINT("workspaceSize = %lu bytes", workspaceSize);
@@ -304,7 +304,7 @@ static bool RunScene(const PerfScene& scene, aclrtStream stream, int loopCount) 
         }
     }
 
-    // 5. 性能循环: 完整两段式调用
+    // 5. 性能循环：完整两段式调用
     LOG_PRINT("开始性能循环...");
     for (int i = 0; i < loopCount; i++) {
         uint64_t ws = 0;

@@ -68,7 +68,7 @@ MIX 模式的 `mix_aic` 编译任务里，`ASCENDC_TPL_DATATYPE_DECL(D_T, ..., A
 // op_kernel/bench_no_harness_gru_arch35.cpp（回退形态）
 #include "arch35/bench_no_harness_gru.h"
 
-// 迭代一: 非模板 kernel 函数 (ASCENDC_TPL 在 MIX 模式下有兼容性问题, 见 issues/)
+// 迭代一：非模板 kernel 函数 (ASCENDC_TPL 在 MIX 模式下有兼容性问题，见 issues/)
 __global__ __aicore__ void bench_no_harness_gru(
     GM_ADDR x, GM_ADDR weight_ih, GM_ADDR weight_hh,
     GM_ADDR bias_ih, GM_ADDR bias_hh, GM_ADDR h0,
@@ -78,7 +78,7 @@ __global__ __aicore__ void bench_no_harness_gru(
     REGISTER_TILING_DEFAULT(BenchNoHarnessGruTilingData);
     GET_TILING_DATA_WITH_STRUCT(BenchNoHarnessGruTilingData, tilingData, tiling);
 
-    // 迭代一: 固定 fp32 + no_bias
+    // 迭代一：固定 fp32 + no_bias
     NsBenchNoHarnessGru::BenchNoHarnessGru<float, 0> op;
     op.Init(x, weight_ih, weight_hh, bias_ih, bias_hh, h0,
             y, hn, workspace, &tilingData);
@@ -110,7 +110,7 @@ ASCENDC_TPL_ARGS_DECL(BenchNoHarnessGru,
     ASCENDC_TPL_UINT_DECL(HAS_BIAS, 8, ASCENDC_TPL_UI_LIST, 0, 1)
 );
 
-// 迭代一: 仅实例化 fp32 (TilingKey=0,1), fp16/bf16 在迭代三添加
+// 迭代一：仅实例化 fp32 (TilingKey=0,1), fp16/bf16 在迭代三添加
 ASCENDC_TPL_SEL(
     ASCENDC_TPL_ARGS_SEL(
         ASCENDC_TPL_DATATYPE_SEL(D_T, C_DT_FLOAT),
@@ -133,7 +133,7 @@ ASCENDC_TPL_ARGS_DECL(BenchNoHarnessGru,
     ASCENDC_TPL_UINT_DECL(HAS_BIAS, 1, ASCENDC_TPL_UI_LIST, 0, 1)
 );
 
-// 迭代一: 仅实例化 fp32 (DTYPE_ID=0), fp16/bf16 在迭代三添加
+// 迭代一：仅实例化 fp32 (DTYPE_ID=0), fp16/bf16 在迭代三添加
 ASCENDC_TPL_SEL(
     ASCENDC_TPL_ARGS_SEL(
         ASCENDC_TPL_UINT_SEL(DTYPE_ID, ASCENDC_TPL_UI_LIST, BENCH_GRU_DTYPE_FP32),

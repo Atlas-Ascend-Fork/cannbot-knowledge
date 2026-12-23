@@ -60,7 +60,7 @@ platforms: ["950"]
     inverse = inverse.flatten()
     # 浮点 -0.0 归一化为 +0.0 (对标 C++ golden NormalizeZero + NPU 行为)
     # IEEE 754: (-0.0) + (+0.0) = +0.0 (round-to-nearest 模式)
-    # torch.unique 的 ±0 sign 选择不稳定, 需显式归一化保证 bit-exact 一致
+    # torch.unique 的 ±0 sign 选择不稳定，需显式归一化保证 bit-exact 一致
     if y.dtype.is_floating_point:
         y = y + 0.0
     if return_inverse:
@@ -71,7 +71,7 @@ platforms: ["950"]
 并补一个专门触发 -0 的 golden 自测（该输入下 torch.unique 原始输出含 -0.0，验证归一化后为 +0.0）：
 
 ```python
-    # -0 归一化验证: 此输入下 torch.unique 原始输出含 -0.0 (bit 0x8000),
+    # -0 归一化验证：此输入下 torch.unique 原始输出含 -0.0 (bit 0x8000),
     # golden 需归一化为 +0.0 (bit 0x0000) 以匹配 NPU 行为
     x_fp16_negzero = torch.tensor(
         [-0.0, 0.0, 1.0, 1.0, 0.0, -0.0, 1.0, 1.0,

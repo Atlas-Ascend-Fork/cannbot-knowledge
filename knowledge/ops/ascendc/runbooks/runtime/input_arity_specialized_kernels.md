@@ -21,7 +21,7 @@ aliases: ["CAND-FA-CV-12"]
 - 适用平台与范围：卡内无 applies_to 行；适用条件见正文 When to use / When NOT to use 段（输入数可变但有界且编译期已知的算子：concat/stack/N 元 elementwise）。
 - 验证来源：cv-agent concat_dv2 4-kernel 架构（dim0_1/2/3/4 inputs + 共享 base class）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `verified_on: cv-agent concat_dv2 4-kernel architecture (dim0_1/2/3/4 inputs) with shared common base class`
 

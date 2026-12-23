@@ -21,7 +21,7 @@ aliases: ["CAND-FA-CV-5"]
 - 适用平台与范围：soc=Ascend910_9382 (V220)；cann=9.0.0；op_class=block_sparse_attention_without_cross_block_interaction；HARD GUARD：仅当每个 Q 块恰好 1 个 KV 块（Skv ≤ block_size）时适用，标准 SDPA/FA 多 KV 块场景禁用（须用 CAND-FA-CV-1）。
 - 验证来源：cv-agent stock block_sparse_attention 设计文档记录该 pattern；DS 未独立运行时验证；V351/A5 未验证（unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_9382 (V220); cann=9.0.0; op_class=block_sparse_attention_without_cross_block_interaction`
 `derived-from: cv-agent tile2asc block_sparse_attention design (block_level + kernel)`

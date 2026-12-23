@@ -21,7 +21,7 @@ aliases: ["CAND-PP85"]
 - 适用平台与范围：soc=Ascend950PR; cann=9.0.0; bisheng=n/a; op_class=dynamic-quant-fused（卡内 applies_to 行）。
 - 验证来源：soc=Ascend950PR; cann=9.0.0（卡内 verified_on 行）；未验证范围：soc=Ascend910_V220 (A3 chip family — torch_npu fused-op behavior may differ across chip families; re-probe before relying on this divergence on A3)（卡内 unverified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.0.0; bisheng=n/a; op_class=dynamic-quant-fused`
 `verified_on: soc=Ascend950PR; cann=9.0.0`

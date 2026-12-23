@@ -23,7 +23,7 @@ platforms: ["310p"]
 源码里对应的是 softmax 的行统计段（每个 unit、每个 pass 都执行一次）：
 
 ```cpp
-            // ---- pass 尾: 行 max 折半 → rm[] → -rm 广播块 ----
+            // ---- pass 尾：行 max 折半 → rm[] → -rm 广播块 ----
             for (int32_t r = 0; r < T64; ++r) {
                 LocalTensor<float> rr = rmax[r * T64];
                 Max(rr, rr, rr[32], 32);
@@ -59,7 +59,7 @@ platforms: ["310p"]
 **before（逐行 6 步折半 Max + 标量 GetValue + Duplicate）**
 
 ```cpp
-            // ---- pass 尾: 行 max 折半 → rm[] → -rm 广播块 ----
+            // ---- pass 尾：行 max 折半 → rm[] → -rm 广播块 ----
             for (int32_t r = 0; r < T64; ++r) {
                 LocalTensor<float> rr = rmax[r * T64];
                 Max(rr, rr, rr[32], 32);

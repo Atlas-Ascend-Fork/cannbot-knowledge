@@ -146,7 +146,7 @@ fi
 
 ## 后续增量（2026-09-17，并卡合并：config.ini 证据、三目录依赖面、链接期形态与 RUNPATH 优先级）
 
-#### 并入自 symbol_lookup_error_wrong_vendor_lib_dir（GRU 实例、load_priority 证据与字母序命中形态）
+### 并入自 symbol_lookup_error_wrong_vendor_lib_dir（GRU 实例、load_priority 证据与字母序命中形态）
 
 - **命中顺序的另一种形态**：GRU 算子示例（CANN 9.2.0）的 `find ... | head -1` 按字母序命中 `BenchHarnessApplyRotaryPosEmb`（大写 B 排前）——多 vendor 环境里 head -1 的结果由目录遍历/字母序决定，哪个 vendor 排前是环境事实，失败模式相同（undefined symbol aclnnXxx）。
 - **config.ini 旁证**：`opp/vendors/config.ini` 的 `load_priority=bench_no_harness_gru_custom,BenchHarnessApplyRotaryPosEmb,BenchHarnessApplyAdamW,custom_ops` 列出全部共存 vendor——联调环境装多个 vendor 时先 `cat config.ini` 明确"哪些库会同名共存"。
@@ -172,7 +172,7 @@ fi
 - `nm -D` 确认 `aclnnBenchNoHarnessGru` / `aclnnBenchNoHarnessGruGetWorkspaceSize` 均在 `bench_no_harness_gru_custom` 的 libcust_opapi.so 中以 T 导出（来源平台：950；证据等级：tool_observed）。
 - 修复后同一示例 PASS：y/hn 输出数值正常（S=10 B=4 inputSize=32 hiddenSize=16），执行结果 PASS（来源平台：950；证据等级：tool_observed）。
 
-#### 并入自 multi_vendor_lib_dir_find_head1_mispick（GE 图模式三目录依赖面与 ldd 探针）
+### 并入自 multi_vendor_lib_dir_find_head1_mispick（GE 图模式三目录依赖面与 ldd 探针）
 
 - **三目录依赖面（图模式完整运行期依赖）**：`$ASCEND_HOME_PATH/opp/vendors/<vendor_name>/` 下除 `op_api/lib`（aclnn 接口符号所在 libcust_opapi.so）外，GE 图模式运行还需要 `op_proto/lib/linux/x86_64`（REG_OP 注册库 libcust_opsproto_rt2.0.so）与 `op_impl/ai_core/tbe/op_tiling/lib/linux/x86_64`（tiling 库）——只导出 op_api 时图模式找不到算子注册。三个目录都应按本算子 vendor 名确定性拼接（架构段按主机实测 x86_64，aarch64 未验证）：
 
@@ -191,7 +191,7 @@ VENDOR_TILING_LIB_DIR="${ASCEND_HOME_PATH}/opp/vendors/${VENDOR_NAME}/op_impl/ai
 - 修复后：`VENDOR_LIB_DIR` 按名命中 `.../vendors/<本算子>_custom/op_api/lib`，`bash run.sh --eager` 全流程执行结果 PASS（dynamic_quant：y int8 与 scale fp32 输出正常；sigmoid：aclnn 示例编译运行通过）（来源平台：950；证据等级：tool_observed）。
 - 同一脚本图模式：`VENDOR_PROTO_DIR` 按名命中 `op_proto/lib/linux/x86_64`，`bash run.sh --graph` 执行结果 PASS（来源平台：950；证据等级：tool_observed）。
 
-#### 并入自 multi_vendor_libcust_opapi_misdetection（链接期 undefined reference 形态、CMake glob 误选与 RUNPATH 优先级）
+### 并入自 multi_vendor_libcust_opapi_misdetection（链接期 undefined reference 形态、CMake glob 误选与 RUNPATH 优先级）
 
 - **链接期形态（第三种表现）**：ST 工程 Real 模式链接期即失败——`/usr/bin/ld: ... undefined reference to 'aclnnBenchNoHarnessGcdGetWorkspaceSize' / 'aclnnBenchNoHarnessGcd'`（int/int64 模板实例共 6 处），`collect2: error: ld returned 1 exit status`。成因是 CMake 侧 `file(GLOB .../vendors/*/op_api/lib/libcust_opapi.so)` 取第一个候选（字母序 adaptive_avg_pool_3d 排前）做链接库。
 - **ELF 优先级规则（运行期形态的机制补全）**：`LD_LIBRARY_PATH` 的优先级**高于**可执行文件自身的 RUNPATH——即使二进制 RUNPATH 正确指向本算子 vendor，脚本注入的错误路径仍会遮蔽正确库（`readelf -d` 看 RUNPATH、带/不带脚本环境各跑一次 `ldd` 对比解析目录即可证明）。叠加因素：`-DCMAKE_SKIP_RPATH=TRUE` 会把 CMakeLists 中指向正确库目录的 rpath 一并禁用。

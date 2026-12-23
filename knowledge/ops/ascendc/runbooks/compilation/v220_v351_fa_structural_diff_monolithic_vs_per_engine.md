@@ -21,7 +21,7 @@ aliases: ["CAND-V220-V351-FA-DIFF-1"]
 - 适用平台与范围：soc=Ascend910_V220 ↔ Ascend950PR cross-arch port; cann=9.0.0+; op_class=fused_attention_port_a3_to_a5 / FlashAttention_arch22_to_arch35。
 - 验证来源：cann ops-transformer FA reference V220 + V351 top-level Process structure + entry macros + template_tiling_key dispatch tables（卡内 verified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_V220 ↔ Ascend950PR cross-arch port; cann=9.0.0+; op_class=fused_attention_port_a3_to_a5 / FlashAttention_arch22_to_arch35`
 `derived-from: cann-source (FA reference V220 arch22/* + V351 arch35/*, 2026-05-24 cl-fa-diff)`

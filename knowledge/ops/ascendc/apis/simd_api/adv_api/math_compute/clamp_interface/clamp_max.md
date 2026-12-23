@@ -88,7 +88,7 @@ source_headers:
 ```
 // dstLocal: 存放计算结果的Tensor
 // srcLocal: 参与计算的输入Tensor
-// sharedTmpBuffer: 临时缓存,内部复杂计算时存储中间变量
+// sharedTmpBuffer: 临时缓存，内部复杂计算时存储中间变量
 // 输入shape信息为128，scalar为2，参与计算元素为128
 AscendC::ClampMax<half>(dstLocal, srcLocal, sharedTmpBuffer, static_cast<half>(2), 128);
 ```

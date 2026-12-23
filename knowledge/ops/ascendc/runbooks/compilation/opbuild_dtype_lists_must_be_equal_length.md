@@ -330,7 +330,7 @@ R9 边界：op_graph `REG_OP`（proto）侧的"同一 input 各 dtype 字节数�
 
 ## 后续增量（2026-09-17，并卡合并：gather 18 组合形态与 CrossEntropyLoss 9 组合形态）
 
-#### 并入自 opbuild_dtype_size_zero_datatype_lists（gather 算子 18 组合形态、Format 对照证伪与二进制定位探针）
+### 并入自 opbuild_dtype_size_zero_datatype_lists（gather 算子 18 组合形态、Format 对照证伪与二进制定位探针）
 
 独立 trace（torch.gather 语义算子：数据源 x 支持 6 种 dtype、索引 index 支持 3 种、输出 y 跟随 x，合法组合 6×3=18 种；Ascend950PR + CANN 9.1.0）：
 
@@ -346,12 +346,12 @@ R9 边界：op_graph `REG_OP`（proto）侧的"同一 input 各 dtype 字节数�
 - 中间对照（假设证伪）：Format/UnknownShapeFormat 扩为与各自 DataType 等长（6/3/6 项）后重建，报错逐字相同（来源平台：950；证据等级：tool_observed）。
 - 修复后终态：opbuild 通过（cust_optiling/cust_opapi/cust_op_proto/ascendc_kernels 四 target 正常进入编译），kernel 二进制 18 个 `.o`（= 6 x dtype × 3 index dtype 合法组合），自定义算子包 `custom_opp_ubuntu_x86_64.run`（474542 字节）打包成功（来源平台：950；证据等级：tool_observed）。
 
-#### 并入自 opdef_datatype_list_length_mismatch（CrossEntropyLoss 9 组合形态与模板 zip 旁证）
+### 并入自 opdef_datatype_list_length_mismatch（CrossEntropyLoss 9 组合形态与模板 zip 旁证）
 
 独立 trace（交叉熵损失类算子 BenchNoHarnessCrossEntropyLoss，`cmake -DASCEND_COMPUTE_UNIT=ascend950 ..`；Ascend950PR + CANN 9.1.0）：
 
 - 三个端口列表长度 3/5/3 互不相等（input 3 dtype、target 5 dtype、loss 3 dtype，把各端口当"该端口支持的 dtype 集合"独立罗列）→ 同款报错。
-- 修复为 9 组索引对齐展开（合法组合 = 3 种输入 dtype × 3 种标签形态：FP32/FP16/BF16 × {INT32 硬标签, INT64 硬标签, 与输入同 dtype 软标签}，输出 dtype 恒等于输入 dtype），`target` 列表按索引写成 `{INT32, INT64, FLOAT, INT32, INT64, FLOAT16, INT32, INT64, BF16}`。
+- 修复为 9 组索引对齐展开（合法组合 = 3 种输入 dtype × 3 种标签形态：FP32/FP16/BF16 × {INT32 硬标签, INT64 硬标签，与输入同 dtype 软标签}，输出 dtype 恒等于输入 dtype），`target` 列表按索引写成 `{INT32, INT64, FLOAT, INT32, INT64, FLOAT16, INT32, INT64, BF16}`。
 - 模板旁证：add_example 参考模板中三个端口都是等长的 2 元素列表，zip 出 `FLOAT+FLOAT→FLOAT`、`INT32+INT32→INT32` 两组——模板本身就是"等长 zip"写法的官方示例，可作对照锚点。
 - 软标签组合（索引 2/5/8）在该阶段只编译、未实现运行路径，上板行为未验证（并入边界）。
 

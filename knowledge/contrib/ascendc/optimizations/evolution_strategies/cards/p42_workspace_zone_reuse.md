@@ -38,7 +38,7 @@ LocalTensor<float> xSquareLocal = wsLocal[xSquareLocalOffset];
 
 ## 关键修改点
 
-1. 预期收益: 一块 buffer 服务多个计算阶段，最大化 UB 利用率
+1. 预期收益：一块 buffer 服务多个计算阶段，最大化 UB 利用率
 
 ## 常见陷阱
 

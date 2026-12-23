@@ -21,7 +21,7 @@ aliases: ["CAND-RAU-1"]
 - 适用平台与范围：any SoC with public AscendC VEC Max/Sub/Exp/Mul/Add/Div; cann=9.0.0+; op_class=online_softmax / streaming_normalization / fused_softmax_matmul / ring_attention（卡内 applies_to 行）。
 - 验证来源：cann ops-transformer/attention/ring_attention_update SBH + TND variants (source-structure-only; no a5_ops measurement)（卡内 verified_on 行）；未验证范围：a5_ops（卡内 unverified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: any SoC with public AscendC VEC Max/Sub/Exp/Mul/Add/Div; cann=9.0.0+; op_class=online_softmax / streaming_normalization / fused_softmax_matmul / ring_attention`
 `derived-from: cann-source (ring-attn-class update, 2026-05-10 multicann)`

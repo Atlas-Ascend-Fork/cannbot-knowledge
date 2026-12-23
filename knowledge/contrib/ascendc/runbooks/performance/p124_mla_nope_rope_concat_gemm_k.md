@@ -133,7 +133,7 @@ P124 约束核查：
 
 # 检查 5: L0C 写回次数未增加（copyL0CToGm 每 KV 块仍 1 次）
 (grep -cE "copyL0CToGm|CopyL0CToGm" modified_files/op_kernel/*.{cpp,h} modified_files/op_kernel/**/*.hpp; true)
-# 期望: 与改造前每 KV 块写回次数相同（通常 1）
+# 期望：与改造前每 KV 块写回次数相同（通常 1）
 ```
 
 **完成后在 `{NOTE_FILE}` 末尾贴**：

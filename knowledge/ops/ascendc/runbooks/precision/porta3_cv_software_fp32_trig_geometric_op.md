@@ -21,7 +21,7 @@ aliases: ["CAND-PORTA3-CV-SOFTWARE-TRIG-L1"]
 - 适用平台与范围：soc=Ascend950PR; cann=9.1.0; bisheng=n/a; op_class=cv-geometric/port_a3 (rotated-ROI pooling, affine/rotate warp, any op needing trig of an angle attr)（卡内 applies_to 行）。
 - 验证来源：roi_align_rotated kw-1 2026-06-21 A5/Ascend950PR_9579 (36/36 T1)（卡内 verified_on 行）；未验证范围：a3 (Ascend910_V220) — A5 evidence does not auto-transfer（卡内 unverified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.1.0; bisheng=n/a; op_class=cv-geometric/port_a3 (rotated-ROI pooling, affine/rotate warp, any op needing trig of an angle attr)`
 `verified_on: roi_align_rotated kw-1 2026-06-21 A5/Ascend950PR_9579 (36/36 T1)`

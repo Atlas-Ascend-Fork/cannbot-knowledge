@@ -23,7 +23,7 @@ platforms: ["310p"]
 host 出口的代码形态（v2 时期，verbatim）：
 
 ```cpp
-    // ---- 出口: 视图逆排后再按需 cast（bf16 走窄片, 免整 tileTp 白转）----
+    // ---- 出口：视图逆排后再按需 cast（bf16 走窄片，免整 tileTp 白转）----
     const auto dt = v.scalar_type();
     auto w = wW.view({B, HV, MT, 64, 128})
                  .narrow(3, 0, C)
@@ -93,7 +93,7 @@ after（verbatim）：
 
 ```cpp
     c10_npu::npuSynchronizeDevice();
-    // ---- 出口直写缓冲: 最终 [B,T,HV,*] 布局（免 transpose+contiguous+cast）。
+    // ---- 出口直写缓冲：最终 [B,T,HV,*] 布局（免 transpose+contiguous+cast）。
     //      f32 契约 kernel 直写 f32（t2 直拷）; f16 直写 f16;
     //      bf16 写 f16 后仅一次窄 cast（与输入 cast 对称, ref 同样支付）。
     const auto dt = v.scalar_type();

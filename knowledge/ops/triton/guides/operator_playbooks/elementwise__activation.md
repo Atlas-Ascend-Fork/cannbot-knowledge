@@ -80,7 +80,7 @@ def activation_impl(x, *args):
 |------|------|---------|------|-----------|
 | GELU | 1D 展平 + 动态 grid + hints（L3.1） | **0.7969×** | 30/30 | 未达 |
 
-> 910B2 补充（50-case, npu_benchmark level1 1_GELU, fp32/fp16/bf16×erf/tanh）：dtype-aware BLOCK + hints 基线 **0.9611×** → 叠加 L3.9 小 tensor 紧 tile **0.9746×**（几何平均, 目标 1.2× 仍不可达；elementwise HBM-bound 物理上限 ~1.0×）。
+> 910B2 补充（50-case, npu_benchmark level1 1_GELU, fp32/fp16/bf16×erf/tanh）：dtype-aware BLOCK + hints 基线 **0.9611×** → 叠加 L3.9 小 tensor 紧 tile **0.9746×**（几何平均，目标 1.2× 仍不可达；elementwise HBM-bound 物理上限 ~1.0×）。
 | SwiGLU | 1D 展平 + BLOCK autotune + hints（L3.2） | **1.3096×** | 30/30 | **已达** |
 | SiLU | autotune + 去 hints（kernel-only，L3.3） | **1.2669×** | 30/30 | **已达** |
 

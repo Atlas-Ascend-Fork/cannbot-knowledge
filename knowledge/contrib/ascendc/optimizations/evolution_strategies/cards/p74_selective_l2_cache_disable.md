@@ -49,7 +49,7 @@ bool GetL2CacheOffFlag() {
 
 ## 关键修改点
 
-1. 预期收益: 避免 L2 cache thrashing 导致的性能抖动；减少 L2 cache line 替换开销
+1. 预期收益：避免 L2 cache thrashing 导致的性能抖动；减少 L2 cache line 替换开销
 
 ## 常见陷阱
 

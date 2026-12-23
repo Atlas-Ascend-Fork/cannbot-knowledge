@@ -271,7 +271,7 @@ __global__ __aicore__ void bench_no_harness_adaptive_avg_pool3d(
 
 ## 后续增量（2026-09-17，并卡合并：`_kernel` 后缀误写形态）
 
-#### 并入自 kernel_entry_name_must_match_op_name（入口带 `_kernel` 后缀形态与 SwiGlu 实例）
+### 并入自 kernel_entry_name_must_match_op_name（入口带 `_kernel` 后缀形态与 SwiGlu 实例）
 
 第四种误写形态（同报错 `kernel entry '<期望名>' not implement in '<文件>'`）：入口模板函数写成 `<op>_kernel`（带 `_kernel` 后缀），期望名为算子 snake_case。SwiGlu 实例（BenchNoHarnessSwiGlu，Ascend950PR + CANN 9.1.0，ASCENDC_TPL 多 dtype/多 tiling path 模板实例化构建流）：
 

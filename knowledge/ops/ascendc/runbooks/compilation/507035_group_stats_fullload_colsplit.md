@@ -45,7 +45,7 @@ platforms: ["950"]
 ```cpp
     // 6. 判定全载/分载
     bool isFullLoad = (groupSizeAlign <= FULLLOAD_THRESHOLD);
-    // 过渡期: 仅支持 fullload 模式, 大 groupSize 拒绝
+    // 过渡期：仅支持 fullload 模式，大 groupSize 拒绝
     OP_CHECK_IF(!isFullLoad,
         OP_LOGE(context, "groupSizeAlign=%lu > FULLLOAD_THRESHOLD=%u, colsplit mode not supported in iter1",
                 groupSizeAlign, FULLLOAD_THRESHOLD),
@@ -75,7 +75,7 @@ platforms: ["950"]
     if (isFullLoad) {
         // 全载模式: chunk 参数不使用, reduceLen = groupSizeAlign
     } else {
-        // 分载模式: 计算 chunk 参数
+        // 分载模式：计算 chunk 参数
         chunkSize = std::min(static_cast<uint64_t>(groupSize),
                               static_cast<uint64_t>(COLSPLIT_CHUNK_SIZE));
         chunkSizeAlign = AlignUp(chunkSize, elemPerBlock);
@@ -99,12 +99,12 @@ platforms: ["950"]
 
 ```cpp
     if constexpr (MODE == 0) {
-        // 全载模式: 整个 group 一次性搬入 UB
+        // 全载模式：整个 group 一次性搬入 UB
         NsBenchNoHarnessGroupNorm::KernelFullLoad<DTYPE, MODE> op;
         op.Init(x, gamma, beta, y, workspace, &tilingData);
         op.Process();
     } else {
-        // 分载模式: 分 chunk 搬入, 三遍扫描 (mean → var → normalize+affine)
+        // 分载模式：分 chunk 搬入，三遍扫描 (mean → var → normalize+affine)
         NsBenchNoHarnessGroupNorm::KernelColSplit<DTYPE, MODE> op;
         op.Init(x, gamma, beta, y, workspace, &tilingData);
         op.Process();
@@ -122,7 +122,7 @@ platforms: ["950"]
 template <uint32_t DTYPE, uint32_t MODE>
 class KernelColSplit {
     ...
-    // UB Buffer 分配: 基于 chunkSizeAlign (分载模式核心区别)
+    // UB Buffer 分配：基于 chunkSizeAlign (分载模式核心区别)
     uint32_t chunkBytes = static_cast<uint32_t>((chunkSizeAlign_ + FP32_ELEM_PER_BLOCK) * sizeof(float));
     pipe.InitBuffer(xQueue, 1, chunkBytes);
     pipe.InitBuffer(yQueue, 1, chunkBytes);

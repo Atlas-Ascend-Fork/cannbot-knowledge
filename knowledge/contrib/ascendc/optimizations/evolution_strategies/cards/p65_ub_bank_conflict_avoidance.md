@@ -34,7 +34,7 @@ Adds(dst, src, scalar, MASK_PLACEHOLDER, 1, {16, 1, 16, 1});
 
 ## 关键修改点
 
-1. 预期收益: 消除 bank 冲突，单 Repeat 从 8 拍降至 1-2 拍
+1. 预期收益：消除 bank 冲突，单 Repeat 从 8 拍降至 1-2 拍
 
 ## 常见陷阱
 

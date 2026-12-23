@@ -272,7 +272,7 @@ set(ASCEND_PKG_INC_DIR "$ENV{ASCEND_HOME_PATH}/${ASCEND_ARCH_DIR}/pkg_inc")
 
 ## 后续增量（2026-09-17，并卡合并：三条独立 trace 的报错形态、官方模块证据与修复路线补全）
 
-#### 并入自 x86_64_template_aarch64_path_hardcode（Matmul tiling 报错形态、官方模块动态化证据、环境级符号链接路线）
+### 并入自 x86_64_template_aarch64_path_hardcode（Matmul tiling 报错形态、官方模块动态化证据、环境级符号链接路线）
 
 - **报错形态补充（Host 侧 Matmul tiling）**：含 `MultiCoreMatmulTiling` 的 tiling 实现报 `opbuild run failed!` + `op_host/arch35/<op>_tiling.cpp:29:10: fatal error: matrix/bmm_tiling.h: No such file or directory`。注意双因叠加：Host 侧正确 include 写法是 `"matrix/bmm_tiling.h"`（位于 `x86_64-linux/asc/include/tiling/matrix/`），最初写 `"lib/matmul/bmm_tiling.h"` 本身就是错的；改成正确写法仍找不到才是架构前缀硬编码问题。**关键 include 知识**：Host 侧使用 Matmul tiling（`#include "matrix/bmm_tiling.h"`）时，因该头间接 include `"kernel_tiling/kernel_tiling.h"`，必须同时把 `${ASC_LIB_DIR}/asc/include/tiling` 与 `${ASC_LIB_DIR}/ascendc/include/highlevel_api` 两个 include 路径加入编译，缺一即 fatal error。
 - **官方模块动态化证据（判别锚点）**：CANN 官方 CMake 模块本身按 `CMAKE_SYSTEM_PROCESSOR` 动态组装路径——`func.cmake:16` 的 `set(${SYSTEM_INFO} ${SYSTEM_NAME}_${CMAKE_SYSTEM_PROCESSOR} PARENT_SCOPE)`、`:1248/:1301` 的 `lib/linux/${CMAKE_SYSTEM_PROCESSOR}`、`:1678/:1699` 的 `--platform=${CMAKE_SYSTEM_PROCESSOR}`；`asc_modules/CMakeDetermineASCCompiler.cmake:16/19` 按 `CMAKE_SYSTEM_PROCESSOR` 设 `ASCEND_CANN_PACKAGE_LINUX_PATH`（x86_64→x86_64-linux，aarch64→aarch64-linux）。构建宏自动适配架构，模板里显式写死的 `-I` 不会被该机制纠正——工程侧跟齐即可。探针：`grep -n "CMAKE_SYSTEM_PROCESSOR" $ASCEND_HOME_PATH/x86_64-linux/tikcpp/ascendc_kernel_cmake/fwk_modules/func.cmake`。
@@ -287,7 +287,7 @@ set(ASCEND_PKG_INC_DIR "$ENV{ASCEND_HOME_PATH}/${ASCEND_ARCH_DIR}/pkg_inc")
 - 另一工程（CANN 9.2.0）：`rm -rf build && cmake ..` configure 通过（0.9s）；全量构建输出 `Self-extractable archive "custom_opp_ubuntu_x86_64.run" successfully created`（约 460KB），端到端成功（来源平台：950 交叉编译；证据等级：tool_observed）。
 - 路线 E：`find <CANN 安装根>/aarch64-linux/ -name "*.h"` 报 `No such file or directory`；建链后 `bash build.sh --soc=ascend950 -j8` 成功，3 个 kernel `.o` 与 run 包生成；`CMakeDetermineASCCompiler.cmake:16/19` 动态化证据；UT 编译命令行可见 `-I.../x86_64-linux/include`、`-I.../x86_64-linux/asc/include/tiling`，UT 19/19（Tiling 11 + InferShape 8）通过（来源平台：950；证据等级：tool_observed）。
 
-#### 并入自 cmakelists_aarch64_hardcode_x86_adapt（intf_pub 事实源与包根变量化写法）
+### 并入自 cmakelists_aarch64_hardcode_x86_adapt（intf_pub 事实源与包根变量化写法）
 
 - **intf_pub 事实源（路线 C 的官方佐证）**：构建系统自身就是按无 arch 前缀引用的——`x86_64-linux/lib64/cmake/asc-config.cmake` 链路中的 `fwk_modules/intf.cmake:31`：`target_include_directories(intf_pub INTERFACE ${ASCEND_CANN_PACKAGE_PATH}/include)`。常用 host 侧头（`op_common/op_host/util/platform_util.h`、`op_common/log/log.h`、`aclnn/opdev/*`、`aclnn_kernels/contiguous.h`）均在包根 `include` 树内经符号链接可达。
 - **包根变量化写法（路线 C 的工程化形态）**：把四个 include 目录集中为变量，全部 target 引用变量：
@@ -307,7 +307,7 @@ set(CANN_ACLNN_INCLUDE_DIR ${ASCEND_CANN_PACKAGE_PATH}/include/aclnn)
 - 架构变量路线适配后：autogen 的 `ascend_all_ops` 编译阶段 include 全部解析，`cust_optiling`/`cust_opapi`/`cust_op_proto` 目标全部 Built，`libcust_opapi.so`、`libcust_opsproto_rt2.0.so`、`libcust_opmaster_rt2.0.so` 链接成功，整包构建产出 kernel 二进制与 `custom_opp_ubuntu_x86_64.run`（来源平台：950；证据等级：tool_observed）。
 - 包根路线构建成功：`bash build.sh --soc=ascend950 -j8` 输出 `[INFO] Build completed successfully!`（来源平台：950；证据等级：tool_observed）。
 
-#### 并入自 aarch64_hardcoded_paths_x86_64_host（dlog_pub.h 嵌套包含形态、UT 工程同根因再现与非递归通配修法）
+### 并入自 aarch64_hardcoded_paths_x86_64_host（dlog_pub.h 嵌套包含形态、UT 工程同根因再现与非递归通配修法）
 
 - **报错形态补充（嵌套包含隔层暴露）**：`$ASCEND_HOME_PATH/include/op_common/log/log.h:25:10: fatal error: dlog_pub.h: No such file or directory`——`log.h` 本身经命令行里唯一有效的 `-I$ASCEND_HOME_PATH/include` 找到，但其内部 `#include "dlog_pub.h"` 需要走 `pkg_inc/base`，恰好落在失效的 aarch64 子路径上，报错点离真实病因（include 路径）隔了一层。`dlog_pub.h` 实际位于 `$ASCEND_HOME_PATH/x86_64-linux/pkg_inc/base/dlog_pub.h`，属 CANN 自身发布物——见该报错去找第三方库安装是错方向。
 - **同根因第三处：UT 工程**：`tests/ut/CMakeLists.txt` 沿用 `aarch64-linux/include/base/context_builder` 路径，UT 编译报 `fatal error: op_tiling_context_builder.h / op_infer_shape_context_builder.h: No such file or directory`；同修法（根符号链接 + 补 `include/base/context_builder`）后 UT 编译到 `[100%] Built target <op>_op_host_ut`。

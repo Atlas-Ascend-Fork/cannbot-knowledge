@@ -136,7 +136,7 @@ source docs/develop/env.sh && cd operators && bash build.sh BenchHarnessScatter_
 # 黑盒正向: PYTHONPATH=$TTK python3 -m ttk aclnn -i blackbox_all_exec.csv --pc=4 \
 #   --task-prof false --run 1 --warmup false --device-whitelist 0 --proc-timeout 300 \
 #   --plugin docs/develop/golden.py -o result_review_fix.csv
-# 黑盒负向: 同上，-i blackbox_l2_neg.csv --proc-timeout 120 -o result_l2_review_fix.csv
+# 黑盒负向：同上，-i blackbox_l2_neg.csv --proc-timeout 120 -o result_l2_review_fix.csv
 ```
 
 同平台 2D 分核场景的 `SetScheduleMode(1)` 配套用法（含失败即返回的检查写法）另见 [group 2D 分核卡](group_2d_core_split_numblocks_align_schedule_mode.md)。

@@ -617,7 +617,7 @@ static void SetPlatFormInfos(const gert::TilingContextPara& para,
     if (it != SOC_TO_UPPER.end()) {
         socVersionStr = it->second;
     } else {
-        // 如果 BUILD_SOC_VERSION 已经是大写格式, 直接使用
+        // 如果 BUILD_SOC_VERSION 已经是大写格式，直接使用
         socVersionStr = buildSocVersion;
     }
 

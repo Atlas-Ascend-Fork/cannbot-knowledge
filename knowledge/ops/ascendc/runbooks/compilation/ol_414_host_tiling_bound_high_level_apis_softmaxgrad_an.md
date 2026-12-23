@@ -20,7 +20,7 @@ aliases: ["OL-414"]
 `verified_on: soc=Ascend310P3; cann=9.0.0 (scaled_masked_softmax_grad_v2 310p 2026-08-10)`
 `unverified_on: soc=Ascend950PR (A5), Ascend910_220x (A3) — the principle (the API's host-tiling dependency vs the pybind path's lack of host registration) is structural and arch-general, but no A5/A3 pybind-path evidence exists yet; re-confirm the specific high-level API cannot be instantiated before relying on the decomposition.`
 
-### Concrete anchor — softmax backward (the `SoftmaxGrad` case)
+## Concrete anchor — softmax backward (the `SoftmaxGrad` case)
 
 `SoftmaxGrad` requires `SoftMaxGradTilingFunc`. On the pybind path, replace it with the manual fp32 gradient chain — mathematically identical to `dL/dx_i = y_i * (dL/dy_i - Σ_j y_j·dL/dy_j)`:
 
@@ -37,7 +37,7 @@ Mul(out, yGrad_y, yGrad, count);                            // y * (dL/dy - dot)
 
 The reduction-to-scalar uses two `WholeReduceSum` passes + a scalar `GetValue(0)` (deliberately NOT `ReduceSum`/`GetAccVal`) — see `CAND-DAV-M200-REDUCESUM-RETURNS-ZERO` for why that primitive choice matters on arch 200x.
 
-### Evidence
+## Evidence
 
 - scaled_masked_softmax_grad_v2 310p (2026-08-10, Ascend310P3/dav-m200, CANN 9.0.0, port_a3_to_a5, ACLRT_LAUNCH_KERNEL+pybind path): the source has a `SoftmaxGrad`-API `norm_headdim` path AND a manual `large_headdim` path; only the manual Mul→WholeReduceSum→Adds→Mul chain above was shipped, because the `SoftmaxGrad` path's `SoftMaxGradTilingFunc` cannot be satisfied without op_host registration. Result: 9/9 fp32 PASS vs CPU fp64 truth (`scaled_masked_softmax_grad_v2/verification.json`, tier1_pass 9/9, all fp32). **Device provenance UNVERIFIED** — `back/310p-hw-spec-pages` declares `device.runtime: NOT_RUN` / `compile_evidence_device_execution: FORBIDDEN`; the 9/9 device PASS carries no confirmed device weight. The *principle* (`SoftmaxGrad`'s host-tiling dependency vs the pybind path's lack of it) is a CANN/CPU-side structural fact and holds regardless; the device PASS is the only device-dependent leg. (Determinism was not separately measured — the runner's determinism block is template-emitted, see the CPU-truth cohort audit; only the precision-vs-CPU-truth leg is cited here.)
 

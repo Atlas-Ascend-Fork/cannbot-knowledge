@@ -134,12 +134,12 @@ source_headers:
 
 // 接口框架申请临时空间，全部参与计算
 AscendC::Sign(dstLocal, srcLocal);
-// 接口框架申请临时空间，部分参与计算,需要参与计算的元素个数为512
+// 接口框架申请临时空间，部分参与计算，需要参与计算的元素个数为512
 AscendC::Sign(dstLocal, srcLocal, 512);
 
 // 通过sharedTmpBuffer入参传入临时空间，全部参与计算
 AscendC::Sign(dstLocal, srcLocal, sharedTmpBuffer);
-// 通过sharedTmpBuffer入参传入临时空间，部分参与计算,需要参与计算的元素个数为512
+// 通过sharedTmpBuffer入参传入临时空间，部分参与计算，需要参与计算的元素个数为512
 AscendC::Sign(dstLocal, srcLocal, sharedTmpBuffer, 512);
 ```
 

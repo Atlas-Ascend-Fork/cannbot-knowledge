@@ -140,7 +140,7 @@ v0 反模式（verbatim 摘录，供对照“每个 Mmad 后一次全屏障 + �
 //     ...（此处省略该算子自身的容差常量））
 //   · β 行权折入 Akk 列（Akk·diag(β)）→ u/w 共享 A 操作数, vT 免 β 处理
 //   · S 以转置布局 S_T[v,k] 常驻 UB（f16）, GM 行块镜像 = w@S/qg@S 的
-//     B 源（B 装载律: 自然 [n,k] → B=srcᵀ）
+//     B 源（B 装载律：自然 [n,k] → B=srcᵀ）
 //   · kgᵀ/v_newᵀ/kqᵀ 经单位阵 Mmad 转置（B 侧自带转置: eye@Xᵀ=Xᵀ）
 //   · 核内算得的立方操作数经 GM scratch 往返:
 //     UB→(MTE3)→GM→(MTE2 Nd2Nz)→L1→(MTE1 LoadData)→L0A/L0B
@@ -150,7 +150,7 @@ v0 反模式（verbatim 摘录，供对照“每个 Mmad 后一次全屏障 + �
 搬运/Mmad 辅助（每个 `Mmad` 之后一次全屏障）：
 
 ```cpp
-    // ---- 通用搬运/Mmad 辅助（顺序流水, 相邻事件对）----
+    // ---- 通用搬运/Mmad 辅助（顺序流水，相邻事件对）----
     auto pushScr = [&](int32_t off, int32_t nBlk) {
         SetFlag<HardEvent::V_MTE3>(evV3);
         WaitFlag<HardEvent::V_MTE3>(evV3);

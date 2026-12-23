@@ -21,7 +21,7 @@ aliases: ["CAND-MLA-2"]
 - 适用平台与范围：任何具备公开 AscendC DataCopy + DataCopyPad + DataCopyParams 的 SoC；cann=9.0.0+；op_class=kv_cache_scatter / paged_attention_writeback / block_indexed_cache_update。
 - 验证来源：cann ops-transformer attention/mla_prolog/op_kernel/service_scatter_cache.h（ScatterCache 族约 135 行公开 API，2026-05-10）；a5_ops 未验证（无 paged-KV 算子交付，unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: any soc with public AscendC DataCopy + DataCopyPad + DataCopyParams; cann=9.0.0+; op_class=kv_cache_scatter / paged_attention_writeback / block_indexed_cache_update`
 `derived-from: cann-source (mla-class prolog, 2026-05-10 multicann)`

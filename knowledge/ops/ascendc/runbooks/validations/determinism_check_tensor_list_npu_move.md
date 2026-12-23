@@ -21,7 +21,7 @@ aliases: ["CAND-DETERMINISM-CHECK-TENSOR-LIST-NPU-MOVE"]
 - 适用平台与范围：op_class=cat/stack 等张量列表输入算子；harness=determinism_check.py。
 - 验证来源：13_Cat M-I run-1（运行中已在 harness 侧修复）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: op_class=cat/stack/tensor-list-input; harness=determinism_check.py`
 `verified_on: 13_Cat M-I run-1 (fixed in-run, harness-side)`

@@ -21,7 +21,7 @@ aliases: ["CAND-FA-CV-11"]
 - 适用平台与范围：卡内无 applies_to 行；适用条件见正文（INT8 量化 matmul，fp32 累加 + per-channel scale → fp16 输出；K ≤ 4096 时累加无噪声的精度论证见正文 Precision guarantee 段）。
 - 验证来源：cv-agent quant_matmul kernel（int8 A × int8 B → fp32 accum → scale → fp16）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `verified_on: cv-agent quant_matmul kernel (int8 A × int8 B → fp32 accum → scale → fp16)`
 

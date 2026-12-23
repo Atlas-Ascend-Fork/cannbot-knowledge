@@ -21,7 +21,7 @@ aliases: ["CAND-FA-A5-BWD-DP-CUBE-NONDET-1"]
 - 适用平台与范围：soc=Ascend950PR (V351/arch35, dav-c310)；cann=9.1.0.B060；op_class=attention-backward（自定义 <<<>>>-launch MatmulImpl cube + AIV vec，host 串行 multi-launch）。
 - 验证来源：soc=Ascend950PR_9579 cann=9.1.0.B060 上 det_probe 5×同输入在板实测；V220 未验证（同族 GQA 反向在 V220 逐 bit 确定，该 non-det 签名为 A5/arch35 特有）；含 2026-06-20 RESOLUTION（managed 单 launch MIX 修复已实测确认）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR (V351/arch35, dav-c310); cann=9.1.0.B060; bisheng=n/a; op_class=attention-backward (custom-<<<>>>-launch MatmulImpl cube + AIV vec, host-serialized multi-launch)`
 `verified_on: soc=Ascend950PR_9579; cann=9.1.0.B060 (det_probe 5×same-input, on-NPU)`

@@ -21,7 +21,7 @@ aliases: ["CAND-A3A5-15"]
 - 适用平台与范围：soc=Ascend950PR；cann=9.0.0；op_class=port_a3_to_a5；phase=Phase C install。
 - 验证来源：卡内无 verified_on 行；来源为 workspace/top_k_top_p_sample knowledge_update.md F3（kw-1，2026-05-14），实测锚点见正文 Concrete anchor 段。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **Source**: workspace/top_k_top_p_sample/knowledge_update.md F3 (kw-1, 2026-05-14)
 **Scope**: `soc=Ascend950PR; cann=9.0.0; op_class=port_a3_to_a5; phase=Phase C install`

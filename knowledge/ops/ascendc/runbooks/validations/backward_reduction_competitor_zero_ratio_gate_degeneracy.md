@@ -21,7 +21,7 @@ aliases: ["CAND-BWD-RATIO-DEGENERATE-ZERO"]
 - 适用平台与范围：soc=all；cann=all；op_class=backward-gradient（fp32 reduction outputs）；kernel_type=any；cannbot ② competitor-ratio 判分门禁。
 - 验证来源：NPU 无关（判分门禁机制 + competitor 来源分析）；a5_ops selective_scan_full_grad fp32 tier 2026-06-30，另有 2026-07-01 OLD-vs-NEW 双重判分实测确认（见正文）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=all; cann=all; bisheng=n/a; op_class=backward-gradient (fp32 reduction outputs); kernel_type=any`
 `verified_on: NPU-independent (grading-gate mechanism + competitor-provenance analysis); a5_ops:selective_scan_full_grad fp32 tier 2026-06-30`

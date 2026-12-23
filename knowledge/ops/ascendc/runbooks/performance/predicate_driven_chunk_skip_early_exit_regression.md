@@ -21,7 +21,7 @@ aliases: ["CAND-PP77"]
 - 适用平台与范围：卡内无 applies_to 行；观测 op#9 9_TopKTopP ko-1 Opt1（Ascend950PR_9579，卡内 Source 行），场景为 chunked Sort + 双指针 merge 的 top-K 早退谓词（正文 Hypothesis tested 段）。
 - 验证来源：卡内无 verified_on 行；1 op REVERT 证据（Gaussian 分布 bf16 N=65536 k=1024 +5.0% 回归），反模式候选未 promote（正文 Validation status / Why it failed 段）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **Source**: op#9 9_TopKTopP ko-1 Opt1 (2026-05-02 Ascend950PR_9579) — REVERT.
 

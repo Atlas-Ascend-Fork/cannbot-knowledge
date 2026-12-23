@@ -21,7 +21,7 @@ aliases: ["CAND-RAW-LAUNCH-STREAM-TASKQ-DRAINING"]
 - 适用平台与范围：soc=Ascend950DT/Ascend950PR；CANN 9.1.0；所有 benchmark pybind raw-launch。
 - 验证来源：soc=Ascend950DT_9582、CANN 9.1.0（13_Cat M-I run-1 kw-1，2026-09-17）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950DT/Ascend950PR; cann=9.1.0; op_class=all-benchmark-pybind`
 `verified_on: soc=Ascend950DT_9582; cann=9.1.0 (13_Cat M-I run-1 kw-1, 2026-09-17)`

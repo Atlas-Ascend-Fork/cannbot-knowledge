@@ -35,7 +35,7 @@ Triton-Ascend 自定义算子机制：通过 `@register_custom_op` 注册算子�
 | `__init__` | 方法 | 推荐 | 参数校验和初始化 |
 | `iterator_types` | `List[IteratorType]` | 可选 | 迭代器类型（配 indexing_map） |
 | `indexing_map` | `AffineMap` | 可选 | 循环嵌套与张量维度的仿射映射 |
-| `extra_buffers` | `tuple` | 可选 | 额外缓冲区规格（类型, 大小），如 `(tl.float32, 1024)` |
+| `extra_buffers` | `tuple` | 可选 | 额外缓冲区规格（类型，大小），如 `(tl.float32, 1024)` |
 | `align_dim` | `dict` | 可选 | 参数对齐维度约束，如 `{'input': 16}` |
 | `extra_attr` | `str` | 可选 | 额外编译器属性字符串 |
 

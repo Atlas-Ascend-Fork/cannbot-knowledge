@@ -21,7 +21,7 @@ aliases: ["CAND-KW-FAG-1"]
 - 适用平台与范围：soc=Ascend950PR；cann=9.0.0；op_class=fp32-internal（FA / norm / GEMM-epilogue，内部已是 fp32 累加 + 入口/出口 cast）。
 - 验证来源：soc=Ascend950PR cann=9.0.0（flash_attention_grad fp32 tier，2026-06-14：零 kernel 改动、fp32 MERE bootstrap 中位 0.0）；其他架构未验证（设计可移植但只有 A5 证据，unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.0.0; bisheng=n/a; op_class=fp32-internal (FA / norm / GEMM-epilogue with cast-on-entry + cast-on-exit)`
 `verified_on: soc=Ascend950PR; cann=9.0.0 (flash_attention_grad fp32 tier)`

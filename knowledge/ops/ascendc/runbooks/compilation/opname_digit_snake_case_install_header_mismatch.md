@@ -157,7 +157,7 @@ grep "bench_no_harness_grid_sampler" <op>/build/op_kernel/ascendc_kernels/tbe/op
 
 ## 后续增量（2026-09-17，并卡合并：op type 派生口径、四种规范化形态与 CMake 缓存陷阱）
 
-#### 并入自 aclnn_header_name_digit_underscore（op type 小写化派生口径、CamelCase 误写形态与 CMake 缓存陷阱）
+### 并入自 aclnn_header_name_digit_underscore（op type 小写化派生口径、CamelCase 误写形态与 CMake 缓存陷阱）
 
 - **派生口径定形**：自动生成的 aclnn 头文件名由 **op type 名**小写化派生（`BenchNoHarnessConv2d` → `bench_no_harness_conv2d`，`Conv2d` 作为单词整体小写、数字前不插下划线）；算子目录名是另一套 snake_case 约定（`bench_no_harness_conv_2d`），源码 op_api 头文件名是第三处命名——多套命名不保证一致，按目录名或源码名拼接 `aclnn_${OP_NAME}.h` 就会差一个下划线。
 - **vendor 目录名本身不规范化**（本例 vendor 目录仍带 `_3d`/`_2d`）——只有 aclnn 头文件名（及 kernel 内部名）被规范化；安装头文件头注明 `this file was generated automaticlly donot change it`，`build/autogen/` 与安装清单（install_manifest）同为规范化名。
@@ -181,7 +181,7 @@ grep "bench_no_harness_grid_sampler" <op>/build/op_kernel/ascendc_kernels/tbe/op
 - 规范化实测样本含四种形态：`conv_2d`→`conv2d`、`conv_3d`→`conv3d`、`pool_3d`→`pool3d`（数字段跟随前缀字母不切开）与 `BenchNoHarnessApplyAdamW`→`bench_no_harness_apply_adam_w`（纯 CamelCase→snake_case）；名中段 `_2d` 是否同样处理未验证（推断一致）。
 - 二进制 JSON/kernel 名不受此规范化影响（vendor 目录、binary JSON 跟随源码名）。
 
-#### 并入自 aclnn_install_header_name_digit_no_underscore（AdaptiveAvgPool3d 联调实例与安装头内容差异）
+### 并入自 aclnn_install_header_name_digit_no_underscore（AdaptiveAvgPool3d 联调实例与安装头内容差异）
 
 - **安装头内容与源头文件的差异（旁证其为再生成产物）**：安装头 include `aclnn/acl_meta.h` 而非源头的 `aclnn/aclnn_base.h`，声明 `aclnnBenchNoHarnessAdaptiveAvgPool3dGetWorkspaceSize` / `aclnnBenchNoHarnessAdaptiveAvgPool3d` 两个 C 接口（实测样本 1185 字节，含 `this file was generated automaticlly donot change it` 标记）——即安装头不是源头文件的拷贝，而是按 op type 规则重新生成的。
 - 修复形态等价（并入印证）：`set(ACLNN_HEADER_NAME "aclnn_bench_no_harness_adaptive_avg_pool3d.h")` + 测试源码 `#include "aclnn_bench_no_harness_adaptive_avg_pool3d.h"`，Mock 模式仍 include 源码目录头（`USE_MOCK_ACLNN` 隔离）。

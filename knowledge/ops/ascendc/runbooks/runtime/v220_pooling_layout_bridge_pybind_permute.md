@@ -21,7 +21,7 @@ aliases: ["CAND-POOL-LAYOUT-BRIDGE"]
 - 适用平台与范围：soc=Ascend950PR; cann=9.0.0; bisheng=n/a; op_class=pooling（卡内 applies_to 行）。
 - 验证来源：adaptive_avg_pool3d (V220→A5 L1 port, 2026-06-16)（卡内 verified_on 行）；未验证范围：other V220 pooling ops (adaptive_max_pool3d, avg_pool2d, max_pool2d); non-pooling V220 ops with channels-last native layout（卡内 unverified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.0.0; bisheng=n/a; op_class=pooling`
 `verified_on: adaptive_avg_pool3d (V220→A5 L1 port, 2026-06-16)`

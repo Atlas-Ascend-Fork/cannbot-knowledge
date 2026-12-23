@@ -43,7 +43,7 @@ platforms: ["950"]
     __aicore__ inline void CopyOutRow(int64_t m, int64_t n0, int64_t k,
                                       int64_t chunkLen)
     {
-        // values 输出: 同 dtype, offset = m*R*N + k*N + n0
+        // values 输出：同 dtype, offset = m*R*N + k*N + n0
         int64_t outOffset = m * R_ * N_ + k * N_ + n0;
         AscendC::DataCopyExtParams copyParams{1,
             static_cast<uint32_t>(chunkLen * sizeof(X)), 0, 0, 0};
@@ -66,12 +66,12 @@ platforms: ["950"]
     __aicore__ inline void CopyOutRow(int64_t m, int64_t n0, int64_t k,
                                       int64_t chunkLen)
     {
-        // values 输出: 同 dtype, offset = m*R*N + k*N + n0
+        // values 输出：同 dtype, offset = m*R*N + k*N + n0
         int64_t outOffset = m * R_ * N_ + k * N_ + n0;
         AscendC::DataCopyExtParams copyParams{1,
             static_cast<uint32_t>(chunkLen * sizeof(X)), 0, 0, 0};
         // 经 VECOUT TQue 的 EnQue/DeQue 插入 V→MTE3 与 MTE3→V 同步
-        // (sqrt 样板: 输出经 outQueueZ EnQue/DeQue 后再 DataCopyPad 搬出).
+        // (sqrt 样板：输出经 outQueueZ EnQue/DeQue 后再 DataCopyPad 搬出).
         auto vOut = valuesOutQue_.template AllocTensor<X>();
         AscendC::DataCopy(vOut, tmpX_, alignedCount_);
         valuesOutQue_.EnQue(vOut);
@@ -100,11 +100,11 @@ platforms: ["950"]
         // mask: 1 bit per element, 256B 对齐
         int64_t maskBytes = ALIGN_UP_BYTES((alignedCount_ + 7) / 8, ALIGN_BYTES);
         pipe_.InitBuffer(maskQue_,      1, maskBytes);
-        // VECOUT 输出队列 (经 EnQue/DeQue 提供 V→MTE3 同步, 见 sqrt 样板)
+        // VECOUT 输出队列 (经 EnQue/DeQue 提供 V→MTE3 同步，见 sqrt 样板)
         pipe_.InitBuffer(valuesOutQue_,  1, alignedCount_ * sizeof(X));
         pipe_.InitBuffer(indicesOutQue_, 1, alignedCount_ * sizeof(int64_t));
 
-        // 一次性分配持久 LocalTensor (compute-only scratch, 跨行复用, 不 FreeTensor)
+        // 一次性分配持久 LocalTensor (compute-only scratch, 跨行复用，不 FreeTensor)
         tmpX_    = tmpXQue_.template AllocTensor<X>();
         tmpArg_  = tmpArgQue_.template AllocTensor<int32_t>();
         minDst_  = minDstQue_.template AllocTensor<X>();

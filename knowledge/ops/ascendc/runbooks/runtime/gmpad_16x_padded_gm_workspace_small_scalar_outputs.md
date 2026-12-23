@@ -22,7 +22,7 @@ aliases: ["CAND-PB20-GMPAD"]
 - 验证来源：soc=Ascend950PR; cann=9.0.0 (group_norm_silu_quant — single-op evidence)（卡内 verified_on 行）；未验证范围：soc=Ascend910_9382 (A3); soc=Ascend910B3 (A2)（卡内 unverified_on 行）。
 - 注意：来源文件在本候选之外内嵌 CAND-A35-PORT-1 / CAND-A35-DISPATCH-1 / CAND-A35-COMPOSITION-1 / CAND-A35-DISPATCH-2 / CAND-A35-CAST-1 / CAND-A35-SIMD-1 / CAND-A35-FORMAT-1 / CAND-A35-TASKTYPE-1 八节（A35 移植类候选，与本卡不同题），正文逐字节保留。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.0.0; bisheng=2026-03-21; op_class=normalization (mean/rstd-emit), dynamic-quant (per-row scale-emit), any pure-AIV class kernel with small scalar GM outputs`
 `verified_on: soc=Ascend950PR; cann=9.0.0 (group_norm_silu_quant — single-op evidence)`

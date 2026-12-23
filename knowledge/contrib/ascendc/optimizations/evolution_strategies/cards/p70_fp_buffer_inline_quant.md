@@ -57,7 +57,7 @@ void CopyOut() {
 
 ## 关键修改点
 
-1. 预期收益: 省去 CO1→workspace→UB 搬运和 Vector 量化计算，减少搬运次数和计算耗时
+1. 预期收益：省去 CO1→workspace→UB 搬运和 Vector 量化计算，减少搬运次数和计算耗时
 
 ## 常见陷阱
 

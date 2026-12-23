@@ -20,7 +20,7 @@ aliases: ["OL-197", "LoadData2DParamsV2"]
 > 触发信号：
 > - applies_to: soc=Ascend950PR; cann=9.0.0; op_class=all; mode=port_a3_to_a5; scope=cube-matmul operand load (L1→L0)
 
-### 源码侧触发信号（generated bare-cube，不只是手写 `*_manual.h`）
+## 源码侧触发信号（generated bare-cube，不只是手写 `*_manual.h`）
 
 本卡原有的触发描述以**手写** `*_manual.h` 为主。实测还有一个同机制但源码长相完全不同的家族：
 **TileLang/catlass 生成的 bare-cube kernel**。它同样硬编码 DAV_2201 分形布局，但文件名里没有

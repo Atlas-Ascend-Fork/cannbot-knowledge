@@ -91,7 +91,7 @@ private:
     AscendC::TQue<AscendC::TPosition::A2, 1> inQueueA2;
     AscendC::TQue<AscendC::TPosition::B1, 1> inQueueB1;
     AscendC::TQue<AscendC::TPosition::B2, 1> inQueueB2;
-    // CO1 使用双缓冲: 当前 tile 经 Fixpipe 写回 GM 时, 下一个 tile 的 Mmad
+    // CO1 使用双缓冲：当前 tile 经 Fixpipe 写回 GM 时，下一个 tile 的 Mmad
     // 可写入另一块 L0C, 避免 L0C read/write conflict 导致的零星精度错误。
     AscendC::TQue<AscendC::TPosition::CO1, 2> outQueueCO1;
 

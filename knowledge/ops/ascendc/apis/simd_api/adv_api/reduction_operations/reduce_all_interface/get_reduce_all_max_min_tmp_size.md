@@ -80,7 +80,7 @@ enum class ReducePattern : uint32_t {
 完整的调用样例请参考[更多样例](../../math_compute/more_examples.md)。
 
 ```
-// 输入shape为16*32的矩阵;算子输入的数据类型为float;不允许修改源操作数
+// 输入shape为16*32的矩阵；算子输入的数据类型为float;不允许修改源操作数
 auto shape = AscendC::TensorShape({16, 32});
 uint32_t maxValue = 0;
 uint32_t minValue = 0;

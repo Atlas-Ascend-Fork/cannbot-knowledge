@@ -21,7 +21,7 @@ aliases: ["CAND-PP110"]
 - 适用平台与范围：soc=Ascend950PR/V351; cann=9.0.0; bisheng=n/a; op_class=all; mode=port_a3_to_a5 (CPU-truth pybind build)。
 - 验证来源：A5 Ascend950PR_9579 (modulate build_ascendc.py P140 path)（卡内 verified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR/V351; cann=9.0.0; bisheng=n/a; op_class=all; mode=port_a3_to_a5 (CPU-truth pybind build)`
 `verified_on: A5 Ascend950PR_9579 (modulate build_ascendc.py P140 path)`

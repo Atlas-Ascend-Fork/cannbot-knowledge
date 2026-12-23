@@ -21,7 +21,7 @@ aliases: ["CAND-KW-FAG-2"]
 - 适用平台与范围：soc=all；cann=all；op_class=backward-gradient（fp32 dtype tier）——MERE 完美但 MARE 超阈值时的判读规则。
 - 验证来源：NPU 无关（CPU torch_fp32-vs-fp64 triage，同精度参照 300 条中 84.7% 同样超阈）；a5_ops flash_attention_grad fp32 tier（2026-06-14）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=all; cann=all; bisheng=n/a; op_class=backward-gradient (fp32 dtype tier)`
 `verified_on: NPU-independent (CPU torch_fp32-vs-fp64 triage); a5_ops:flash_attention_grad fp32 tier`

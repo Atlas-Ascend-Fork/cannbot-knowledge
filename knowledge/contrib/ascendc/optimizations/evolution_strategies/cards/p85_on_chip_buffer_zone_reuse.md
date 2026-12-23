@@ -46,7 +46,7 @@ LocalTensor<float> xSumLocal = wsLocal[xSumLocalOffset];
 
 ## 关键修改点
 
-1. 预期收益: 让一块 UB workspace 覆盖多个串行阶段，显著降低临时 buffer 总量。
+1. 预期收益：让一块 UB workspace 覆盖多个串行阶段，显著降低临时 buffer 总量。
 
 ## 常见陷阱
 

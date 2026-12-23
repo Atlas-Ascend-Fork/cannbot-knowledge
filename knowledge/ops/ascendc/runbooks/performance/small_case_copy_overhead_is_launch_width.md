@@ -21,7 +21,7 @@ aliases: ["CAND-SMALL-CASE-COPY-OVERHEAD-IS-LAUNCH-WIDTH"]
 - 适用平台与范围：soc=Ascend950 (351x)；CANN 9.1.0；含微小 workload case 的纯拷贝/数据搬运算子。
 - 验证来源：13_Cat M-I run-1 ko-2 Opt2（host 侧 block_dim=min(64, work_units) 实测 +81%）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950 (351x); cann=9.1.0; op_class=pure-copy / data-movement with tiny-work cases`
 `verified_on: 13_Cat M-I run-1 ko-2 Opt2 (+81% via host-side block_dim=min(64, work_units))`

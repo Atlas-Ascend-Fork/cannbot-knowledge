@@ -275,7 +275,7 @@ tiling 切分核心（多核 + UB 切分，终版）：
 ```cpp
 // op_host/arch35/bench_no_harness_foreach_addcdiv_scalar_tiling.cpp（TilingFunc 核心，终版形态）
 constexpr int64_t TYPE_SIZE = 4;       // float
-constexpr int64_t SINGLE_BUF_TENSOR_COUNT = 4;   // 3输入+1输出, 单缓冲
+constexpr int64_t SINGLE_BUF_TENSOR_COUNT = 4;   // 3输入+1输出，单缓冲
 
 // 5. 多核切分（对齐到 32B）
 int64_t ubBlockSize = GetUbBlockSize(context);

@@ -251,7 +251,7 @@ IMPL_OP_OPTILING(SoftplusV2Grad)
 TilingFunc 内读取平台信息的三级兜底链（CompileInfo 优先，`ctx_->GetPlatformInfo()` 次之，常量默认最后）：
 
 ```cpp
-// 平台信息: 优先 CompileInfo (TilingParse), 兜底 GetPlatformInfo / 默认值
+// 平台信息：优先 CompileInfo (TilingParse), 兜底 GetPlatformInfo / 默认值
 const auto* ci = ctx_->GetCompileInfo<SoftplusV2GradCompileInfo>();
 if (ci != nullptr && ci->ubSize > 0 && ci->coreNum > 0) {
     ub_size_ = ci->ubSize;

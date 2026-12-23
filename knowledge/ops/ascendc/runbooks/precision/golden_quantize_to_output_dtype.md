@@ -59,7 +59,7 @@ platforms: ["950"]
 修复前（`RunTest` 内，golden 计算后直接比对）：
 
 ```cpp
-    // 计算 CPU golden (fp32 精度, 输入已模拟 dtype 精度)
+    // 计算 CPU golden (fp32 精度，输入已模拟 dtype 精度)
     std::vector<float> golden(static_cast<size_t>(shapeSize));
     ComputeGolden(xHostData.data(), golden.data(), static_cast<size_t>(shapeSize));
 
@@ -72,7 +72,7 @@ platforms: ["950"]
 修复后（golden 量化到目标输出 dtype 再比对）：
 
 ```cpp
-    // 计算 CPU golden (fp32 精度, 输入已模拟 dtype 精度)
+    // 计算 CPU golden (fp32 精度，输入已模拟 dtype 精度)
     std::vector<float> golden(static_cast<size_t>(shapeSize));
     ComputeGolden(xHostData.data(), golden.data(), static_cast<size_t>(shapeSize));
 

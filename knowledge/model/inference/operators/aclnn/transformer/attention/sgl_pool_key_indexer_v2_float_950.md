@@ -5332,17 +5332,17 @@ l0Stride=M/2=128，两轮M128；LoadQueryToL0a将两64行子段互插到本slot�
 **官方源码（固定 Commit 连续逐字摘录）**：
 
 ```cpp
-    // 系统性过度开启)。isSparseCountOver2K 时 s2Loop 恒 1 无切分对象, 排除
-    // fp8 per-token(quant_mode=0) 模板: 长上下文 prefill(并行单元≥核对数)亦开 S2 跨核切分
-    // (u16 键后半宽 ldTail 归并代价减半, 收益为正); 其余模式维持并行单元不足门控
+    // 系统性过度开启)。isSparseCountOver2K 时 s2Loop 恒 1 无切分对象，排除
+    // fp8 per-token(quant_mode=0) 模板：长上下文 prefill(并行单元≥核对数)亦开 S2 跨核切分
+    // (u16 键后半宽 ldTail 归并代价减半，收益为正); 其余模式维持并行单元不足门控
     constexpr bool forceLd = LIT::isFp8PerToken;
     constInfo.isLDOpen = (forceLd || CalcS1ParallelUnitUpperBound() * constInfo.kHeadNum < usedCoreNum) &&
                          !constInfo.isSparseCountOver2K;
 }
 
 // (bN2, gS1) 并行单元数静态上界。BSND 的 actual_seq_q 被 host 校验为
-// 必 null -> actS1 == s1Size, 静态精确; TND actS1 运行期未知, 取上界
-// CeilDiv(T1, s1BaseSize) + (B-1)(逐 batch 进位, 不低估 -> gate 保守关闭)
+// 必 null -> actS1 == s1Size, 静态精确; TND actS1 运行期未知，取上界
+// CeilDiv(T1, s1BaseSize) + (B-1)(逐 batch 进位，不低估 -> gate 保守关闭)
 template <typename LIT>
 __aicore__ inline uint32_t PoolKeyIndexerKernel<LIT>::CalcS1ParallelUnitUpperBound()
 {
@@ -5457,10 +5457,10 @@ Save之前PIPE_ALL排空最后惰性MTE3写；独立tail区容量按N×L×J×4�
 **官方源码（固定 Commit 连续逐字摘录）**：
 
 ```cpp
-        // MTE2 读入→同步→MTE3 写出→同步, 行 r+1 的 MTE2 才允许覆写 staging。
-        // (改前该两同步在行循环外: 依序执行的 MTE2 令 staging 只剩最后一行,
-        // MTE3 所有行写出同一份内容, 行 0 数据丢失——s1BaseSize=4 时每半区
-        // 2 行必现。每行两次事件同步开销可接受: 行数=2、chunk 数 ≤ S2/2048)
+        // MTE2 读入→同步→MTE3 写出→同步，行 r+1 的 MTE2 才允许覆写 staging。
+        // (改前该两同步在行循环外：依序执行的 MTE2 令 staging 只剩最后一行,
+        // MTE3 所有行写出同一份内容，行 0 数据丢失——s1BaseSize=4 时每半区
+        // 2 行必现。每行两次事件同步开销可接受：行数=2、chunk 数 ≤ S2/2048)
         for (int64_t r = 0; r < curAivS1ProcNum; r++) {
             uint64_t segOffset = halfBase + static_cast<uint64_t>(r) * kSeqSizeAlign + colLo + colDone;
             AscendC::DataCopyPad(ldStageLocal_, followerGm[segOffset], copyInParams, padParams);
@@ -5499,7 +5499,7 @@ buf8192B、score u32；不能套用u16量化字节。LD leader完整score后沿�
     ProcessDecode();
     // LD-fix: AIV 的 FreeEventID 必须在 ProcessDecode 之后——LD 段首核的延迟
     // ProcessTopK 入口 WaitFlag 依赖 TOPK 信号量(AllocEventID 预置或上次调用
-    // 结尾 re-arm), 若在 ProcessMain 尾部先 Free 会把信号量消费掉, 延迟 TopK
+    // 结尾 re-arm), 若在 ProcessMain 尾部先 Free 会把信号量消费掉，延迟 TopK
     // 永久等待导致内核挂死(isLDOpen 且存在跨核段时必现)
     if ASCEND_IS_AIV {
         if (splitCoreInfo.isCoreEnable) {
@@ -5540,7 +5540,7 @@ TOPK V_MTE2/MTE3_V初始信号由AllocEventID建立，ProcessDecode可能再次�
     uint32_t alignedTotalOut = PkiCommon::Align(totalOut, (uint32_t)8);
 
     // 索引输出布局模式(尾块追加模式): 1=compact(tail 写入位置 = 实际展开 token 数,
-    // 长序列时恰为 topk, 短序列时 tail 紧跟有效展开, -1 全部落在行尾, 消除缝隙);
+    // 长序列时恰为 topk, 短序列时 tail 紧跟有效展开, -1 全部落在行尾，消除缝隙);
     // 其他(含 0)=legacy(tail 固定偏移 topk, 短序列 [expandTotal, topk) 为 -1 缝隙,
     // 与历史版本逐比特一致)。V1 接口恒 legacy, V2 接口按 sparse_indices_mode 属性选择。
     uint32_t expandRounds = PkiCommon::Min(validS2Len, sparseCount);
@@ -5548,8 +5548,8 @@ TOPK V_MTE2/MTE3_V初始信号由AllocEventID建立，ProcessDecode可能再次�
 
     // 尾块可见 token 数(两条路径共用): 尾池在原始序列中的真实起点为
     // seqTailStart = L_orig - poolTailK (= actualSeqK*poolSize), mask_mode!=0 时
-    // 按该起点对 query 全局位置因果截断。topk 为选池预算, 仅当
-    // actualSeqK==sparseCount 时才与 seqTailStart 相等, 不可混作尾池起点
+    // 按该起点对 query 全局位置因果截断。topk 为选池预算，仅当
+    // actualSeqK==sparseCount 时才与 seqTailStart 相等，不可混作尾池起点
     // (短序列会漏合法尾 token, 长序列多 query 会追加未来 token)。
     // mask_mode=0 分支保持全尾可见不变
     int32_t visibleTailK = 0;
@@ -5669,7 +5669,7 @@ v≤0另走清理；v≥k需要单/多trunk radix；不是可以完全跳过主C
 
 ```cpp
             Reg::Adds(gatherIdx, rIdx, 0, maskAll);
-            // 本组实际输出 chunk 数: 尾组可能不足 ps 个(g < groupNum 保证 > 0)
+            // 本组实际输出 chunk 数：尾组可能不足 ps 个(g < groupNum 保证 > 0)
             uint16_t chunksInGroup = static_cast<uint16_t>(chunkNum - static_cast<uint32_t>(g) * psU16);
             if (chunksInGroup > psU16) {
                 chunksInGroup = psU16;
@@ -5712,7 +5712,7 @@ full Reg尾lane的实际写入需+64物理padding，并由调用方mask Duplicat
                 AscendC::DataCopy(hisIndexLocal[(loopIdx + 1) % 2],                      // 2：pingpong
                                   tmpIndexLocal, PkiCommon::Align(topK, (uint32_t)256)); // 256: 本地内存对齐基线
             } else {
-                // 非末轮 value 输出供下一轮头部归并; 末轮仅在 returnValue 时被消费。
+                // 非末轮 value 输出供下一轮头部归并；末轮仅在 returnValue 时被消费。
                 // 单一实例 + 运行时 outValue: 末轮 return_value=0 时仅跳过 FindValueOutput
                 // (避免双模板实例化致多轮热路径代码膨胀/排布劣化)
                 topkb32gather::LiTopKVF<true>(tmpIndexLocal, hisValueLocal, mrgValueLocal, histogramsLocal, idx0Local,

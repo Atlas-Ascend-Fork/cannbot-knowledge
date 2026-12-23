@@ -21,7 +21,7 @@ aliases: ["CAND-PP105"]
 - 适用平台与范围：soc=Ascend910_V220; cann=9.0.0; op_class=cube_gemm (grouped/segmented/MoE-expert/ragged-batch matmul + backward), dtype-sensitive (fp32 needs the K cap)（卡内 applies_to 行）。
 - 验证来源：soc=Ascend910_V220; cann=9.0.0 (grouped_matmul_grad 6/6 PASS: 3 shapes × {fp32,fp16}, per ranging 4..128)（卡内 verified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_V220; cann=9.0.0; op_class=cube_gemm (grouped/segmented/MoE-expert/ragged-batch matmul + backward), dtype-sensitive (fp32 needs the K cap)`
 `verified_on: soc=Ascend910_V220; cann=9.0.0 (grouped_matmul_grad 6/6 PASS: 3 shapes × {fp32,fp16}, per ranging 4..128)`

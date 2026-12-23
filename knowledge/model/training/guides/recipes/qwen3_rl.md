@@ -217,4 +217,4 @@ HDP 装箱按序列预估占用 rank 数动态分组、溢出部分轮转合并�
 - [recurrent-gated-delta-rule](../../../inference/concepts/kernels/recurrent_gated_delta_rule.md)（跨域·未来方向：Qwen-Next gated delta rule 线性/递归注意力，KV Cache 不随序列长度线性增长，从根上缓解长序列显存瓶颈）
 - [atlas-a3](../../../inference/concepts/platforms/atlas_a3.md)（跨域：Atlas A3 硬件平台）
 - [verl](https://github.com/volcengine/verl) / [mindspeed](https://gitcode.com/ascend/MindSpeed) / [vllm-ascend](https://github.com/vllm-project/vllm-ascend)（上游框架仓，下探）
-- [qwen3-code-toolcall-rl](qwen3_code_toolcall_rl.md)（同域并列:多轮工具调用 Code RL）
+- [qwen3-code-toolcall-rl](qwen3_code_toolcall_rl.md)（同域并列：多轮工具调用 Code RL）

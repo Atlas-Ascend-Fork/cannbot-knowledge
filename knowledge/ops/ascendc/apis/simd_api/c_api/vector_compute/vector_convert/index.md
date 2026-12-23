@@ -3,7 +3,7 @@
 - [asc_bfloat162float](asc_bfloat162float.md)：将bfloat16_t类型数据转为float，无舍入模式。
 - [asc_bfloat162int32](asc_bfloat162int32.md)：将bfloat16_t类型数据转换为int32_t类型，并支持多种舍入模式：
 - [asc_float2bfloat16](asc_float2bfloat16.md)：将float类型数据转换为bfloat16_t类型，并支持多种舍入模式：
-- [asc_float2float](asc_float2float.md)：对float类型数据进行精度转换处理,支持多种舍入模式：
+- [asc_float2float](asc_float2float.md)：对float类型数据进行精度转换处理，支持多种舍入模式：
 - [asc_float2half](asc_float2half.md)：将float类型数据转换为half类型，支持多种舍入模式：
 - [asc_float2int16](asc_float2int16.md)：将float类型数据转换为int16_t类型，支持多种舍入模式：
 - [asc_float2int32](asc_float2int32.md)：将float类型转化为int32_t类型，并支持多种舍入模式：

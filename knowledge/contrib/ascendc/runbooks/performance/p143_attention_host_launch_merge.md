@@ -129,7 +129,7 @@ grep -cE "at::empty" modified_files/op_host/*.cpp
 
 # 检查 3: launch 次数减少（与原代码对比）
 grep -cE "launch\|aclnn" modified_files/op_host/*.cpp
-# 期望: 合并后明显减少（需在报告中给出前后数值）
+# 期望：合并后明显减少（需在报告中给出前后数值）
 
 # 检查 4: 有 workspace 复用或池化
 grep -cE "workspace_pool|workspace_cache|reuse" modified_files/op_host/*.cpp

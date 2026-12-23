@@ -21,7 +21,7 @@ aliases: ["CAND-PP89"]
 - 适用平台与范围：soc=Ascend910_9382 (V220, A3); cann=9.0.0; bisheng=15.0.5+2026-01-28; op_class=quant-fused (DequantSwigluQuant family)（卡内 applies_to 行）。
 - 验证来源：soc=Ascend910_9382; cann=9.0.0（卡内 verified_on 行）；未验证范围：soc=Ascend950PR (A5 — same fused op may exist with different tile geometry; A5-side probe needed before generalizing)（卡内 unverified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_9382 (V220, A3); cann=9.0.0; bisheng=15.0.5+2026-01-28; op_class=quant-fused (DequantSwigluQuant family)`
 `verified_on: soc=Ascend910_9382; cann=9.0.0`

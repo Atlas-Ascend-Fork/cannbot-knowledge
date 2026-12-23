@@ -79,9 +79,9 @@ Matmul Tiling API分为Matmul单核Tiling接口、多核Tiling接口和BatchMatm
     bmmTiling.SetShape(64, 48, 32);
     bmmTiling.SetSingleShape(64, 48, 32);
     bmmTiling.SetOrgShape(64, 48, 32);
-    // Layout类型为NORMAL时,通过SetBatchInfoForNormal设置A、B、C矩阵的Layout轴信息
+    // Layout类型为NORMAL时，通过SetBatchInfoForNormal设置A、B、C矩阵的Layout轴信息
     bmmTiling.SetBatchInfoForNormal(2, 2, 64, 48, 32);
-    // Layout类型为BSNGD、SBNGD、BNGS1S2时,通过SetALayout、SetBLayout、SetCLayout设置A、B、C矩阵的Layout轴信息
+    // Layout类型为BSNGD、SBNGD、BNGS1S2时，通过SetALayout、SetBLayout、SetCLayout设置A、B、C矩阵的Layout轴信息
     // bmmTiling.SetALayout(3, 64, 2, 2, 32);
     // bmmTiling.SetBLayout(3, 32, 2, 2, 48);
     // bmmTiling.SetCLayout(3, 64, 2, 2, 48);

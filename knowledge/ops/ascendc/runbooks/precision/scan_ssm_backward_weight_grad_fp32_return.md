@@ -21,7 +21,7 @@ aliases: ["CAND-SSM-BWD-WEIGHTGRAD-FP32"]
 - 适用平台与范围：soc=all; cann=all; bisheng=n/a; op_class=scan/SSM/linear-recurrent backward (selective_scan, mamba, GDN, any op with mixed weight/activation params); scope=pybind-output-dtype + verify-truth-dtype; kernel_type=SIMD（卡内 applies_to 行）。
 - 验证来源：selective_scan_full_grad backward, a5 Ascend950PR_957b cann-9.1.T500, 30/30 PASS (fp32/fp16/bf16 10/10 each), run x2 stable (2026-06-18)（卡内 verified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=all; cann=all; bisheng=n/a; op_class=scan/SSM/linear-recurrent backward (selective_scan, mamba, GDN, any op with mixed weight/activation params); scope=pybind-output-dtype + verify-truth-dtype; kernel_type=SIMD`
 `verified_on: selective_scan_full_grad backward, a5 Ascend950PR_957b cann-9.1.T500, 30/30 PASS (fp32/fp16/bf16 10/10 each), run x2 stable (2026-06-18)`

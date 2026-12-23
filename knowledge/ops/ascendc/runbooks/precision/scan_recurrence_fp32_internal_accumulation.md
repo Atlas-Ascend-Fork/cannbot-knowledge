@@ -21,7 +21,7 @@ aliases: ["CAND-SCAN-FP32-ACCUM"]
 - 适用平台与范围：soc=Ascend950PR; cann=9.1.T500; bisheng=n/a; op_class=scan/recurrence/linear-attention (Mamba SSM, cumulative, RNN-like)（卡内 applies_to 行）。
 - 验证来源：卡内无 verified_on 行；卡内 `status: CANDIDATE` 行载 selective_scan_fwd fp16/bf16 已对 fp64 truth 验证（graybox-reproduce proof-gate pending），实测数值见正文 Evidence 段（selective_scan_fwd 2026-06-17 独立原型白盒对 fp64 truth）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.1.T500; bisheng=n/a; op_class=scan/recurrence/linear-attention (Mamba SSM, cumulative, RNN-like)`
 `status: CANDIDATE (selective_scan_fwd: fp16/bf16 verified against fp64 truth; graybox-reproduce proof-gate pending)`

@@ -21,7 +21,7 @@ aliases: ["CAND-FA-CV-4"]
 - 适用平台与范围：soc=Ascend910_9382 (V220)；op_class=mixed_aic_aiv_fused_kernel（cube 与 vector 阶段有独立状态的混合 kernel）。
 - 验证来源：卡内无 verified_on 行；derived-from cv-agent flash_attention_{cube,vec,kernel}.h 三件套架构。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_9382 (V220); op_class=mixed_aic_aiv_fused_kernel`
 `derived-from: cv-agent flash_attention_cube.h + flash_attention_vec.h + flash_attention_kernel.h`

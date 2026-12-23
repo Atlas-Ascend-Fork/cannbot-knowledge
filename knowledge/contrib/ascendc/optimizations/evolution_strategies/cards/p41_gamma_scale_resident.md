@@ -35,7 +35,7 @@ Cast(gammaLocalFp32, gammaLocal, RoundMode::CAST_NONE, RMS_NORM_LENGTH);
 
 ## 关键修改点
 
-1. 预期收益: 小张量只搬运一次，消除重复 DMA 开销
+1. 预期收益：小张量只搬运一次，消除重复 DMA 开销
 
 ## 常见陷阱
 

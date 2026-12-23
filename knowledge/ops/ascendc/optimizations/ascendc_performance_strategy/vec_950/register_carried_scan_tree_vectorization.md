@@ -132,7 +132,7 @@ platforms:
 ## 3. 正确性红线
 
 - DIST_INTLV_B32 交错顺序假设 (src0,src1) 为 int64 低/高 word；若相反则索引损坏（只被正确性 gate 捕获）
-- case 15（int32, 5D [3,7,11,13,1013], scanLen=1013, 非对齐, 全零值）实测回归 0.7354x（round 样本稳定 cv=0.000811, relative_mad=0.000310）——固定 per-tile 树设置/DIST_INTLV_B32 store 在短扫描长度未摊销，不能按现状整体采用
+- case 15（int32, 5D [3,7,11,13,1013], scanLen=1013, 非对齐，全零值）实测回归 0.7354x（round 样本稳定 cv=0.000811, relative_mad=0.000310）——固定 per-tile 树设置/DIST_INTLV_B32 store 在短扫描长度未摊销，不能按现状整体采用
 - Gather/vselr issue 成本与 L0 datapath 未测量；fp16/bf16 128-lane 树未采用（跨半索引移位正确性风险高）
 
 资源与硬件约束：

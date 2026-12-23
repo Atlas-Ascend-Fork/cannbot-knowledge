@@ -925,7 +925,7 @@ workspace_total=Executor中间Tensor + AICPU task space；固定算子源码未�
 **官方源码（固定 Commit 连续逐字摘录）**：
 
 ```cpp
-// fp16/bf16 在 float 下计算,避免标量被提前降精
+// fp16/bf16 在 float 下计算，避免标量被提前降精
 promoteType = PromoteLowPrecToFloat(promoteType);
 bool canUseMuls = CanUseMuls(self, other);
 // ...

@@ -21,7 +21,7 @@ aliases: ["CAND-PP78"]
 - 适用平台与范围：卡内无 applies_to 行；观测 10_LayerNorm kw-2（Ascend950PR_9579，卡内 Source 行），场景为 per-row kernel 的 aclrtLaunchKernel 开销摊销（正文 Pattern 段）。
 - 验证来源：卡内无 verified_on 行；1 op implemented（Pass A 60/60 + Pass B 16/16 + Det 60/60 保持 bit-exact）但 perf 持平（按 OL-124 gate 判定机制 inert）（正文 Validation status 段）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **Source**: 10_LayerNorm kw-2 (2026-05-03 Ascend950PR_9579) — IMPLEMENTED + VERIFIED INERT on this op, but well-formed mechanism for genuinely under-utilized cases.
 

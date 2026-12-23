@@ -21,7 +21,7 @@ aliases: ["CAND-FA-A5-OPTILING-FUSED-BWD"]
 - 适用平台与范围：soc=Ascend950PR (V351/arch35, dav-c310)；build cann=/home/npu_user/cann-9.1.0 + runtime 9.1.0.B060；op_class=attention-backward optiling-fused 单融合 launch（Pre/Base/Post BN2GS1S2 multi-block）；scope=A5/V351 dense FA-grad S>128 multi-block。
 - 验证来源：soc=Ascend950PR（内部匿名形 a5-.141）；fp16/bf16 BNSD D128；fp64-autograd-oracle 精度 + 6×同输入逐 bit 一致 + device-Event A/B vs vendor，在板实测约 9 个构建周期（author=measurer）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR (V351/arch35, dav-c310); cann=build /home/npu_user/cann-9.1.0 (MicroAPI/V351 codegen) + runtime 9.1.0.B060; op_class=attention-backward optiling-fused single-fused-launch (Pre/Base/Post BN2GS1S2 multi-block, NOT managed-MIX per-GEMM-KFC); scope=A5/V351 dense FA-grad S>128 multi-block (the path CAND-FA-A5-MULTICORE-DET-RECIPE §3 said needs the optiling-fused arch whose det was UNPROVEN)`
 `verified_on: soc=Ascend950PR (内部匿名形 a5-.141); fp16/bf16 BNSD D128; vs fp64-autograd-oracle (precision) + 6×same-input bit-identical (det) + device-Event A/B vs torch_npu.npu_fusion_attention_grad (perf); on-NPU, driver-built+run ~9 build cycles, author=measurer`

@@ -107,7 +107,7 @@ struct BenchNoHarnessGruTilingData {
     int64_t hasBias = 0;
     int64_t batchFirst = 0;
     int64_t bidirectional = 0;
-    // Matmul Tiling 参数 (直接使用 TCubeTiling 结构体, 避免 host/kernel 类型不一致)
+    // Matmul Tiling 参数 (直接使用 TCubeTiling 结构体，避免 host/kernel 类型不一致)
     TCubeTiling mmGiTiling;     // gi 预计算 Matmul tiling
     TCubeTiling mmGhTiling;     // gh 逐步计算 Matmul tiling
     uint32_t sigmoidTmpSize = 0;
@@ -122,7 +122,7 @@ struct BenchNoHarnessGruTilingData {
 host 侧对应改直接成员拷贝 + 布局防线：
 
 ```cpp
-// 拷贝 Matmul Tiling 到结构体成员 (TCubeTiling 直接成员, 无需 raw buffer)
+// 拷贝 Matmul Tiling 到结构体成员 (TCubeTiling 直接成员，无需 raw buffer)
 // optiling::TCubeTiling (BEGIN_TILING_DATA_DEF) 与 kernel 侧 TCubeTiling 内存布局一致
 static_assert(sizeof(optiling::TCubeTiling) == sizeof(TCubeTiling),
               "optiling::TCubeTiling and TCubeTiling size mismatch");
@@ -171,7 +171,7 @@ __global__ __aicore__ void bench_no_harness_gru(
         PreComputeGi();
     }
 
-    // 同步: 等待所有核完成 gi 预计算
+    // 同步：等待所有核完成 gi 预计算
     SyncAll();
 
     // 2. 时间步循环 (AIC: Gh Matmul + AIV: Vector 计算)

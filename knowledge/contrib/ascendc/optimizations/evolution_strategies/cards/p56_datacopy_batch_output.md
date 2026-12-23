@@ -63,7 +63,7 @@ __aicore__ inline void IncreFlashAttentionAttenPreloadMla<IFAT>::ProcessVec1Inne
 
 ## 关键修改点
 
-1. 预期收益: 减少 MTE3 指令发射次数，从 loopCount 次降为 1 次，显著提升写回效率
+1. 预期收益：减少 MTE3 指令发射次数，从 loopCount 次降为 1 次，显著提升写回效率
 
 ## 常见陷阱
 

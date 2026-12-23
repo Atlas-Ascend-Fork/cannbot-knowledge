@@ -26,7 +26,7 @@ platforms:
 
 // === 改造前（基线）===
 ```cpp
-// 参考实现: 无对齐优化
+// 参考实现：无对齐优化
 AscendC::DataCopy(outputGm[tile_offset], outLocal, current_tile_size);
 ```
 
@@ -44,7 +44,7 @@ if (uValue * sizeof(T) % ADDCDIV_LIST_BYTE_PER_BLOCK == 0) {
 
 ## 关键修改点
 
-1. 预期收益: 提高内存访问效率，减少非对齐访问开销约5-10%; 最大化内存带宽利用率，提升数据拷贝效率
+1. 预期收益：提高内存访问效率，减少非对齐访问开销约5-10%; 最大化内存带宽利用率，提升数据拷贝效率
 
 ## 常见陷阱
 

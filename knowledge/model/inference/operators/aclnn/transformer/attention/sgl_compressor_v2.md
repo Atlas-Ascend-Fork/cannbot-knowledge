@@ -1850,7 +1850,7 @@ FromWokrSpaceToUb通过AddMultiDataToUb按kBaseNum读取相隔mm1KvResSize元素
         } else if (constInfo.headDim == 512) {
             dBaseBlockNum = 16;
         }
-        // 核数足够时, 修改才生效
+        // 核数足够时，修改才生效
         if (aiCoreNum >= dBaseBlockNum) {
             constInfo.dBaseSize = constInfo.headDim / dBaseBlockNum;
             // 开启全核

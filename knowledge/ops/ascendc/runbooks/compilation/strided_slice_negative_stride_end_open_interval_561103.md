@@ -63,7 +63,7 @@ ASCEND_SLOG_PRINT_TO_STDOUT=1 ASCEND_GLOBAL_LOG_LEVEL=1 ./perf_demo 3 1 2>&1 | g
 ```cpp
 // 场景3: STRIDED_NEG [1024] fp16 strides=[-1]
 //   输出=[1024], 最内层 srcStride=-1 → TilingKey 3
-//   搬运量: 读 1024*2=2KB, 写 1024*2=2KB
+//   搬运量：读 1024*2=2KB, 写 1024*2=2KB
 static PerfScene MakeScene3() {
     PerfScene s;
     s.name = "scene3_STRIDED_NEG";
@@ -89,8 +89,8 @@ static PerfScene MakeScene3() {
 // 场景3: STRIDED_NEG [1048576] fp16 strides=[-1], begin_mask=1, end_mask=1
 //   begin_mask=1(负步长→begin=dimSize-1), end_mask=1(负步长→end=-1, 含索引0)
 //   输出=[1048576], 最内层 srcStride=-1 → TilingKey 3
-//   等价于 x[::-1]（完整逆序），搬运量: 读 2MB, 写 2MB
-//   注: 任务原文为 [1024] fp16，但 2KB 数据量过小（头开销占比 >90%），
+//   等价于 x[::-1]（完整逆序），搬运量：读 2MB, 写 2MB
+//   注：任务原文为 [1024] fp16，但 2KB 数据量过小（头开销占比 >90%），
 //   改用 1M 元素 (2MB) 以获得稳定的带宽利用率测量。
 static PerfScene MakeScene3() {
     PerfScene s;

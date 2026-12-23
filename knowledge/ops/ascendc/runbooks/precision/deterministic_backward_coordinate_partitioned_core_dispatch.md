@@ -21,7 +21,7 @@ aliases: ["CAND-FAG-2"]
 - 适用平台与范围：soc=Ascend910_V220 / Ascend950PR；cann=9.0.0+；op_class=deterministic_backward / flash_attention_backward_deterministic / 任何 atomic-add 违反确定性要求的反向算子。
 - 验证来源：cann ops-transformer flash_attention_score_grad/op_kernel/arch35/deter.h 坐标分配 helper 族（源码结构证据，2026-05-10）；a5_ops 未验证（unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_V220 / Ascend950PR; cann=9.0.0+; op_class=deterministic_backward / flash_attention_backward_deterministic / any_bwd_op_where_atomic_add_violates_determinism_requirement`
 `derived-from: cann-source (fa-grad-class backward, 2026-05-10 multicann)`

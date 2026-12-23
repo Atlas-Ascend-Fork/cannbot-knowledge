@@ -21,7 +21,7 @@ aliases: ["CAND-FA-CV-10"]
 - 适用平台与范围：卡内无 applies_to 行；适用条件见正文 Applicability 段（任何空间维滑窗 pattern 的算子——Conv2D/Conv3D/Pooling/DilatedConv/DepthwiseConv）。
 - 验证来源：cv-agent conv2d kernel 架构（im2col GM→L1 tile + Cube Matmul）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `verified_on: cv-agent conv2d kernel architecture (im2col GM→L1 tile + Cube Matmul)`
 

@@ -50,7 +50,7 @@ DataCopy(attentionOutGm[attenOutOffset], attenOutUb, dataCopyParams);
 
 ## 关键修改点
 
-1. 预期收益: 消除 Transpose 算子调用，减少 kernel 启动开销和数据搬运
+1. 预期收益：消除 Transpose 算子调用，减少 kernel 启动开销和数据搬运
 
 ## 常见陷阱
 

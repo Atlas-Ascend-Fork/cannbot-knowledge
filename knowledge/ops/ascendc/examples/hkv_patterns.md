@@ -92,7 +92,7 @@ bucket_capacity=128: 128 次 8-byte 比较 → 32 次 4-byte 比较。
 **严重度**: 高
 
 ```cpp
-// 反模式: 单线程遍历整个 bucket 找最小 score
+// 反模式：单线程遍历整个 bucket 找最小 score
 for (uint32_t i = 0; i < bucket_capacity; i++) { ... }
 ```
 

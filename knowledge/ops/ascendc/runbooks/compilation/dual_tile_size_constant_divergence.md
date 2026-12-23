@@ -21,7 +21,7 @@ aliases: ["CAND-DUAL-TILE-SIZE-CONSTANT-DIVERGENCE"]
 - 适用平台与范围：soc/cann 不限；任何 raw-launch pybind + host 侧 plan 计算与 device tiling header 配对的算子。
 - 验证来源：soc=Ascend950DT_9582、CANN 9.1.0（13_Cat，2026-09-16）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **CAND-DUAL-TILE-SIZE-CONSTANT-DIVERGENCE** — when a raw-launch pybind TU hardcodes its own copy of a tile-size constant (e.g. `TILE_BYTES`) instead of including the device-side tiling header, the host plan (totalTiles, per-core split, k clamps) and the device plan diverge SILENTLY on any tile-size edit: the kernel is internally consistent, the launch geometry is not, and the resulting garbage output masquerades as a kernel bug. Any tile-size change must edit BOTH copies (or better, single-source the constant via a shared header) — treat duplicated plan constants across the host/device boundary as a divergence trap by construction.
 

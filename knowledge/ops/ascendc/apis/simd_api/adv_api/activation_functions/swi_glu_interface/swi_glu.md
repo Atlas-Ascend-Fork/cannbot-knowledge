@@ -123,12 +123,12 @@ float scalarValue = 1.0;
 
 // 接口框架申请临时空间，全部参与计算
 AscendC::SwiGLU(dstLocal, src0Local, src1Local, scalarValue);
-// 接口框架申请临时空间，部分参与计算,需要参与计算的元素个数为32
+// 接口框架申请临时空间，部分参与计算，需要参与计算的元素个数为32
 AscendC::SwiGLU(dstLocal, src0Local, src1Local, scalarValue, 32);
 
 // 通过sharedTmpBuffer入参传入临时空间，全部参与计算
 AscendC::SwiGLU(dstLocal, src0Local, src1Local, scalarValue, sharedTmpBuffer);
-// 通过sharedTmpBuffer入参传入临时空间，部分参与计算,需要参与计算的元素个数为32
+// 通过sharedTmpBuffer入参传入临时空间，部分参与计算，需要参与计算的元素个数为32
 AscendC::SwiGLU(dstLocal, src0Local, src1Local, scalarValue, sharedTmpBuffer, 32);
 ```
 

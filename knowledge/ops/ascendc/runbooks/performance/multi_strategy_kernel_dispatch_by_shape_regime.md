@@ -21,7 +21,7 @@ aliases: ["CAND-FA-CV-7"]
 - 适用平台与范围：卡内无 applies_to 行；适用条件见正文（最优计算策略随输入 shape 维度变化的算子，按 shape 类发专用 kernel 变体 + host 侧运行时派发）。
 - 验证来源：cv-agent rms_norm 多 kernel 架构（merge_n / single_row / splitd）+ FA 变体派发表（s1s2_bn2gs1 / var_len_score / var_len_score_sab；CANN arch22 源码经 main+独立 reviewer+DS 三方 grep 核实，2026-05-23）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `verified_on: cv-agent rms_norm multi-kernel architecture (merge_n / single_row / splitd) + FA variant dispatch table (s1s2_bn2gs1 / var_len_score / var_len_score_sab)`
 

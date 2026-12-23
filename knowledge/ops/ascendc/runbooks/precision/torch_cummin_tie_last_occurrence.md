@@ -151,7 +151,7 @@ def compute_golden_cummin(input: torch.Tensor, dim: int):
     # 计算 "changed" 掩码: True 表示该位置出现了新的最小值
     v_prev = v.roll(1, dim)
     if v.is_floating_point():
-        # NaN 处理: 两个 NaN 不算 change (NaN != NaN 为 True, 需要排除)
+        # NaN 处理：两个 NaN 不算 change (NaN != NaN 为 True, 需要排除)
         both_nan = torch.isnan(v) & torch.isnan(v_prev)
         changed = (v != v_prev) & ~both_nan
     else:
@@ -159,7 +159,7 @@ def compute_golden_cummin(input: torch.Tensor, dim: int):
     # 第一个位置永远是 "change"
     changed.select(dim, 0).fill_(True)
 
-    # 构建 positions 张量: changed 位置填入沿 dim 的索引, 否则填 0
+    # 构建 positions 张量: changed 位置填入沿 dim 的索引，否则填 0
     indices_along_dim = torch.arange(n, dtype=torch.int64)
     # reshape 为可广播形状
     reshape_shape = [1] * v.dim()

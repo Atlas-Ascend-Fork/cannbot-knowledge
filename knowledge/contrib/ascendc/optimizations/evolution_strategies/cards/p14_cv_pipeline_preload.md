@@ -58,7 +58,7 @@ for (uint64_t loop = 0; ; loop++) {
         e2.isValid = false;  // 标记完成
     }
 
-    // 流水排空: 所有 isValid 任务完成后退出
+    // 流水排空：所有 isValid 任务完成后退出
     if (!shouldDispatch && !hasValidTask) break;
 }
 ```

@@ -54,7 +54,7 @@ tiling 计算：
 ```cpp
     int64_t alignElemE = static_cast<int64_t>(std::max(ALIGN_BYTES / inputDtypeSize, ALIGN_BYTES / computeDtypeSize));
     int64_t EAlign = CeilAlign(E, alignElemE);
-    // EAlignInput: 仅基于输入 dtype 对齐, 用于 DataCopyPad rightPadding
+    // EAlignInput: 仅基于输入 dtype 对齐，用于 DataCopyPad rightPadding
     int64_t EAlignInput = CeilAlign(E, static_cast<int64_t>(ALIGN_BYTES / inputDtypeSize));
     // 修复: k=E 时确保 EAlign > E 且是 alignElemE 的倍数
     if (k == E) {

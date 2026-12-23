@@ -21,7 +21,7 @@ aliases: ["CAND-FA-A3-PERF-STRUCTURAL-1"]
 - 适用平台与范围：soc=Ascend910_9382 (V220 A3)；cann=9.0.0+；op_class=fa_class_membase_mix_aic；layout=BNSD/BSH/SBH。
 - 验证来源：a5_ops 3_FusionAttention_n9bis msprof A/B 实测（2026-05-30，NPU2 device-time；ours 0.25x vendor @S=1024）+ CANN A3 源码白盒对照；matmul 库完整移植 perf 未验证（standalone POC 507014 死锁，机制后由 CAND-KFC-standalone-bootstrap-teardown 推翻——内嵌于正文）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_9382 (V220 A3); cann=9.0.0+; op_class=fa_class_membase_mix_aic; layout=BNSD/BSH/SBH`
 `derived-from: a5_ops whitebox CANN-A3-source comparison (3_FusionAttention_n9bis vs ops-transformer/attention/flash_attention_score/op_kernel/arch22/flash_attention_score_s1s2_bn2gs1.h, 2026-05-30, NPU2 device-time)`

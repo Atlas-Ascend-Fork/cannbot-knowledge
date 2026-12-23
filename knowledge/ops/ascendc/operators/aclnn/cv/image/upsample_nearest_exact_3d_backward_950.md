@@ -847,7 +847,7 @@ if (isDataCopy) {
         allNum = outDHW;
     } else if (outCDHW >= maxNum) {
         OP_LOGI(tilingContext, "enter simt cdhw");
-        baseTiling.schId = CONST_2; // cdhw 分线程, 和竞品一致
+        baseTiling.schId = CONST_2; // cdhw 分线程，和竞品一致
         allNum = outCDHW;
     } else {
         OP_LOGI(tilingContext, "enter simt ncdhw");

@@ -98,7 +98,7 @@ __aicore__ inline void KernelBenchNoHarnessSwiGlu<T, TILING_PATH>::DoCopyInRaw(
     LocalTensor<T>& rawLocal,
     uint64_t outOffset, uint64_t tileSize)
 {
-    // 整块原始数据拷贝: 适用于 innerSize < 32/sizeof(T)
+    // 整块原始数据拷贝：适用于 innerSize < 32/sizeof(T)
     // 将 tile 对应的原始输入（x0+x1 交错，GM 中连续）一次性拷贝到 UB
     uint64_t firstBlock = outOffset / innerSize_;
     uint64_t lastBlock = (outOffset + tileSize - 1) / innerSize_;
@@ -119,7 +119,7 @@ __aicore__ inline void KernelBenchNoHarnessSwiGlu<T, TILING_PATH>::DoCopyInRaw(
     if (useRawCopy_) {
         // ===== 整块原始数据路径 (混合标量+向量处理) =====
         // raw buffer 中数据布局: [x0_b0, x1_b0, x0_b1, x1_b1, ...]
-        // 策略: 用 GetValue/SetValue (标量) 从 raw buffer 提取 x0/x1 到
+        // 策略：用 GetValue/SetValue (标量) 从 raw buffer 提取 x0/x1 到
         //       32B 对齐的 FP32 buffer, 再用向量指令计算 silu(x0)*x1。
         //       向量指令处理 >= 32B (8 FP32 元素) 的对齐数据。
         LocalTensor<T> rawLocal = inQueueX0.template DeQue<T>();

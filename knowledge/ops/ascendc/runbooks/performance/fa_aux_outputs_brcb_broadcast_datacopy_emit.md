@@ -21,7 +21,7 @@ aliases: ["CAND-FA-AUX-OUT-1"]
 - 适用平台与范围：soc=Ascend910_V220 / Ascend950PR；cann=9.0.0+；op_class=fused_attention_with_aux_softmax_outputs / FlashAttention_forward_train / online_softmax_with_external_max_sum_emit。
 - 验证来源：cann ops-transformer FA 参考 V220 aux-output emit 模式（kernel 结构证据，2026-05-24）；V351 epilogue 在 BaseApi 基类内，超出提取范围；无移植侧实测。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend910_V220 / Ascend950PR; cann=9.0.0+; op_class=fused_attention_with_aux_softmax_outputs / FlashAttention_forward_train / online_softmax_with_external_max_sum_emit`
 `derived-from: cann-source (FA reference V220 s1s2_bn2gs1 + s1_bn2gs1 + bn2gs1s2_b epilogues, 2026-05-24 cl-fa-diff)`

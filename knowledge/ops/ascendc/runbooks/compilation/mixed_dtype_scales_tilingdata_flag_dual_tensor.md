@@ -130,7 +130,7 @@ __aicore__ inline float BenchNoHarnessMoeFinalizeRouting<D_T_MAIN, DROP_PAD_MODE
     DataCopyPadExtParams<D_T_MAIN> padParams{false, 0, 0, 0};
 
     if constexpr (std::is_same_v<D_T_MAIN, float>) {
-        // fp32 路径: 直接 DataCopyPad + GetValue (无 Cast)
+        // fp32 路径：直接 DataCopyPad + GetValue (无 Cast)
         LocalTensor<float> scaleLocal = scaleBuf_.Get<float>();
         DataCopyPad(scaleLocal, gm[offsetElems], copyParams, padParams);
         PipeBarrier<PIPE_ALL>();
@@ -175,7 +175,7 @@ __aicore__ inline float BenchNoHarnessMoeFinalizeRouting<D_T_MAIN, DROP_PAD_MODE
     DataCopyPadExtParams<D_T_MAIN> padParams{false, 0, 0, 0};
 
     if constexpr (std::is_same_v<D_T_MAIN, float>) {
-        // fp32 路径: 直接 DataCopyPad + GetValue (无 Cast)
+        // fp32 路径：直接 DataCopyPad + GetValue (无 Cast)
         LocalTensor<float> scaleLocal = scaleBuf_.Get<float>();
         DataCopyPad(scaleLocal, scalesGM_[offsetElems], copyParams, padParams);
         PipeBarrier<PIPE_ALL>();
@@ -200,7 +200,7 @@ __aicore__ inline float BenchNoHarnessMoeFinalizeRouting<D_T_MAIN, DROP_PAD_MODE
     LocalTensor<float> outBufFp32 = outBufFp32_.Get<float>();
     if (hasScales_) {
         // 标量读取 scales[i, k] → scaleVal (转 float)
-        // 混合精度路径: scales 为 fp32 直接读取; 同 dtype 路径: scales 为 D_T_MAIN 转 float
+        // 混合精度路径: scales 为 fp32 直接读取；同 dtype 路径: scales 为 D_T_MAIN 转 float
         float scaleVal = ReadScaleScalar(i * topK_ + k);
         // Axpy: outBufFp32 += scaleVal * gatherBufFp32
         Axpy(outBufFp32, gatherBufFp32, scaleVal, static_cast<int32_t>(count));

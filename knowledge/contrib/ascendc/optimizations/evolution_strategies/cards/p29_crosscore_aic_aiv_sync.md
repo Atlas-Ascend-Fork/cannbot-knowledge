@@ -40,7 +40,7 @@ if constexpr (bufferType == BufferType::L1) {
 ## 关键修改点
 
 1. 用细粒度同步替代粗粒度 SyncAll
-2. 预期收益: 实现 AIC/AIV 异构核间精确数据交接，支持 Cube-Vector 融合流水线
+2. 预期收益：实现 AIC/AIV 异构核间精确数据交接，支持 Cube-Vector 融合流水线
 
 ## 常见陷阱
 

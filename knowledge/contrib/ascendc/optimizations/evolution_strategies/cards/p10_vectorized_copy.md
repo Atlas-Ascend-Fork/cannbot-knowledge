@@ -51,7 +51,7 @@ if constexpr (is_same<TGrad, float>::value) {
 
 ## 关键修改点
 
-1. 预期收益: 向量化转置可将内存访问模式优化为连续访问，减少bank conflict，提升Vector指令效率4-8倍
+1. 预期收益：向量化转置可将内存访问模式优化为连续访问，减少bank conflict，提升Vector指令效率4-8倍
 
 ## 常见陷阱
 

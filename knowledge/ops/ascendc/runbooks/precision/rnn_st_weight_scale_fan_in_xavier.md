@@ -48,8 +48,8 @@ platforms: ["950"]
 // B_w: (M, K) row-major (weight matrix)
 // C: (B, M) row-major
 //
-// 精度说明: 使用 float 累积 (与 kernel ReduceSum 精度一致), 确保 golden
-// 与 kernel 在相同精度下比对, 避免 double→float 精度差异在长序列 GRU
+// 精度说明：使用 float 累积 (与 kernel ReduceSum 精度一致), 确保 golden
+// 与 kernel 在相同精度下比对，避免 double→float 精度差异在长序列 GRU
 // 递归中放大导致误报。gate 计算 (sigmoid/tanh) 仍使用 double。
 // ============================================================================
 static void MatMulTransB(const float* A, const float* B_w, float* C,

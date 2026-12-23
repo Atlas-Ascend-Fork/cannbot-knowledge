@@ -134,7 +134,7 @@ Scalar unit features (from DavidV100 table 25-1, row 06.02-06.05):
   - MTE2_S / S_V / V_S / S_V hardware sync events enforce ordering
 - **Mitigation pattern**: prefer `Muls(dst, src, scalar_from_ub_buffer, n)` reading scalar from a UB-resident buffer (VEC-pipe load) over `GetValue → Muls(scalar literal)` (Scalar-unit detour). Or pre-broadcast via `Duplicate(scalar_buf, val, N)` once per launch.
 
-### Aux Scalar (351x 新增, 公开文档)
+### Aux Scalar (351x 新增，公开文档)
 
 "在 Regbase 架构中，**Aux Scalar 计算单元**单独处理 SIMD_VF 函数内的 Scalar 计算，Scalar 计算单元处理 SIMD_VF 函数外的 Scalar 计算。" — SIMD_VF 函数内外的标量运算由不同硬件单元处理。
 
@@ -400,7 +400,7 @@ Caveats: single-block, not cross-version portable, assumes uncontended NPU. Re-p
 ### SIMT/SIMD 混合模式
 
 **硬件支持 SIMT 和 SIMD 在 VF 内/间切换** (手册 p4):
-> VEC 可以支持 SIMD/SIMT 编程模型, 可以在 VF 中切换, 也可以在 VF 间切换. 切换间, 数据在 UB 交换.
+> VEC 可以支持 SIMD/SIMT 编程模型，可以在 VF 中切换，也可以在 VF 间切换. 切换间，数据在 UB 交换.
 
 这意味着可以: SIMD DataCopy (MTE2) 把数据搬到 UB → 切 SIMT 用线程做不规则计算 → 切回 SIMD (MTE3) 写回。兼得 MTE2 块传输带宽 + SIMT 线程灵活性。
 
@@ -564,7 +564,7 @@ asc_vf_call<AddVF<T>>(dstAddr, src0Addr, src1Addr, count, oneRepeatSize, repeatT
 - CANN 9.0.0 + bisheng 编译器支持全部 Reg API
 - 测试文件: `tests/repro/regbase_minimal.cpp` (AddVF: LoadAlign + Add + StoreAlign)（源仓测试路径）
 - 编译命令: cmake + ascendc_library, SOC=Ascend950PR_9589, Release 模式
-- 下一步: 运行时验证（精度 + 性能对比 mem-based）
+- 下一步：运行时验证（精度 + 性能对比 mem-based）
 
 ### 线程数 vs 寄存器数 tradeoff
 

@@ -65,8 +65,8 @@ gk[63] kern=-0.3591 ref=-35.8324
 **after（用 per-row `Select` 从全 1 张量裁剪，verbatim）**：
 
 ```cpp
-        // f32 0/1 掩码（m0/m1 按 64B 行距摆放, 故逐行 Select; 整块需连续位打包掩码）
-        //   → f16 槽: 下三角 / 严格下三角 / 单位阵
+        // f32 0/1 掩码（m0/m1 按 64B 行距摆放，故逐行 Select; 整块需连续位打包掩码）
+        //   → f16 槽：下三角 / 严格下三角 / 单位阵
         LocalTensor<float> onesR = tD;
         LocalTensor<float> zerosR = t2;
         Duplicate(onesR, 1.0f, T64);

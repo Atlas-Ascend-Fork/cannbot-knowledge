@@ -59,7 +59,7 @@ int block_read_indices = THREAD_NUM / BRE;
 - A fixed `BRE=32` wastes work on small embedding dimensions; derive it from
   `emb_dim` and emit runtime dispatch when the shape is dynamic.
 
-#### Runtime-BRE Variant (_rt_vf) implementation pattern
+### Runtime-BRE Variant (_rt_vf) implementation pattern
 
 When BRE=emb_dim, the BRE value is unknown at compile time (different callers use different emb_dim). A separate `_rt_vf` variant must be generated:
 

@@ -21,7 +21,7 @@ aliases: ["CAND-PB-SIMD-SIMT-COEXIST"]
 - 适用平台与范围：卡内无 applies_to 行；观测平台 Ascend950PR_9579 / CANN 9.0.0（卡内 Source 行），适用场景为同一 `.so` 同时构建 SIMD 类 kernel（Init/Process + TPipe/TQue/TBuf）与 SIMT `__simt_vf__` kernel 的混合模块（正文 Symptom 段）。
 - 验证来源：卡内无 verified_on 行；1 op 证据（26_AvgPool3d kw-2 SIMT 回归观测，2026-05-03），卡内自述 hypothesis plausible but unverified、尚无第 2 op 最小复现（正文 Validation status 段）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **Severity**: HIGH (would block any Kind-2 SIMD rewrite of multi-path SIMT operators)
 **Source**: 26_AvgPool3d kw-2 (2026-05-03 Ascend950PR_9579, CANN 9.0.0) — 8 SIMD UB-tile rewrite iterations + 1 revert.

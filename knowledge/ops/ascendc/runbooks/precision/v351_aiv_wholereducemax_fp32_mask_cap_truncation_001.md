@@ -21,7 +21,7 @@ aliases: ["CAND-V351-AIV-WholeReduceMax-fp32-mask-cap"]
 - 适用平台与范围：soc=Ascend950PR_9579 (V351); cann=9.0.0; bisheng=15.0.5; op_class=fused-norm | fused-quant | attention-softmax-denom | any-per-row-fp32-reduction（卡内 applies_to 行）。
 - 验证来源：grouped_matmul_swiglu_quant_v2 2026-05-24 (pp-5 fix landed case 4 → 8/8 PASS_WITHIN_TOLERANCE @ commit f8fecd70)（卡内 verified_on 行）；未验证范围：V220 / Ascend910 (A3 chip family — empirical evidence is V351-only; A3 may have different per-repeat mask limit, needs probe)（卡内 unverified_on 行）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR_9579 (V351); cann=9.0.0; bisheng=15.0.5; op_class=fused-norm | fused-quant | attention-softmax-denom | any-per-row-fp32-reduction`
 `verified_on: grouped_matmul_swiglu_quant_v2 2026-05-24 (pp-5 fix landed case 4 → 8/8 PASS_WITHIN_TOLERANCE @ commit f8fecd70)`

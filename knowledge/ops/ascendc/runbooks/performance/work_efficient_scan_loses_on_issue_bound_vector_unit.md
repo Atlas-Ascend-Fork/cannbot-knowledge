@@ -21,7 +21,7 @@ aliases: ["CAND-BRENT-KUNG-WORK-EFFICIENT-SCAN-LOSES-ISSUE-BOUND"]
 - 适用平台与范围：soc=Ascend950PR (V351/arch35)；cann=9.1.T500；bisheng=AIV；op_class=scan/SSM（小 N 状态空间，如 Mamba selective_scan）；dtype=fp32。
 - 验证来源：selective_scan_source_a5 fwd-SIMD perf-loop iter-4（2026-06-23，A5/Ascend950PR_957b）白盒实测的反模式记录（NOT pursued）；含 contiguous 对照实验隔离 issue-count 成因。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR (V351/arch35); cann=9.1.T500; bisheng=AIV; op_class=scan/SSM (small-N state-space, e.g. Mamba selective_scan); dtype=fp32`
 **Source**: selective_scan_source_a5 fwd-SIMD perf-loop iter-4 (2026-06-23, A5/Ascend950PR_957b) | **Validation status**: anti-pattern, whitebox-measured, NOT pursued

@@ -17,9 +17,9 @@ platforms: [a2, a3]
 
 > 主卡见 [quantization__swigluquant.md](quantization__swigluquant.md)。
 
-### §3.3 Layer 3: 关键技巧（Agent 可参考但不可复制）
+## §3.3 Layer 3: 关键技巧（Agent 可参考但不可复制）
 
-#### L3.1 手写 sigmoid 保证精度
+### L3.1 手写 sigmoid 保证精度
 
 **错误**:
 ```python
@@ -33,7 +33,7 @@ sig_left = left / (1.0 + tl.exp(-left))
 
 **可替代方向**: 可尝试 `tl.extra.ascend.libdevice` 中其他 exp 近似，但需逐 case 验证精度。
 
-#### L3.2 标量 smooth/offset 的冗余边界合并
+### L3.2 标量 smooth/offset 的冗余边界合并
 
 对标量** smooth/offset 路径，可将边界判断合并到 `tl.load`：
 
@@ -51,7 +51,7 @@ swiglu = swiglu * scale_scalar
 
 **注意**: 对 **2D smooth/offset** 做同样合并会触发 UB overflow，应保持 `tl.where(in_bounds, swiglu * scale_block, swiglu)`。
 
-#### L3.3 dynamic 模式 vector scale division
+### L3.3 dynamic 模式 vector scale division
 
 **错误（标量路径，ULP 漂移）**:
 ```python
@@ -78,7 +78,7 @@ q = nearbyint(swiglu * row_scale)
 
 **可替代方向**: 可尝试 `BLOCK_ROWS={2,4,6}` autotune，但历史测试显示收益有限。
 
-#### L3.4 INT4 打包模板
+### L3.4 INT4 打包模板
 
 ```python
 q_val = tl.extra.ascend.libdevice.nearbyint(swiglu).to(tl.int32)
@@ -100,12 +100,12 @@ tl.store(out_ptr + out_base + pair_arange, packed, mask=pair_mask)
 
 **可替代方向**: 可尝试 interleave 而非 split，但当前实现已验证正确。
 
-#### L3.5 编译选项
+### L3.5 编译选项
 
 - `multibuffer=True` 在该算子上有稳定收益，保持开启
 - `unit_flag=True` 历史上测得性能下降，应避免
 
-#### L3.6 用 `tl.load(..., mask=..., other=...)` 减少 `tl.where`
+### L3.6 用 `tl.load(..., mask=..., other=...)` 减少 `tl.where`
 
 ```python
 # 推荐
@@ -116,9 +116,9 @@ scale_block = tl.load(ptr + off, mask=mask)
 scale_block = tl.where(mask, scale_block, 1.0)
 ```
 
-### §3.4 SwigluQuant 优化尝试记录与性能基准
+## §3.4 SwigluQuant 优化尝试记录与性能基准
 
-#### 有效优化点
+### 有效优化点
 
 | 优化点 | 效果 | 关键代码位置 |
 |--------|------|-------------|
@@ -127,7 +127,7 @@ scale_block = tl.where(mask, scale_block, 1.0)
 | `multibuffer=True` | 稳定收益 | `_route` 中 kernel 启动参数 |
 | 手写 sigmoid | 避免系统性精度偏差 | sigmoid 计算处 |
 
-#### 尝试后无效或劣化的优化点（负面经验/失败方向）
+### 尝试后无效或劣化的优化点（负面经验/失败方向）
 
 | 优化点 | 结果 | 原因 |
 |--------|------|------|
@@ -136,7 +136,7 @@ scale_block = tl.where(mask, scale_block, 1.0)
 | 把 recompute `BLOCK_ROWS` 从 4 降到 2 | 劣化 | 0.2434 ms > 0.2382 ms |
 | 静态 `block_size_col` 限制到 2048 | 异常 | benchmark framework 延时异常，结果不可信 |
 
-#### 参考性能数据
+### 参考性能数据
 
 | 指标 | 数值 |
 |------|------|

@@ -43,7 +43,7 @@ maxPoolGradParams.dGcd = Gcd(maxPoolGradParams.doDim, maxPoolGradParams.diDim);
 
 ## 关键修改点
 
-1. 预期收益: 保证极端输入下的数值稳定性和正确性
+1. 预期收益：保证极端输入下的数值稳定性和正确性
 
 ## 常见陷阱
 

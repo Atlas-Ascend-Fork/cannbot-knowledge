@@ -21,7 +21,7 @@ aliases: ["CAND-EXPOSED-MTE-LATENCY-DOUBLEBUFFER-VS-ROOFLINE-BLIND"]
 - 适用平台与范围：soc=Ascend950PR；cann=9.0.0；bisheng=AIV；op_class=vector/SIMD（分块 per-tile load→compute→store）。
 - 验证来源：诊断方法 + roofline 模型盲区 + byte-removal 消融法经 NPU 实测（selective_scan bwd，A5 .141）；⚠ 其中 ss-bwd DB 净负收益结论已于 2026-07-02 被 build-and-measure 推翻（PR #82），方法本身仍成立——见正文 VERDICT CORRECTED 段。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: soc=Ascend950PR; cann=9.0.0; bisheng=AIV; op_class=vector/SIMD (chunked per-tile load→compute→store)`
 `verified_on: diagnostic method + roofline-model limitation + exposure-ablation method (NPU-measured on selective_scan bwd, A5 .141). ⚠ The specific ss-bwd DB verdict ("net-NEGATIVE ≤2.8%, UB-infeasible") was REFUTED 2026-07-02 by build-and-measure — real = +2.76% customer win, shipped PR #82 (see VERDICT CORRECTED block below). The METHOD (busy≠exposure, PIPE_ALL anti-pattern, roofline-blind) STANDS.`

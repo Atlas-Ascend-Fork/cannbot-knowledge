@@ -167,7 +167,7 @@ grep -cE "loop\s*<\s*totalLoops\s*\+\s*[12]|for.*loops\s*\+\s*2" modified_files/
 
 # 检查 4: 原粗粒度 SyncAll 已被大幅减少 / 替换
 grep -c "SyncAll()" modified_files/op_kernel/*.cpp
-# 期望: 比原始 SyncAll 数至少少 2/3
+# 期望：比原始 SyncAll 数至少少 2/3
 
 # 检查 5: Stage 条件判断（loop >= 1 / loop >= 2 / loop < totalLoops）
 grep -cE "loop\s*>=?\s*[12]|loop\s*<\s*totalLoops" modified_files/op_kernel/*.cpp

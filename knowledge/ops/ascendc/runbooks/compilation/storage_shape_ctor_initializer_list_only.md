@@ -221,7 +221,7 @@ static void RunInfershape(
 {
     // 构造 input StorageShape (origin == storage, 连续布局)
     StorageShape inShape(inputShape, inputShape);
-    // output shape 空白, 由 infershape 函数推导
+    // output shape 空白，由 infershape 函数推导
     StorageShape outShape;
 
     vector<InfershapeContextPara::TensorDescription> inputDesc = {

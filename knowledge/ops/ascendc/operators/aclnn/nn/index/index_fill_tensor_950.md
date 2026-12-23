@@ -638,7 +638,7 @@ Host 在 `Q*s>128` 时优先选择该模板。SIMT 只把 index 集压成 N 字�
 ```cpp
 int64_t IndexFillSimtTiling::CalcSimtUsedCoreNum()
 {
-    // 如果输入x大小很小(此时很容易被全量cache)或者indicesNum远远小于n时，才使用p * indicesNum * q做simt遍历; 否则走p * n * q simt遍历
+    // 如果输入x大小很小(此时很容易被全量cache)或者indicesNum远远小于n时，才使用p * indicesNum * q做simt遍历；否则走p * n * q simt遍历
     simtComputeMode_ = (inputData.numel * inputData.dtypeSize < 256 || inputData.indicesNum <= inputData.N / 5) ? SIMT_COMPUTE_MODE_BY_INDICES : SIMT_COMPUTE_MODE_BY_N;
 
     int64_t threadNum = MAX_THREAD_NUM;

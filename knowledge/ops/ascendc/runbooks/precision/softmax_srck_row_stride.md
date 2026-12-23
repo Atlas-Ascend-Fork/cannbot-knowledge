@@ -53,9 +53,9 @@ kernel 侧 `Init()`/`ComputeBatch()` 的 shapeInfo（before → after）：
 ```
 
 ```cpp
-// 修复后：srcK = topkInner_ (行步长, 匹配缓冲区布局), oriSrcK = E_ (仅归一化有效元素)
+// 修复后：srcK = topkInner_ (行步长，匹配缓冲区布局), oriSrcK = E_ (仅归一化有效元素)
     // SoftMax shape info (初始值，实际执行时按 curBatch 更新)
-    // srcK = topkInner_ (行步长, 匹配缓冲区布局), oriSrcK = E_ (仅归一化有效元素)
+    // srcK = topkInner_ (行步长，匹配缓冲区布局), oriSrcK = E_ (仅归一化有效元素)
     softmaxShapeInfo_.srcM = static_cast<uint32_t>(batchRows_);
     softmaxShapeInfo_.srcK = static_cast<uint32_t>(topkInner_);
     softmaxShapeInfo_.oriSrcM = static_cast<uint32_t>(batchRows_);

@@ -21,7 +21,7 @@ aliases: ["CAND-MLA-3"]
 - 适用平台与范围：任何具备 WaitAllCore / SyncAll（vec 引擎）的 SoC；cann=9.0.0+；op_class=multi_stage_vec_pipeline_with_repartition（相邻 vec 阶段核划分不同的多级流水线）。
 - 验证来源：cann ops-transformer attention/mla_prolog/op_kernel/kernel_mla_prolog_split_n.h（vec 侧 Process 体内三处引擎级 WaitAllCore，2026-05-10）；a5_ops 未验证（unverified_on）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 `applies_to: any soc with WaitAllCore / SyncAll on vec engine; cann=9.0.0+; op_class=multi_stage_vec_pipeline_with_repartition`
 `derived-from: cann-source (mla-class prolog, 2026-05-10 multicann)`

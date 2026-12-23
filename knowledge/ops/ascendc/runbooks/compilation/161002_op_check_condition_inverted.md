@@ -355,7 +355,7 @@ CheckShape 侧同型反转的修法与主卡一致（`GetDimNum() != 4` → `== 
 
 ## 后续增量（2026-09-17，并卡合并：宏定义原文、sigmoid 首例与 gather 四处同源反转）
 
-#### 并入自 op_check_cond_inversion_161002（宏定义原文、CHECK_COND 等价性与 sigmoid 首个闭环）
+### 并入自 op_check_cond_inversion_161002（宏定义原文、CHECK_COND 等价性与 sigmoid 首个闭环）
 
 **宏定义原文（`include/aclnn/opdev/op_log.h:227`，CANN 9.1.0）**——`OP_CHECK` 是断言语义，条件为 false 时才执行报错和返回：
 
@@ -382,7 +382,7 @@ CheckShape 侧同型反转的修法与主卡一致（`GetDimNum() != 4` → `== 
 
 - 起初怀疑 ST 框架建 tensor 时 format/strides 设置不当导致 shape 检查失败，以及 L0 层 `IsAiCoreSupport`（`npuArch == DAV_3510`）平台检查不通过；打印 x/y 实际 view shape 一致后两者均被排除。
 
-#### 并入自 op_check_cond_inversion_161002（并行策展批：gather 算子四处同源反转 + 红旗口诀）
+### 并入自 op_check_cond_inversion_161002（并行策展批：gather 算子四处同源反转 + 红旗口诀）
 
 另一独立轨迹并入 gather 算子（Ascend950PR/DAV_3510，CANN 9.1.0，另一 trace）的同根因复现：`CheckShape` 里 **4 个条件全部**按"错误条件"书写（x/index 维度数不等、dim 越界、y 与 index shape 不等、index 各维超 x 对应维），UT 17/17 通过但 ST Real 10/10 全部 `[FAIL] GetWorkspaceSize 失败: 161002`。修复（4 处全部反转为合法状态断言，verbatim 对照）：
 

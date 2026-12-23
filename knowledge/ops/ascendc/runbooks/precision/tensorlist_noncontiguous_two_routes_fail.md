@@ -72,7 +72,7 @@ extern "C" aclnnStatus aclnnBenchNoHarnessForeachAddcdivScalarGetWorkspaceSize(
     // ========================================================================
     // 非连续 Tensor 处理 (DESIGN.md §5.3):
     // 检查 TensorList 中是否存在非连续 Tensor。
-    // 若存在, 逐张量 Contiguous 输入, 创建连续输出, 运算后 ViewCopy 拷回。
+    // 若存在，逐张量 Contiguous 输入，创建连续输出，运算后 ViewCopy 拷回。
     // ========================================================================
     uint64_t listLen = x1->Size();
     bool needContiguous = false;
@@ -85,12 +85,12 @@ extern "C" aclnnStatus aclnnBenchNoHarnessForeachAddcdivScalarGetWorkspaceSize(
     }
 
     if (!needContiguous) {
-        // 全连续: 直接调用 L0 (框架自动遍历 TensorList)
+        // 全连续：直接调用 L0 (框架自动遍历 TensorList)
         auto opResult = l0op::BenchNoHarnessForeachAddcdivScalar(
             x1, x2, x3, static_cast<float>(scalar), y, uniqueExecutor.get());
         CHECK_RET(opResult != nullptr, ACLNN_ERR_INNER_NULLPTR);
     } else {
-        // 非连续: 逐张量 Contiguous + ViewCopy
+        // 非连续：逐张量 Contiguous + ViewCopy
         std::vector<const aclTensor*> x1ContigVec(listLen);
         std::vector<const aclTensor*> x2ContigVec(listLen);
         std::vector<const aclTensor*> x3ContigVec(listLen);

@@ -21,7 +21,7 @@ aliases: ["CAND-PP76"]
 - 适用平台与范围：卡内无 applies_to 行；观测 op#27 27_MultiMaskAttentionAggregation a3 V220（卡内 Source 行），场景为跨迭代 V 读 / S 写同一 UB scratch 缓冲的竞争（正文 Symptom 段）。
 - 验证来源：卡内无 verified_on 行；修复被应用并保留，但独立贡献 inconclusive——主因后确认为 stale `LOCAL_TASK` staging（OL-93）（正文 Validation status 段）。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **Source**: op#27 27_MultiMaskAttentionAggregation a3 V220 (2026-04-28) — aog-kernel-worker iter-5 secondary fix
 

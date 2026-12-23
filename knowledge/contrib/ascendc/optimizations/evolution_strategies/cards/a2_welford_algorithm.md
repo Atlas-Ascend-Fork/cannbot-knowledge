@@ -41,7 +41,7 @@ if (amsgrad_) {
 ## 关键修改点
 
 1. 用细粒度同步替代粗粒度 SyncAll
-2. 预期收益: 解决Adam发散问题；提升训练稳定性；支持Adam/AMSGrad切换
+2. 预期收益：解决Adam发散问题；提升训练稳定性；支持Adam/AMSGrad切换
 
 ## 常见陷阱
 

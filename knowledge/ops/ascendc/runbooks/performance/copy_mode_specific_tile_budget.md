@@ -21,7 +21,7 @@ aliases: ["CAND-COPY-MODE-SPECIFIC-TILE-BUDGET"]
 - 适用平台与范围：soc=Ascend950PR (351x family)；CANN 9.1.0；含 >=2 种并行结构不同 copy 模式的纯拷贝/数据搬运 kernel。
 - 验证来源：soc=Ascend950DT_9582、CANN 9.1.0（13_Cat，2026-09-16，A/B 实测）；soc=Ascend910_V220 (A3) 与 dav-m200 未验证。
 
-## 候选（未验证 —— 默认检索不返回,需 --status all 才可见）
+## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）
 
 **CAND-COPY-MODE-SPECIFIC-TILE-BUDGET** — a cat/copy engine whose modes differ in how tile count maps to core parallelism needs a per-mode tile budget, not a single `TILE_BYTES`. A line-batched mode (many small lines; tile count bounded by outer-lines/k) optimizes for tile COUNT: small-line shapes get few tiles → few of the 64 cores busy; halving the per-tile budget doubles tiles → doubles cores → strided-write time halves. A within-line mode (parallelism = bytes/tile, already ≥ cores on mid shapes) optimizes for per-tile BYTES: its per-tile serial MTE2→MTE3 stall DOMINATES at 1–6 tiles/core, so smaller tiles multiply the serial stalls — a REGRESSION. Give the count-bound mode its own smaller budget (e.g. LB_TILE_BYTES=48KB) while the bytes-bound mode keeps the large one (96KB/depth-2).
 

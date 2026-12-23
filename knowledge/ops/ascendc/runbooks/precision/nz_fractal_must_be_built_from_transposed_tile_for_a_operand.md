@@ -57,7 +57,7 @@ NZ 分形的语义是 `nz[j][n][k] = T[n, j*16+k]`（j 为 16 列的 k-块号，
 **before（k1 把未转置 tile 的 NZ 直接写 GM；host 用 [B,nh,C,R,4096] 的 NZ 中间面）**
 
 ```cpp
-            // ---- p/ds → NZ tile 直写（anz 复用; 杀 host tT/行主序中转）----
+            // ---- p/ds → NZ tile 直写（anz 复用；杀 host tT/行主序中转）----
             // NZ 自建（r1 实证 idiom）: anz[j*1024 + r*16 + k] = t[r, j*16+k]
             // = Nd2Nz 的 L1 镜像布局; tile 槽 ((wh*C+cb)*R+rb)*4096 与 k2
             // 的 plain DMA 装载严格对应。pad 行/列已在 UB 清零 ⇒ 全 tile 写。
@@ -91,7 +91,7 @@ NZ 分形的语义是 `nz[j][n][k] = T[n, j*16+k]`（j 为 16 列的 k-块号，
 **after（k1 恢复行主序全 64 行写；host 单趟 view/permute 直接产出"转置 tile 的 NZ"；k2 仍 plain DMA 8KB tile）**
 
 ```cpp
-            // ---- p/ds 落盘（f16 RN16 镜像 GEMM 内部舍入; 行主序全 64 行
+            // ---- p/ds 落盘（f16 RN16 镜像 GEMM 内部舍入；行主序全 64 行
             //      写出——pad 行 UB 已清零, host 面可 empty; k2 的转置 NZ
             //      由 host tT-NZ 单趟 permute 产出）----
             Cast<half, float>(p16h, pT, RoundMode::CAST_NONE, T64 * T64);
@@ -135,7 +135,7 @@ host：中间面回到行主序 `[B, nhq, SqP, SkvP]`，转置与 NZ 分形由�
     auto dvF = torch::empty({B, nkv, Skv, Dp}, f32);
 
     // ---- tT-NZ: 行主序 p/ds → 转置 tile 的 NZ 分形（k2 A 侧 plain DMA;
-    //      单趟 view/permute = r1 tT 同成本档, 但产出即 L1 镜像, 杀 k2
+    //      单趟 view/permute = r1 tT 同成本档，但产出即 L1 镜像，杀 k2
     //      Nd2Nz 软件模拟）: out[cb,rb,j,n,k] = t[rb*64+j*16+k, cb*64+n] ----
     auto tTn = [&](const torch::Tensor& t) {
         return t.view({B, nhq, R, 4, 16, C, 64})

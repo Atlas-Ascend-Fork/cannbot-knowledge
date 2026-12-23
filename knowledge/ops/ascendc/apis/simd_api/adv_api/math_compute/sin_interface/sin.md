@@ -134,12 +134,12 @@ enum class SinAlgo { POLYNOMIAL_APPROXIMATION = 0, RADIAN_REDUCTION };
 
 // 接口框架申请临时空间，全部参与计算
 AscendC::Sin(dstLocal, srcLocal);
-// 接口框架申请临时空间，部分参与计算,需要参与计算的元素个数为512
+// 接口框架申请临时空间，部分参与计算，需要参与计算的元素个数为512
 AscendC::Sin(dstLocal, srcLocal, 512);
 
 // 通过sharedTmpBuffer入参传入临时空间，全部参与计算
 AscendC::Sin(dstLocal, srcLocal, sharedTmpBuffer);
-// 通过sharedTmpBuffer入参传入临时空间，部分参与计算,需要参与计算的元素个数为512
+// 通过sharedTmpBuffer入参传入临时空间，部分参与计算，需要参与计算的元素个数为512
 AscendC::Sin(dstLocal, srcLocal, sharedTmpBuffer, 512);
 constexpr AscendC::SinAlgo algo = AscendC::SinAlgo::RADIAN_REDUCTION;
 constexpr AscendC::SinConfig config = {algo};

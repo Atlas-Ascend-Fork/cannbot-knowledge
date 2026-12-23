@@ -39,7 +39,7 @@ SoftmaxFlashV2<...>(mmResUb, softmaxSumUb[softmaxOutOffset],
 
 ## 关键修改点
 
-1. 预期收益: 状态 buffer 常驻避免每次 S2 循环重新分配，双缓冲索引支持流水重叠
+1. 预期收益：状态 buffer 常驻避免每次 S2 循环重新分配，双缓冲索引支持流水重叠
 
 ## 常见陷阱
 

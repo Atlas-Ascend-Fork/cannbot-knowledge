@@ -73,7 +73,7 @@ __aicore__ inline void BenchNoHarnessScatter<D_T_DATA, D_T_IDX>::Phase2ScatterUp
             // reduce=None: 直接覆盖写
             yGm_.SetValue(targetOffset, updateVal);
         } else {
-            // reduce 模式: 读-改-写
+            // reduce 模式：读-改-写
             auto oldVal = yGm_.GetValue(targetOffset);
             auto newVal = ScalarOp(oldVal, updateVal, reduceMode_);
             yGm_.SetValue(targetOffset, newVal);

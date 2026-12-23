@@ -38,7 +38,7 @@ DataCopyPad(attenMaskUb, srcGmAddr[maskOffset], dataCopyParams, padParams);
 
 ## 关键修改点
 
-1. 预期收益: 一次搬运完成对齐，后续 Vector 计算无需额外处理非对齐尾部
+1. 预期收益：一次搬运完成对齐，后续 Vector 计算无需额外处理非对齐尾部
 
 ## 常见陷阱
 

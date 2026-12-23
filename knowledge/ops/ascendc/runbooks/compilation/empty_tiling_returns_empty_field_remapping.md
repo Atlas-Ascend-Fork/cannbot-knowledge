@@ -86,10 +86,10 @@ int32_t ComputeBranch2Tiling(const Branch2Inputs& in,
 // 不进入归约计算.  EMPTY_A 与 EMPTY_R 两子情形统一返回空 tensor, 无任何
 // reduce / exp / div 计算链执行.
 //
-// 优先级: EMPTY_A > EMPTY_R (A=0 时输出必空, 无论 R 是否 0).
+// 优先级: EMPTY_A > EMPTY_R (A=0 时输出必空，无论 R 是否 0).
 //   - EMPTY_A: 任一 A 轴 (i != dimIdx) size=0 → usedCoreNum=0, 全核早退, all fields=0.
 //   - EMPTY_R: R 轴 (i == dimIdx) size=0 且所有 A 轴 > 0 → 按 chunk 分核 (§2 公式);
-//     chunk-split 字段填入 TilingData 供框架一致性, 但 kernel 不据此产生输出 (§5).
+//     chunk-split 字段填入 TilingData 供框架一致性，但 kernel 不据此产生输出 (§5).
 //
 // softmax EMPTY_R chunk-split params (§2 / §5):
 //   N_post_alive = 0  (softmax 无 postReduceInput)

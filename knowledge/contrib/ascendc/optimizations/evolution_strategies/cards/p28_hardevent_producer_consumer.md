@@ -51,7 +51,7 @@ template<> struct BufferInfo<TPosition::VECIN> {
 
 ## 关键修改点
 
-1. 预期收益: 编译期确定事件类型，零运行时开销；替代粗粒度 PipeBarrier 减少流水线气泡
+1. 预期收益：编译期确定事件类型，零运行时开销；替代粗粒度 PipeBarrier 减少流水线气泡
 
 ## 常见陷阱
 

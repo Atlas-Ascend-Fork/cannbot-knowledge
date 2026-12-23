@@ -172,7 +172,7 @@ __simt_callee__ inline void Gtsv2ProcessOneRhs(
     }
 }
 
-// SIMT VF 入口: 每个 thread 处理一个 RHS 列 (grid-stride)
+// SIMT VF 入口：每个 thread 处理一个 RHS 列 (grid-stride)
 __simt_vf__ __aicore__ __launch_bounds__(kGtsv2ThreadsPerBlock) inline void
 Gtsv2SimtCompute(
     __gm__ float *dlGm,
