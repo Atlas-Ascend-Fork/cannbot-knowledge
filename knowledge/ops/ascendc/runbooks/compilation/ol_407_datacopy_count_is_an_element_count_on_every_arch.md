@@ -52,11 +52,11 @@ The over-copy bug enters at **port time**, not at API time. An upstream source a
 
 > DataCopy(varLocal, varGm[tileStart], count * sizeof(T)); // copies 4× too many fp32 elements → silent overflow
 
-> // CORRECT — count is an element count for typed LocalTensor<float>:
+> // CORRECT — count is an element count for typed LocalTensor\<float>:
 
 > DataCopy(varLocal, varGm[tileStart], alignedLen); // alignedLen is in ELEMENTS
 
-> Anchor: `target/ascendc/examples/scatter_elements_v2/snippets.md` (shipped fix, comment "DataCopy takes ELEMENT COUNT (not bytes) for typed LocalTensor<float>").
+> Anchor: `target/ascendc/examples/scatter_elements_v2/snippets.md` (shipped fix, comment "DataCopy takes ELEMENT COUNT (not bytes) for typed LocalTensor\<float>").
 
 > ### Detection rule (applies to ANY port from a byte-typed source)
 
@@ -115,7 +115,7 @@ DataCopy(varLocal, varGm[tileStart], count * sizeof(T));   // copies 4× too man
 // CORRECT — count is an element count for typed LocalTensor<float>:
 DataCopy(varLocal, varGm[tileStart], alignedLen);          // alignedLen is in ELEMENTS
 ```
-Anchor: 内部路径（不公开）workspace/scatter_elements_v2/kernel/scatter_elements_v2_kernel.h:114-115 (shipped fix, comment "DataCopy takes ELEMENT COUNT (not bytes) for typed LocalTensor<float>").
+Anchor: 内部路径（不公开）workspace/scatter_elements_v2/kernel/scatter_elements_v2_kernel.h:114-115 (shipped fix, comment "DataCopy takes ELEMENT COUNT (not bytes) for typed LocalTensor\<float>").
 
 ### Detection rule (applies to ANY port from a byte-typed source)
 

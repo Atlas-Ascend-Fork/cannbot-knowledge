@@ -18,7 +18,7 @@ aliases: ["OL-21"]
 > 原 OKF v1 卡号：**OL-21**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - bfloat16_t type in kernel code, bf16 GetValue, static_cast<float>(bf16)
+> - bfloat16_t type in kernel code, bf16 GetValue, static_cast\<float>(bf16)
 
 ## 适用场景
 

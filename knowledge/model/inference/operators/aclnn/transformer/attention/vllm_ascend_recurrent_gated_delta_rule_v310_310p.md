@@ -236,7 +236,7 @@ entry收到非0 key -> 不调用Process，不提交输出；不是另一实现
 | TilingData | vStep | uint32/32 | offset40 | V row | selected.vStep | vStep_→InitBuffer/V分块 | ≥8且8对齐 |
 | TilingData | stateOutBufferNum | uint32/32 | offset44 | profile depth | selected.stateOutBufferNum | body不读 | 1或2不代表实际双缓冲 |
 | TilingData | attnOutBufferNum | uint32/32 | offset48 | profile depth | selected.attnOutBufferNum | body不读 | 1或2不代表实际双缓冲 |
-| TilingData | scale | float/32 | offset52 | scalar | GetScale=*attrs.GetAttrPointer<float>(0) | scale_→CopyInQKV Muls(q) | attrs指针无本地判空 |
+| TilingData | scale | float/32 | offset52 | scalar | GetScale=*attrs.GetAttrPointer\<float>(0) | scale_→CopyInQKV Muls(q) | attrs指针无本地判空 |
 | TilingData | hasGama | uint32/32 | offset56 | flag | GetOptionalInput，g desc存在为1否则0 | ==1→g buffer/Exp/scalar衰减 | 必须与GM指针一致 |
 | TilingData | hasGamaK | uint32/32 | offset60 | flag | gk desc存在为1否则0 | ==1→gk buffer/列衰减 | gk shape未校验 |
 | TilingData | hasAcceptedTokens | uint32/32 | offset64 | flag | accepted desc存在为1否则0 | ==1→初态token索引选择 | accepted值Device检查 |

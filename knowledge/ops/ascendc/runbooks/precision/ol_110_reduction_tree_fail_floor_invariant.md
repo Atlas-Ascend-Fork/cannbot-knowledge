@@ -18,7 +18,7 @@ aliases: ["OL-110"]
 > 原 OKF v1 卡号：**OL-110**。
 > 现象分类：precision_issue；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - Kernel writes Y = f(X).sum(dim=...) (fp32 many-element accumulation); reference is Model.forward returning torch_npu.<op> whose backend evaluates the same reduction on-NPU; verifier metric is MARE with threshold ~1e-3
+> - Kernel writes Y = f(X).sum(dim=...) (fp32 many-element accumulation); reference is Model.forward returning torch_npu.\<op> whose backend evaluates the same reduction on-NPU; verifier metric is MARE with threshold ~1e-3
 
 ## 现象 / 触发
 Kernel output is `Y = f(X).sum(dim=(0,1))` (or an analogous many-element fp32 accumulation). The verifier reference is `Model.forward` returning `torch_npu.<op>(...)`, whose backend performs the same reduction internally on-NPU (not a CPU/fp64 ground truth). Metric is MARE (or any cancellation-sensitive relative error) with threshold ~1e-3. Precision-fix loops keep landing at the same residual fail count.

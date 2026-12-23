@@ -85,7 +85,7 @@ error: 'inputDesc' was not declared in this scope
 ## 预防
 
 - gert/exe_graph 侧 API 返回类型一律 `auto` 接收或查头文件，不写凭印象的显式类型。
-- 看到 "'<var>' was not declared in this scope" 且该变量明明在上面声明过时，先检查声明行的类型名是否存在，而不是查作用域。
+- 看到 "'\<var>' was not declared in this scope" 且该变量明明在上面声明过时，先检查声明行的类型名是否存在，而不是查作用域。
 
 ## 验证信号
 

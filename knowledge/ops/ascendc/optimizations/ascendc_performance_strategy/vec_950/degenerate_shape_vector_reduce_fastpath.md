@@ -222,9 +222,9 @@ platforms:
 - Related anti-patterns：无
 
 - strategy-unsorted-segment-sum-20260820-uss-005（status=accepted, case=15, speedup=3055.6）
-- ksearch-arg-max-<run-id>（status=accepted, case=1, speedup=3.25）
-- adaptive_avg_pool_3d-<run-id>（round=1, status=accepted）
-- adaptive_avg_pool_3d-<run-id>（round=1, status=accepted）
+- ksearch-arg-max-\<run-id>（status=accepted, case=1, speedup=3.25）
+- adaptive_avg_pool_3d-\<run-id>（round=1, status=accepted）
+- adaptive_avg_pool_3d-\<run-id>（round=1, status=accepted）
 
 ## 检索卡（短卡）
 

@@ -21,7 +21,7 @@ platforms:
 
 > **库内状态：active（可选择）**。机制源自 cv-A3 已验证策略 `10-reduction-tree-fixedpoint`，按 A 级直接迁移；A5 应用时须复核事件同步语义、核型换算、精度与稳定性能。
 > A5 验证实例：linear_cross_entropy 策略轮 6 `keep`，相对前序状态 1.0748x（A=轮 6 前工作副本 `_C_base_round06.so`，B=本策略后 .so；2 对平衡交替，22 case，B_over_A_geomean=0.930404，STATUS=OK/retries=0，22/22 case 全改善），精度 22/22 PASS。
-> 证据：<AOA_ROOT>/AOA/AOA_skill/aoa_out/linear_cross_entropy/loop_<run-id>/round_006/apply/bench_paired.log
+> 证据：<AOA_ROOT>/AOA/AOA_skill/aoa_out/linear_cross_entropy/loop_\<run-id>/round_006/apply/bench_paired.log
 
 > 单一优化点：向量端逐列块做逐行归约（逐行最大值/最大绝对值/求和）且每块后用全排空同步的路径，把「每块一次全排空」改为「每块结果存到片上缓冲不同偏移 + 循环外树形合并 + 块内跨流水依赖用定点事件表达」，把全排空次数从块数次降到零。
 >

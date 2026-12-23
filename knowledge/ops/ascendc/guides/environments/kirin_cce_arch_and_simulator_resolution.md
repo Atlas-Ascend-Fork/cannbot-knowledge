@@ -42,7 +42,7 @@ platforms: []
 
 模板产品前置正则接受更宽的Kirin前缀，而真正arch分支只有表中两项；core类型分支也可能遗漏其他输入。应对SOC/core组合做封闭校验，不能在arch未设置时继续。CMakeTestCCECompiler直接把WORKS置1，没有实际try_compile，因此“配置通过”不证明编译器可用。自动同步、依赖过滤、16000栈参数及关闭栈溢出记录也不能独立证明Kernel安全。
 
-sim链接/加载需要与SOC一致的runtime_camodel与仿真库，npu使用真实runtime；头、编译器和动态库搜索路径可能来自不同安装根。来源构建阶段有runtime/lib64、tools/simulator等搜索项，运行脚本使用x86_64-linux/simulator/<SOC>/lib，应核实最终命中的文件。CMake目标名、OUTPUT_NAME与run mode拼接的文件名须一致。
+sim链接/加载需要与SOC一致的runtime_camodel与仿真库，npu使用真实runtime；头、编译器和动态库搜索路径可能来自不同安装根。来源构建阶段有runtime/lib64、tools/simulator等搜索项，运行脚本使用x86_64-linux/simulator/\<SOC>/lib，应核实最终命中的文件。CMake目标名、OUTPUT_NAME与run mode拼接的文件名须一致。
 
 run.sh的-i参数写入ASCEND_INSTALL_PATH，但后面实际传给CMake的是按其他环境推导的_ASCEND_INSTALL_PATH，不能假设显式参数已生效。来源设置LD_PRELOAD指向libstdc++.so.6.0.34，是某版仿真依赖的处理方式；需匹配Host架构、GLIBCXX符号和其他运行库，不能只按文件名判断兼容。教程下载的是x86-64包，不能直接用于aarch64，也无需把下载流程和二进制复制进知识库。
 

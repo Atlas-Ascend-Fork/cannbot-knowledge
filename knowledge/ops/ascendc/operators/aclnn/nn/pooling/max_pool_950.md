@@ -679,7 +679,7 @@ if (curkW <= maxCount) {
 | 对比维度 | R-001 小窗无 pad | R-002 小窗 pad | R-003 大窗 fallback | 设计选择依据 |
 |---|---|---|---|---|
 | 命中条件/优先级 | p0 small capable、isPadding=false | p0 small capable、isPadding=true | p2 NCHW fallback | 先让一个 tile 计算多个输出；资源/并行不足改逐输出。 |
-| 模板与 dtype | Small<T>, U 按 s 选 16/32 位 | SmallPad<T>, 同 U | Big<T> | dtype 均由 DTYPE_X 实例化。 |
+| 模板与 dtype | Small\<T>, U 按 s 选 16/32 位 | SmallPad\<T>, 同 U | Big\<T> | dtype 均由 DTYPE_X 实例化。 |
 | 循环与分核 | n/h/w tile | n/h/w tile + 有效交集 | 连续输出编号 + 窗口段 | 输出覆盖域不同。 |
 | Queue/TBuf | 2×in + index + 2×out | R-001 + tmp input + 256B scatter index | 2×segment input + 1024 scalar TBuf | padding 需要规则画布，大窗只保留单输出状态。 |
 | 内存总占用与复用 | `2in+2out+index` | `3in+2out+index+256` | `2maxCount+1024` 元素 | Host 公式与 InitBuffer 一致。 |

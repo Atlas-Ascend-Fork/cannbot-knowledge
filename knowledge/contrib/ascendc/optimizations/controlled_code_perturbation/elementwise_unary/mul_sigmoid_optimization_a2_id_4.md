@@ -225,7 +225,7 @@ Remove 6 redundant AscendC::Muls<half> operations with static_cast<half>(1.0f) -
 
 ## 复用提示
 
-- Search for AscendC::Muls calls with static_cast<half>(1.0f) or similar identity constants in mul_sigmoid.cpp
+- Search for AscendC::Muls calls with static_cast\<half>(1.0f) or similar identity constants in mul_sigmoid.cpp
 - Verify the multiplication is truly redundant by checking if result equals input
 - Remove all redundant multiplication-by-1.0 operations while preserving data dependencies
 - Recompile and profile to confirm aiv_vec_wait_ratio_mean reduction and vector unit utilization improvement

@@ -100,7 +100,7 @@ __aicore__ inline void BenchNoHarnessScatter<D_T_DATA, D_T_IDX>::Phase1CopyData(
 
 ## 设计决策
 
-- 为什么选 TBuf<VECCALC> 而不是 TQue：拷贝暂存无队列语义（不需要 Alloc/EnQue/DeQue 配对），TBuf + PipeBarrier 最直接；Phase2 的 indices/updates 载入才用 TQue<VECIN>。
+- 为什么选 TBuf\<VECCALC> 而不是 TQue：拷贝暂存无队列语义（不需要 Alloc/EnQue/DeQue 配对），TBuf + PipeBarrier 最直接；Phase2 的 indices/updates 载入才用 TQue\<VECIN>。
 - 为什么 `PipeBarrier<PIPE_MTE2>()` 放在 GM→UB 之后、UB→GM 之前：MTE3 读 copyLocal 前必须确保 MTE2 写完成。注意落地代码里**没有**在每轮 MTE3 存出后再加一道屏障（下一轮 MTE2 重写 copyLocal 依赖指令队列自身保序），该差异记入遗留问题。
 - 被放弃的替代：在 L0/L2 层做 data→y 的框架侧拷贝（如 ViewCopy）——设计明确要求 Kernel Phase 1 完成拷贝（y 是 AllocTensor 后未初始化的输出），放弃；逐元素 GetValue/SetValue 拷贝——Phase1 是连续整段拷贝，批量 DataCopyPad 明显更优，放弃。
 - 复用 UB 的备选（copyBuf 与 Phase2 的 updatesBuf 共享同一块内存）：可省 32KB 但引入时序耦合，骨架迭代不采用。

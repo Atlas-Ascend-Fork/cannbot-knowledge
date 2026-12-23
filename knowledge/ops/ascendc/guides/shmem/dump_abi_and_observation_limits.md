@@ -25,7 +25,7 @@ platforms: []
 
 来源ENABLE_ASCENDC_DUMP在Kernel参数列表增加dump地址并调用InitDump；Host launch声明、实际入口、workspace分配与编译宏必须匹配，不能只打开设备宏而遗漏调用端ABI变化。ALL_DUMPSIZE=75MB是examples工具默认配置，按实际定义、记录数量与内存预算使用，不能当作Ascend C硬件容量。
 
-DumpTensor需正确GlobalTensor/LocalTensor类型、有效count、地址和当前阶段数据。来源GlobalTensor<ElementB>却cast成Element*、count/n未定义，是示意片段不是可直接编译代码。fftsAddr为uint64却用%d也不匹配；Device printf的真实格式支持按版本确认，不能把Host所有printf格式无条件复制。
+DumpTensor需正确GlobalTensor/LocalTensor类型、有效count、地址和当前阶段数据。来源GlobalTensor\<ElementB>却cast成Element*、count/n未定义，是示意片段不是可直接编译代码。fftsAddr为uint64却用%d也不匹配；Device printf的真实格式支持按版本确认，不能把Host所有printf格式无条件复制。
 
 FFTS/sync base地址属于实际同步协议，util_get/set_ffts_config是相应例程helper，不能据名称认为所有Kernel都需同一前置调用。Device printf/dump观察到某核某点状态，不证明其他PE或异步引擎完成；全零输出也可能源于bootstrap失败、未执行或旧文件。
 

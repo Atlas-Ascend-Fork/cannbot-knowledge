@@ -435,7 +435,7 @@ workspace_total(core node) = coreNum*4 + 16 MiB
 | ACLNN | ACLNN实现 | `IsSocVersion950` | 950 | fused node |
 | Tiling | `norm/sync_batch_norm_gather_stats_fused/op_host/sync_batch_norm_gather_stats_fused_workspace_tiling.cpp` | `SyncBatchNormGatherStatsFusedWorkspaceTiling::IsCapable` | `!(C<N && N>255)`，且R-001已失败 | 201/202/203 |
 | Tiling | 同文件 | `DoOpTiling` | `maxBuffer=floor_to_16((UB-1024)/20)` | C tile参数 |
-| Router | kernel entry | `INVOKE_WORKSPACE_IMPL` | dtype key | Workspace<T> |
+| Router | kernel entry | `INVOKE_WORKSPACE_IMPL` | dtype key | Workspace\<T> |
 
 #### Device 数据流
 
@@ -523,7 +523,7 @@ workspace_total = coreNum*4 + 16 MiB
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | `norm/sync_batch_norm_gather_stats_fused/op_host/sync_batch_norm_gather_stats_fused_workspace_tiling.cpp` | `SyncBatchNormGatherStatsFusedWorkspaceTiling::DoOpTiling` | 五buffer预算、former/tail tile |
-| Kernel entry/router | kernel entry | keys201–203 | Workspace<T> |
+| Kernel entry/router | kernel entry | keys201–203 | Workspace\<T> |
 | Device body/helper | `norm/sync_batch_norm_gather_stats_fused/op_kernel/sync_batch_norm_gather_stats_fused_workspace.h` | `SyncBatchNormGatherStatsFusedWorkspace<T>::Process`与各Compute | 流式C tile、逐N行两遍统计 |
 
 ### Route R-003：FirstAxisCommon
@@ -536,7 +536,7 @@ workspace_total = coreNum*4 + 16 MiB
 |---|---|---|---|---|
 | Tiling | `norm/sync_batch_norm_gather_stats_fused/op_host/sync_batch_norm_gather_stats_fused_first_axis_common_tiling.cpp` | `SyncBatchNormGatherStatsFusedFirstAxisCommonTiling::IsCapable` | `C<=5000`且前两模板失败 | 301/302/303 |
 | Tiling | 同文件 | `PostTiling` | `blockDim=coreNum,scheduleMode=1` | 支持全核SyncAll |
-| Router | kernel entry | `INVOKE_FIRST_AXIS_COMMON_IMPL` | dtype key | FirstAxisCommon<T> |
+| Router | kernel entry | `INVOKE_FIRST_AXIS_COMMON_IMPL` | dtype key | FirstAxisCommon\<T> |
 | Helper | deterministic.h | `MeanAllDeterministicWithRunningMeanUpdate/InvstdAllDeterministic` | blockNum行partial按固定顺序归约 | mean/var final workspace |
 
 #### Device 数据流
@@ -634,7 +634,7 @@ dynamic_ub = N/A
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | `norm/sync_batch_norm_gather_stats_fused/op_host/sync_batch_norm_gather_stats_fused_first_axis_common_tiling.cpp` | `SyncBatchNormGatherStatsFusedFirstAxisCommonTiling::DoOpTiling/GetWorkspaceSize` | N分核、UB搜索、workspace布局 |
-| Kernel entry/router | kernel entry | keys301–303 | FirstAxisCommon<T> |
+| Kernel entry/router | kernel entry | keys301–303 | FirstAxisCommon\<T> |
 | Device body/helper | first_axis_common.h/.inl、deterministic.h、compute.h | `Process`和三类helper | 五阶段、partial、确定性归约、final更新 |
 
 ### Route R-004：FirstAxisWorkspace
@@ -647,7 +647,7 @@ dynamic_ub = N/A
 |---|---|---|---|---|
 | Tiling | `norm/sync_batch_norm_gather_stats_fused/op_host/sync_batch_norm_gather_stats_fused_first_axis_workspace_tiling.cpp` | `SyncBatchNormGatherStatsFusedFirstAxisWorkspaceTiling::IsCapable` | 恒true；前三模板失败 | 401/402/403 |
 | Tiling | 同文件 | `DoOpTiling` | N分核，`CAlign=ceil(C/16)*16`，C按三buffer预算切tile | POD |
-| Router | kernel entry | `INVOKE_FIRST_AXIS_WORKSPACE_IMPL` | dtype key | FirstAxisWorkspace<T> |
+| Router | kernel entry | `INVOKE_FIRST_AXIS_WORKSPACE_IMPL` | dtype key | FirstAxisWorkspace\<T> |
 
 #### Device 数据流
 
@@ -734,7 +734,7 @@ dynamic_ub = N/A
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | `norm/sync_batch_norm_gather_stats_fused/op_host/sync_batch_norm_gather_stats_fused_first_axis_workspace_tiling.cpp` | `SyncBatchNormGatherStatsFusedFirstAxisWorkspaceTiling::DoOpTiling/GetWorkspaceSize` | 三buffer C tile、N分核、workspace |
-| Kernel entry/router | kernel entry | keys401–403 | FirstAxisWorkspace<T> |
+| Kernel entry/router | kernel entry | keys401–403 | FirstAxisWorkspace\<T> |
 | Device body/helper | first_axis_workspace.h、deterministic.h、compute.h | `Process` | 流式C tile与五阶段同步 |
 
 ## 算子特定优化
@@ -838,7 +838,7 @@ SyncAll();
 | 对比维度 | R-001 Common | R-002 Workspace | R-003 FirstAxisCommon | R-004 FirstAxisWorkspace | 设计选择依据 |
 |---|---|---|---|---|---|
 | 命中条件/优先级 | 1000，常规形状 | 2000，大C | 3000，长N且C<=5000 | 4000，长N且C>5000 | 先C分核，再N分核；Common优先于流式 |
-| 模板与 dtype | Common<T>，101–103 | Workspace<T>，201–203 | FirstAxisCommon<T>，301–303 | FirstAxisWorkspace<T>，401–403 | suffix 1/2/3对应FP32/FP16/BF16 |
+| 模板与 dtype | Common\<T>，101–103 | Workspace\<T>，201–203 | FirstAxisCommon\<T>，301–303 | FirstAxisWorkspace\<T>，401–403 | suffix 1/2/3对应FP32/FP16/BF16 |
 | 循环与分核 | C分核、N tile | C分核、C tile、逐N行 | N分核、N tile、整C | N分核、C tile、逐N行 | 并行轴和UB驻留策略不同 |
 | Queue/TBuf | 7 Queue+1 TBuf | 5 Queue | 5 Queue+TBuf+helper queues | 3 Queue+helper queues | Common换取更宽Vector化 |
 | 内存总占用与复用 | Host精确搜索UB；workspace仅counts | 5等长buffer | partial workspace与phase UB复用 | 同左，主phase 3buffer | 长N需要跨核partial |
@@ -889,12 +889,12 @@ SyncAll();
 | Host/Tiling | `norm/sync_batch_norm_gather_stats_fused/op_host/sync_batch_norm_gather_stats_fused_first_axis_workspace_tiling.cpp` | FirstAxisWorkspaceTiling | R-004 |
 | POD | `norm/sync_batch_norm_gather_stats_fused/op_host/sync_batch_norm_gather_stats_fused_tiling.h` | 四个TilingData | 字段、key、模板类 |
 | Kernel entry/body | `norm/sync_batch_norm_gather_stats_fused/op_kernel/sync_batch_norm_gather_stats_fused.cpp` | kernel entry/router | 12 key、AIV-only执行 |
-| Kernel entry/body | `norm/sync_batch_norm_gather_stats_fused/op_kernel/sync_batch_norm_gather_stats_fused_common.h` | Common<T> | R-001主流程与UB |
+| Kernel entry/body | `norm/sync_batch_norm_gather_stats_fused/op_kernel/sync_batch_norm_gather_stats_fused_common.h` | Common\<T> | R-001主流程与UB |
 | Kernel entry/body | `norm/sync_batch_norm_gather_stats_fused/op_kernel/sync_batch_norm_gather_stats_fused_common.inl` | broadcast/reduce helpers | repeat/stride fallback |
-| Kernel entry/body | `norm/sync_batch_norm_gather_stats_fused/op_kernel/sync_batch_norm_gather_stats_fused_workspace.h` | Workspace<T> | R-002流式实现 |
-| Kernel entry/body | `norm/sync_batch_norm_gather_stats_fused/op_kernel/sync_batch_norm_gather_stats_fused_first_axis_common.h` | FirstAxisCommon<T> | R-003阶段图 |
+| Kernel entry/body | `norm/sync_batch_norm_gather_stats_fused/op_kernel/sync_batch_norm_gather_stats_fused_workspace.h` | Workspace\<T> | R-002流式实现 |
+| Kernel entry/body | `norm/sync_batch_norm_gather_stats_fused/op_kernel/sync_batch_norm_gather_stats_fused_first_axis_common.h` | FirstAxisCommon\<T> | R-003阶段图 |
 | Kernel entry/body | `norm/sync_batch_norm_gather_stats_fused/op_kernel/sync_batch_norm_gather_stats_fused_first_axis_common.inl` | partial helpers | R-003搬运与partial |
-| Kernel entry/body | `norm/sync_batch_norm_gather_stats_fused/op_kernel/sync_batch_norm_gather_stats_fused_first_axis_workspace.h` | FirstAxisWorkspace<T> | R-004实现 |
+| Kernel entry/body | `norm/sync_batch_norm_gather_stats_fused/op_kernel/sync_batch_norm_gather_stats_fused_first_axis_workspace.h` | FirstAxisWorkspace\<T> | R-004实现 |
 | Kernel helper | `norm/sync_batch_norm_gather_stats_fused/op_kernel/sync_batch_norm_gather_stats_fused_counts_sum.h` | CountsSum | counts跨核归约 |
 | Kernel helper | `norm/sync_batch_norm_gather_stats_fused/op_kernel/sync_batch_norm_gather_stats_fused_deterministic.h` | DeterminsticCompute | 首轴固定顺序归约 |
 | Kernel helper | `norm/sync_batch_norm_gather_stats_fused/op_kernel/sync_batch_norm_gather_stats_fused_compute.h` | RunningCompute | final invstd/runningVar |

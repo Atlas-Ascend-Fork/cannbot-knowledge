@@ -27,7 +27,7 @@ platforms:
 
 > **库内状态：active（可选择）**。机制源自 cv-A3 已验证策略 `04-vec-epilogue-batched`，按 A 级直接迁移；A5 应用时须重新核算向量核片上容量、精度与稳定性能。
 > A5 验证实例：sequential_linear_cumsum__v2 策略轮 3 `keep`，相对改造前状态 1.0512x（A=改造前 .so `_C_base_0911_1755.so`，B=本策略后 .so；2 对平衡交替，23 case，B_over_A_geomean=0.951254），精度 23/23 PASS。
-> 证据：<AOA_ROOT>/AOA/AOA_skill_run_v2/aoa_out/sequential_linear_cumsum__v2/loop_<run-id>/round_003/apply/bench_paired.log
+> 证据：<AOA_ROOT>/AOA/AOA_skill_run_v2/aoa_out/sequential_linear_cumsum__v2/loop_\<run-id>/round_003/apply/bench_paired.log
 
 > 单一优化点：向量核收尾段（从中转槽读中间结果块、点态运算、类型转换、写回输出）若逐行循环——每行一笔小额搬运、逐行转换指令、逐行写回、每行多次流水屏障，再叠每行一次标量取值与整行重复广播——屏障与标量开销随行数线性堆积、向量流水无法跨行重叠；改为按行块批量：一笔整块读、逐行廉价点态、一笔整块转换、按行连续写回，屏障从每行数次塌缩到每块数次；行系数从「逐行标量取值 + 重复广播」改为「按行块向量加载 + 二维广播相乘」。
 >

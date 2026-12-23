@@ -14,7 +14,7 @@ platforms: ["950"]
 
 ## 现象
 
-为算子包写公共 Tiling gtest（operators/<pkg>/tests/tiling/test_tiling_gtest.cpp）：构建时先打 run 包，dlopen 安装目录内 tiling .so（liboptiling.so），用 gert TilingContext builder 在 CPU 侧构造输入后直调 TilingFunc；采用测试先行（红基线）——tiling 实现尚未编写，期望 21 个用例全部失败（0 passed / 21 failed）。
+为算子包写公共 Tiling gtest（operators/\<pkg>/tests/tiling/test_tiling_gtest.cpp）：构建时先打 run 包，dlopen 安装目录内 tiling .so（liboptiling.so），用 gert TilingContext builder 在 CPU 侧构造输入后直调 TilingFunc；采用测试先行（红基线）——tiling 实现尚未编写，期望 21 个用例全部失败（0 passed / 21 failed）。
 
 首版测试代码对"Prefill/Empty 场景下不存在的可选输入 conv_state"（第 8 个输入槽）在输入指针数组尾部补 `nullptr`。`bash run.sh` 编译链接全部成功，但 gtest 第一个用例启动即崩溃，输出原文：
 

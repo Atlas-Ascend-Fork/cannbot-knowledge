@@ -80,7 +80,7 @@ BlockScanner默认扫描docs/source/tutorials/models/下全部.md；显式--doc/
 | converter_tag | 读取范围 | 生成与限制 |
 | --- | --- | --- |
 | single_node | test_cases[case_index]，默认0 | envs、model、server_cmd及可选server_cmd_extra；SERVER_PORT为None或DEFAULT_PORT时转8000，不验证真实可用端口 |
-| multi_node | deployment[host_index]，必须显式索引 | envs及以vllm serve <model>开头的完整命令；不是自动生成整个多机拓扑 |
+| multi_node | deployment[host_index]，必须显式索引 | envs及以vllm serve \<model>开头的完整命令；不是自动生成整个多机拓扑 |
 | external_dp_template | templates[host_index]及顶层model | 补vllm serve并替换七个已知位置变量；仍需对应launcher、主机与shell参数 |
 | external_dp_launch | 整个config列表 | 每节点一行launch_online_dp.py，只传七个规定字段；不完整映射PP/CP/SP、nnodes或headless |
 | external_dp_proxy | config及routing.groups | 仅disaggregated_prefill，固定NODE_0_IP:1999，按local DP展开P/D端点 |

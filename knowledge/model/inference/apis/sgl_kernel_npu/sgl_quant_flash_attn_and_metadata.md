@@ -202,7 +202,7 @@ prefill DN使用ProcessVec1VfDnMxfp8，源码将当前最大值作ceil(max/ln2)*
 
 mode6的ProcessVec1DnPerTokenHead加载当前Q/K scale，按其乘积修正分数；ProcessVec2读取runInfo.n2Idx对应Vscale再更新/归一化。HIF8则SetDescaleQK保存两个scalar乘积、SetVScale保存V scalar。二者均不能把Vscale误放到QK score中。
 
-另有可复验的文档/实现差异：mode0的公开枚举名写P_FP8_E4M3，但本dff实际quant_flash_attn_hif8将INPUT_T设为hifloat8_t，ProcessVec1VfDnHif8的T2也为该类型，Cast<T2>生成HIFLOAT8 P，Cube PV使用INPUT_T×INPUT_T。本文保留真实类型链，不把枚举名替代body，也不推定其他版本或部署wheel相同。mode1/6的P为E4M3；具体指令舍入、饱和与未mask读取的SDK契约仍需匹配构建来源后再做完整闭包。
+另有可复验的文档/实现差异：mode0的公开枚举名写P_FP8_E4M3，但本dff实际quant_flash_attn_hif8将INPUT_T设为hifloat8_t，ProcessVec1VfDnHif8的T2也为该类型，Cast\<T2>生成HIFLOAT8 P，Cube PV使用INPUT_T×INPUT_T。本文保留真实类型链，不把枚举名替代body，也不推定其他版本或部署wheel相同。mode1/6的P为E4M3；具体指令舍入、饱和与未mask读取的SDK契约仍需匹配构建来源后再做完整闭包。
 
 ## dff metadata 的生产、消费与生命周期
 

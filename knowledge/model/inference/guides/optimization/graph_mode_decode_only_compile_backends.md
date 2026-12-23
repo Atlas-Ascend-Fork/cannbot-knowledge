@@ -94,7 +94,7 @@ ModelConfig.validate在npugraph_ex或950平台统一写TASK_QUEUE_ENABLE=1，其
 
 ## 预热与缓存
 
-缓存根目录实际是model_config.output_path/compile_cache，传decode_q_len时附加decode_q_len_<N>命名空间。当前主模型预热在开启持久缓存时按next_n+1确定该宽度；不能沿用CASE_NAME或_spec目录约定。
+缓存根目录实际是model_config.output_path/compile_cache，传decode_q_len时附加decode_q_len_\<N>命名空间。当前主模型预热在开启持久缓存时按next_n+1确定该宽度；不能沿用CASE_NAME或_spec目录约定。
 
 预热按PD角色选择Prefill/Decode；Prefill token预算和CP mini-batch共同决定dummy形状，多模态可另行构建视觉输入，draft按自身worker预热。dummy配置不应代替真实边界输入覆盖。
 

@@ -65,7 +65,7 @@ CustomLinearOp先update_attrs取得layer.bias、skip_bias_add、return_bias、qu
 | 普通o_proj + OProj TP | 重排token×TP×chunk后all_to_all_single，再apply与token轴reduce_scatter、恢复原输出shape |
 | DSA-CP q_b_proj/kv_b_proj | ShardedCPColumn暴露size1/rank0/无device_group，直接本地apply |
 
-get_parallel_op先处理shared_expert类prefix；shared-expert DP开启时返回无custom op的TP1，否则不会再进入后面的elif disable_tp分支。普通非shared层disable_tp则返回TP1。不是所有名字带MoE就被排除：is_moe_layer只按layers.<index>.正则、n_routed_experts非None、first_k_dense_replace和moe_layer_freq判断，没有独立检查专家数>0；缺正则直接False。内部lru_cache helper定义在每次is_moe_layer调用内，不能从装饰器推断跨调用配置缓存已生效。
+get_parallel_op先处理shared_expert类prefix；shared-expert DP开启时返回无custom op的TP1，否则不会再进入后面的elif disable_tp分支。普通非shared层disable_tp则返回TP1。不是所有名字带MoE就被排除：is_moe_layer只按layers.\<index>.正则、n_routed_experts非None、first_k_dense_replace和moe_layer_freq判断，没有独立检查专家数>0；缺正则直接False。内部lru_cache helper定义在每次is_moe_layer调用内，不能从装饰器推断跨调用配置缓存已生效。
 
 这些匹配用prefix子串，不会为新模型自动识别不同层命名。初始化后先记录最终类/comm_group/rank/size，按layer真实weight shard验证；不能只改配置开关或沿用模型源代码里的Column/Row名称。
 

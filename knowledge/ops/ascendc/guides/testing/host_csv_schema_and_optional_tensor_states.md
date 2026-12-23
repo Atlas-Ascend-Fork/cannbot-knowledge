@@ -26,7 +26,7 @@ platforms: []
 
 来源 Tiling Optional 缺省时三列空，InferDataType 的缺省 dtype 空，InferShape 约定用 shape=0 并保留 dtype/format；但同文失败输出又允许 0 或空，存在歧义。应由 GetTensorGE/GetDataTypeGE 返回的实例标记与 Faker 消费关系确认“缺省”。不能把字符串 0、shape=[0]、空 shape=[] 与 nullptr 合为同一 Tensor 状态；DYNAMIC 的实例数量也不能压成单个存在 bool。
 
-HostUtParamBase 已有 case_name、expectResult、inputInstance、outputInstance。来源派生示例又声明同名 vector<int>，会隐藏基类 vector<uint32_t>，导致两套状态；应保持唯一且类型一致的实例数据，并按真实输入输出顺序传入测试上下文。TD_DEFAULT/ID_DEFAULT 和 DT_UNDEFINED 只是初值，不会自动保证缺省语义。
+HostUtParamBase 已有 case_name、expectResult、inputInstance、outputInstance。来源派生示例又声明同名 vector\<int>，会隐藏基类 vector<uint32_t>，导致两套状态；应保持唯一且类型一致的实例数据，并按真实输入输出顺序传入测试上下文。TD_DEFAULT/ID_DEFAULT 和 DT_UNDEFINED 只是初值，不会自动保证缺省语义。
 
 属性解析对应 int64→stoll、float→stof、string→ReadMap、bool→规定的 0/1；应校验缺失、完整消费、范围和非法布尔文本。默认值来自接口合同，不因构造器字段有默认就允许对空字符串无条件转换。expectResult=FAILED 时来源允许不填 key/hash，而示例无条件 stoull 会抛异常，需先判字段与用例类型。
 

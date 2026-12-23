@@ -237,7 +237,7 @@ SDKstackbytes=end-start>0；不得把tmpBuf里unused余量加入
 workspace_total=0；L1/L0/Cube资源=N/A（实际Vector→UB→GM）
 ```
 
-SDK Sum<float>、Sigmoid<float,false>与普通ReduceSum<AR,true>无显式tmp overload会取得相同剩余尾栈，不推进queueEnd，串行使用由barrier保护。A3 Sum的n=Dk、inner=A、outer=actualLen，n≤64用Whole/Repeat单轮，n>64先ceil(n/64)个F32partial再继续归约，各row串行复用；ReduceSum<AR,true>实际以broadTmp自身作为计算tmp，但wrapper仍PopStack；special64×128本地helper不Pop该reduce栈。A3 Sigmoid按floor(stackbytes/4)分calCount循环，1tmp矩形常数1与Exp结果Div；950Sigmoid为寄存器VF（F32lane64），不读传入sharedTmp，但上层仍PopStack。所有余量/大小必须按实际固定SDK判断，不套其它版本库。
+SDK Sum\<float>、Sigmoid<float,false>与普通ReduceSum<AR,true>无显式tmp overload会取得相同剩余尾栈，不推进queueEnd，串行使用由barrier保护。A3 Sum的n=Dk、inner=A、outer=actualLen，n≤64用Whole/Repeat单轮，n>64先ceil(n/64)个F32partial再继续归约，各row串行复用；ReduceSum<AR,true>实际以broadTmp自身作为计算tmp，但wrapper仍PopStack；special64×128本地helper不Pop该reduce栈。A3 Sigmoid按floor(stackbytes/4)分calCount循环，1tmp矩形常数1与Exp结果Div；950Sigmoid为寄存器VF（F32lane64），不读传入sharedTmp，但上层仍PopStack。所有余量/大小必须按实际固定SDK判断，不套其它版本库。
 
 分核：W=B*Nv，C=launchcore，avg=ceil(W/C)，core b负责[block*avg,min((block+1)*avg,W))；workIdx//Nv为batch、%Nv为valuehead，同head所有token串行。无按T分核或跨head reduce。每head按Vslice宽v分块，tail m=min(v,Dv−v_i)，一次seedload后遍历actualLen；Q/K/V全有效seq在首Vslice载入、后续Vslice复用normQ/K与全V（curVOffset=step*D+v_i），state每Vslice独立。metadata及indices全部按下文协议访问，未验证空/冲突。
 
@@ -504,7 +504,7 @@ NVodd stateOut/attnOut rawoffset可能16mod32；allocator只align整TBuf不修�
 | beta/gamma local | CopyInGamaBeta/Cast/Sigmoid/Exp | 各head GetValue | 下一batchprep | readyBeta MTE2_V、PIPE_V、V_S；Process实际顺序CopyBeta后才in_empty.wait | 不把wait移到源码之外当已实现保护 |
 | Q/K/V local/F32 | 首Vslice首token Copy/Cast/norm | 本head全部token/Vslice | 下一head | MTE2_V readywait、Vbarriers；firstcopyflag | 有效seqLen≤8/capacity、按全Dv缓存 |
 | stateInUb | seedload/Cast、tokenouter | 下token、statecast、outrowdot | 下一Vslice CopyInState | Vbarriers，local串行token | 初态索引/seed与槽合法 |
-| broadTmp | A3Mul/Reduce/Brcb | delta/outputsum或outer | 阶段间覆写 | PipeBarrier<V>；SDKreuseSource破坏原src | 不同时保存旧乘积；本平台仍alloc但MicroAPI不消费 |
+| broadTmp | A3Mul/Reduce/Brcb | delta/outputsum或outer | 阶段间覆写 | PipeBarrier\<V>；SDKreuseSource破坏原src | 不同时保存旧乘积；本平台仍alloc但MicroAPI不消费 |
 | stateOut/attnOut | CAST_RINT | MTE3 GMstore | 下一tokencast | out_empty MTE3_V等待、out_ready V_MTE3 set/wait | rawoffset符合DMA32对齐，m/Dk字节窄化合法 |
 | SDK尾栈 | 当前API | 当前API内部 | 下一Sum/Sigmoid/Reduce | API自身Vbarrier/串行source调用 | stacksize>0，需求不超过片，不能取tmp内部空洞 |
 | GM state/O | CopyOutState/Attn | caller/后续stream | 本调用依ssm可以再次命中同槽 | 没有跨programatomic；当前stream顺序合同 | request/slot冲突与input寿命caller负责 |
@@ -685,7 +685,7 @@ NVodd stateOut/attnOut rawoffset可能16mod32；allocator只align整TBuf不修�
 | beta/gamma local | CopyInGamaBeta/Cast/Sigmoid/Exp | 各head GetValue | 下一batchprep | readyBeta MTE2_V、PIPE_V、V_S；Process实际顺序CopyBeta后才in_empty.wait | 不把wait移到源码之外当已实现保护 |
 | Q/K/V local/F32 | 首Vslice首token Copy/Cast/norm | 本head全部token/Vslice | 下一head | MTE2_V readywait、Vbarriers；firstcopyflag | 有效seqLen≤8/capacity、按全Dv缓存 |
 | stateInUb | seedload/Cast、tokenouter | 下token、statecast、outrowdot | 下一Vslice CopyInState | Vbarriers，local串行token | 初态索引/seed与槽合法 |
-| broadTmp | A3Mul/Reduce/Brcb | delta/outputsum或outer | 阶段间覆写 | PipeBarrier<V>；SDKreuseSource破坏原src | 不同时保存旧乘积；本平台仍alloc但MicroAPI不消费 |
+| broadTmp | A3Mul/Reduce/Brcb | delta/outputsum或outer | 阶段间覆写 | PipeBarrier\<V>；SDKreuseSource破坏原src | 不同时保存旧乘积；本平台仍alloc但MicroAPI不消费 |
 | stateOut/attnOut | CAST_RINT | MTE3 GMstore | 下一tokencast | out_empty MTE3_V等待、out_ready V_MTE3 set/wait | rawoffset符合DMA32对齐，m/Dk字节窄化合法 |
 | SDK尾栈 | 当前API | 当前API内部 | 下一Sum/Sigmoid/Reduce | API自身Vbarrier/串行source调用 | stacksize>0，需求不超过片，不能取tmp内部空洞 |
 | GM state/O | CopyOutState/Attn | caller/后续stream | 本调用依ssm可以再次命中同槽 | 没有跨programatomic；当前stream顺序合同 | request/slot冲突与input寿命caller负责 |
@@ -872,7 +872,7 @@ NVodd stateOut/attnOut rawoffset可能16mod32；allocator只align整TBuf不修�
 | beta/gamma local | CopyInGamaBeta/Cast/Sigmoid/Exp | 各head GetValue | 下一batchprep | readyBeta MTE2_V、PIPE_V、V_S；Process实际顺序CopyBeta后才in_empty.wait | 不把wait移到源码之外当已实现保护 |
 | Q/K/V local/F32 | 首Vslice首token Copy/Cast/norm | 本head全部token/Vslice | 下一head | MTE2_V readywait、Vbarriers；firstcopyflag | 有效seqLen≤8/capacity、按全Dv缓存 |
 | stateInUb | seedload/Cast、tokenouter | 下token、statecast、outrowdot | 下一Vslice CopyInState | Vbarriers，local串行token | 初态索引/seed与槽合法 |
-| broadTmp | A3Mul/Reduce/Brcb | delta/outputsum或outer | 阶段间覆写 | PipeBarrier<V>；SDKreuseSource破坏原src | 不同时保存旧乘积；本平台仍alloc但MicroAPI不消费 |
+| broadTmp | A3Mul/Reduce/Brcb | delta/outputsum或outer | 阶段间覆写 | PipeBarrier\<V>；SDKreuseSource破坏原src | 不同时保存旧乘积；本平台仍alloc但MicroAPI不消费 |
 | stateOut/attnOut | CAST_RINT | MTE3 GMstore | 下一tokencast | out_empty MTE3_V等待、out_ready V_MTE3 set/wait | rawoffset符合DMA32对齐，m/Dk字节窄化合法 |
 | SDK尾栈 | 当前API | 当前API内部 | 下一Sum/Sigmoid/Reduce | API自身Vbarrier/串行source调用 | stacksize>0，需求不超过片，不能取tmp内部空洞 |
 | GM state/O | CopyOutState/Attn | caller/后续stream | 本调用依ssm可以再次命中同槽 | 没有跨programatomic；当前stream顺序合同 | request/slot冲突与input寿命caller负责 |
@@ -1059,7 +1059,7 @@ NVodd stateOut/attnOut rawoffset可能16mod32；allocator只align整TBuf不修�
 | beta/gamma local | CopyInGamaBeta/Cast/Sigmoid/Exp | 各head GetValue | 下一batchprep | readyBeta MTE2_V、PIPE_V、V_S；Process实际顺序CopyBeta后才in_empty.wait | 不把wait移到源码之外当已实现保护 |
 | Q/K/V local/F32 | 首Vslice首token Copy/Cast/norm | 本head全部token/Vslice | 下一head | MTE2_V readywait、Vbarriers；firstcopyflag | 有效seqLen≤8/capacity、按全Dv缓存 |
 | stateInUb | seedload/Cast、tokenouter | 下token、statecast、outrowdot | 下一Vslice CopyInState | Vbarriers，local串行token | 初态索引/seed与槽合法 |
-| broadTmp | A3Mul/Reduce/Brcb | delta/outputsum或outer | 阶段间覆写 | PipeBarrier<V>；SDKreuseSource破坏原src | 不同时保存旧乘积；本平台仍alloc但MicroAPI不消费 |
+| broadTmp | A3Mul/Reduce/Brcb | delta/outputsum或outer | 阶段间覆写 | PipeBarrier\<V>；SDKreuseSource破坏原src | 不同时保存旧乘积；本平台仍alloc但MicroAPI不消费 |
 | stateOut/attnOut | CAST_RINT | MTE3 GMstore | 下一tokencast | out_empty MTE3_V等待、out_ready V_MTE3 set/wait | rawoffset符合DMA32对齐，m/Dk字节窄化合法 |
 | SDK尾栈 | 当前API | 当前API内部 | 下一Sum/Sigmoid/Reduce | API自身Vbarrier/串行source调用 | stacksize>0，需求不超过片，不能取tmp内部空洞 |
 | GM state/O | CopyOutState/Attn | caller/后续stream | 本调用依ssm可以再次命中同槽 | 没有跨programatomic；当前stream顺序合同 | request/slot冲突与input寿命caller负责 |
@@ -1482,9 +1482,9 @@ CANN9.1 SDK宏KERNEL_TASK_TYPE_DEFAULT在该两arch有实际precompilefeature声
 | SDK implementation | impl/basic_api/utils/kernel_utils_constants.h（asc-devkit e5451c7） | 固定SDK声明/实现 | 2201/3510 UB和reg常量 |
 | SDK implementation | impl/basic_api/utils/kernel_utils_macros.h（asc-devkit e5451c7） | 固定SDK声明/实现 | AIV类型标记真正宏定义 |
 | SDK header | include/basic_api/kernel_struct_data_copy.h（asc-devkit e5451c7） | 固定SDK声明/实现 | DMA字段与pad类型 |
-| SDK header | include/adv_api/reduce/sum.h（asc-devkit e5451c7） | Sum<float>当前实例 | Sum默认模板与PopStack overload |
-| SDK header | include/adv_api/reduce/sum_utils.h（asc-devkit e5451c7） | Sum<float>当前实例 | SumParams(outter,inner,n) |
-| SDK implementation | impl/adv_api/detail/reduce/sum/sum_common_impl.h（asc-devkit e5451c7） | Sum<float>当前实例 | A3当前Sum<float>逐row归约/scratch |
+| SDK header | include/adv_api/reduce/sum.h（asc-devkit e5451c7） | Sum\<float>当前实例 | Sum默认模板与PopStack overload |
+| SDK header | include/adv_api/reduce/sum_utils.h（asc-devkit e5451c7） | Sum\<float>当前实例 | SumParams(outter,inner,n) |
+| SDK implementation | impl/adv_api/detail/reduce/sum/sum_common_impl.h（asc-devkit e5451c7） | Sum\<float>当前实例 | A3当前Sum\<float>逐row归约/scratch |
 | SDK header | include/adv_api/reduce/reduce.h（asc-devkit e5451c7） | 固定SDK声明/实现 | ReduceSum<AR,true>分派与PopStack |
 | SDK implementation | impl/adv_api/detail/reduce/reduce_sum/reduce_sum_v220_impl.h（asc-devkit e5451c7） | ReduceSum<float,AR,true> | A3通用AR当前reuseSrc specialization |
 | SDK header | include/adv_api/activation/sigmoid.h（asc-devkit e5451c7） | Sigmoid<float,false> 当前实例 | Sigmoid<float,false>API |

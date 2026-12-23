@@ -802,7 +802,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O ROUN
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -936,7 +936,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O ROUN
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -1070,7 +1070,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O ROUN
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -1204,7 +1204,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O ROUN
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | GS1行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -1338,7 +1338,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O ROUN
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | GS1行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -1472,7 +1472,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O ROUN
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | GS1行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -1606,7 +1606,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O ROUN
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -1740,7 +1740,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O ROUN
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -1874,7 +1874,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O ROUN
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -2008,7 +2008,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O ROUN
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -2142,7 +2142,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O ROUN
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -2276,7 +2276,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O ROUN
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O ROUND |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -2410,7 +2410,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O RINT
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -2544,7 +2544,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O RINT
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -2678,7 +2678,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O RINT
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -2812,7 +2812,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O RINT
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | GS1行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -2946,7 +2946,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O RINT
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | GS1行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -3080,7 +3080,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O RINT
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | GS1行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -3214,7 +3214,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O RINT
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -3348,7 +3348,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O RINT
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -3482,7 +3482,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O RINT
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -3616,7 +3616,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O RINT
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -3750,7 +3750,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O RINT
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -3884,7 +3884,7 @@ mode0；ProcessSoftmax<false>，不读mask; P SAT+ROUND，FA O ROUND，FD O RINT
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
+| softmax/输出 | ProcessVec1Vf、MlaStreamUpdate、末Cast | FP32 QK/PV/online状态 | P与O提交 | 公共sum/max/exp、P与vec2槽 | mode0；ProcessSoftmax\<false>，不读mask；P SAT+ROUND，FA O ROUND，FD O RINT |
 | 共用同步及tail | 公共Mutex、mode4 flags、AIV SyncAll与drain | 公共完整producer | 公共完整wait点 | 公共逐边bytes/owner | S1G行序；零行反堵；有效m/n与A32分离；FD≤8行且32*rows*parts≤6144 |
 
 #### 关键实现
@@ -4438,7 +4438,7 @@ FD从VecFa::GetFdBaseOffset()=122880开始，五个6KiB LSE/权重槽、三个16
 | 同步、精度与 tail | FP32 QK/PV/online与FD；P16bit ROUND；FA O ROUND，FD BF16 RINT | O0/LSE+Inf由预清保留 | 物理对齐与有效范围分离 |
 | fallback/失败边界 | 主Host失败停止；无已闭合其它tilefallback | 仅合法有效空，不接纳物理空/畸形表 | 无运行或安全性背书 |
 
-FP16/BF16字节资源相同，但cast模式和可表示值域不同；BSND/TND按S1G合并M、BNSD按GS1，TND输出NTD改变GM写地址而不改Q输入的S1G行序；PA_BBND/BNBD/NZ只改变页内寻址/搬运，不能把NZ物理轴当线性576通道。mask3/4共用HasMask=true binary，AttenMaskCopyIn在当前tile不需mask时可选择ProcessSoftmax<false>，否则<true>。sink开关、LSE开关、FA/FD只是本数学内的运行时子路线。
+FP16/BF16字节资源相同，但cast模式和可表示值域不同；BSND/TND按S1G合并M、BNSD按GS1，TND输出NTD改变GM写地址而不改Q输入的S1G行序；PA_BBND/BNBD/NZ只改变页内寻址/搬运，不能把NZ物理轴当线性576通道。mask3/4共用HasMask=true binary，AttenMaskCopyIn在当前tile不需mask时可选择ProcessSoftmax\<false>，否则\<true>。sink开关、LSE开关、FA/FD只是本数学内的运行时子路线。
 
 ## 平台差异
 

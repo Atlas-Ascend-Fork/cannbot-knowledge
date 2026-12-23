@@ -109,7 +109,7 @@ Removing redundant dataLocal.GetValue(i) calls before dataLocal.SetValue(i, (T)0
 
 ### 改动符号
 
-- ForeachZeroInplaceND<T>::ComputeAndCopyOut
+- ForeachZeroInplaceND\<T>::ComputeAndCopyOut
 
 ### 代码签名
 
@@ -203,7 +203,7 @@ Removing redundant dataLocal.GetValue(i) calls before dataLocal.SetValue(i, (T)0
 
 ## 复用提示
 
-- Inspect ForeachZeroInplaceND<T>::ComputeAndCopyOut function in foreach_zero_inplace.cpp
+- Inspect ForeachZeroInplaceND\<T>::ComputeAndCopyOut function in foreach_zero_inplace.cpp
 - Identify loops that read from dataLocal via GetValue() before SetValue() with constant zero
 - Remove redundant GetValue() calls when the value is immediately overwritten with constant
 - Verify that scalar UB write bandwidth (ub_write_bw_scalar_gbps) decreases after optimization

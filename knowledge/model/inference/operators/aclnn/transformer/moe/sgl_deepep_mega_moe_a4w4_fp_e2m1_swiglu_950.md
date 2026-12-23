@@ -634,7 +634,7 @@ GMM2为Config<true,0,E4,FP4,BF16,E8M0,E8M0>，选ops自有BlockMmad<MatmulMxFp8F
 
 AIV0 prologue先用四16KiB packed W4 UB slot@0/16/32/48KiB，经ShiftW4ToW8生成64..192KiB的四路strided E4输出。各输出base=64KiB+slot·256B、innerStride=1024B，不能画成四个连续32KiB槽。每L1 K256拆两个K128半片，提前两半GM2UB，V等MTE2_V slot，位移/掩码展开nibble，归还V_MTE2后先发未来GM，再等当前MTE3消费并UB2L1；第一半等AIC free0，完整K后ready1，AIC等ready1再读。CopyGM2UBWeight的packed stride/地址÷2；CopyZnToZnWeight blockCount=k1*n1、blockLen=n0*c0*sizeof/32、srcGap=innerStride/32-blockLen、dstGap=0，消去UB interleave。四V_MTE2与四MTE3_V event0..3在构造预置，析构等B credit并Finalize所有vector event。
 
-AIC GMM2为每K128先搬B+scaleB一次，再遍历M128条带，每条带独立A+scaleA；L0A pingpong M_MTE1 id0/1、L0B id2/3，均32KiB slot。L0C条带offset=mOffset·A16(n)·4，保持连续512B对齐；每元素K顺序不变，首K清零、末K UPDATE/其余KEEP。ProcessTilesL1先prefetch最多a个A data槽，但scale只保当前/下一个，且scale copy先于对应A，避免未来A挡住当前scale；B free在下一轮（包括结束轮）归还。MTE对象每wave跨expertSlice Init<false>保存B槽相位；Layered先所有角色共同跳空，再每非空slice局部构析，不能让AIC/AIV0生命周期失配。Fixpipe uint64 0x42800000选择scalar QF322BF16_PRE，写BF16 GM；此处GM是实际消费者路径。
+AIC GMM2为每K128先搬B+scaleB一次，再遍历M128条带，每条带独立A+scaleA；L0A pingpong M_MTE1 id0/1、L0B id2/3，均32KiB slot。L0C条带offset=mOffset·A16(n)·4，保持连续512B对齐；每元素K顺序不变，首K清零、末K UPDATE/其余KEEP。ProcessTilesL1先prefetch最多a个A data槽，但scale只保当前/下一个，且scale copy先于对应A，避免未来A挡住当前scale；B free在下一轮（包括结束轮）归还。MTE对象每wave跨expertSlice Init\<false>保存B槽相位；Layered先所有角色共同跳空，再每非空slice局部构析，不能让AIC/AIV0生命周期失配。Fixpipe uint64 0x42800000选择scalar QF322BF16_PRE，写BF16 GM；此处GM是实际消费者路径。
 
 MTE GMM2由Gmm2CombineSyncForSubBlock mode4 ready10/ACK11、AIC偏移16（26/27）、PIPE_S最多15 pending保护GM完成→AIV1 MTE2 tileUB→remote MTE3；尾drain。Layered不接该per-tile Combine flag，Fix_S后atomic组完成计数，AIV1再URMA读BF16 GM。硬件MMAD/拷贝/注册runtime为primitive终点，所选块循环、prologue及WQE算法均有具体源码。
 
@@ -1132,7 +1132,7 @@ RoCE batch 的实际提交/回收字节与同步：固定来源没有对应实�
 | Host/Tiling producer | comm_context.cpp | UBX topology/channel mapping | 连续domain、跨域RoCE |
 | Kernel entry/router | arch35/mega_moe_apt.cpp | topo2→LayeredUbxComm | 自有Host可达路线必须保留 |
 | Device body/helper | common/mega_moe_layered_comm.h | LayeredUbxComm | 相同业务、按peer保存协议位、RoCE额外localAddr |
-| External terminal | asc-comm impl/hcomm_impl.h | Hcomm<ROCE>::MakeBatchHandle/Lock/Unlock | 明确要求UB_CTP的static_assert |
+| External terminal | asc-comm impl/hcomm_impl.h | Hcomm\<ROCE>::MakeBatchHandle/Lock/Unlock | 明确要求UB_CTP的static_assert |
 | External readable core | asc-comm hcomm_aiv_roce.h | PostSend/MakeWqe/PollCq | 仅channel版64B WQE/DB/CQ，不替代缺失batch |
 
 ## 算子特定优化
@@ -1447,7 +1447,7 @@ MTE2完成后V展开，立即归还packed槽，再发未来独立GM2UB，随后�
 | ops | [mc2/mega_moe/op_kernel/arch35_92/blaze/epilogue/activation/activation_common.h](https://gitcode.com/cann/ops-transformer/blob/e7da18105f08b06e01ef0fff78f439098d483746/mc2/mega_moe/op_kernel/arch35_92/blaze/epilogue/activation/activation_common.h) | BF16 Cast |
 | ops | [mc2/mega_moe/op_kernel/arch35_92/blaze/epilogue/activation/swiglu_activation.h](https://gitcode.com/cann/ops-transformer/blob/e7da18105f08b06e01ef0fff78f439098d483746/mc2/mega_moe/op_kernel/arch35_92/blaze/epilogue/activation/swiglu_activation.h) | SwiGluFp32 |
 | ops | [mc2/mega_moe/op_kernel/arch35_92/blaze/epilogue/rowwise_mx_quant.h](https://gitcode.com/cann/ops-transformer/blob/e7da18105f08b06e01ef0fff78f439098d483746/mc2/mega_moe/op_kernel/arch35_92/blaze/epilogue/rowwise_mx_quant.h) | 逐行 MX 量化 |
-| opstensor | [include/blaze/gemm/block/block_mmad_qgmm_mx.h](https://atomgit.com/cann/ops-tensor/blob/fe1d9908c4eaff2943a3b6cea9c2467b8c427f18/include/blaze/gemm/block/block_mmad_qgmm_mx.h) | BlockMmad<GroupedMatmulWithScaleMx> |
+| opstensor | [include/blaze/gemm/block/block_mmad_qgmm_mx.h](https://atomgit.com/cann/ops-tensor/blob/fe1d9908c4eaff2943a3b6cea9c2467b8c427f18/include/blaze/gemm/block/block_mmad_qgmm_mx.h) | BlockMmad\<GroupedMatmulWithScaleMx> |
 | opstensor | [include/blaze/gemm/policy/dispatch_policy.h](https://atomgit.com/cann/ops-tensor/blob/fe1d9908c4eaff2943a3b6cea9c2467b8c427f18/include/blaze/gemm/policy/dispatch_policy.h) | GroupedMatmulWithScaleMx |
 | opstensor | [include/blaze/gemm/block/block_mmad_decl.h](https://atomgit.com/cann/ops-tensor/blob/fe1d9908c4eaff2943a3b6cea9c2467b8c427f18/include/blaze/gemm/block/block_mmad_decl.h) | BlockMmad 声明 |
 | opstensor | [include/blaze/gemm/utils/common_utils.h](https://atomgit.com/cann/ops-tensor/blob/fe1d9908c4eaff2943a3b6cea9c2467b8c427f18/include/blaze/gemm/utils/common_utils.h) | 资源/事件常量 |
@@ -1500,7 +1500,7 @@ MTE2完成后V展开，立即归还packed槽，再发未来独立GM2UB，随后�
 | hcomm | [src/legacy/ascend950/unified_platform/resource/buffer/exchange_ipc_buffer_dto.h](https://gitcode.com/cann/hcomm/blob/95dd5a3f4dd78d05b32fa7a679b8d16f5b3f2cea/src/legacy/ascend950/unified_platform/resource/buffer/exchange_ipc_buffer_dto.h) | ExchangeIpcBufferDto |
 | hcomm | [src/legacy/ascend950/unified_platform/resource/mem/user_remote_mem_getter.h](https://gitcode.com/cann/hcomm/blob/95dd5a3f4dd78d05b32fa7a679b8d16f5b3f2cea/src/legacy/ascend950/unified_platform/resource/mem/user_remote_mem_getter.h) | GetRemoteUserMems |
 | ops | [mc2/mega_moe/op_kernel/arch35/mega_moe_wave_a4w4.h](https://gitcode.com/cann/ops-transformer/blob/e7da18105f08b06e01ef0fff78f439098d483746/mc2/mega_moe/op_kernel/arch35/mega_moe_wave_a4w4.h) | MegaMoeA4W4Wave：一wave启动/次wave Dispatch/当前GMM1/同wave GMM2 |
-| ops | [mc2/mega_moe/op_kernel/arch35_92/blaze/gemm/block/block_mmad_mx_fp8fp4.h](https://gitcode.com/cann/ops-transformer/blob/e7da18105f08b06e01ef0fff78f439098d483746/mc2/mega_moe/op_kernel/arch35_92/blaze/gemm/block/block_mmad_mx_fp8fp4.h) | BlockMmad<MatmulMxFp8Fp4DynamicKL1TailResplit>：Host L1/M128条带/L0独立credit/Fixpipe64 |
+| ops | [mc2/mega_moe/op_kernel/arch35_92/blaze/gemm/block/block_mmad_mx_fp8fp4.h](https://gitcode.com/cann/ops-transformer/blob/e7da18105f08b06e01ef0fff78f439098d483746/mc2/mega_moe/op_kernel/arch35_92/blaze/gemm/block/block_mmad_mx_fp8fp4.h) | BlockMmad\<MatmulMxFp8Fp4DynamicKL1TailResplit>：Host L1/M128条带/L0独立credit/Fixpipe64 |
 | ops | [mc2/mega_moe/op_kernel/arch35_92/blaze/prologue/block_prologue_mx_fp8fp4.h](https://gitcode.com/cann/ops-transformer/blob/e7da18105f08b06e01ef0fff78f439098d483746/mc2/mega_moe/op_kernel/arch35_92/blaze/prologue/block_prologue_mx_fp8fp4.h) | BlockPrologue：GM packedW4→UB→ShiftW4ToW8→L1/四slot/free-ready |
 | ops | [mc2/mega_moe/op_kernel/arch35_92/blaze/gemm/policy/dispatch_policy_mega_moe.h](https://gitcode.com/cann/ops-transformer/blob/e7da18105f08b06e01ef0fff78f439098d483746/mc2/mega_moe/op_kernel/arch35_92/blaze/gemm/policy/dispatch_policy_mega_moe.h) | 当前FP8FP4 dispatch policy |
 | ops | [mc2/mega_moe/op_kernel/arch35_92/blaze/gemm/utils/common_utils_mega_moe.h](https://gitcode.com/cann/ops-transformer/blob/e7da18105f08b06e01ef0fff78f439098d483746/mc2/mega_moe/op_kernel/arch35_92/blaze/gemm/utils/common_utils_mega_moe.h) | 当前K/scale/doublebuffer常数 |

@@ -241,7 +241,7 @@ Removing unnecessary SetFlag/WaitFlag pair → reduces aiv_vec_wait_ratio_mean f
 
 - 1. Identify SetFlag/WaitFlag pairs in Ascend C kernel (e.g., in isamin.cpp:SingleProcess function)
 - 2. Analyze data flow to verify if synchronization is required for correctness
-- 3. Remove unnecessary SetFlag<HardEvent::V_S>/WaitFlag<HardEvent::V_S> pairs
+- 3. Remove unnecessary SetFlag\<HardEvent::V_S>/WaitFlag\<HardEvent::V_S> pairs
 - 4. Test kernel functionality to ensure correctness is maintained
 - 5. Profile before/after to verify reduction in aiv_vec_wait_ratio_mean and improvement in vector utilization
 

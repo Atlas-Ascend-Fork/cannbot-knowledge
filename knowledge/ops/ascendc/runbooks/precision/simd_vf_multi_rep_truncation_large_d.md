@@ -38,7 +38,7 @@ Test D1_DecodeL1Dynamic: FAILED (bitwise mismatch, output 3916/4096 elems differ
 
 ## 适用场景
 
-- 工程形态：aclnn 算子仓 kernel 直调（operators/<pkg>/op_kernel/arch35），regbase `Reg::` API + `asc_vf_call<__simd_vf__>` 行函数风格。
+- 工程形态：aclnn 算子仓 kernel 直调（operators/\<pkg>/op_kernel/arch35），regbase `Reg::` API + `asc_vf_call<__simd_vf__>` 行函数风格。
 - API 路径：`asc_vf_call<VF>(dst, src, n, rep)`、`__simd_vf__ inline void`（内部 `for(i<rep)` 循环 + `Reg::LoadAlign/Cast/StoreAlign`）、`Reg::UpdateMask`。
 - 验证过的平台与 CANN 版本：950（arch35）+ CANN 9.2.0。
 - 适用粒度：operator_family——所有用 rep 参数表达行长（n = rep×64）的 VF 行函数调用，以及把 rep 当性能旋钮调节的维护改动。

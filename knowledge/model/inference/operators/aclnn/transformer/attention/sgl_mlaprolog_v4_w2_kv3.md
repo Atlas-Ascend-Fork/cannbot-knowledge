@@ -528,7 +528,7 @@ RMS与反量化：arch22 RMS逐64元素折叠Add→WholeReduceSum→reciprocal/e
 
 4B sX搬入后32B槽供classic RowMuls消费；[DataCopyPad](../../../../../../ops/ascendc/apis/simd_api/basic_api/memory_vector_compute/data_move/data_copy_pad_gm_to_ub.md) 的固定SDK文档明确：left/rightPadding=0、长度不足32B的dummy重复首元素。因此此处不是随机未定义的7个scale，也不能擅自改padding配置；950的DIST_BRC_B32则只广播有效首标量。sCq常驻Brcb每token重复8float，GM也按32B槽交接；QNscale正式输出则仅4B/token。
 
-Kr与Qr均在INT32→FP32 dq之后可选RoPE；arch22 classic GatherMask1/2分别提取偶奇，950 Reg DeInterleave处理64lane，最终CAST_RINT BF16。e0不读sin/cos，直接cast保持通道顺序；950直通有DataSyncBarrier<UB>。d1 Qr的perhead channel scale区域与RoPE scratch有真实顺序复用，scale必须在复用前消费并以pipe同步隔离。
+Kr与Qr均在INT32→FP32 dq之后可选RoPE；arch22 classic GatherMask1/2分别提取偶奇，950 Reg DeInterleave处理64lane，最终CAST_RINT BF16。e0不读sin/cos，直接cast保持通道顺序；950直通有DataSyncBarrier\<UB>。d1 Qr的perhead channel scale区域与RoPE scratch有真实顺序复用，scale必须在复用前消费并以pipe同步隔离。
 
 | 层级/缓冲区 | offset/地址公式 | extent/容量公式 | dtype/layout | producer | consumer | owner/lifetime | 对齐/复用 |
 |---|---|---|---|---|---|---|---|
@@ -613,7 +613,7 @@ MM1/2最大INT8 K_L11024、Ntile128、M128，MM3初始m<=64/Ntile256/K_L1512或�
 [CrossCoreSetFlag](../../../../../../ops/ascendc/apis/simd_api/basic_api/sync_control/inter_core_sync/cross_core_set_flag_isasi.md)与[CrossCoreWaitFlag](../../../../../../ops/ascendc/apis/simd_api/basic_api/sync_control/inter_core_sync/cross_core_wait_flag_isasi.md)复用既有合同。固定SDK Set走NotifyEventImpl发ffts；22 Wait为wait_flag_dev(flagId)，35带pipe参数。mode2本C/V配对、mode0全AIV与全AIC域分别理解；不能因flag号相同推导同一同步作用域。当前Host无显式SetScheduleMode/batchmode，mode0准入由Runtime资源合同负责，不把单stream推成任意多stream并发安全。没有库Matmul对象、SyncAll workspace、通信或NDDMA节点；矩阵本体已闭合手写L1/L0 helper，通用硬件primitive保留编译器/SDK边界。
 
 
-当前950的TPipe UB起点U0由固定SDK GetDynamicMemStartPos<Hardware::UB>()取dynamicStartUB；arch22该helper为0。前文Falloc+Salloc是声明字节总量，真实UB最高地址还须加U0：U0+Falloc+Salloc<=实际pool、U0+Falloc+P<=实际UB。不能由192KiB设计预算推定任意二进制动态UB起点与容量。
+当前950的TPipe UB起点U0由固定SDK GetDynamicMemStartPos\<Hardware::UB>()取dynamicStartUB；arch22该helper为0。前文Falloc+Salloc是声明字节总量，真实UB最高地址还须加U0：U0+Falloc+Salloc<=实际pool、U0+Falloc+P<=实际UB。不能由192KiB设计预算推定任意二进制动态UB起点与容量。
 
 当前scope固定c0/c1、A0，不走A1/任何NZ/blockPA。前文a实际为0，所以无actual TBuf、无A1小m多32B的当前路线；F0各项本就32B倍数，声明总量196608B再结合实际U0/pool比较。Query/Qr仍BF16，isPertile=true令queryOutputType alias也BF16；needQnDynamicQuant=false，没有Query临时/后处理。当前krCacheType=BF16，但其数据写入kvCache的512偏移，不消费独立Kr GM或krCacheStride0。
 

@@ -29,7 +29,7 @@ platforms: []
 
 # HCCL commit 参数与逐对 rank 计数
 
-固定知识库 AllGather 定义 template<bool commit=false>：true 表示 Prepare 时通知服务端执行，false 表示暂不通知。它不表示阻塞/非阻塞完成；来源“true 自动包含 Commit/Wait”错误。关闭自动提交的任务需按其协议 Commit，消费输出前还需 Wait 或该路径证明的完成机制；自动提交路径不能无依据再 Commit，否则可能改变重复次数。AlltoAllV 同样要按真实 commit 参数理解。
+固定知识库 AllGather 定义 template\<bool commit=false>：true 表示 Prepare 时通知服务端执行，false 表示暂不通知。它不表示阻塞/非阻塞完成；来源“true 自动包含 Commit/Wait”错误。关闭自动提交的任务需按其协议 Commit，消费输出前还需 Wait 或该路径证明的完成机制；自动提交路径不能无依据再 Commit，否则可能改变重复次数。AlltoAllV 同样要按真实 commit 参数理解。
 
 AllGather 返回的有效 handle 标识准备任务，失败值不能继续用于 Commit/Wait。Commit/Wait 的核类型、顺序、repeat 和细粒度步长须与 Prepare 一致；非细粒度提交与等待次数对应 repeat，细粒度按该 API 的总步骤规则。Finalize 终止该对象的任务服务，sync 配置与多队列先行完成条件分别核对，不能以销毁名字替代数据就绪。Hcomm 的同名 Commit 属于另一句柄协议。
 

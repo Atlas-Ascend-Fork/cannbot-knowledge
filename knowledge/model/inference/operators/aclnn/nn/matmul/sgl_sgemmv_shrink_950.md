@@ -109,7 +109,7 @@ for slice s, rank row k in [0,r):
 | lora_indices | [numBlocks] | INT32 | 负值跳过，否则<L且metadata长度匹配 |
 | seq_len | [numBlocks] | INT32 | 非负、前缀无溢出并覆盖期望token；不足则返回-1跳过 |
 | lora_ranks | [L] | INT32 | 公共支持0/8/16/32/64；Device未核验集合/r<=R |
-| lora_scales | [L] | FP16 | Device GlobalTensor<half>，读后存float reqLoRAScale |
+| lora_scales | [L] | FP16 | Device GlobalTensor\<half>，读后存float reqLoRAScale |
 | y / yRef | [B,S*R]连续 | FP32 | 有效每slice r元素覆盖写；Ref同存储，entry忽略yRef、实际写输入y指针 |
 | slice_count | 标量属性 | int64 Host→uint32 POD | 默认1，必须>=1；需y.width%S=0，raw Host不查整除 |
 | workspace/tiling | query W/36B | BYTE/九uint32 | 自有workspace0，entry忽略workspace；实际query W由框架返回 |
@@ -159,8 +159,8 @@ A=align32(4R)，固定申请输入两槽各23552B、float tmp两块各47104B、o
 | 顺序 | Route | Key/模板 | 精确选择条件与优先级 | 不适用去向 |
 |---:|---|---|---|---|
 | 0 | S0跳过 | key0同实例 | BlockIterator返回<0、adapter<0、rank==0，按此顺序 | 下token，不读scale或X/W，不写y |
-| 1 | R-001驻留 | key0/ProcessImpl<false> | 非跳过、H<=11776、Half/BF16合法组合 | H>11776进R-002 |
-| 2 | R-002分块 | key0/ProcessImpl<true> | 非跳过、H>11776、Half/BF16合法组合 | 非法值无fallback；Host公共guard失败返回 |
+| 1 | R-001驻留 | key0/ProcessImpl\<false> | 非跳过、H<=11776、Half/BF16合法组合 | H>11776进R-002 |
+| 2 | R-002分块 | key0/ProcessImpl\<true> | 非跳过、H>11776、Half/BF16合法组合 | 非法值无fallback；Host公共guard失败返回 |
 
 ```text
 Host validates shapes/POD, key0; DTYPE_X = half or bfloat16_t
@@ -174,10 +174,10 @@ incremental ? ProcessImpl<true> : ProcessImpl<false>
 
 | Route | key/selector | dtype/shape/platform 完整命中条件 | 执行拓扑与 Kernel 节点 | 实际模板/body | 内存与同步特征 | tail/fallback |
 |---|---|---|---|---|---|---|
-| R-001 | 0 / H<=11776 | x/weight half,yfloat,scalehalf；公共合同；2201/3510 | 单N1 AIV | KernelSgemmvShrink<half>::ProcessImpl<false>/Compute<false>/CopyAndComputeLastIteration<false> | 每token/slice一次2H字节，所有r权重行复用tmpX；UB141312+2A；queue深度1、V barrier | h>0相同count partial，h0跳过；无fallback |
-| R-001 | 0 / H<=11776 | x/weight bfloat16_t,yfloat,scalehalf；公共合同；2201/3510 | 单N1 AIV | KernelSgemmvShrink<bfloat16_t>::ProcessImpl<false>/Compute<false>/CopyAndComputeLastIteration<false> | 每token/slice一次2H字节，所有r权重行复用tmpX；UB141312+2A；queue深度1、V barrier | h>0相同count partial，h0跳过；无fallback |
-| R-002 | 0 / H>11776 | x/weight half,yfloat,scalehalf；公共合同；2201/3510 | 单N1 AIV | KernelSgemmvShrink<half>::ProcessImpl<true>/Compute<true>/CopyAndComputeLastIteration<true> | 每token/slice共r次完整X，每次2H字节，合2rH字节；UB141312+2A；queue深度1、V barrier | h>0相同count partial，h0跳过；无fallback |
-| R-002 | 0 / H>11776 | x/weight bfloat16_t,yfloat,scalehalf；公共合同；2201/3510 | 单N1 AIV | KernelSgemmvShrink<bfloat16_t>::ProcessImpl<true>/Compute<true>/CopyAndComputeLastIteration<true> | 每token/slice共r次完整X，每次2H字节，合2rH字节；UB141312+2A；queue深度1、V barrier | h>0相同count partial，h0跳过；无fallback |
+| R-001 | 0 / H<=11776 | x/weight half,yfloat,scalehalf；公共合同；2201/3510 | 单N1 AIV | KernelSgemmvShrink\<half>::ProcessImpl\<false>/Compute\<false>/CopyAndComputeLastIteration\<false> | 每token/slice一次2H字节，所有r权重行复用tmpX；UB141312+2A；queue深度1、V barrier | h>0相同count partial，h0跳过；无fallback |
+| R-001 | 0 / H<=11776 | x/weight bfloat16_t,yfloat,scalehalf；公共合同；2201/3510 | 单N1 AIV | KernelSgemmvShrink<bfloat16_t>::ProcessImpl\<false>/Compute\<false>/CopyAndComputeLastIteration\<false> | 每token/slice一次2H字节，所有r权重行复用tmpX；UB141312+2A；queue深度1、V barrier | h>0相同count partial，h0跳过；无fallback |
+| R-002 | 0 / H>11776 | x/weight half,yfloat,scalehalf；公共合同；2201/3510 | 单N1 AIV | KernelSgemmvShrink\<half>::ProcessImpl\<true>/Compute\<true>/CopyAndComputeLastIteration\<true> | 每token/slice共r次完整X，每次2H字节，合2rH字节；UB141312+2A；queue深度1、V barrier | h>0相同count partial，h0跳过；无fallback |
+| R-002 | 0 / H>11776 | x/weight bfloat16_t,yfloat,scalehalf；公共合同；2201/3510 | 单N1 AIV | KernelSgemmvShrink<bfloat16_t>::ProcessImpl\<true>/Compute\<true>/CopyAndComputeLastIteration\<true> | 每token/slice共r次完整X，每次2H字节，合2rH字节；UB141312+2A；queue深度1、V barrier | h>0相同count partial，h0跳过；无fallback |
 
 ### 隐藏性能 Guard
 
@@ -211,8 +211,8 @@ SglSgemmvShrinkTilingData九uint32、offset0..32、align4、sizeof36，源码sta
 
 | Route | Key/selector | Host/Tiling producer | POD/参数 | Kernel entry/router 节点 | Kernel body/直接依赖 | 构建接线 |
 |---|---|---|---|---|---|---|
-| R-001 | 0 / H<=11776 | op_host/sgemmv_shrink_tiling.cpp::TilingSglSgemmvShrink | 九字段36B，H/q/R/S | sgl_sgemmv_shrink→KernelSgemmvShrink<half/bfloat16_t> | ProcessImpl/Compute/CopyAndComputeLastIteration<false>、其它全部类方法/BlockIterator | CMake分离def/infer/tiling→lora/root/operators/cann_ops；2201/3510 |
-| R-002 | 0 / H>11776 | op_host/sgemmv_shrink_tiling.cpp::TilingSglSgemmvShrink | 九字段36B，H/q/R/S | sgl_sgemmv_shrink→KernelSgemmvShrink<half/bfloat16_t> | ProcessImpl/Compute/CopyAndComputeLastIteration<true>、其它全部类方法/BlockIterator | CMake分离def/infer/tiling→lora/root/operators/cann_ops；2201/3510 |
+| R-001 | 0 / H<=11776 | op_host/sgemmv_shrink_tiling.cpp::TilingSglSgemmvShrink | 九字段36B，H/q/R/S | sgl_sgemmv_shrink→KernelSgemmvShrink<half/bfloat16_t> | ProcessImpl/Compute/CopyAndComputeLastIteration\<false>、其它全部类方法/BlockIterator | CMake分离def/infer/tiling→lora/root/operators/cann_ops；2201/3510 |
+| R-002 | 0 / H>11776 | op_host/sgemmv_shrink_tiling.cpp::TilingSglSgemmvShrink | 九字段36B，H/q/R/S | sgl_sgemmv_shrink→KernelSgemmvShrink<half/bfloat16_t> | ProcessImpl/Compute/CopyAndComputeLastIteration\<true>、其它全部类方法/BlockIterator | CMake分离def/infer/tiling→lora/root/operators/cann_ops；2201/3510 |
 
 ## Kernel 实现
 
@@ -220,7 +220,7 @@ SglSgemmvShrinkTilingData九uint32、offset0..32、align4、sizeof36，源码sta
 
 entry GET_TILING_DATA、TPipe、KernelSgemmvShrink<DTYPE_X>，不消费yRef/workspace，Init传入y输入地址。Process解码chunk/slice，BlockIterator用previous_block/previous_offset单调扫描seq_len，返回-1或负ID/rank0就跳过；其余读取half scale至float，计算adapterBase=a*(H*R*S)+s*r*H。
 
-每rank行acc=float0，遍历full T与可选partial；W Cast NONE至tmpW FLOAT，X依路线Cast，Mul原位覆盖tmpW，ReduceSum<float>(tmpW,tmpW,tmpW,count)把结果放tmpW[0]，Scalar acc+=GetValue(0)。每个Vector步骤后PipeBarrier<PIPE_V>。每rank acc SetValue到outBuffer[k]，最终Muls(outQueue,outBuffer,lambda,r)，V barrier、EnQue、CopyOut r个float到y[t*S*R+s*r]。这里只写r，不读旧y、也不写R-r尾部。
+每rank行acc=float0，遍历full T与可选partial；W Cast NONE至tmpW FLOAT，X依路线Cast，Mul原位覆盖tmpW，ReduceSum\<float>(tmpW,tmpW,tmpW,count)把结果放tmpW[0]，Scalar acc+=GetValue(0)。每个Vector步骤后PipeBarrier<PIPE_V>。每rank acc SetValue到outBuffer[k]，最终Muls(outQueue,outBuffer,lambda,r)，V barrier、EnQue、CopyOut r个float到y[t*S*R+s*r]。这里只写r，不读旧y、也不写R-r尾部。
 
 [ReduceSum API](../../../../../../ops/ascendc/apis/simd_api/basic_api/memory_vector_compute/reduction_compute/reduce_sum.md)已完整读取，公开文档区分平台累加与scratch；固定SDK进一步核对实际count overload的三地址相等：
 
@@ -247,7 +247,7 @@ H<=11776且公开metadata/dtype/连续存储有效，r为8/16/32/64、r<=R，H%6
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | OpDef/Host | csrc/lora/sgemmv_shrink/op_host/sgemmv_shrink_def.cpp及tiling.cpp | SglSgemmvShrink/TilingSglSgemmvShrink | x/weight Half或BF16，yFLOAT，key0/POD.H | 同entry |
-| Device Init/Process | csrc/lora/sgemmv_shrink/op_kernel/sgemmv_shrink.cpp | incremental_=H>11776/Process | H<=11776 | ProcessImpl<false>及同模板Compute/partial |
+| Device Init/Process | csrc/lora/sgemmv_shrink/op_kernel/sgemmv_shrink.cpp | incremental_=H>11776/Process | H<=11776 | ProcessImpl\<false>及同模板Compute/partial |
 
 #### Device 数据流
 
@@ -365,8 +365,8 @@ X: 每token/slice一次2H字节，所有r权重行复用tmpX; W:2rH B; output:4r
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/lora/sgemmv_shrink/op_host/sgemmv_shrink_tiling.cpp | TilingSglSgemmvShrink/TilingPrepare | key0、q/K、36B、无UB guard，prepare空成功 |
-| Kernel entry/router | csrc/lora/sgemmv_shrink/op_kernel/sgemmv_shrink.cpp | sgl_sgemmv_shrink/KernelSgemmvShrink<half/bfloat16_t>::Process | H<=11776→ProcessImpl<false>；写y忽略yRef |
-| Device body/helper | 同kernel文件 | ProcessImpl/Compute/CopyAndComputeLastIteration<false>及CopyInX/W/ScaleOutput/CopyOut | ProcessImpl<false>先CopyInX整个H并Cast，再每rank只搬W，FP32 acc/Muls |
+| Kernel entry/router | csrc/lora/sgemmv_shrink/op_kernel/sgemmv_shrink.cpp | sgl_sgemmv_shrink/KernelSgemmvShrink<half/bfloat16_t>::Process | H<=11776→ProcessImpl\<false>；写y忽略yRef |
+| Device body/helper | 同kernel文件 | ProcessImpl/Compute/CopyAndComputeLastIteration\<false>及CopyInX/W/ScaleOutput/CopyOut | ProcessImpl\<false>先CopyInX整个H并Cast，再每rank只搬W，FP32 acc/Muls |
 | 共享sequence | csrc/lora/common/kernel/lora_common_kernel.h | BlockIterator<int32_t>::GetBlockIdx | prefix缓存与未覆盖返回-1 |
 | SDK归约 | kernel_operator_vec_reduce_intf_impl.h及本平台vec_reduce_impl.h | ReduceSum(count)/ReduceSumImpl | count传参/scratch/事件与平台backend如公共表 |
 
@@ -381,7 +381,7 @@ H>11776且公开metadata/dtype/连续存储有效，r为8/16/32/64、r<=R，H%64
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | OpDef/Host | csrc/lora/sgemmv_shrink/op_host/sgemmv_shrink_def.cpp及tiling.cpp | SglSgemmvShrink/TilingSglSgemmvShrink | x/weight Half或BF16，yFLOAT，key0/POD.H | 同entry |
-| Device Init/Process | csrc/lora/sgemmv_shrink/op_kernel/sgemmv_shrink.cpp | incremental_=H>11776/Process | H>11776 | ProcessImpl<true>及同模板Compute/partial |
+| Device Init/Process | csrc/lora/sgemmv_shrink/op_kernel/sgemmv_shrink.cpp | incremental_=H>11776/Process | H>11776 | ProcessImpl\<true>及同模板Compute/partial |
 
 #### Device 数据流
 
@@ -499,8 +499,8 @@ X: 每token/slice共r次完整X，每次2H字节，合2rH字节; W:2rH B; output
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/lora/sgemmv_shrink/op_host/sgemmv_shrink_tiling.cpp | TilingSglSgemmvShrink/TilingPrepare | key0、q/K、36B、无UB guard，prepare空成功 |
-| Kernel entry/router | csrc/lora/sgemmv_shrink/op_kernel/sgemmv_shrink.cpp | sgl_sgemmv_shrink/KernelSgemmvShrink<half/bfloat16_t>::Process | H>11776→ProcessImpl<true>；写y忽略yRef |
-| Device body/helper | 同kernel文件 | ProcessImpl/Compute/CopyAndComputeLastIteration<true>及CopyInX/W/ScaleOutput/CopyOut | ProcessImpl<true>每rank每full/partial tile都CopyInX+CopyInW再Cast，FP32 acc/Muls |
+| Kernel entry/router | csrc/lora/sgemmv_shrink/op_kernel/sgemmv_shrink.cpp | sgl_sgemmv_shrink/KernelSgemmvShrink<half/bfloat16_t>::Process | H>11776→ProcessImpl\<true>；写y忽略yRef |
+| Device body/helper | 同kernel文件 | ProcessImpl/Compute/CopyAndComputeLastIteration\<true>及CopyInX/W/ScaleOutput/CopyOut | ProcessImpl\<true>每rank每full/partial tile都CopyInX+CopyInW再Cast，FP32 acc/Muls |
 | 共享sequence | csrc/lora/common/kernel/lora_common_kernel.h | BlockIterator<int32_t>::GetBlockIdx | prefix缓存与未覆盖返回-1 |
 | SDK归约 | kernel_operator_vec_reduce_intf_impl.h及本平台vec_reduce_impl.h | ReduceSum(count)/ReduceSumImpl | count传参/scratch/事件与平台backend如公共表 |
 
@@ -511,7 +511,7 @@ X: 每token/slice共r次完整X，每次2H字节，合2rH字节; W:2rH B; output
 #### 触发与源码依据
 
 - 适用 Route：R-001。
-- 触发条件：H<=11776，Process选择ProcessImpl<false>。
+- 触发条件：H<=11776，Process选择ProcessImpl\<false>。
 - Golden 来源：[固定提交连续106–113行](https://github.com/sgl-project/sgl-kernel-npu/blob/dda6d36b0cdb4081e102d14c0a2fb276fc416e69/csrc/lora/sgemmv_shrink/op_kernel/sgemmv_shrink.cpp#L106-L113)。
 
 **官方源码（固定 Commit 连续逐字摘录）**：
@@ -529,7 +529,7 @@ X: 每token/slice共r次完整X，每次2H字节，合2rH字节; W:2rH B; output
 
 #### 机制与设计原因
 
-x在同一token/slice对所有r权重行不变，完整H可以放进tmpX时在rank循环外Cast一次，后续Compute<false>只Cast W并Mul。名义X输入从逐rank重读的2rH B变为2H B，不是经过实测的带宽收益。X queue输入槽可在Cast后释放，因为复用的是独立float tmpX；tmpX必须留到r行全部完成。H>T路线不具备整行容量，按tile为每rank重新加载X，保持同固定buffer上界。
+x在同一token/slice对所有r权重行不变，完整H可以放进tmpX时在rank循环外Cast一次，后续Compute\<false>只Cast W并Mul。名义X输入从逐rank重读的2rH B变为2H B，不是经过实测的带宽收益。X queue输入槽可在Cast后释放，因为复用的是独立float tmpX；tmpX必须留到r行全部完成。H>T路线不具备整行容量，按tile为每rank重新加载X，保持同固定buffer上界。
 
 #### 迁移边界
 

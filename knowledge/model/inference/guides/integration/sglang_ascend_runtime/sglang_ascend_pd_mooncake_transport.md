@@ -20,7 +20,7 @@ platforms: []
 
 # SGLang Mooncake Ascend传输协议的显式选择与设备身份
 
-Mooncake TransferEngine的ENABLE_ASCEND_TRANSFER_WITH_MOONCAKE开启时，hostname追加空闲端口和npu_<id>，id优先ASCEND_NPU_PHY_ID，值-1则用worker gpu_id，并强制protocol=ascend；否则遵循MOONCAKE_PROTOCOL。它不因模型设备为NPU就无条件切Ascend协议。
+Mooncake TransferEngine的ENABLE_ASCEND_TRANSFER_WITH_MOONCAKE开启时，hostname追加空闲端口和npu_\<id>，id优先ASCEND_NPU_PHY_ID，值-1则用worker gpu_id，并强制protocol=ascend；否则遵循MOONCAKE_PROTOCOL。它不因模型设备为NPU就无条件切Ascend协议。
 
 engine.initialize使用P2PHANDSHAKE、设备名或空字符串，并受SGLANG_DISAGGREGATION_ENGINE_INIT_TIMEOUT deadline限制；非零返回抛RuntimeError。transfer_sync捕获异常转-1，负值debug日志后返回，调用者必须处理返回码，不能以无Python异常当传输成功。
 

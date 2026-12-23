@@ -27,7 +27,7 @@ platforms: ["950"]
 
 ## 解决配方（完整实现）
 
-### 1. TilingData 结构（标准 C++ struct，op_kernel/arch35/<op>_tiling_data.h）
+### 1. TilingData 结构（标准 C++ struct，op_kernel/arch35/\<op>_tiling_data.h）
 
 ```cpp
 #include <cstdint>
@@ -48,7 +48,7 @@ struct BenchNoHarnessExpTilingData {
 };
 ```
 
-### 2. tiling 实现（op_host/arch35/<op>_tiling.cpp，完整函数 verbatim）
+### 2. tiling 实现（op_host/arch35/\<op>_tiling.cpp，完整函数 verbatim）
 
 ```cpp
 #include "register/op_def_registry.h"

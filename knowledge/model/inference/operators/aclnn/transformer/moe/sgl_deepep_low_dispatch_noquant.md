@@ -170,7 +170,7 @@ cann_versions: ["9.1.0"]
 | expertTokenNumsOut | [L]，共享 rank [1] | INT64 | 类型0前缀、1计数；default1。 |
 | epRecvCountsOut | 单专家源段或额外 hierarchy 协议 | INT32 | single/A3 至少 R*L（共享rank R），TP2 再乘2；hierarchy 使用更长复合区。 |
 | tpRecvCountsOut | [tpWorldSize] | INT32 | 无 TP body 不写该值；A3 TP2 写自身与对端有效行数。 |
-| groupEp / epWorldSize / epRankId / moeExpertNum | 属性 | string/int64 | group 长度1..127；rank 范围检查；A2 multi 的若干 AttrPointer<int> 读取是源码原样，不替换成假想 int64 ABI。 |
+| groupEp / epWorldSize / epRankId / moeExpertNum | 属性 | string/int64 | group 长度1..127；rank 范围检查；A2 multi 的若干 AttrPointer\<int> 读取是源码原样，不替换成假想 int64 ABI。 |
 | groupTp / tpWorldSize / tpRankId | 属性 | string/int64 | TP0/1 归一 rank0；TP2 要组名、合法rank、L=1。A2 wrapper 强制传空 groupTp，不能以其 Host 通用检查宣称 TP2 可执行。 |
 | expertShardType | 属性 | int64 | 仅0。 |
 | sharedExpertNum / sharedExpertRankNum | 属性 | int64 | Se0..4、0≤Sr<R；默认Se1/Sr0归一到0；同时为0或同时正，Sr%Se=0。A2 multi Host 强制 Sr0，不完整保留共享属性。 |
@@ -224,7 +224,7 @@ flowchart LR
 | Host→K0 | 相应Tiling→entry/router | POD；全AIV blockDim=CalcTschBlockDim(A,0,A)；single/A3 scheduleMode1；A2multi额外AICPU blockDim6 | 框架executor/stream | inner bridge为框架边界；不推定Host不匹配key会自动fallback。 |
 | K0→同rank各核 | recv count→GetCumSum | grid offset=512*(A*producer+consumer)，每格首i32有效，总512A² | MTE3事件/PIPE_ALL→SyncAll→MTE2 | 本kernel本次user workspace，完成前不可覆盖。 |
 | K0→远端K0 | payload与计数flag | single/A3 S bytes每G间隔；fullmesh每rank描述的完整段；hierarchytokenStruct | 各Route事件、flag/next-token、magic | 通信组window拥有，双轮和远端消费共同约束复用；不是仅靠本地stream即可复用远端。 |
-| K0→SDK服务 | BatchWrite<true>(workspace,R) | descriptors32R，INT8字节count | descriptor DMA后SyncAll；message flush/valid/commit | SDK返回handle未由SGL显式检查；Finalize完成前descriptor/window保持。 |
+| K0→SDK服务 | BatchWrite\<true>(workspace,R) | descriptors32R，INT8字节count | descriptor DMA后SyncAll；message flush/valid/commit | SDK返回handle未由SGL显式检查；Finalize完成前descriptor/window保持。 |
 | K0→输出 | LocalWindowCopy/Ipc2Out | 有效compact payload及各格式辅助元数据 | 相应MTE/SyncAll，最终Finalize或kernel结束 | 输出调用者持有；失败不会自动清零剩余容量。 |
 
 A3没有另一个显式Hccl通信kernel；A2 AICPU服务不是Host另启的AscendC kernel。hierarchy在AIV直接写SQ WQE并敲doorbell，不能把它误画成BatchWrite服务搬运。
@@ -698,7 +698,7 @@ window assertMin=2*(N*R*min(L,K)*2H+2MiB)
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
 | 重排 | MTE3_MTE2与MTE2_MTE3 event0/1 | xDMA | OUTDMA | ping/pong | 无pad DataCopy H，HostH%32保证；按有效slot余数分核 |
-| 通信发布 | Construct DMA→PIPE_ALL/SyncAll→BatchWrite<true> | payload/item | AICPU消息 | OUT/window/descriptor | item count为字节 |
+| 通信发布 | Construct DMA→PIPE_ALL/SyncAll→BatchWrite\<true> | payload/item | AICPU消息 | OUT/window/descriptor | item count为字节 |
 | 服务 | message flush/valid/commit，SGE/WR RDMA_WRITE | SDK client | AICPU/driver | 注册区间、queue handle | 错误handle SGL未完整传播 |
 | 接收 | 两层while，MTE2_S、PIPE_MTE2 | status/trailer | WaitDispatch | header先可见后payload尾flag | 无本地timeout；空rank段也传状态/flag |
 | prefix | int32 Add/GatherMask/Scalar累计 | 接收counts | compact base | [expert,source]前缀 | payload无数值计算；不强制清输出尾部 |
@@ -1316,7 +1316,7 @@ dynamic_ub=N/A；legacy data/state分别IN/EXP。
 | timeout | 32B DataCopy，state+1000KiB（state已含z*500KiB） | wait状态 | 对端诊断槽 | 只发送探针 | 不虚构报错或退出 |
 | grid | sparse Duplicate、DataCopy块32B、dstStride15；consumer srcStride16A-1 | countSum | 前缀输出 | 512A²grid | count位模式求和，无payload累加 |
 | compact输出 | DataCopyPad S→UB；12B assist；2H payload | window | 输出 | valid count范围 | 无效输出尾部未写 |
-| TP拼接 | AllGather status按DataCopy<float> length32=128B，scalar轮询首flag/DCCI清0 | peer payload/prefix | AllgatherProcessOut | TP window状态/数据 | L=1；追加payload未写assist，waitStatusBuf按core索引可能超出其声明容量 |
+| TP拼接 | AllGather status按DataCopy\<float> length32=128B，scalar轮询首flag/DCCI清0 | peer payload/prefix | AllgatherProcessOut | TP window状态/数据 | L=1；追加payload未写assist，waitStatusBuf按core索引可能超出其声明容量 |
 
 
 #### 关键实现
@@ -1473,7 +1473,7 @@ dynamic_ub=N/A；hybrid每half保留107MiB+48KiB。
 | timeout | 32B DataCopy，state+512KiB-32 | wait状态 | 对端诊断槽 | 只发送探针 | 不虚构报错或退出 |
 | grid | sparse Duplicate、DataCopy块32B、dstStride15；consumer srcStride16A-1 | countSum | 前缀输出 | 512A²grid | count位模式求和，无payload累加 |
 | compact输出 | DataCopyPad S→UB；12B assist；2H payload | window | 输出 | valid count范围 | 无效输出尾部未写 |
-| TP拼接 | AllGather status按DataCopy<float> length32=128B，scalar轮询首flag/DCCI清0 | peer payload/prefix | AllgatherProcessOut | TP window状态/数据 | L=1；追加payload未写assist，waitStatusBuf按core索引可能超出其声明容量 |
+| TP拼接 | AllGather status按DataCopy\<float> length32=128B，scalar轮询首flag/DCCI清0 | peer payload/prefix | AllgatherProcessOut | TP window状态/数据 | L=1；追加payload未写assist，waitStatusBuf按core索引可能超出其声明容量 |
 
 
 #### 关键实现

@@ -642,7 +642,7 @@ GM/Queue 保持 16-bit，进入 `inCastBuf` 后所有 Adam/EMA 算术用 FP32。
 | 对比维度 | R-001 FP32 AdamW | R-002 FP32 L2 | R-003 FP16/BF16 AdamW | R-004 FP16/BF16 L2 | 设计选择依据 |
 |---|---|---|---|---|---|
 | 命中条件/优先级 | key102, mode1 | key102, mode非1 | key100/101, mode1 | key100/101, mode非1 | dtype 先定 key，mode 定资源/公式分支 |
-| 模板与 dtype | F32<float> | 同 | F16<BF16/half> | 同 | 16-bit 共用 FP32 cast body |
+| 模板与 dtype | F32\<float> | 同 | F16<BF16/half> | 同 | 16-bit 共用 FP32 cast body |
 | 循环与分核 | 前/尾核，align8 | 同左 | 前/尾核，align16 | 同左 | 对齐元素数均对应 32 B |
 | Queue/TBuf/寄存器/dynamic UB/通信 window | 2 Queue+pow | 同 | 2 Queue+4 TBuf | 同 | 无 dynamic UB/通信 |
 | 内存总占用与复用 | 32C+64，alias | 36C+64 | 48C+64，alias | 54C+64 | mode1 消除一组输入 slot |

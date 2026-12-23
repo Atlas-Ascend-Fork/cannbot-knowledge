@@ -24,7 +24,7 @@ platforms: ["950"]
 
 ## 适用场景
 
-- 工程形态：aclnn 算子仓（operators/<pkg>/op_kernel/arch35）Kernel 直调 ST 联调，多权重融合 kernel。
+- 工程形态：aclnn 算子仓（operators/\<pkg>/op_kernel/arch35）Kernel 直调 ST 联调，多权重融合 kernel。
 - API 路径：AscendC `TBuf<TPosition::VECCALC>` + `DataCopyPad`（GM→UB 权重加载）+ `asc_vf_call<VF>`（__simd_vf__ 行函数）。
 - 验证过的平台与 CANN 版本：950（arch35/DAV）+ CANN 9.2.0。
 - 适用粒度：operator_family——任何"L 循环内多步复用同一块共享 UB 权重 buffer"的融合 kernel。

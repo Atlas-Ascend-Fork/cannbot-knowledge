@@ -118,7 +118,7 @@ InitBuffer实际容量：2*(11776*2)+2*(11776*4)+4R+4R=141312+8R bytes。输出Q
 |---:|---|---|---|---|
 | 1 | dtype guard | x Half或BF16 | Host其余rank/H>R通过，handler可完成 | 其他dtype抛错 |
 | 2 | typed entry | BF16先于默认half | impl Float早返不可由本Host到达；BF16显式分支 | half分支 |
-| 3 | 4族 | SGMVShrink<T>::ProcessImpl<inc> | inc=(H>11776)，两dtype各自true/false | 无更小tile/外部fallback |
+| 3 | 4族 | SGMVShrink\<T>::ProcessImpl\<inc> | inc=(H>11776)，两dtype各自true/false | 无更小tile/外部fallback |
 
 ```text
 Host x dtype/rank/几何弱guard→裸指针→device0 A→n非零→G
@@ -131,10 +131,10 @@ H>11776→ProcessImpl<true>；否则<false>→ScaleOutput→CopyOut
 
 | Route | key/selector | dtype/shape/platform 完整命中条件 | 执行拓扑与 Kernel 节点 | 实际模板/body | 内存与同步特征 | tail/fallback |
 |---|---|---|---|---|---|---|
-| R-001 | FP16 / incremental=false | 950；Host完成且x=FP16，H≤11776 | 单sgmv_shrink_half AIV | SGMVShrink<half>::ProcessImpl<false> | 同6缓冲；X跨r驻留 | 普通DataCopy尾count，无外部fallback |
-| R-002 | FP16 / incremental=true | 950；Host完成且x=FP16，H>11776 | 单sgmv_shrink_half AIV | SGMVShrink<half>::ProcessImpl<true> | 同6缓冲；每r重载X | 普通DataCopy尾count，无外部fallback |
-| R-003 | BF16 / incremental=false | 950；Host完成且x=BF16，H≤11776 | 单sgmv_shrink_bfloat16_t AIV | SGMVShrink<bfloat16_t>::ProcessImpl<false> | 同6缓冲；X跨r驻留 | 普通DataCopy尾count，无外部fallback |
-| R-004 | BF16 / incremental=true | 950；Host完成且x=BF16，H>11776 | 单sgmv_shrink_bfloat16_t AIV | SGMVShrink<bfloat16_t>::ProcessImpl<true> | 同6缓冲；每r重载X | 普通DataCopy尾count，无外部fallback |
+| R-001 | FP16 / incremental=false | 950；Host完成且x=FP16，H≤11776 | 单sgmv_shrink_half AIV | SGMVShrink\<half>::ProcessImpl\<false> | 同6缓冲；X跨r驻留 | 普通DataCopy尾count，无外部fallback |
+| R-002 | FP16 / incremental=true | 950；Host完成且x=FP16，H>11776 | 单sgmv_shrink_half AIV | SGMVShrink\<half>::ProcessImpl\<true> | 同6缓冲；每r重载X | 普通DataCopy尾count，无外部fallback |
+| R-003 | BF16 / incremental=false | 950；Host完成且x=BF16，H≤11776 | 单sgmv_shrink_bfloat16_t AIV | SGMVShrink<bfloat16_t>::ProcessImpl\<false> | 同6缓冲；X跨r驻留 | 普通DataCopy尾count，无外部fallback |
+| R-004 | BF16 / incremental=true | 950；Host完成且x=BF16，H>11776 | 单sgmv_shrink_bfloat16_t AIV | SGMVShrink<bfloat16_t>::ProcessImpl\<true> | 同6缓冲；每r重载X | 普通DataCopy尾count，无外部fallback |
 
 ### 隐藏性能 Guard
 
@@ -170,10 +170,10 @@ H>11776→ProcessImpl<true>；否则<false>→ScaleOutput→CopyOut
 
 | Route | Key/selector | Host/Tiling producer | POD/参数 | Kernel entry/router 节点 | Kernel body/直接依赖 | 构建接线 |
 |---|---|---|---|---|---|---|
-| R-001 | FP16,H≤11776 | csrc/lora/op_host/sgmv_shrink.cpp::sgmv_shrink/sgmv_shrink_impl | 无POD，typed直接参数 | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp::sgmv_shrink_half | SGMVShrink<half>::Init/Process/ProcessImpl<false>/Compute/ScaleOutput/CopyOut/BlockIterator | legacy基础Host/no_workspace_kernel+PrivateUse1 |
-| R-002 | FP16,H>11776 | csrc/lora/op_host/sgmv_shrink.cpp::sgmv_shrink/sgmv_shrink_impl | 无POD，typed直接参数 | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp::sgmv_shrink_half | SGMVShrink<half>::Init/Process/ProcessImpl<true>/Compute/ScaleOutput/CopyOut/BlockIterator | legacy基础Host/no_workspace_kernel+PrivateUse1 |
-| R-003 | BF16,H≤11776 | csrc/lora/op_host/sgmv_shrink.cpp::sgmv_shrink/sgmv_shrink_impl | 无POD，typed直接参数 | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp::sgmv_shrink_bfloat16_t | SGMVShrink<bfloat16_t>::Init/Process/ProcessImpl<false>/Compute/ScaleOutput/CopyOut/BlockIterator | legacy基础Host/no_workspace_kernel+PrivateUse1 |
-| R-004 | BF16,H>11776 | csrc/lora/op_host/sgmv_shrink.cpp::sgmv_shrink/sgmv_shrink_impl | 无POD，typed直接参数 | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp::sgmv_shrink_bfloat16_t | SGMVShrink<bfloat16_t>::Init/Process/ProcessImpl<true>/Compute/ScaleOutput/CopyOut/BlockIterator | legacy基础Host/no_workspace_kernel+PrivateUse1 |
+| R-001 | FP16,H≤11776 | csrc/lora/op_host/sgmv_shrink.cpp::sgmv_shrink/sgmv_shrink_impl | 无POD，typed直接参数 | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp::sgmv_shrink_half | SGMVShrink\<half>::Init/Process/ProcessImpl\<false>/Compute/ScaleOutput/CopyOut/BlockIterator | legacy基础Host/no_workspace_kernel+PrivateUse1 |
+| R-002 | FP16,H>11776 | csrc/lora/op_host/sgmv_shrink.cpp::sgmv_shrink/sgmv_shrink_impl | 无POD，typed直接参数 | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp::sgmv_shrink_half | SGMVShrink\<half>::Init/Process/ProcessImpl\<true>/Compute/ScaleOutput/CopyOut/BlockIterator | legacy基础Host/no_workspace_kernel+PrivateUse1 |
+| R-003 | BF16,H≤11776 | csrc/lora/op_host/sgmv_shrink.cpp::sgmv_shrink/sgmv_shrink_impl | 无POD，typed直接参数 | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp::sgmv_shrink_bfloat16_t | SGMVShrink<bfloat16_t>::Init/Process/ProcessImpl\<false>/Compute/ScaleOutput/CopyOut/BlockIterator | legacy基础Host/no_workspace_kernel+PrivateUse1 |
+| R-004 | BF16,H>11776 | csrc/lora/op_host/sgmv_shrink.cpp::sgmv_shrink/sgmv_shrink_impl | 无POD，typed直接参数 | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp::sgmv_shrink_bfloat16_t | SGMVShrink<bfloat16_t>::Init/Process/ProcessImpl\<true>/Compute/ScaleOutput/CopyOut/BlockIterator | legacy基础Host/no_workspace_kernel+PrivateUse1 |
 
 ## Kernel 实现
 
@@ -190,8 +190,8 @@ H>11776→ProcessImpl<true>；否则<false>→ScaleOutput→CopyOut
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/lora/op_host/sgmv_shrink.cpp | sgmv_shrink/sgmv_shrink_impl | x typed guard后FP16 | sgmv_shrink_half |
-| entry | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | sgmv_shrink_half | typed macro | SGMVShrink<half>::Init/Process |
-| body | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | Process | incremental_=H>11776，当前x=FP16,H≤11776 | ProcessImpl<false> |
+| entry | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | sgmv_shrink_half | typed macro | SGMVShrink\<half>::Init/Process |
+| body | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | Process | incremental_=H>11776，当前x=FP16,H≤11776 | ProcessImpl\<false> |
 
 #### Device 数据流
 
@@ -292,8 +292,8 @@ workspace=0；dynamic_ub=N/A；寄存器精确分配不可由固定源码量化
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/lora/op_host/sgmv_shrink.cpp | sgmv_shrink/sgmv_shrink_impl | device0核数、typed分发、直接参数 |
-| Kernel entry/router | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | sgmv_shrink_half | SGMVShrink<half>实例 |
-| Device body/helper | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | ProcessImpl<false>/Compute/CopyAndComputeLastIteration | x=FP16,H≤11776的真实X复用与tail |
+| Kernel entry/router | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | sgmv_shrink_half | SGMVShrink\<half>实例 |
+| Device body/helper | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | ProcessImpl\<false>/Compute/CopyAndComputeLastIteration | x=FP16,H≤11776的真实X复用与tail |
 
 ### Route R-002：FP16 增量X分块
 
@@ -304,8 +304,8 @@ workspace=0；dynamic_ub=N/A；寄存器精确分配不可由固定源码量化
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/lora/op_host/sgmv_shrink.cpp | sgmv_shrink/sgmv_shrink_impl | x typed guard后FP16 | sgmv_shrink_half |
-| entry | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | sgmv_shrink_half | typed macro | SGMVShrink<half>::Init/Process |
-| body | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | Process | incremental_=H>11776，当前x=FP16,H>11776 | ProcessImpl<true> |
+| entry | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | sgmv_shrink_half | typed macro | SGMVShrink\<half>::Init/Process |
+| body | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | Process | incremental_=H>11776，当前x=FP16,H>11776 | ProcessImpl\<true> |
 
 #### Device 数据流
 
@@ -407,8 +407,8 @@ workspace=0；dynamic_ub=N/A；寄存器精确分配不可由固定源码量化
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/lora/op_host/sgmv_shrink.cpp | sgmv_shrink/sgmv_shrink_impl | device0核数、typed分发、直接参数 |
-| Kernel entry/router | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | sgmv_shrink_half | SGMVShrink<half>实例 |
-| Device body/helper | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | ProcessImpl<true>/Compute/CopyAndComputeLastIteration | x=FP16,H>11776的真实X复用与tail |
+| Kernel entry/router | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | sgmv_shrink_half | SGMVShrink\<half>实例 |
+| Device body/helper | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | ProcessImpl\<true>/Compute/CopyAndComputeLastIteration | x=FP16,H>11776的真实X复用与tail |
 
 ### Route R-003：BF16 驻留X复用
 
@@ -420,7 +420,7 @@ workspace=0；dynamic_ub=N/A；寄存器精确分配不可由固定源码量化
 |---|---|---|---|---|
 | Host | csrc/lora/op_host/sgmv_shrink.cpp | sgmv_shrink/sgmv_shrink_impl | x typed guard后BF16 | sgmv_shrink_bfloat16_t |
 | entry | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | sgmv_shrink_bfloat16_t | typed macro | SGMVShrink<bfloat16_t>::Init/Process |
-| body | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | Process | incremental_=H>11776，当前x=BF16,H≤11776 | ProcessImpl<false> |
+| body | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | Process | incremental_=H>11776，当前x=BF16,H≤11776 | ProcessImpl\<false> |
 
 #### Device 数据流
 
@@ -522,7 +522,7 @@ workspace=0；dynamic_ub=N/A；寄存器精确分配不可由固定源码量化
 |---|---|---|---|
 | Host/Tiling producer | csrc/lora/op_host/sgmv_shrink.cpp | sgmv_shrink/sgmv_shrink_impl | device0核数、typed分发、直接参数 |
 | Kernel entry/router | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | sgmv_shrink_bfloat16_t | SGMVShrink<bfloat16_t>实例 |
-| Device body/helper | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | ProcessImpl<false>/Compute/CopyAndComputeLastIteration | x=BF16,H≤11776的真实X复用与tail |
+| Device body/helper | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | ProcessImpl\<false>/Compute/CopyAndComputeLastIteration | x=BF16,H≤11776的真实X复用与tail |
 
 ### Route R-004：BF16 增量X分块
 
@@ -534,7 +534,7 @@ workspace=0；dynamic_ub=N/A；寄存器精确分配不可由固定源码量化
 |---|---|---|---|---|
 | Host | csrc/lora/op_host/sgmv_shrink.cpp | sgmv_shrink/sgmv_shrink_impl | x typed guard后BF16 | sgmv_shrink_bfloat16_t |
 | entry | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | sgmv_shrink_bfloat16_t | typed macro | SGMVShrink<bfloat16_t>::Init/Process |
-| body | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | Process | incremental_=H>11776，当前x=BF16,H>11776 | ProcessImpl<true> |
+| body | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | Process | incremental_=H>11776，当前x=BF16,H>11776 | ProcessImpl\<true> |
 
 #### Device 数据流
 
@@ -637,7 +637,7 @@ workspace=0；dynamic_ub=N/A；寄存器精确分配不可由固定源码量化
 |---|---|---|---|
 | Host/Tiling producer | csrc/lora/op_host/sgmv_shrink.cpp | sgmv_shrink/sgmv_shrink_impl | device0核数、typed分发、直接参数 |
 | Kernel entry/router | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | sgmv_shrink_bfloat16_t | SGMVShrink<bfloat16_t>实例 |
-| Device body/helper | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | ProcessImpl<true>/Compute/CopyAndComputeLastIteration | x=BF16,H>11776的真实X复用与tail |
+| Device body/helper | csrc/lora/op_kernel/sgmv_shrink_kernel.cpp | ProcessImpl\<true>/Compute/CopyAndComputeLastIteration | x=BF16,H>11776的真实X复用与tail |
 
 ## 算子特定优化
 
@@ -681,7 +681,7 @@ workspace=0；dynamic_ub=N/A；寄存器精确分配不可由固定源码量化
 | 对比维度 | H≤11776两typed族 | H>11776两typed族 | 设计选择依据 |
 |---|---|---|---|
 | 命中条件/优先级 | incremental=false | true | Host相同，Device runtime H阈值 |
-| 模板与 dtype | SGMVShrink<half/BF16>::ProcessImpl<false> | <true> | 输入dtype决定entry；输出都FP32 |
+| 模板与 dtype | SGMVShrink<half/BF16>::ProcessImpl\<false> | \<true> | 输入dtype决定entry；输出都FP32 |
 | 循环与分核 | X一次、R点积 | R×H tiles各重载X | 同token连续分核 |
 | Queue/TBuf/寄存器/dynamic UB/通信 window | 相同6区 | 相同 | 无Cube/通信/window/dynamic UB |
 | 内存总占用与复用 | 141312+8R B | 相同 | 只数据访问不同 |

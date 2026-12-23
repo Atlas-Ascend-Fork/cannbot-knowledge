@@ -30,7 +30,7 @@ platforms: []
 
 # CATLASS 开发实例的装配与 Bias 所有权
 
-装配通常涉及ArchTag、DispatchPolicy、A/B/C及可选Bias的类型布局、L1/L0 TileShape、BlockMmad、BlockEpilogue和Scheduler，最终由真正调用这些组件的Kernel组合。来源Arch::AtlasA2、MmadAtlasA2Pingpong<true>、Preload/PreloadAsync/Callback及L1<128,256,256>/L0<128,256,64>是具体候选，不能仅因纯Matmul/激活/量化类别就断言整个CATLASS只有一种合法Kernel。Epilogue可以包含AIV Vector计算，不能把它统称为AIC尾处理。
+装配通常涉及ArchTag、DispatchPolicy、A/B/C及可选Bias的类型布局、L1/L0 TileShape、BlockMmad、BlockEpilogue和Scheduler，最终由真正调用这些组件的Kernel组合。来源Arch::AtlasA2、MmadAtlasA2Pingpong\<true>、Preload/PreloadAsync/Callback及L1<128,256,256>/L0<128,256,64>是具体候选，不能仅因纯Matmul/激活/量化类别就断言整个CATLASS只有一种合法Kernel。Epilogue可以包含AIV Vector计算，不能把它统称为AIC尾处理。
 
 Basic示例CType也绑定输出类型，不能把名字CType一律理解成硬件accumulator；改变CType可能改变GM输出合同。FP16输入、FP32累加及最终FP16输出要在实际Mmad/Fixpipe/Kernel路径上确认，FP32本身也不保证全部误差阈值。
 

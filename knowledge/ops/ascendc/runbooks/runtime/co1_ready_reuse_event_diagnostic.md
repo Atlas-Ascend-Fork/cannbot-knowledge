@@ -25,10 +25,10 @@ platforms: [a2]
 
 ## 判别方法
 
-单一判别结论：在这份安装快照中，CO1 复用的源码调用位置是 FreeBuffer 调用 SetFlag<HardEvent::FIX_M>，后续同一物理 buffer 的 AllocBuffer 在保存的事件 ID 有效时调用 WaitFlag<HardEvent::FIX_M>；只看 FreeTensor 的 FREE 状态或两个物理 buffer 的数量，会漏掉事件 ID 的生产与消费位置。
+单一判别结论：在这份安装快照中，CO1 复用的源码调用位置是 FreeBuffer 调用 SetFlag\<HardEvent::FIX_M>，后续同一物理 buffer 的 AllocBuffer 在保存的事件 ID 有效时调用 WaitFlag\<HardEvent::FIX_M>；只看 FreeTensor 的 FREE 状态或两个物理 buffer 的数量，会漏掉事件 ID 的生产与消费位置。
 
 1. 从实际生成的 AIC compile_commands 和 verbose 构建输出确认编译目标及 flags。这里的四个编译单元都使用 -g、-O3、dav-c220-cube、--cce-aicore-only 和 --cce-auto-sync；host 的 flags 不能替代 AIC flags。--cce-auto-sync 在命令中出现只能说明构建配置，不能独立证明 M↔FIX 依赖受到保护，本探针没有 off sweep 或最终 ISA 观测。
-2. 对照安装头文件：TQue<CO1> 继承 TQueBind<GetBufferLogicPos(CO1,true), GetBufferLogicPos(CO1,false)>，在该快照对应 CO1/CO2；GetPhyType 在实际架构分支把两端映射成 L0C/GM。GetQueEvt(L0C,GM,true) 是 M_FIX，反向是 FIX_M。
+2. 对照安装头文件：TQue\<CO1> 继承 TQueBind<GetBufferLogicPos(CO1,true), GetBufferLogicPos(CO1,false)>，在该快照对应 CO1/CO2；GetPhyType 在实际架构分支把两端映射成 L0C/GM。GetQueEvt(L0C,GM,true) 是 M_FIX，反向是 FIX_M。
 3. 顺着完整函数核对就绪边：EnQue(c1Local) → SetFlag<M_FIX>(enQueEvtID)，DeQue() → WaitFlag<M_FIX>(ptr->enQueEvtID) → ReleaseEventID。这样追踪的是安装源码为 Cube 生产和 Fixpipe 消费选择的 HardEvent 调用。
 4. 顺着完整函数核对复用边：Fixpipe → FreeTensor → FreeBuffer → 分配并 SetFlag<FIX_M>(ptr->freeBufEvtID) → state=FREE。下一次 AllocBuffer 选中同一 TBufType 后，在 ret->freeBufEvtID 有效时 WaitFlag<FIX_M>、释放并清空该 ID，然后返回可用 buffer。FreeTensor 本身没有立即调用 WaitFlag；它也不是只把 state 改成 FREE。
 5. 用四个编译期 symbol 与相同已保存输入做数值/guard 对照，显式分开空输出与非空输出。驱动在 ext.run 后执行 torch.npu.synchronize()，再保存输出和比较；最后一次 Flush 中的单独 FreeTensor 不能被当作全局完成证明。只把原始记录覆盖的模式作为观测，遇到全通过仍保留未决边界。
@@ -1236,7 +1236,7 @@ __aicore__ inline __sync_alias__ bool TQueBind<src, dst, depth, mask>::EnQue(TBu
 }
 ```
 
-### installed_toolchain/captured/aarch64-linux/asc/impl/basic_api/kernel_tquebind_impl.h — DeQue<T>()
+### installed_toolchain/captured/aarch64-linux/asc/impl/basic_api/kernel_tquebind_impl.h — DeQue\<T>()
 
 ```cpp
 template <TPosition src, TPosition dst, int32_t depth, auto mask>

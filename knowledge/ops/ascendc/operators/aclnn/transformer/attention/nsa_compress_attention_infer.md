@@ -230,8 +230,8 @@ BF16 -> TND:key0:R-003 | BSND:key1:R-004
 | Split | `baseRowLenTailCore` | uint32/32 | 同 | row/tile | SoftmaxTiling | 不读 | producer侧 |
 | TilingData | `baseParams` | nested | 第1字段 | struct | Fill | AIC/AIV Init | 上述 |
 | TilingData | `splitBNParams` | nested | 第2字段 | struct | Split/Fill | AIC/AIV | 上述 |
-| TilingData | `softmaxTilingData` | SoftMaxTiling | 第3；内部ABI仓外 | library POD | SoftMaxTilingFunc | SoftMax<float> | FP32 shape |
-| TilingData | `topkTilingData` | TopkTiling | 第4；内部ABI仓外 | library POD | TopKTilingFunc | TopK<float> | align32,K=selectNum |
+| TilingData | `softmaxTilingData` | SoftMaxTiling | 第3；内部ABI仓外 | library POD | SoftMaxTilingFunc | SoftMax\<float> | FP32 shape |
+| TilingData | `topkTilingData` | TopkTiling | 第4；内部ABI仓外 | library POD | TopKTilingFunc | TopK\<float> | align32,K=selectNum |
 
 ### Route 源码闭包
 

@@ -48,7 +48,7 @@ Finding #3) is over-cautious; revert to pure TBuf for all dequant pipelines.
   `TBuf申请的内存空间只能参与计算，无法执行队列的入队出队操作` and
   `EnQue调用会发射同步指令set` — TBuf has no sync mechanism by design.
 - **6_QuantMatmul Finding #3** has a concrete per-row probe: even rows = 0,
-  odd rows = correct values; rebuilding with TQue<VECOUT> + EnQue/DeQue → all
+  odd rows = correct values; rebuilding with TQue\<VECOUT> + EnQue/DeQue → all
   64 rows correct. Already merged as evidence (batch 20260507T081021Z).
 - The fixture offers single-op "no corruption observed" — but pipe-ordering
   bugs are schedule-sensitive; absence-of-corruption in one configuration

@@ -139,7 +139,7 @@ platforms: [a2, a3]
 
 - [IR](https://gitcode.com/Ascend/AscendNPU-IR/tree/d2a6661365ef65ca738cb66299449b2740c857eb/bishengir/include/bishengir/Dialect/HIVM/IR/)
 - [IR](https://gitcode.com/Ascend/AscendNPU-IR/tree/d2a6661365ef65ca738cb66299449b2740c857eb/bishengir/include/bishengir/Dialect/HFusion/IR/)
-- [TritonOps.td](https://gitcode.com/Ascend/AscendNPU-IR/tree/d2a6661365ef65ca738cb66299449b2740c857eb/triton/include/triton/Dialect/Triton/IR/TritonOps.td)
-- [TritonGPUOps.td](https://gitcode.com/Ascend/AscendNPU-IR/tree/d2a6661365ef65ca738cb66299449b2740c857eb/triton/include/triton/Dialect/TritonGPU/IR/TritonGPUOps.td)
-- [GluonOps.td](https://gitcode.com/Ascend/AscendNPU-IR/tree/d2a6661365ef65ca738cb66299449b2740c857eb/triton/include/triton/Dialect/Gluon/IR/GluonOps.td)
+- [TritonOps.td](https://gitcode.com/Ascend/AscendNPU-IR/blob/d2a6661365ef65ca738cb66299449b2740c857eb/bishengir/triton/include/triton/Dialect/Triton/IR/TritonOps.td)
+- [TritonGPUOps.td](https://gitcode.com/Ascend/AscendNPU-IR/blob/d2a6661365ef65ca738cb66299449b2740c857eb/bishengir/triton/include/triton/Dialect/TritonGPU/IR/TritonGPUOps.td)
+- [GluonOps.td](https://gitcode.com/Ascend/AscendNPU-IR/blob/d2a6661365ef65ca738cb66299449b2740c857eb/bishengir/triton/include/triton/Dialect/Gluon/IR/GluonOps.td)
 - [AscendDPXOps.td](https://gitcode.com/Ascend/AscendNPU-IR/tree/d2a6661365ef65ca738cb66299449b2740c857eb/bishengir/include/bishengir/Dialect/AscendDPX/IR/AscendDPXOps.td)

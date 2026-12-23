@@ -21,7 +21,7 @@ platforms:
 
 ## 症状与快速检查
 
-从 models/<name> 启动后，executor/core/support_models.py 导入兄弟模型时出现 ModuleNotFoundError: No module named 'models.gpt_oss'。先记录 cwd、sys.path 和 models 的实际解析位置；同时检查 models/<name>/models/__init__.py 是否存在。
+从 models/\<name> 启动后，executor/core/support_models.py 导入兄弟模型时出现 ModuleNotFoundError: No module named 'models.gpt_oss'。先记录 cwd、sys.path 和 models 的实际解析位置；同时检查 models/\<name>/models/__init__.py 是否存在。
 
 ## 诊断与修复
 

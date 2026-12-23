@@ -19,7 +19,7 @@ platforms: []
 
 # 插桩产物与内存检测执行证据
 
-msSanitizer memcheck的有效观测需要受支持环境、可执行的真实失败用例，以及匹配的检测产物。来源包装使用-sanitizer与-g构建选项，再安装算子包并执行mssanitizer --tool=memcheck <application>；具体选项/产品支持以所用工具版本为准。普通构建成功不证明已插桩，调试信息存在也不独立证明sanitizer启用。
+msSanitizer memcheck的有效观测需要受支持环境、可执行的真实失败用例，以及匹配的检测产物。来源包装使用-sanitizer与-g构建选项，再安装算子包并执行mssanitizer --tool=memcheck \<application>；具体选项/产品支持以所用工具版本为准。普通构建成功不证明已插桩，调试信息存在也不独立证明sanitizer启用。
 
 跳过构建时，应确认已有包对应目标源码、SOC、dtype/tiling变体和插桩配置。构建目录中的.run、安装目录中的库以及运行时实际加载的库是不同对象；多包查找、vendor环境或库搜索路径可能使测试加载旧产物。CANN编译环境和自定义算子运行环境都影响执行，不能因脚本分别加载就认定互不干扰。
 

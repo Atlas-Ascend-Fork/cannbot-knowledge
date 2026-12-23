@@ -185,7 +185,7 @@ platforms:
 - Generality：`op_class`
 - Related anti-patterns：tile-ub-budget-mismatch
 
-- ksearch-gather-<run-id>（status=accepted, case=1, speedup=54.2）
+- ksearch-gather-\<run-id>（status=accepted, case=1, speedup=54.2）
 
 ## 检索卡（短卡）
 

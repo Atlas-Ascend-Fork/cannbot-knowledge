@@ -400,10 +400,10 @@ for tile_idx in [0, loop_num):
 | 层级/缓冲区 | offset/地址公式 | extent/容量公式 | dtype/layout | producer | consumer | owner/lifetime | 对齐/复用 |
 |---|---|---|---|---|---|---|---|
 | GM `x` | `(blockIdx*blockFormer + tileOffset)*sizeof(U)` | `valid*sizeof(U)` per tile；总 N 元素 | U/连续 | framework Contiguous | `Vec::CopyIn` | executor 到 Log 完成 | block 起点按 512 元素对齐，尾只读 valid |
-| UB input ping | `0*blockLen` | `blockLen=ubFormer*4` 字节 | LocalTensor<U> | MTE2 CopyIn | 首个 Cast/Muls | 当前偶数 tile | id 0；有效数据仅 `valid*sizeof(U)` |
-| UB input pong | `4*blockLen` | `blockLen` | LocalTensor<U> | MTE2 CopyIn | 首个 Cast/Muls | 当前奇数 tile | id 4；与 ping 交替 |
-| UB output ping | `1*blockLen` | `blockLen` | LocalTensor<U> | 最终 Cast/Muls | MTE3 CopyOut | 当前偶数 tile | id 1 |
-| UB output pong | `5*blockLen` | `blockLen` | LocalTensor<U> | 最终 Cast/Muls | MTE3 CopyOut | 当前奇数 tile | id 5 |
+| UB input ping | `0*blockLen` | `blockLen=ubFormer*4` 字节 | LocalTensor\<U> | MTE2 CopyIn | 首个 Cast/Muls | 当前偶数 tile | id 0；有效数据仅 `valid*sizeof(U)` |
+| UB input pong | `4*blockLen` | `blockLen` | LocalTensor\<U> | MTE2 CopyIn | 首个 Cast/Muls | 当前奇数 tile | id 4；与 ping 交替 |
+| UB output ping | `1*blockLen` | `blockLen` | LocalTensor\<U> | 最终 Cast/Muls | MTE3 CopyOut | 当前偶数 tile | id 1 |
+| UB output pong | `5*blockLen` | `blockLen` | LocalTensor\<U> | 最终 Cast/Muls | MTE3 CopyOut | 当前奇数 tile | id 5 |
 | UB temp0 | `2*blockLen` | `blockLen` | FP32 | DAG 当前计算节点 | 下一计算节点 | 单 tile 内，消费后可覆盖 | id 2；跨 ping/pong 共用 |
 | UB temp1 | `3*blockLen` | `blockLen` | FP32 | DAG 当前计算节点 | 下一计算节点 | 单 tile 内，消费后可覆盖 | id 3；与 temp0 交替 |
 | 寄存器 | 固定寄存器文件，地址不可见 | 两个 FP32 RegTensor + MaskReg；具体字节数固定仓不可见 | FP32 lanes | `MicroAPI::DataCopy` | `MicroAPI::Log`/store | 每次寄存器循环 | mask 约束尾 lane |

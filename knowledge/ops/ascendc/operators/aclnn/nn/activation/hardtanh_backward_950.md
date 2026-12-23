@@ -484,10 +484,10 @@ workspace_total(core) = 16,777,216 B；body消费0 B
 
 | 复用子区 | 写入者 | 读取者/消费点 | 下一次覆盖 | 同步或释放依据 | 安全条件 |
 |---|---|---|---|---|---|
-| self input slot | CopyIn<U> | Cast<float,U> | 同奇偶下一 tile | VECIN/VECCALC Mutex | Cast读取完成 |
+| self input slot | CopyIn\<U> | Cast<float,U> | 同奇偶下一 tile | VECIN/VECCALC Mutex | Cast读取完成 |
 | FP32/temp mask slots | Cast/Compare/And/Or | 比较与后继 mask | 最后消费者后由后续 DAG node或下一 tile覆盖 | DAG liveness bufferIds + VECCALC lock/release | 不得把 Cast结果在 NaN Compare前覆盖 |
-| grad input slot | CopyIn<U> | Select<U> | 同奇偶下一 tile | VECIN/VECCALC Mutex | Select读取完成 |
-| output slot | Select<U> | CopyOut<U> | 同奇偶下一 tile | VECCALC/VECOUT Mutex | 搬出完成 |
+| grad input slot | CopyIn\<U> | Select\<U> | 同奇偶下一 tile | VECIN/VECCALC Mutex | Select读取完成 |
+| output slot | Select\<U> | CopyOut\<U> | 同奇偶下一 tile | VECCALC/VECOUT Mutex | 搬出完成 |
 
 #### 同步、精度与尾块
 

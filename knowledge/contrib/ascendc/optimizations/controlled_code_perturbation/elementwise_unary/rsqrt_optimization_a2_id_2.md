@@ -103,7 +103,7 @@ Removing redundant DataCopy(p1, p2) and Cast(p1, xLocal) operations → reduces 
 ## 适用条件
 
 - Implementing reciprocal sqrt (rsqrt) or similar math operations in Ascend C
-- Using LocalTensor<float> with DataCopy and Cast operations in sequence
+- Using LocalTensor\<float> with DataCopy and Cast operations in sequence
 - Observing high aiv_vec_fops and UB vector bandwidth usage in profile data
 - When Cast operations restore original tensor values after DataCopy operations
 

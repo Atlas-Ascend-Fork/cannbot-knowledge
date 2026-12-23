@@ -127,7 +127,7 @@ common CMake在BUILD_OPEN_PROJECT时收集`src/*.cpp`及tiling_base源，否则�
 
 ConvertMmType在rank>1时按StorageShape计算连续stride；transpose交换最后两维的view shape及stride，storage shape与GM地址保持原样。仅enable_NZ且输入primary storage format为FRACTAL_NZ时保留NZ descriptor，否则ND。它只建立转置/NZ视图，不执行Cast、Transpose或TransData。
 
-TensorList逐项创建aclTensor后建列表；子项失败和销毁所有权需按真实CANN实现补核。vector<int64>为空返回nullptr，非空创建IntArray；ConvertScalarType只对float创建Scalar；通用模板原样传递其他C++类型，不自动补optional或数值转换。
+TensorList逐项创建aclTensor后建列表；子项失败和销毁所有权需按真实CANN实现补核。vector\<int64>为空返回nullptr，非空创建IntArray；ConvertScalarType只对float创建Scalar；通用模板原样传递其他C++类型，不自动补optional或数值转换。
 
 ## 一阶段宏与拆分prepare/launch的资源合同
 

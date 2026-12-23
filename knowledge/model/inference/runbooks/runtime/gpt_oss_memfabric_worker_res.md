@@ -119,7 +119,7 @@ RuntimeError: Ascend transfer engine init returned -1 (store_url=tcp://192.168.0
 
 注意该日志前几行还有 `[INFO] ... create_config_store ok (store_url=tcp://192.168.0.x:10002)`——配置存储创建成功，死在传输引擎（HYBM/mf）初始化，而非 store_url 配置错误，报错文案里的 "Check DisaggConfig.store_url" 具有误导性。
 
-mooncake 备选后端同样不可用：worker_main 要求 /etc/hixlep/ub_endpoint_npu_<device>.json 存在，本机 /etc/hixlep 目录为空（ls 无任何端点文件输出），改用 --engine-backend mooncake 也无法在该环境跑通 PD。对应前置条件代码（executor/online/server.py worker_main，经 `sed -n '180,240p'` 摘取）：
+mooncake 备选后端同样不可用：worker_main 要求 /etc/hixlep/ub_endpoint_npu_\<device>.json 存在，本机 /etc/hixlep 目录为空（ls 无任何端点文件输出），改用 --engine-backend mooncake 也无法在该环境跑通 PD。对应前置条件代码（executor/online/server.py worker_main，经 `sed -n '180,240p'` 摘取）：
 
 ```
     if disagg_config is not None and disagg_config.engine_backend == "mooncake":

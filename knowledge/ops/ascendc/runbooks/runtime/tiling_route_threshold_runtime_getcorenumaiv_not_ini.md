@@ -79,10 +79,10 @@ cd operators/<pkg>/tests/aclnn/build && \
 
 ## 系统信息
 
-- 工具链：CANN 9.0.0-beta.2（ASCEND_OPP_PATH=<home>/Ascend/cann-9.0.0-beta.2/opp），GCC 13.3.0，python3 3.12.9 + torch 2.7.1+cpu（数据生成侧）。
+- 工具链：CANN 9.0.0-beta.2（ASCEND_OPP_PATH=\<home>/Ascend/cann-9.0.0-beta.2/opp），GCC 13.3.0，python3 3.12.9 + torch 2.7.1+cpu（数据生成侧）。
 - 目标平台：ascend950（构建产物 aic-ascend950-ops-info.json、kernel binary ascend950/；实机 ACLNN 运行）。
-- 目录布局：operators/<pkg>/{op_host/arch35, op_kernel/arch35, tests/aclnn}；docs/<op>/develop/{golden.py, LOG.md, STATE.md}。
-- 相关文件（与事件流实际读写一一对应）：op_host/arch35/<op>_tiling_arch35.cpp/.h（路由判定与平台参数查询）、op_kernel/arch35/<op>_group.h（stub）、tests/aclnn/{st_cases_branch1.json, run.sh, test_aclnn.cpp, gen_st_oracle.py}、docs/<op>/develop/golden.py（独立 oracle）、/tmp 临时探针清单与数据。
+- 目录布局：operators/\<pkg>/{op_host/arch35, op_kernel/arch35, tests/aclnn}；docs/\<op>/develop/{golden.py, LOG.md, STATE.md}。
+- 相关文件（与事件流实际读写一一对应）：op_host/arch35/\<op>_tiling_arch35.cpp/.h（路由判定与平台参数查询）、op_kernel/arch35/\<op>_group.h（stub）、tests/aclnn/{st_cases_branch1.json, run.sh, test_aclnn.cpp, gen_st_oracle.py}、docs/\<op>/develop/golden.py（独立 oracle）、/tmp 临时探针清单与数据。
 
 ## 完整代码
 

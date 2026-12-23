@@ -35,7 +35,7 @@ hivm.hir.copy ins(%src : memref<16x16xf16, #hivm.address_space<ub>>)
 | `src` / `dst` | TensorOrMemref | 是 | 源/目标缓冲区，地址空间须落在支持的通路组合内 |
 | `pad_mode` | HIVM_PadModeAttr | 否 | `PadNull` / `PadFirstElem` / `PadValue` |
 | `pad_value` | AnyType | 否 | 填充值，元素类型与 src/dst 相同 |
-| `result_tensor` | Optional<AnyRankedTensor> | 结果 | Tensor 语义下的结果 |
+| `result_tensor` | Optional\<AnyRankedTensor> | 结果 | Tensor 语义下的结果 |
 
 元素类型约束：`i1/i8/ui8/i16/ui16/f16/bf16/i32/ui32/f32/ui64/i64/f8E4M3FN/f8E5M2`（比 load/store 多 `i1`）。最大 rank 3。
 

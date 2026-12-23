@@ -96,7 +96,7 @@ Removing V_S event barrier in SingleProcess -> aiv_vec_wait_ratio_mean decreases
 
 - Operator uses vector reduction patterns with SingleProcess method
 - Profile shows high aiv_vec_wait_ratio_mean (>0.3) and low vec_ratio_mean (<0.6)
-- Code contains explicit V_S event barriers using SetFlag<HardEvent::V_S> and WaitFlag<HardEvent::V_S>
+- Code contains explicit V_S event barriers using SetFlag\<HardEvent::V_S> and WaitFlag\<HardEvent::V_S>
 - Vector unit utilization is below expected levels despite sufficient arithmetic operations
 
 ## 失效边界
@@ -239,7 +239,7 @@ Removing V_S event barrier in SingleProcess -> aiv_vec_wait_ratio_mean decreases
 ## 复用提示
 
 - 1. Examine SingleProcess method in isamin.cpp for V_S event barriers
-- 2. Identify unnecessary SetFlag<HardEvent::V_S> and WaitFlag<HardEvent::V_S> calls
+- 2. Identify unnecessary SetFlag\<HardEvent::V_S> and WaitFlag\<HardEvent::V_S> calls
 - 3. Remove explicit V_S event barriers that don't synchronize actual data dependencies
 - 4. Verify vector reduction logic still works correctly without the barrier
 - 5. Profile after removal to confirm reduced aiv_vec_wait_ratio_mean and increased vec_ratio_mean

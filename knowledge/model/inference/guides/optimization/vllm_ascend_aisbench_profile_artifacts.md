@@ -137,7 +137,7 @@ package 会对无目标或 raw 未上传补 partial/错误，即使 summary 能�
 
 补读nightly_ci_test.md及219条中文消息，Nightly的PR身份、命令解析和矩阵选择先按[触发合同](../bringup/vllm_ascend_nightly_ci_dispatch_contract.md)核对。profiling工具来自workflow github.sha的profile-source，与模型测试PR SHA是不同身份，修改PR里的采集工具不自动证明本轮使用了该实现。本卡原有ProfileSpec/Controller、主来源、draft与空平台保留，不以CI用例名补出硬件支持。
 
-/nightly <test> --profile明确启用选中YAML驱动AISBench performance采集；其他profile选项单独出现不启用，任意pytest/accuracy及/weekly --profile不在此能力范围。benchmark选择只决定哪些performance键被采集，不改变YAML原本执行的精度或其他benchmark。入口字段映射为--profile-start-after→start_after、--profile-start-after-requests→start_after_requests、--profile-duration→duration、--profile-output→output、--profile-with-stack→with_stack和--profile-benchmark-names→benchmark_names，保留JSON归一化与前端解析的分层边界。名字分三层：nightly_config的test name、benchmarks下的键（如perf）、生成的artifact name（如case__perf），不要互换。
+/nightly \<test> --profile明确启用选中YAML驱动AISBench performance采集；其他profile选项单独出现不启用，任意pytest/accuracy及/weekly --profile不在此能力范围。benchmark选择只决定哪些performance键被采集，不改变YAML原本执行的精度或其他benchmark。入口字段映射为--profile-start-after→start_after、--profile-start-after-requests→start_after_requests、--profile-duration→duration、--profile-output→output、--profile-with-stack→with_stack和--profile-benchmark-names→benchmark_names，保留JSON归一化与前端解析的分层边界。名字分三层：nightly_config的test name、benchmarks下的键（如perf）、生成的artifact name（如case__perf），不要互换。
 
 文档的--profile-benchmark-names要求不带空格的逗号分隔精确键，但所读pr_nightly_command.yml分支未清PENDING_OPTION，后续参数或EOF校验可能失败；按静态源码限制核对目标提交，不将文档示例视为已跑通。下游JSON归一化与本卡ProfileSpec的benchmark_names规则是独立层次，字段可解析不证明评论前端成功。
 
@@ -147,9 +147,9 @@ package 会对无目标或 raw 未上传补 partial/错误，即使 summary 能�
 
 ## GitHub索引、AISBench输出与OBS内容
 
-指南的aisbench-outputs-<scene>-<job>-<run-id>-<attempt>包含各实验outputs，保留原目录结构；多机按node-N分层。它与benchmark摘要JSON、plog和profile索引不同。文档保留期7天，只收集已产生输出的节点；失败后尝试保存不保证取消、runner/Pod丢失时仍可取齐，实际下载时核对当前run和存储状态。
+指南的aisbench-outputs-\<scene>-\<job>-\<run-id>-\<attempt>包含各实验outputs，保留原目录结构；多机按node-N分层。它与benchmark摘要JSON、plog和profile索引不同。文档保留期7天，只收集已产生输出的节点；失败后尝试保存不保证取消、runner/Pod丢失时仍可取齐，实际下载时核对当前run和存储状态。
 
-profiling最终索引是profile-artifact-<key>，parsed模式处理中间索引为profile-capture-<key>，逐node结果为profile-shard-<key>-node-N。key区分repo/run/attempt/scene/branch/job，不跨重跑拼接。指南给GitHub索引90天保留期；OBS大归档按桶生命周期及对象读权限，拥有GitHub index不授予OBS权限，7天与90天也不是同一种数据的承诺。
+profiling最终索引是profile-artifact-\<key>，parsed模式处理中间索引为profile-capture-\<key>，逐node结果为profile-shard-\<key>-node-N。key区分repo/run/attempt/scene/branch/job，不跨重跑拼接。指南给GitHub索引90天保留期；OBS大归档按桶生命周期及对象读权限，拥有GitHub index不授予OBS权限，7天与90天也不是同一种数据的承诺。
 
 raw/和parsed/目录放下载说明，不装大trace；raw-only省parsed属正常。每benchmark的serve_manifest保存当时拓扑，后续部署不应覆盖早先采集对应关系。Finalize的summary和捕获任务在可生成索引时的summary是访问线索，下载链接仅确认已有上传，不抹除partial、缺node/rank或控制失败。
 

@@ -119,7 +119,7 @@ void ComputeCumminGoldenFloat(const std::vector<float>& input,
 ## 系统信息
 
 - 工具链：CANN 9.1.0；C++ ST（NPU 实测）+ CPU golden。
-- 相关文件：`tests/st/test_aclnn_cummin.cpp`（ComputeCumminGoldenFloat、SimulateStorage、L0_010 用例定义）、`op_kernel/arch35/cummin.h`（FromFloat<half> 截断舍入的存储往返）。
+- 相关文件：`tests/st/test_aclnn_cummin.cpp`（ComputeCumminGoldenFloat、SimulateStorage、L0_010 用例定义）、`op_kernel/arch35/cummin.h`（FromFloat\<half> 截断舍入的存储往返）。
 
 ## 验证信号
 
@@ -129,7 +129,7 @@ void ComputeCumminGoldenFloat(const std::vector<float>& input,
 
 - SimulateStorage 依赖软件 FloatToFp16 与 NPU 硬件转换一致；subnormal 区两者存在残余差异（实测未对齐），fp16 subnormal 值域的精度验收本卡未能闭合。
 - bf16 分支（FloatToBf16 往返）代码就位但未在 subnormal 值域实测。
-- kernel 侧 FromFloat<half> 为截断舍入，若后续改为 round-to-nearest，golden 的模拟函数须同步。
+- kernel 侧 FromFloat\<half> 为截断舍入，若后续改为 round-to-nearest，golden 的模拟函数须同步。
 - 相邻卡片（subnormal 精度问题的已闭合根因，排查时先分型）：kernel 侧手写 fp32→fp16 转换的次正规舍入边界（阈值 exp102、RNE 语义）见 [FloatToHalf 次正规阈值漏 exp102 卡](floattohalf_subnormal_threshold_exp102.md)；向量指令 FTZ 家族见 [Ascend950 向量管 FTZ 卡](ascend950_ftz_exp.md)与[Exp 默认 INTRINSIC FTZ 卡](exp_intrinsic_ftz_subnormal.md)；宿主侧 fp16/bf16 位流转换实现见 [fp16/bf16 位流转 float 零依赖转换卡](../validations/cxx_fp16_bf16_bitstream_to_float_conversion.md)。本卡是 golden 侧存储模拟缺失，与上述 kernel 侧根因判别方法不同：本例失配随"逐步回写"放大且 MERE 在阈内。
 
 **未决项**：

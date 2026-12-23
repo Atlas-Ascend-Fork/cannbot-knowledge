@@ -22,7 +22,7 @@ platforms:
 # P35: TBuf 常驻中间累加器
 
 ## 核心思想
-使用 TBuf<VECCALC> 分配的 buffer 不参与队列管理，在 Init 中分配后在整个 Process 生命周期内常驻，用于存储跨迭代的递推状态或梯度累加器。
+使用 TBuf\<VECCALC> 分配的 buffer 不参与队列管理，在 Init 中分配后在整个 Process 生命周期内常驻，用于存储跨迭代的递推状态或梯度累加器。
 
 ## 代码骨架
 

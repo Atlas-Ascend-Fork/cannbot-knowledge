@@ -33,7 +33,7 @@ platforms: []
 
 # 注册 UT Faker 的属性顺序与平台模拟合同
 
-来源AnyValue以枚举标签和shared_ptr<void>保存string、float、bool、int64及相应列表/嵌套int64列表；自定义deleter保留具体类型，但公开标签/指针若不一致，后续reinterpret读取不安全。泛型CreateFrom只有声明不能证明任意类型受支持；遇到未知类型只打印ERROR并继续会构造不完整上下文，应明确失败。字符串转换到AscendString还需确认复制/借用合同。
+来源AnyValue以枚举标签和shared_ptr\<void>保存string、float、bool、int64及相应列表/嵌套int64列表；自定义deleter保留具体类型，但公开标签/指针若不一致，后续reinterpret读取不安全。泛型CreateFrom只有声明不能证明任意类型受支持；遇到未知类型只打印ERROR并继续会构造不完整上下文，应明确失败。字符串转换到AscendString还需确认复制/借用合同。
 
 Faker的Attr(attrName,value)没有使用attrName，而只调用AppendAttr(value)，所以真实注册的属性顺序、类型、可选默认值必须一致，名字正确不能修复顺序错误。NodeIoNum、IOInstanceNum、动态输入输出组的实例数须和实际Tensor描述一致。origin/storage shape应分别保留；同时用同一个format填原始和存储格式，会漏掉格式变换差异。
 

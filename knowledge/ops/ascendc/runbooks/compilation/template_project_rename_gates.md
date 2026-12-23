@@ -18,7 +18,7 @@ platforms: ["950"]
 
 ## 适用场景
 
-- 工程形态：自定义算子工程冷启动（operators/<pkg>/，`npu_op_package` + `npu_op_code_gen` + `npu_op_library` + `npu_op_kernel_sources` CMake 骨架 + `tests/aclnn` 冒烟测试）。
+- 工程形态：自定义算子工程冷启动（operators/\<pkg>/，`npu_op_package` + `npu_op_code_gen` + `npu_op_library` + `npu_op_kernel_sources` CMake 骨架 + `tests/aclnn` 冒烟测试）。
 - API 路径：`OP_ADD(<OpType>)` 注册、autogen `aclnn_<snake>.h`、两级 aclnn 调用 `aclnn<OpType>GetWorkspaceSize` / `aclnn<OpType>`、`nm -D libcust_opapi.so` 符号检查。
 - 验证过的平台与 CANN 版本：Ascend 950 系列 + CANN 9.1.0。
 - 适用粒度：`workflow_only` 中的工程搭建配方，但产物规则（命名派生关系）是 `platform_wide` 事实。

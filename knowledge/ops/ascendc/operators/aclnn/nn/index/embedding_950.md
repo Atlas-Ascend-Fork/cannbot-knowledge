@@ -831,8 +831,8 @@ for j in [0,N):
 
 | 层级/缓冲区 | offset/地址公式 | extent/容量公式 | dtype/layout | producer | consumer | owner/lifetime | 对齐/复用 |
 |---|---|---|---|---|---|---|---|
-| weight CPU-visible input | `idx*D` | `D*16` bytes | complex<double> ND | caller/framework | BiggerMemCpy | runtime tensor | per slice |
-| out CPU-visible output | `j*D` | `D*16` bytes | complex<double> ND | BiggerMemCpy | caller/ViewCopy | runtime tensor | no temp materialization in body |
+| weight CPU-visible input | `idx*D` | `D*16` bytes | complex\<double> ND | caller/framework | BiggerMemCpy | runtime tensor | per slice |
+| out CPU-visible output | `j*D` | `D*16` bytes | complex\<double> ND | BiggerMemCpy | caller/ViewCopy | runtime tensor | no temp materialization in body |
 
 ##### 分层内存布局
 
@@ -974,7 +974,7 @@ int64_t gaSizeInUb = aSizeAligned * (gSize + 1);
 | 对比维度 | R-001 空 | R-002 SIMD2D | R-003 Last | R-004 GA | R-005 SIMT | R-006 PCIe | R-007 AICPU | 设计选择依据 |
 |---|---|---|---|---|---|---|---|---|
 | 命中条件/优先级 | 输入空 | 宽行且 N 足够 | 极窄行、V全载 | 中行、重复且UB足 | 前三失败 | SIMT key+PCIe地址 | COMPLEX128 | Host顺序不可交换；PCIe为entry内二次选择 |
-| 模板与 dtype | 无 | byte view + index dtype | X_T按s' | byte view | X_T按s'、32/64地址 | byte view | complex<double> | 数据均按位复制 |
+| 模板与 dtype | 无 | byte view + index dtype | X_T按s' | byte view | X_T按s'、32/64地址 | byte view | complex\<double> | 数据均按位复制 |
 | 循环与分核 | 无 | 输出行→行/列tile | outer行→index tile→VF | x tile→index tile→y tile | core→thread→元素 | 行/列 DMA tile | batch/outer/index | 行宽、重复率和介质决定 |
 | Queue/TBuf/寄存器/dynamic UB/通信 window | 无 | 2-slot+8KiB | 多Queue+castBuf | 3 TBuf+2-slot | dynamic local，显式UB无 | 2-slot+8KiB+dynamic local | CPU | 无通信 window |
 | 内存总占用与复用 | 0 | `2*slot+8192` | 四项精确和 | `x+idx+256+2y` | runtime-managed | `2*slot+8192` | 无AIV UB | 均由真实 InitBuffer 闭合 |

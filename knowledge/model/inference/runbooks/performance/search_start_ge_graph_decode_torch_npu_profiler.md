@@ -93,5 +93,5 @@ sk_decode_layer_split_1397_1399_start_ApplyRotaryPosEmb_end_ApplyRotaryPosEmb,Su
 
 ## 附：断言存档
 
-- MoE ge_graph decode 下 torch_npu profiler 的 op_statistic 无法做模块级拆解：decode op_statistic 中 SuperKernel(MIX_AIC) 占 60.3%、SuperKernel(MIX_AIV) 占 15.1%（约 75% decode 时间在二进制融合 SuperKernel 内，prefill 无此现象、全部算子可见）；但 SuperKernel 的 Name 编码 start_<op>_end_<op> 语义区间，可据此把融合段归属到 GQA/MoE/通信模块。
+- MoE ge_graph decode 下 torch_npu profiler 的 op_statistic 无法做模块级拆解：decode op_statistic 中 SuperKernel(MIX_AIC) 占 60.3%、SuperKernel(MIX_AIV) 占 15.1%（约 75% decode 时间在二进制融合 SuperKernel 内，prefill 无此现象、全部算子可见）；但 SuperKernel 的 Name 编码 start_\<op>_end_\<op> 语义区间，可据此把融合段归属到 GQA/MoE/通信模块。
 - 按语义段聚合后，MoE 块段 sk_decode_layer_split_*_start_MoeGatingTopK_end_MoeDistributeCombineV2（gating+MC2 dispatch+expert 计算+MC2 combine 融合体）主导 decode：step3 中 79 段合计 11687.1us（avg 147.94us），FusedInferAttentionScore 段 80 段合计 4468.7us（avg 55.86us）；step4/5 稳态分别为 11410.5/13237.8us 与 4459.6/4471.7us。

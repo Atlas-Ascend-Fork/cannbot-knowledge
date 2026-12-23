@@ -10,11 +10,11 @@ updated_at: '2026-09-17T00:50:52Z'
 platforms: ["agnostic"]
 ---
 
-# ACL BOOL 测试数据 vector<bool> 取 data() 编译失败
+# ACL BOOL 测试数据 vector\<bool> 取 data() 编译失败
 
 ## 现象
 
-为 Softmax+TopK 融合类算子（带可选 bool 输入 `finished`，ACL_BOOL）开发 C++ ST 测试工程。测试代码按"bool 数据就用 vector<bool>"的直觉写：
+为 Softmax+TopK 融合类算子（带可选 bool 输入 `finished`，ACL_BOOL）开发 C++ ST 测试工程。测试代码按"bool 数据就用 vector\<bool>"的直觉写：
 
 ```cpp
     std::vector<bool> finished;
@@ -135,7 +135,7 @@ static void ApplyFinished(int32_t* indices, const uint8_t* finished, int64_t M, 
 
 ## 预防
 
-- 为 ACL BOOL 张量准备宿主侧数据时，一律 `std::vector<uint8_t>`（0/1）；写测试代码模板时把"bool 输入 → uint8_t 存储"列为固定转换项，避免 vector<bool> 特化陷阱。
+- 为 ACL BOOL 张量准备宿主侧数据时，一律 `std::vector<uint8_t>`（0/1）；写测试代码模板时把"bool 输入 → uint8_t 存储"列为固定转换项，避免 vector\<bool> 特化陷阱。
 
 ## 验证信号
 

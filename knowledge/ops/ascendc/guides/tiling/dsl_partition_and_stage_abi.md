@@ -58,6 +58,6 @@ uint32/int32维度乘积、s_p、tileOffset、N+tileSize-1都可能溢出；动�
 
 TilingData字段、Host set值、Kernel Init参数和真实编译制品形成同一ABI。MSE tiling/process版本用baseElems+pivot，init版本仍用elemsPerCore；直接串接三篇会类型或语义不一致。GET_TILING_DATA首参是变量名；模板产物保留TODO并不表示已实现相应阶段。AddConfig("ascend910b")不能单独确认实际设备及所有类型支持。
 
-属性可经真实TilingContext.GetAttrs()->GetAttrPointer<T>(index)读取，序号/类型对应注册声明，再序列化到Kernel实际消费字段；空指针、可选默认和序列化容量需检查。临时构造空TilingContext不产生调用的真实attrs。缺少attr0字段应修正跨层合同，而非仅在设备端声明一个未赋值变量。
+属性可经真实TilingContext.GetAttrs()->GetAttrPointer\<T>(index)读取，序号/类型对应注册声明，再序列化到Kernel实际消费字段；空指针、可选默认和序列化容量需检查。临时构造空TilingContext不产生调用的真实attrs。缺少attr0字段应修正跨层合同，而非仅在设备端声明一个未赋值变量。
 
 输出InferShape必须表达结果：LeakyRelu及该二维末轴Softmax可保持输入shape；mean MSE应为合同规定的标量/单元素形状，AvgPool输出是[B,OH,OW,C]。来源后两者仍直接复制输入shape，Kernel只写标量或较小输出，可能留下未初始化区域。InferDataType也只在真实输出与输入同型时可直接复制。Workspace系统保留区和用户区须按框架指针合同分开，不能仅加总字节却让Kernel写入错误基址。

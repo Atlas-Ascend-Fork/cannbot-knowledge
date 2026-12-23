@@ -258,7 +258,7 @@ pytest <op>/test/test_<op>_*.py        # 精度 + 性能
 
 动作：将跨核累加workspace由每物理核一份私有副本改为单份，并以GM AtomicAdd累加。
 适用：各核部分结果需跨核求和，且输出为容忍FP32 ULP级抖动的fp16/bf16。
-限制：写出前启用SetAtomicAdd<float>()，写完恢复SetAtomicNone()。
+限制：写出前启用SetAtomicAdd\<float>()，写完恢复SetAtomicNone()。
 范围：多核算子中跨核求和后Cast输出的累加workspace。
 检索词：跨核GM AtomicAdd、私有副本、软件定序归约、reduce-sum、workspace。
 机会：存在“私有副本+软件定序归约”以规避跨核同址累加顺序。

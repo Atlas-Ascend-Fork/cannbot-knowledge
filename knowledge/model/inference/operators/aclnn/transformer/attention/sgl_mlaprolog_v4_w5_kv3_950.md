@@ -191,7 +191,7 @@ RMS为FP32逐64lane平方加、Reduce SUM、乘FP32倒数、加epsilon、Sqrt、
 
 RoPE输入相邻even/odd经DeInterleave变为前后半：j∈[0,32)，低半`x[2j]*cos[j]−x[2j+1]*sin[j]`，高半`x[2j+1]*cos[32+j]+x[2j]*sin[32+j]`。Gather将sin前半取负；调用者提供普通sin，不能预先重复取负。e0为compile-time分支，不读sin/cos，保留原投影通道顺序；有关UB仍分配。KV3走QuantPerTileVF<float,float,HIF8>，M=1才把tile amax钳到1e−4；每token四个128元素tile，FP32直接HIF8 ROUND/SAT，没有BF16中间、E8M0或INT8 clip数值。Cq仍M0 pertoken，无这个epsilon下限。对有限零KV tile，sKV=1e−4/32768为正，量化除数不为零；这不能外推Cq零行安全或NaN/Inf行为。
 
-重要静态边界：FillHIF8FullKVPertileQuantParamInfo把kNopeClipAlpha标invalid，合法Host输入必须不提供有效clip；ScaleInit却在isPertile时以该指针SetGlobalBuffer，RmsNormAndQuantizeCkv中isFp8E8m0=false会求值GetValue(0)。QuantPerTile8Bit没有读取传下来的alpha字段，编译器内联后可能消除无用load，**本次未编译，不能假定消除**。有效E0且本AIV有token时此源级表达式可达，甚至negative slot也在scatter guard之前；E1/无有效行提前return才不达。SDK普通GetValue<float>在3510抽取GM地址后解引用；仅SUPER_KERNEL_DEBUG的CheckGlobalBuffer会nonnull assert/trap。这里保持表达式/nullable指针失败边界，不保证后续量化/提交一定运行，不虚构producer或runtime确定崩溃。
+重要静态边界：FillHIF8FullKVPertileQuantParamInfo把kNopeClipAlpha标invalid，合法Host输入必须不提供有效clip；ScaleInit却在isPertile时以该指针SetGlobalBuffer，RmsNormAndQuantizeCkv中isFp8E8m0=false会求值GetValue(0)。QuantPerTile8Bit没有读取传下来的alpha字段，编译器内联后可能消除无用load，**本次未编译，不能假定消除**。有效E0且本AIV有token时此源级表达式可达，甚至negative slot也在scatter guard之前；E1/无有效行提前return才不达。SDK普通GetValue\<float>在3510抽取GM地址后解引用；仅SUPER_KERNEL_DEBUG的CheckGlobalBuffer会nonnull assert/trap。这里保持表达式/nullable指针失败边界，不保证后续量化/提交一定运行，不虚构producer或runtime确定崩溃。
 
 ### 输入、输出与属性
 
@@ -564,7 +564,7 @@ KV3没有Query后处理scratch；当前A始终0，无actual8m TBuf，所有实�
 | c0 BSND | floor(u/S)*a+(u%S)*656（默认a=S656） | 同上；首轴可padding，内部轴必须连续 |
 | c1 PA_BSND | r=index[u]，r<0三个helper各自return；r≥0→floor(r/P)*a+(r%P)*656 | 同上；正slot容量/去重由caller保证 |
 
-物理slot是512字节HIF8数据、64个BF16 Kr的128个原始字节、4个FP32 sKV的16个原始字节。ScatterKr把LocalTensor<BF16> ReinterpretCast<HIF8>，复制128个一字节元素，**没有BF16→HIF8数值cast**；scale同样从float view reinterpret成字节。执行提交顺序为payload→scale→Kr，不是整体atomic，读者须等stream/外层同步完成后消费一致slot。Kr参数空不会丢掉Kr，因合存分支写kvCacheGm_+512，不写空krCacheGm_。
+物理slot是512字节HIF8数据、64个BF16 Kr的128个原始字节、4个FP32 sKV的16个原始字节。ScatterKr把LocalTensor\<BF16> ReinterpretCast\<HIF8>，复制128个一字节元素，**没有BF16→HIF8数值cast**；scale同样从float view reinterpret成字节。执行提交顺序为payload→scale→Kr，不是整体atomic，读者须等stream/外层同步完成后消费一致slot。Kr参数空不会丢掉Kr，因合存分支写kvCacheGm_+512，不写空krCacheGm_。
 
 656为16B而非32B倍数，奇数slot GM起点可为16B偏移。SDK连续DataCopy只要求GM按一字节dtype对齐，UB32B与长度32B；512/128B均满足，scale16B专用DataCopyPad。因此不能仅凭奇slot的GM16B偏移宣布非法。PA_NZ/blockPA在本数学Host已拒绝，generichelper存在不证明公开可用。
 

@@ -13,7 +13,7 @@ platforms: [a3]
 aliases: ["EC-61"]
 ---
 
-# Scalar-pipe accumulator array (float[]) ~20× slower than VEC-pipe accumulator (TBuf<VECCALC>) for per-element reduction ops on V220
+# Scalar-pipe accumulator array (float[]) ~20× slower than VEC-pipe accumulator (TBuf\<VECCALC>) for per-element reduction ops on V220
 
 > 原 OKF v1 卡号：**EC-61**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。

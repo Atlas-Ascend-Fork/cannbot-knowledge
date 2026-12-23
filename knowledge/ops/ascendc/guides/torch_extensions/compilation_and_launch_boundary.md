@@ -33,7 +33,7 @@ Meta 实现描述输出的 shape、dtype 等元信息。Meta 可用不保证图�
 
 ## Tensor 绑定的动态符号归属
 
-插件 EC-55 区分两个常被混淆的符号：其 Tensor 绑定中 type_caster<at::Tensor>::cast 由 libtorch_python 提供，AutogradMeta 的 vtable 则来自 PyTorch 核心 libtorch_cpu，通常经 libtorch 依赖可达。来源工程仅链接 torch_npu 时扩展可生成，却在导入时报缺符号；增加所需 torch/torch_python 依赖后修复。这支持先检查符号定义与实际依赖，不能由任意 torch 符号报错直接下 ABI 不匹配结论。
+插件 EC-55 区分两个常被混淆的符号：其 Tensor 绑定中 type_caster\<at::Tensor>::cast 由 libtorch_python 提供，AutogradMeta 的 vtable 则来自 PyTorch 核心 libtorch_cpu，通常经 libtorch 依赖可达。来源工程仅链接 torch_npu 时扩展可生成，却在导入时报缺符号；增加所需 torch/torch_python 依赖后修复。这支持先检查符号定义与实际依赖，不能由任意 torch 符号报错直接下 ABI 不匹配结论。
 
 核对当前安装实际提供的库与生成链接命令、DT_NEEDED 及加载路径；ldd -r 独立运行可能报告由 Python 解释器提供的 C API 符号，最终导入需在匹配的全新解释器中观察。已经导入旧扩展的进程可能缓存制品，重建文件存在不保证测试消费新库。依赖与符号解析正确后，再核对 torch/torch_npu/扩展的 ABI 组合。
 

@@ -36,7 +36,7 @@ source_headers:
 
 内部行为（固定 commit b523035a08ef573b6bc476c8ab2a34733ba069a4 源码结论，不构成跨版本承诺）：
 
-- 创建 rtDevBinary_t 对象，设置 data 和 length 后返回 reinterpret_cast<aclrtBinary>。
+- 创建 rtDevBinary_t 对象，设置 data 和 length 后返回 `reinterpret_cast<aclrtBinary>`。
 
 ## 函数原型
 

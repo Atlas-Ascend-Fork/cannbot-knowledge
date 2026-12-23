@@ -18,7 +18,7 @@ aliases: ["PB-21"]
 > 原 OKF v1 卡号：**PB-21**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - kernel using a manual TBuf pipeline pattern (TBuf<VECCALC> bufA_, bufB_; + DataCopyPad → PipeBarrier<PIPE_ALL>() → VEC compute) crashes at runtime with aclrtLau
+> - kernel using a manual TBuf pipeline pattern (TBuf\<VECCALC> bufA_, bufB_; + DataCopyPad → PipeBarrier<PIPE_ALL>() → VEC compute) crashes at runtime with aclrtLau
 
 - **Severity**: CRITICAL
 - **Status**: OPEN (CANN 9.0.0)

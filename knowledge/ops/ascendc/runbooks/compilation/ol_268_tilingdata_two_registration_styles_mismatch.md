@@ -18,7 +18,7 @@ aliases: ["OL-268"]
 > 原 OKF v1 卡号：**OL-268**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - Host context->GetTilingData<T>() returns nullptr → "<Op> do tiling failed, ret is -1" (EZ9999) at aclnn tiling; opc warns "do not registe tiling struct". Build itself SUCCEEDS — failure is tiling-registration, not compile.
+> - Host context->GetTilingData\<T>() returns nullptr → "\<Op> do tiling failed, ret is -1" (EZ9999) at aclnn tiling; opc warns "do not registe tiling struct". Build itself SUCCEEDS — failure is tiling-registration, not compile.
 
 ## 现象 / 触发
 

@@ -20,7 +20,7 @@ platforms: []
 
 # MoE 样例位重解释前缀计数的数值前提
 
-CalcCurExpertCnt不是普通数值Cast：先int32 Sub，再ReinterpretCast<float>做Abs，按int32 Mins(...,1)，再把0/1位模式当float ReduceSum，最后按int32位模式取结果。int32位值1在float中是最小正subnormal，而不是数值1.0；若设备保留这些subnormal并按所需精度累加，小计数可以由结果位模式还原。
+CalcCurExpertCnt不是普通数值Cast：先int32 Sub，再ReinterpretCast\<float>做Abs，按int32 Mins(...,1)，再把0/1位模式当float ReduceSum，最后按int32位模式取结果。int32位值1在float中是最小正subnormal，而不是数值1.0；若设备保留这些subnormal并按所需精度累加，小计数可以由结果位模式还原。
 
 合法小expert差中正差是subnormal位模式，负差的float视图可能是NaN，Abs后的正位模式经int32 min截成1。该技巧依赖Abs处理NaN位模式、subnormal输入/输出和Reduce的真实设备语义；若flush-to-zero把这些最小subnormal清为0，异expert计数就错误归零，dstSlot接近linearIdx，可能越过每expert BS容量。不能仅用数学公式sum(min(abs(ids-e),1))证明此实现。
 

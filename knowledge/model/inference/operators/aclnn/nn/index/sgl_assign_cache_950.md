@@ -240,14 +240,14 @@ entry AIV_ONLY
 | CustomAssignTilingData | batchSize | uint32_t/32 | offset0，4B | 行/请求 | dst.OriginShape.dim0隐式窄化 | ParseTilingData→Process的j<B | 无窄化/正值检查 |
 | CustomAssignTilingData | tokenPoolLength | uint32_t/32 | offset4，4B | T元素/目标行 | dst.OriginShape.dim1 | Process地址j*W+d+offset | 未从stride生产，只适合稠密行 |
 | CustomAssignTilingData | typeBytes | uint32_t/32 | offset8，4B | byte/T元素 | dst dtype switch写1/2/4/8 | entry if-else选择完整T模板 | ParseTilingData不另保存；Host其它dtype失败 |
-| CustomAssignTilingData | syncWorkspaceSize | uint32_t/32 | offset12，4B | Host为UINT8元素数，即字节 | sync.OriginShape.GetShapeSize() | Init作为GlobalTensor<int32>元素span | 绑定单位不一致；真实存储仍是S字节 |
+| CustomAssignTilingData | syncWorkspaceSize | uint32_t/32 | offset12，4B | Host为UINT8元素数，即字节 | sync.OriginShape.GetShapeSize() | Init作为GlobalTensor\<int32>元素span | 绑定单位不一致；真实存储仍是S字节 |
 | CustomAssignTilingData | ubSize | uint32_t/32 | offset16，4B | byte | uint64 GetCoreMemSize(UB)隐式窄化 | ParseTilingData→Q=ubSize>>2 | 没有核验uint64值可表示、Q对齐或总UB需求 |
 
 ### Route 源码闭包
 
 | Route | Key/selector | Host/Tiling producer | POD/参数 | Kernel entry/router 节点 | Kernel body/直接依赖 | 构建接线 |
 |---|---|---|---|---|---|---|
-| R-001，b1/2/4/8 | key0，typeBytes1/2/4/8 | op_host/assign_cache_op.cpp::TilingAssignCacheOp | op_kernel/assign_cache_tiling.h::CustomAssignTilingData | op_kernel/assign_cache_op.cpp::sgl_assign_cache | AssignCacheOp<T>::ParseTilingData/Init/Process/CopyElement，SET_FLAG/WAIT_FLAG；DataCopy/IB primitives为SDK边界 | 本算子CMake→mem_cache/domain发现→operators解析→cann_ops生成ACLNN/tiling/kernel；无arch variant |
+| R-001，b1/2/4/8 | key0，typeBytes1/2/4/8 | op_host/assign_cache_op.cpp::TilingAssignCacheOp | op_kernel/assign_cache_tiling.h::CustomAssignTilingData | op_kernel/assign_cache_op.cpp::sgl_assign_cache | AssignCacheOp\<T>::ParseTilingData/Init/Process/CopyElement，SET_FLAG/WAIT_FLAG；DataCopy/IB primitives为SDK边界 | 本算子CMake→mem_cache/domain发现→operators解析→cann_ops生成ACLNN/tiling/kernel；无arch variant |
 
 ## Kernel 实现
 
@@ -351,7 +351,7 @@ for j=core_id; j<batchSize; j+=GetBlockNum():
 | UB tmpBuf1 | allocator基址+bi | 请求Q，分配Q_a | VECCALC TBuf/T | 每块src DMA | 满块输出DMA；末块CopyElement | 每核Init一次，所有j/l复用 | 非double buffer；MTE3→MTE2等候后覆盖 |
 | UB tmpBuf2 | 独立allocator基址+bi | 请求Q，分配Q_a | VECCALC TBuf/T | 最后一块旧dst DMA和Scalar覆盖 | 尾块输出DMA | 每核Init一次；只在每行最后块使用 | r..align32(r)保留旧dst；无同物理别名证据 |
 | UB vecOut | queue allocation | depth1×32字节 | VECOUT int32 | IB primitive | IBWait/IBSet内部 | 单次Alloc→IB调用→Free | 未用EnQue/DeQue；不是payload output Queue |
-| GM sync | slot逻辑blockIdx/event0；按IB契约每槽32B | raw存储S字节；至少32C；adapter64C_A+32 | UINT8 input，Device GlobalTensor<int32> | caller零初始化/IBSet | IBWait读并清零 | 跨核心共享、跨本次kernel有效，不能并发复用同一组flag | Device声明S个int32导致逻辑span4S，与实际容量有单位差异 |
+| GM sync | slot逻辑blockIdx/event0；按IB契约每槽32B | raw存储S字节；至少32C；adapter64C_A+32 | UINT8 input，Device GlobalTensor\<int32> | caller零初始化/IBSet | IBWait读并清零 | 跨核心共享、跨本次kernel有效，不能并发复用同一组flag | Device声明S个int32导致逻辑span4S，与实际容量有单位差异 |
 | 通用workspace | body未寻址 | query总W；Tiling库L | byte | caller/adapter | SDK框架 | 覆盖异步execute | 无自有业务slice |
 | Scalar状态 | 局部变量 | 寄存器占用由编译器决定，未测 | uint32/int32/T | Process/CopyElement | 同循环 | 当前core | 无RegTensor/dynamic UB/通信window |
 
@@ -410,7 +410,7 @@ UB quarter设计让两个payload缓冲只请求约半个平台UB，加32Bscratch
 | 行j-1→j尾块 | IBWait(sync,scratch,pred(c),0) | 前驱IBSet | 当前最后块写前 | GM flag及尾写先后 | pred(c)=c-1，c=0时C-1；j=0不等待 |
 | 当前尾块完成→后继 | IBSet(sync,scratch,c,0)，在MTE3_MTE2等待后 | 当前最后块 | 下一个请求的IBWait | 当前core event0槽 | j=B-1不发布；IBWait成功消费后清0，便于下轮 |
 | 正长度约束 | D_j>0才进入tile循环 | caller | Process | 发布链 | 空行不产生flag，后继若依赖就可能等待不到；公开契约要求正长度 |
-| 精度与取整 | CopyElement<T>，次数r_j/b | tmp1 GetValue | tmp2 SetValue | 前r_j字节 | 整数carrier拷贝无数值换算；32B尾部其余保留旧目标 |
+| 精度与取整 | CopyElement\<T>，次数r_j/b | tmp1 GetValue | tmp2 SetValue | 前r_j字节 | 整数carrier拷贝无数值换算；32B尾部其余保留旧目标 |
 | 全局可见性 | stream/executor完成 | 整个kernel | caller | dst和sync | API正常返回不等同完成；外部并发alias须额外约束 |
 
 [SetFlag/WaitFlag](../../../../../../ops/ascendc/apis/simd_api/basic_api/sync_control/intra_core_sync/set_flag_wait_flag_isasi.md)的硬件ID1/2和IB的软件event0是不同编号体系，不应合并成同一event或用它们互相替代。源码使用固定硬件ID，未调用FetchEventID/AllocEventID；不推测其与SDK内部事件是否冲突。
@@ -427,7 +427,7 @@ UB quarter设计让两个payload缓冲只请求约半个平台UB，加32Bscratch
 | ABI | csrc/mem_cache/assign_cache_op/op_kernel/assign_cache_tiling.h | CustomAssignTilingData | 五uint32、20B共享布局 |
 | Kernel entry/router | csrc/mem_cache/assign_cache_op/op_kernel/assign_cache_op.cpp | sgl_assign_cache | AIV_ONLY/ASCEND_IS_AIV/typeBytes四分支 |
 | Device body/helper | 同kernel文件 | AssignCacheOp<int8_t/int16_t/int32_t/int64_t>::Init/Process | 两Q缓冲、逐请求分块、32B RMW、IB链 |
-| Scalar helper | 同kernel文件 | CopyElement<T> | 前r_j/b个元素读写，不计算dst_end或转换数值 |
+| Scalar helper | 同kernel文件 | CopyElement\<T> | 前r_j/b个元素读写，不计算dst_end或转换数值 |
 | 同步helper | 同kernel文件 | SET_FLAG/WAIT_FLAG | HardEvent trigger_waiter模板展开、固定ID1/2 |
 
 ## 算子特定优化
@@ -557,7 +557,7 @@ j按core轮转，故前一个请求j-1所在core正是pred(c)。只需要C个eve
 | 共享适配层 | csrc/aclnn_torch_adapter/aclnn_runtime.h | op_api_symbol/tensor_descriptor | vendor动态库和描述符生命周期 |
 | Host/Tiling/Launcher | csrc/mem_cache/assign_cache_op/op_host/assign_cache_op.cpp | SglAssignCache/TilingAssignCacheOp/InferShapeAssignCacheOp/InferDataTypeAssignCacheOp | 七输入、同名dst输出、typeBytes、C/U/S生产 |
 | POD/ABI | csrc/mem_cache/assign_cache_op/op_kernel/assign_cache_tiling.h | CustomAssignTilingData | 五uint32字段、20B共享布局 |
-| Kernel entry/body | csrc/mem_cache/assign_cache_op/op_kernel/assign_cache_op.cpp | sgl_assign_cache/AssignCacheOp<T>/SET_FLAG/WAIT_FLAG | 四模板、Q分块、RMW、硬件事件和IB链 |
+| Kernel entry/body | csrc/mem_cache/assign_cache_op/op_kernel/assign_cache_op.cpp | sgl_assign_cache/AssignCacheOp\<T>/SET_FLAG/WAIT_FLAG | 四模板、Q分块、RMW、硬件事件和IB链 |
 | 构建声明 | csrc/mem_cache/assign_cache_op/CMakeLists.txt | sgl_register_operator | AICORE、OpType、源文件与2201/3510 |
 | domain发现 | csrc/mem_cache/CMakeLists.txt | sgl_discover_operators | 算子直接子目录接入 |
 | domain接线 | csrc/cmake/domains.cmake | sgl_add_cann_operator_domains/sgl_discover_operators | mem_cache发现与注册 |

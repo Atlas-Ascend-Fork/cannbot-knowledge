@@ -150,7 +150,7 @@ kernel 真正消费的 tiling 字段只有几个标量，却每次 launch 都付
 
 tiling 的存在意义是把 host 算出的形状/切分信息交给 kernel；当 kernel 只需要少数几个标量时，GM 结构体 + host H2D 这条通道本身就是固定成本。设备侧要为一次暴露延迟的 GM 读构造地址并串行拷贝（_nestedgetmaxseqlen 是 44 字节逐字节循环 = 44 次串行标量 GM load，而 kernel 只消费 ndim/dimSize[0..1]/blockDim），host 侧每次调用都要建张量并做一次 H2D。launch 参数通道本来就能传值，把标量放进 __global__ 签名即可让运行时在 launch 时随描述符下发，设备侧不再有『读』这个动作——省掉的不只是字节数，整条『地址构造 → GM 读等待 → 拷贝循环』的依赖链都不存在了。这条机制与『换更有吞吐的读法』方向正交且更彻底：后者（把逐字节读换成 MTE2 批量搬运，本 run 的 index-scalar-bulk-mte2-tbuf）已被证伪回滚（9.117→9.2092us），因为问题不是读得慢，而是根本不需要读。conj 的 queueless 变体进一步说明同一杠杆可以延伸到每核的框架固定链：TQue/TPipe 的 Alloc/EnQue/DeQue/Free 与 2×InitBuffer 也是每个 launch 都要付一次的固定标量成本，删掉它把单 tile 路径的多 tile 队列编排退化成单 TBuf + 最小事件对。
 
-实现机制：launch-arg-by-value-tiling-fetch-elimination：把 tiling 通道从『host 建张量 → H2D → 设备读 GM 结构体』整条换成 launch 值参数。_nestedgetmaxseqlen 把唯一的形状标量 seqLen 放进 __global__ 签名（可行性先例：CANN Pto_prefetch.hpp:90 传指针 + by-value uint64 total_elems，设备侧 get_block_num() 读核数），删掉 NestedGetMaxSeqlenCopyTiling（kernel/nestedgetmaxseqlen_kernel.h:12-20）的 44 字节逐字节 GM 拷贝循环与 GM tiling 入参，blockDim 守卫改读 GetBlockNum()，host 侧 pybind11.cpp:49-56 的每调用 tiling tensor + 阻塞 H2D 一并消失。conj 的两个变体走同一条路但覆盖面更大：d002 在删 tiling GM 读的同时把 TQue/TPipe 框架也剥掉——单 TBuf<VECCALC> 一次 InitBuffer（in=前半 / out=后半 32B 对齐），显式 SetFlag/WaitFlag(MTE2_V/V_MTE3，多 tile 回路 MTE3_MTE2/MTE3_V)，尾部 Reg::LocalMemBar<VEC_STORE,VEC_LOAD> 对齐 FlipAddcmul 模式，入口签名变为 (GM_ADDR x, GM_ADDR y, uint32_t totalLength, uint32_t blockLength, uint32_t tileLength)；conj__v3 把整个 ConjTiling 结构体按值传入并删除 ConjCopyTiling 的 4×u32 GM 依赖加载与 host 每次调用 16B H2D。三者的共同陷阱是标量参数的首次使用竞态：CANN 9.1.0/ascend950 上内联 kernel 参数首次使用会以零值 args 早退（全指针 args 的基线没有该问题），且当标量参数 launch 紧邻一个 NPU cast kernel 时参数不送达（失败输出 = 未写入的回收 cast-temp 字节，100% 匹配）。生效的屏障形态有两类：conj d002 的每调用 12B 静态 staging H2D copy_，conj__v3 的每 dtype 首用惰性 warmup。数据面（DataCopyPad 载荷、Reg Muls/Cast、逐字节语义）在三者中均与 champion 完全一致。
+实现机制：launch-arg-by-value-tiling-fetch-elimination：把 tiling 通道从『host 建张量 → H2D → 设备读 GM 结构体』整条换成 launch 值参数。_nestedgetmaxseqlen 把唯一的形状标量 seqLen 放进 __global__ 签名（可行性先例：CANN Pto_prefetch.hpp:90 传指针 + by-value uint64 total_elems，设备侧 get_block_num() 读核数），删掉 NestedGetMaxSeqlenCopyTiling（kernel/nestedgetmaxseqlen_kernel.h:12-20）的 44 字节逐字节 GM 拷贝循环与 GM tiling 入参，blockDim 守卫改读 GetBlockNum()，host 侧 pybind11.cpp:49-56 的每调用 tiling tensor + 阻塞 H2D 一并消失。conj 的两个变体走同一条路但覆盖面更大：d002 在删 tiling GM 读的同时把 TQue/TPipe 框架也剥掉——单 TBuf\<VECCALC> 一次 InitBuffer（in=前半 / out=后半 32B 对齐），显式 SetFlag/WaitFlag(MTE2_V/V_MTE3，多 tile 回路 MTE3_MTE2/MTE3_V)，尾部 Reg::LocalMemBar<VEC_STORE,VEC_LOAD> 对齐 FlipAddcmul 模式，入口签名变为 (GM_ADDR x, GM_ADDR y, uint32_t totalLength, uint32_t blockLength, uint32_t tileLength)；conj__v3 把整个 ConjTiling 结构体按值传入并删除 ConjCopyTiling 的 4×u32 GM 依赖加载与 host 每次调用 16B H2D。三者的共同陷阱是标量参数的首次使用竞态：CANN 9.1.0/ascend950 上内联 kernel 参数首次使用会以零值 args 早退（全指针 args 的基线没有该问题），且当标量参数 launch 紧邻一个 NPU cast kernel 时参数不送达（失败输出 = 未写入的回收 cast-temp 字节，100% 匹配）。生效的屏障形态有两类：conj d002 的每调用 12B 静态 staging H2D copy_，conj__v3 的每 dtype 首用惰性 warmup。数据面（DataCopyPad 载荷、Reg Muls/Cast、逐字节语义）在三者中均与 champion 完全一致。
 
 ## 2. 性能问题模式
 
@@ -172,7 +172,7 @@ tiling 的存在意义是把 host 算出的形状/切分信息交给 kernel；�
 - 标量参数的首次使用有 arg 布局初始化竞态：CANN 9.1.0/ascend950 上内联 kernel 的参数首次使用可能以零值 args 早退（基线全指针 args 无此问题），且当标量参数 launch 紧邻一个 NPU cast kernel 时参数不送达；必须用一个可信的『发射屏障』把首次标量参数 launch 与其它 kernel 隔开
 - 屏障必须是常态路径而不是一次性握手：conj d002 的修复记录显示『入口切换预热协议（无害 1 元素恒等 launch 占领描述符）』无效，最终生效的是每次调用一个静态 12B staging H2D copy_；conj__v3 的生效形态是每 dtype 首次调用一次 dummy launch + stream synchronize 的惰性 warmup
 - blockDim 必须改为从 GetBlockNum() 取（_nestedgetmaxseqlen 形态），不得再从 tiling 字段读，否则等于把刚删掉的依赖又加回来
-- 数据面逐字节不变：DataCopyPad 载荷、Reg Muls/Cast、逐字节语义必须与 champion 完全一致；若同时删除 TQue 框架（conj d002 形态），必须换成单 TBuf<VECCALC>（一次 InitBuffer，in=前半 / out=后半 32B 对齐）+ 显式最小 SetFlag/WaitFlag（MTE2_V/V_MTE3，多 tile 回路 MTE3_MTE2/MTE3_V），并为 VF 存储队列补 Reg::LocalMemBar<VEC_STORE,VEC_LOAD>（对齐 FlipAddcmul 模式）
+- 数据面逐字节不变：DataCopyPad 载荷、Reg Muls/Cast、逐字节语义必须与 champion 完全一致；若同时删除 TQue 框架（conj d002 形态），必须换成单 TBuf\<VECCALC>（一次 InitBuffer，in=前半 / out=后半 32B 对齐）+ 显式最小 SetFlag/WaitFlag（MTE2_V/V_MTE3，多 tile 回路 MTE3_MTE2/MTE3_V），并为 VF 存储队列补 Reg::LocalMemBar<VEC_STORE,VEC_LOAD>（对齐 FlipAddcmul 模式）
 - 删除 host 每调用 H2D 的收益不计入 device Task Duration 决策口径（属 host 侧时延），不得用它支撑性能结论；微内核（1-2us 量级）必须用配对 ABBA msprof 裁决，不能用单次运行
 
 ## 4. 泛化条件
@@ -198,7 +198,7 @@ tiling 的存在意义是把 host 算出的形状/切分信息交给 kernel；�
 2. kernel 内删除 tiling GM 读与 tiling_ 成员：_nestedgetmaxseqlen 删 NestedGetMaxSeqlenCopyTiling 的 44 字节逐字节拷贝（44 次串行标量 GM load）与 GM tiling 入参；conj d002 删 ConjCopyTiling 的 12B GM 逐字节标量读；conj__v3 删 ConjCopyTiling 的 4×u32 GM 依赖加载与结构体拷贝循环；守卫改读 GetBlockNum()
 3. host 侧删除每次调用的 tiling tensor 构造与 H2D：_nestedgetmaxseqlen 删 pybind11.cpp:49-56 的 torch::empty + 阻塞 H2D；conj 删 pybind11.cpp 的 tiling tensor 构造与 H2D、改为构造栈结构/标量直接进 launch；conj__v3 删 tiling_cpu/tiling_npu 张量与每次调用 16B H2D
 4. 为标量参数首用竞态加发射屏障，二选一：每 dtype 首次调用一次 dummy launch + stream synchronize（conj__v3 的惰性 warmup），或每次调用一个小的静态 H2D staging copy_（conj d002 的每调用 12B staging，历史上 champion 的 tiling H2D 恰好充当同一屏障）
-5. 若同时删除 TQue 框架（conj d002 形态）：换成单 TBuf<VECCALC> + 显式最小 SetFlag/WaitFlag 事件对，并补 Reg::LocalMemBar<VEC_STORE,VEC_LOAD>；最后以 20/20 或 10/10 精度门 + 配对 ABBA msprof 验收，微内核需按噪声地板门禁用配对裁决
+5. 若同时删除 TQue 框架（conj d002 形态）：换成单 TBuf\<VECCALC> + 显式最小 SetFlag/WaitFlag 事件对，并补 Reg::LocalMemBar<VEC_STORE,VEC_LOAD>；最后以 20/20 或 10/10 精度门 + 配对 ABBA msprof 验收，微内核需按噪声地板门禁用配对裁决
 
 ## 6. LLM 前置问题
 

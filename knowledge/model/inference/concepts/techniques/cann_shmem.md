@@ -38,7 +38,7 @@ shmem 的对称内存原理（guide 对称内存原理示意，dispatch&combine 
 
 算子内通过 `GetShmemDataAddr` / `GetShmemSignalAddr` 获取目标对端卡数据区 / 状态区的内存起始地址。
 
-**SHMEM 使能：init → context 传递机制。** 通算融合算子复用 SHMEM 基础语义需先初始化对称内存并取得通信 context：先以 MoeDistributeCppBuffer(<bytes>, 1) 为当前 die 分配数据区与状态区共用的 win 内存，再调用 dc_buffer.ShmemInit(<world_size>, rank, t) 设置通信总 die 数与 rank，随后经 `InitAndGetMC2CommContext()` 把共享内存信息封装成 `shmem_context`，作为入参传给 dispatch/combine 算子；整网用 `init_shmem_once` 保证 shmem 内存只初始化一次（重复初始化会报错）。具体 byte/rank 数等案例参数可省。
+**SHMEM 使能：init → context 传递机制。** 通算融合算子复用 SHMEM 基础语义需先初始化对称内存并取得通信 context：先以 MoeDistributeCppBuffer(\<bytes>, 1) 为当前 die 分配数据区与状态区共用的 win 内存，再调用 dc_buffer.ShmemInit(<world_size>, rank, t) 设置通信总 die 数与 rank，随后经 `InitAndGetMC2CommContext()` 把共享内存信息封装成 `shmem_context`，作为入参传给 dispatch/combine 算子；整网用 `init_shmem_once` 保证 shmem 内存只初始化一次（重复初始化会报错）。具体 byte/rank 数等案例参数可省。
 
 ## Host 侧接口：HBM&DDR 混合编址
 

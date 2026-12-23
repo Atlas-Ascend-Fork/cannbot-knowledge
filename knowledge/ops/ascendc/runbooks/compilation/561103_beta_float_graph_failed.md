@@ -85,7 +85,7 @@ float 属性全垃圾（lr 应 0.001、beta1 应 0.9），int64_t/bool 属性正
 
 **5. 验证信号（两条轨迹）**：
 
-- AdamW 轨迹：修复前 12/12 用例 FAIL，实际值为期望的 ~4.63e16 倍（期望 0.67928763 / 实际 31428204145147904），单元素用例输出 NaN；定位链中 kernel 标量硬编码后 12/12 全 PASS、OP_LOGI 实测 lr=-518969491456.0（应 0.001）等 float 属性全垃圾而 step/maximize 正确；修复后（OP_ATTR 加 static_cast<float>、重编重装）11/12 通过（L0_001 MERE=4.13e-08；余下 1 例为独立问题）（来源平台：950；证据等级：tool_observed）。
+- AdamW 轨迹：修复前 12/12 用例 FAIL，实际值为期望的 ~4.63e16 倍（期望 0.67928763 / 实际 31428204145147904），单元素用例输出 NaN；定位链中 kernel 标量硬编码后 12/12 全 PASS、OP_LOGI 实测 lr=-518969491456.0（应 0.001）等 float 属性全垃圾而 step/maximize 正确；修复后（OP_ATTR 加 static_cast\<float>、重编重装）11/12 通过（L0_001 MERE=4.13e-08；余下 1 例为独立问题）（来源平台：950；证据等级：tool_observed）。
 - GroupNorm 轨迹：修复前（double 直传 + float 读取）NPU ST 6 用例 MERE=nan（单元素组 var=0、结果完全由 epsilon 决定）；中间态 `GetAttrPointer<double>` 使 NPU NaN 消除（通过数 4→21）但 UT epsilon 用例失败（期望 0.001 实得 1e-5）；中间态 float+double 双兜底使 NPU NaN 复现（26 通过/9 失败，证明非空错误指针）；最终修复（L0 `static_cast<float>` + tiling float 读取）UT 19/19、ST 35/35 通过（来源平台：950；证据等级：tool_observed）。
 
 **6. 预防与坏实践补充**：`OP_ATTR(...)` 的每个实参类型必须与 op_def 里对应 `Attr(...)` 的声明类型严格一致（Float→float、Int→int64_t、Bool→bool），aclnn 入参是 double 时必须 `static_cast<float>`；跨层重构（如 aclScalar*→直接标量）后第一件事 grep 全部下游消费点核对类型宽度；属性值可疑时优先在 tiling 函数打印实际读到的值，一次跑通即可定性。坏实践：tiling 层"先 float 再 double 双兜底"（NPU 上前者返回非空错误指针，兜底失效且把已修复问题引回来）；只跑 NPU ST 或只跑 UT 就认为属性链正确。

@@ -28,7 +28,7 @@ ThnnFusedGruCellGrad（GRU 单步融合反向算子，ascend950/arch35，ops-reg
 ## 适用场景
 
 - 工程形态：ops-registry-invoke 算子仓开发（host tiling 函数从桩到完整实现；多分支算子的 TilingFunc 骨架）
-- API 路径：`gert::TilingContext`（GetInputShape/GetInputTensor/GetAttrs/GetAttrPointer<bool>/GetPlatformInfo/GetTilingData<T>/SetTilingKey/SetBlockDim/GetWorkspaceSizes）；`platform_ascendc::PlatformAscendC`；OpDef 注册 `AICore().SetTiling(optiling::TilingFunc)`（`op_host/*_def.cpp`）
+- API 路径：`gert::TilingContext`（GetInputShape/GetInputTensor/GetAttrs/GetAttrPointer\<bool>/GetPlatformInfo/GetTilingData\<T>/SetTilingKey/SetBlockDim/GetWorkspaceSizes）；`platform_ascendc::PlatformAscendC`；OpDef 注册 `AICore().SetTiling(optiling::TilingFunc)`（`op_host/*_def.cpp`）
 - 验证过的平台与 CANN 版本：Ascend 950 + CANN 9.0.0-beta.2（与 frontmatter `platforms` 严格一致；UT 为 mock 平台、aclnn 为真机）
 - 适用粒度：`operator_family`（带输入校验/空张量/分组分支的 host tiling 骨架）
 - 路线优先级：`recommended_fastpath`（骨架顺序是负向用例能否全部拦截的决定因素）

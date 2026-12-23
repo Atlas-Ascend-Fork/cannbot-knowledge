@@ -143,7 +143,7 @@ add_dependencies(${UT_EXE} ${OP_HOST_SO})
 
 选 `add_dependencies` 而不是把 .so 直接 `target_link_libraries` 进可执行：UT 框架的设计就是运行期 dlopen（注册表机制），链接进可执行会改变被测代码的加载方式。配套 `run.sh` 统一 `cmake --build . -- -j$(nproc)`（all 目标）而不是逐目标构建。
 
-**3. 判别探针补充**：`ls -la build/op_host/lib<op>_op_host_ut_lib.so`（实测不存在，`nm` 报 cannot open ... No such file or directory）；`find build -name "*.so" -o -name "*op_host_ut*"`。见到 "not found <OpName>" 或 Infershape 用例段错误，先查 .so 是否构建，再怀疑注册宏/ABI。
+**3. 判别探针补充**：`ls -la build/op_host/lib<op>_op_host_ut_lib.so`（实测不存在，`nm` 报 cannot open ... No such file or directory）；`find build -name "*.so" -o -name "*op_host_ut*"`。见到 "not found \<OpName>" 或 Infershape 用例段错误，先查 .so 是否构建，再怀疑注册宏/ABI。
 
 ### 复现增量验证信号
 
@@ -153,7 +153,7 @@ add_dependencies(${UT_EXE} ${OP_HOST_SO})
 
 ### 复现增量坏实践
 
-- 见到 "not found <OpName>" 就去改注册宏、翻 `_GLIBCXX_USE_CXX11_ABI`、重写 OP_ADD/IMPL_OP_OPTILING——本会话先走了 `nm -D` 查符号的路才定位到 .so 根本没构建。
+- 见到 "not found \<OpName>" 就去改注册宏、翻 `_GLIBCXX_USE_CXX11_ABI`、重写 OP_ADD/IMPL_OP_OPTILING——本会话先走了 `nm -D` 查符号的路才定位到 .so 根本没构建。
 - "日志打印 OpImplSpaceRegistryV2 initialized successfully，说明 .so 加载成功了"——该日志在 .so 缺失时同样打印；真正的判据是 `.so` 文件存在与否与用例是否还报 not found。
 
 ### 复现增量遗留问题

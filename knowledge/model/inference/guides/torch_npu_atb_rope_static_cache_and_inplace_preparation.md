@@ -57,7 +57,7 @@ sequenceLength只在未defined或previousTokenCount不等于当前token数时重
 
 RopeParam.rotaryCoeff实际取NeoX时2，否则head_size；接口head_size为int64，而字段是int32。cosFormat保持头默认0，默认rotaryCoeff=4在本入口被覆盖。固定头说明hiddenSizeQ应为hiddenSizeK整数倍且hiddenSizeQ=headDim×headNum；rotaryCoeff注释列2、4或headDim/2，cosFormat为训练参数0/1。将这些声明与入口实际赋值分别保留，不能擅自把非NeoX的head_size改写成headDim/2，或从参数名推出任意维度都通过。
 
-固定头的operator==同时比较rotaryCoeff和cosFormat；所读HashOpParam<RopeParam>只写rotaryCoeff，本入口cosFormat固定0。它与上文Tensor表缓存是两层状态：Operation缓存取RopeOperation，Tensor状态决定本次cos/sin/长度输入，不是缓存注意力结果或位置编码输出。
+固定头的operator==同时比较rotaryCoeff和cosFormat；所读HashOpParam\<RopeParam>只写rotaryCoeff，本入口cosFormat固定0。它与上文Tensor表缓存是两层状态：Operation缓存取RopeOperation，Tensor状态决定本次cos/sin/长度输入，不是缓存注意力结果或位置编码输出。
 
 VariantPack依次Input(query,True)、Input(key,True)、Input(cos,True)、Input(sin,True)、Input(sequenceLength,True)，随后Output(query)、Output(key)，再RunAtbCmd。包装层不分配新Q/K输出，准确schema声明两对象可写别名；不能由内部可能生成连续输入副本推导任意非连续Q/K都能直接写回。
 

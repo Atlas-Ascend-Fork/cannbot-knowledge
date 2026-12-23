@@ -23,7 +23,7 @@ platforms:
 
 > **来源：A5 自由探索实测（bmm_bf16_bf16_o32，2026-09-11，device 2）**
 > direction_key: `mte2::b-panel-wide-nd2nz-kblock-copy::main-loop`
-> 证据：<AOA_ROOT>/AOA/AOA_skill/aoa_out/bmm_bf16_bf16_o32/loop_<run-id>/explore/direction_001/evidence_run/final/bench_paired.log
+> 证据：<AOA_ROOT>/AOA/AOA_skill/aoa_out/bmm_bf16_bf16_o32/loop_\<run-id>/explore/direction_001/evidence_run/final/bench_paired.log
 >       （A=冻结 champion 重建 .so（explore/_C_champion.so，含 01/07/08 已采纳策略），B=本方向改造后 .so，2 对平衡交替，22 case，B_over_A_geomean=0.960589）
 > 实测：1.0410 x（相对冻结 champion 重建 .so），精度 PASS（22/22，cann-bench MERE/MARE 口径，零修复轮一次通过），改动前 bad_ratio 情况如证据所述（22 case 全 PASS，无精度修复轮）
 

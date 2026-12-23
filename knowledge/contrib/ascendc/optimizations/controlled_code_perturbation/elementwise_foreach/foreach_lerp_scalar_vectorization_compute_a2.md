@@ -79,7 +79,7 @@ Replacing scalar loops with vectorized Sub/Axpy operations → increases vector 
 ## 适用条件
 
 - Processing float data type in Ascend C kernels
-- Using InnerComputer<T>::Compute pattern with contiguous memory access
+- Using InnerComputer\<T>::Compute pattern with contiguous memory access
 - Operations involve element-wise arithmetic (Sub, Axpy) on vector data
 - Working with UB (Unified Buffer) memory operations
 - Performance bottleneck shows high scalar ratio (>0.99) and low vector ratio (<0.01)
@@ -105,7 +105,7 @@ Replacing scalar loops with vectorized Sub/Axpy operations → increases vector 
 
 ### 改动符号
 
-- InnerComputer<float>::Compute
+- InnerComputer\<float>::Compute
 
 ### 代码签名
 
@@ -289,7 +289,7 @@ Replacing scalar loops with vectorized Sub/Axpy operations → increases vector 
 
 ## 复用提示
 
-- In op_kernel/foreach_lerp_scalar.cpp, replace scalar loops with vectorized operations in InnerComputer<float>::Compute
+- In op_kernel/foreach_lerp_scalar.cpp, replace scalar loops with vectorized operations in InnerComputer\<float>::Compute
 - Use Sub(dest, src1, src2, count) instead of for-loop with GetValue/SetValue for subtraction
 - Use Axpy(dest, src, scalar, count) instead of for-loop with GetValue/SetValue for fused multiply-add
 - Maintain PipeBarrier<PIPE_V>() calls after vector operations for synchronization

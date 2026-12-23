@@ -40,7 +40,7 @@ Matmul的RTOL=2^-7、ATOL=10*RTOL，但实际只检查maxRel<ATOL，没有使用
 
 Add Mock直接output=golden，只验证部分测试接线，无法证明NPU实现。C++ Golden自测结果只打印未影响最终退出，Pythongolden_passed也未计失败；Python所有NPU用例skip时总失败0仍退出0，必须独立报告有效执行数与跳过原因。创建新Tensor或固定100ms冷却不能修复异步内存生命周期问题。
 
-来源Add所谓大shape只有32/64元素，全部内置case≤64，未覆盖N>1024双缓冲及多tile；numeric_limits<float>::min是最小正正规而非最小次正规。±0数值比较未检查符号位，现有case也没覆盖空/rank0、广播/非连续、非法dtype、INT32溢出与NaN/Inf。Python测试实际有shape断言，C++仅比两输入vector长度，还需与shape乘积和dtype字节宽度一致。
+来源Add所谓大shape只有32/64元素，全部内置case≤64，未覆盖N>1024双缓冲及多tile；numeric_limits\<float>::min是最小正正规而非最小次正规。±0数值比较未检查符号位，现有case也没覆盖空/rank0、广播/非连续、非法dtype、INT32溢出与NaN/Inf。Python测试实际有shape断言，C++仅比两输入vector长度，还需与shape乘积和dtype字节宽度一致。
 
 Matmul10个case覆盖16–256方阵、M/N/K=1与M/N非16整齐尾，但缺大K多级资源、K尾、转置true、无效参数、极端值和完整dtype合同。workspace申请、运行、同步与D2H返回值在来源部分忽略；失败后不能拿旧/未初始化输出作比较。资源创建半途失败需回收已经取得的对象，不能以最后输出存在替代所有阶段成功。
 

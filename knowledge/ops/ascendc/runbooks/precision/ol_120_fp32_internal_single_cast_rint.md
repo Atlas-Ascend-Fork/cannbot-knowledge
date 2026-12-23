@@ -13,7 +13,7 @@ platforms: []
 aliases: ["OL-120"]
 ---
 
-# fp32-internal compute + single CAST_RINT end-cast is the canonical fp16/bf16 path when the reference is torch_npu.<op> (CANN fused)
+# fp32-internal compute + single CAST_RINT end-cast is the canonical fp16/bf16 path when the reference is torch_npu.\<op> (CANN fused)
 
 > 原 OKF v1 卡号：**OL-120**。
 > 现象分类：precision_issue；观测置信度：single_run（单次观测）。

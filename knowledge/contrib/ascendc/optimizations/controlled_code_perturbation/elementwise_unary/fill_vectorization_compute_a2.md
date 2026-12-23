@@ -243,9 +243,9 @@ Replace scalar loops with AscendC::Duplicate -> Increases vector floating-point 
 
 ## 复用提示
 
-- In fill.cpp KernelFill::Compute function, replace scalar loops with AscendC::Duplicate<T>(outLocal, value, processDataNum)
+- In fill.cpp KernelFill::Compute function, replace scalar loops with AscendC::Duplicate\<T>(outLocal, value, processDataNum)
 - For bitmask patterns in KernelFill1_INT64::Compute, use AscendC::Duplicate with mask parameters instead of manual scalar loops
-- Ensure outLocal is allocated via outQueueOUT.AllocTensor<T>() before calling Duplicate
+- Ensure outLocal is allocated via outQueueOUT.AllocTensor\<T>() before calling Duplicate
 - Use the appropriate Duplicate overload based on data type and pattern requirements
 - Verify that processDataNum or repeatTimes parameters match the tensor size being filled
 

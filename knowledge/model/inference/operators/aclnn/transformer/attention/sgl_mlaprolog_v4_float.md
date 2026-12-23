@@ -490,7 +490,7 @@ D128的MM4预载一个head完整WUk(128×512×2=128KiB)到L1B，先前预载的�
 
 AIV的RMSNormNormal先DMA一行BF16，再CAST_NONE到FP32。A2/A3使用平方→以64元素折叠Add→WholeReduceSum→乘reciprocal→加epsilon→Sqrt→Div→gamma→可选Muls；950 RmsNormVFImpl以FP32 64lane寄存器累加所有64元素chunk，再Reg::Reduce SUM，广播sqrt，第二遍Div/gamma，scale为外部Muls。H=1536/2048、512均为64倍数，950 repeat的uint16转换与全mask读取在本列域无尾不足；CAST_RINT输出BF16。该顺序不等于高精度单次融合RMS，也没有quant round/saturation输出。
 
-RoPE读取compact BF16→FP32，GatherSinCos提前反号前32维sin。A2/A3用GatherMask1/2分离偶/奇，四个Mul+Add；950 RopeVFImpl一行64FP32的LoadAlign、DeInterleave(vregX,vregX)、低/高32lane分别Mul/Add/Move，整64laneStoreAlign。950 RMS gamma用[LoadAlign](../../../../../../ops/ascendc/apis/simd_api/basic_api/reg_vector_compute/reg_data_load/load_align_continuous.md)的DIST_UNPACK_B16，一次读VL/2=128B以64BF16展开，不误写为DIST_NORM256B；FP32 X/sin/cos正常LoadAlign每次256B。e=false不读sin/cos，950在直通Cast前还有DataSyncBarrier<UB>，A2/A3用classic pipe依赖。
+RoPE读取compact BF16→FP32，GatherSinCos提前反号前32维sin。A2/A3用GatherMask1/2分离偶/奇，四个Mul+Add；950 RopeVFImpl一行64FP32的LoadAlign、DeInterleave(vregX,vregX)、低/高32lane分别Mul/Add/Move，整64laneStoreAlign。950 RMS gamma用[LoadAlign](../../../../../../ops/ascendc/apis/simd_api/basic_api/reg_vector_compute/reg_data_load/load_align_continuous.md)的DIST_UNPACK_B16，一次读VL/2=128B以64BF16展开，不误写为DIST_NORM256B；FP32 X/sin/cos正常LoadAlign每次256B。e=false不读sin/cos，950在直通Cast前还有DataSyncBarrier\<UB>，A2/A3用classic pipe依赖。
 
 | 层级/缓冲区 | offset/地址公式 | extent/容量公式 | dtype/layout | producer | consumer | owner/lifetime | 对齐/复用 |
 |---|---|---|---|---|---|---|---|

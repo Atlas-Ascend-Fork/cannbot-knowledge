@@ -22,9 +22,9 @@ platforms:
 > **来源：A5 自由探索实测（sequential_linear_cumsum__v2，2026-09-12，device 4）**
 > direction_key（阶段一）: `aiv-vec::kahan-scan-pipe-all-to-pipe-v-barrier-downgrade::scan-loop`
 > direction_key（阶段二）: `aiv-vec::serial-kahan-scan-to-log-depth-tree-scan::scan-loop`
-> 证据（阶段一）：<AOA_ROOT>/AOA/AOA_skill_run_v2/aoa_out/sequential_linear_cumsum__v2/loop_<run-id>/explore/direction_001/evidence_run/final/bench_paired_3pairs.log
+> 证据（阶段一）：<AOA_ROOT>/AOA/AOA_skill_run_v2/aoa_out/sequential_linear_cumsum__v2/loop_\<run-id>/explore/direction_001/evidence_run/final/bench_paired_3pairs.log
 >       （A=冻结基线 .so `_C_base_0911_1755.so`，B=阶段一改造后 .so，3 对平衡交替，23 case，B_over_A_geomean=0.374727）
-> 证据（阶段二）：<AOA_ROOT>/AOA/AOA_skill_run_v2/aoa_out/sequential_linear_cumsum__v2/loop_<run-id>/explore/direction_002/evidence_run/final/bench_paired.log
+> 证据（阶段二）：<AOA_ROOT>/AOA/AOA_skill_run_v2/aoa_out/sequential_linear_cumsum__v2/loop_\<run-id>/explore/direction_002/evidence_run/final/bench_paired.log
 >       （A=同一冻结基线 .so `_C_base_0911_1755.so`，B=在阶段一 champion 之上叠加树扫描的 .so，3 对平衡交替 (A,B/B,A/A,B)，23 case，B_over_A_geomean=0.202911）
 > 实测：阶段一 2.6686 x（相对冻结基线重建 .so；fp16/bf16 16 case 2.67x~4.87x 同向加速，fp32 7 case ±0.16% 持平）；两阶段累计 4.9283 x（相对同一冻结基线；23/23 case 同向加速无回退，逐对离散 0.09% << 0.5% 噪声门）。**4.9283 x 是两阶段累计增益，不是树扫描的独立增益**；阶段二相对阶段一的增量按两组配对值相除推得 4.9283/2.6686≈1.85 x（推算值，非独立测量）。精度均 PASS（23/23；阶段一与基线逐位一致，阶段二 fp32 7 case bad_ratio=0，树扫描数值性优于 Kahan 形态），改动前 bad_ratio 情况如证据所述（基线 Kahan 链 23/23 PASS）。
 

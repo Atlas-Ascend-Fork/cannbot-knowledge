@@ -43,7 +43,7 @@ hivm.hir.load ins(%src : memref<16x16xf16, #hivm.address_space<gm>>)
 | `init_out_buffer` | BoolAttr | 否 | 加载前将目标缓冲区初始化（默认 false） |
 | `init_condition` | AnyType | 否 | 条件化初始化 |
 | `eviction_policy` | HIVM_EvictionPolicyAttr | 否 | `EvictFirst`(0) 优先驱逐（一次性数据）/ `EvictLast`(1) 最后驱逐（复用数据） |
-| `result_tensor` | Optional<AnyRankedTensor> | 结果 | Tensor 语义下的结果 |
+| `result_tensor` | Optional\<AnyRankedTensor> | 结果 | Tensor 语义下的结果 |
 
 元素类型约束（操作数 0）：`i8/ui8/i16/ui16/f16/bf16/i32/ui32/f32/ui64/i64/f8E4M3FN/f8E5M2`。最大 rank 3（`StaticMaxRankTrait<3>`）。
 

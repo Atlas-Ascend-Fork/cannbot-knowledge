@@ -79,7 +79,7 @@ template <typename Iterator, typename... Args>
 auto MakeTensor(const Iterator& iter, const Args&... args);
 ```
 
-MakeMemPtr 的三类用途是按物理位置/类型从地址或字节偏移构造、指定位置从已有指针转换、从 Iterator 推导；已有 [MakeMemPtr](../../apis/simd_api/tensor_api/tensor/make_mem_ptr.md) 卡提供试验接口边界。GM 的输入是地址；片上 MakeMemPtr<Location::L1,T>(offset) 的 offset 为字节偏移，不能把元素索引直接用作字节地址。
+MakeMemPtr 的三类用途是按物理位置/类型从地址或字节偏移构造、指定位置从已有指针转换、从 Iterator 推导；已有 [MakeMemPtr](../../apis/simd_api/tensor_api/tensor/make_mem_ptr.md) 卡提供试验接口边界。GM 的输入是地址；片上 MakeMemPtr\<Location::L1,T>(offset) 的 offset 为字节偏移，不能把元素索引直接用作字节地址。
 
 MakeFrameLayout 的第二模板参数可使用布局 Trait，来源也展示 `Std::Int<C0>` 显式 C0 写法。这是两种参数用法，不应把仅改变模板形参名字的示意写成两个可并存的无约束 C++ 重载。MakeTensor 在 Iterator 之后接受 Layout、(shape,stride) 或 shape。指针的元素类型和 Layout 的 Trait 应分别核对；[MakePatternLayout](../../apis/simd_api/tensor_api/layout/make_pattern_layout.md) 中 Trait 的 T 不是另一次 Tensor 元素类型存储。
 
@@ -177,7 +177,7 @@ MmadTrait 的准确成员名是 `mmadType`。fmOffset 为来源所述 L0A 偏移
 | NN | ScaleBDN | CopyGmToCbufScaleBDN2Nn |
 | NN | NN | CopyGmToCbufScaleBNn2Nn |
 
-比如 L1=ZZ、GM=NDExt 不在这张快照表中，不能因为二者均为合法 Pattern 就推断可直接 Copy。预编码 NZ/ZN 输入还需要匹配 TagToTrans<NZLayoutPtn>/TagToTrans<ZNLayoutPtn> 特化；来源分别为 value=false/true，不能只更换 launcher 的 trans 标志而保留旧地址、Pattern 或文件排列。
+比如 L1=ZZ、GM=NDExt 不在这张快照表中，不能因为二者均为合法 Pattern 就推断可直接 Copy。预编码 NZ/ZN 输入还需要匹配 TagToTrans\<NZLayoutPtn>/TagToTrans\<ZNLayoutPtn> 特化；来源分别为 value=false/true，不能只更换 launcher 的 trans 标志而保留旧地址、Pattern 或文件排列。
 
 MX ScaleB 在该快照的 E8M0、C0=2、非转置 ND 路线中，数学视图为 [scaleK,N]，raw 容器为 [ceil(scaleK/2),N,2]。令 scaleIndex=2*group+slot，则 byte offset=`group*(N*2)+n*2+slot`。Golden 的 reshape/permute 是派生数学视图，不能直接物化为新的设备输入顺序。Batch 必须另有真实 batch stride，其他 transpose、dtype、Pattern 或 C0 要重新推导；四种转置的编码背景见 [MX Scale 与 FP4 打包](../layouts/mx_block_scales_and_fp4_byte_packing.md)。
 

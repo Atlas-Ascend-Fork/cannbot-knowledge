@@ -445,7 +445,7 @@ Vnew 的广播坐标中，首 subblock 的 gbrcRealStart=0；第二 subblock 将
 
 ##### 函数级调用链
 
-entry→Init→scheduler→ProcessUnifiedCore→WH→Vnew<half gate>→KV→HUpdate<half gate,float final>；调用顺序和任务排空规则与R-001相同。
+entry→Init→scheduler→ProcessUnifiedCore→WH→Vnew\<half gate>→KV→HUpdate<half gate,float final>；调用顺序和任务排空规则与R-001相同。
 
 ##### 源码等价伪码
 
@@ -503,7 +503,7 @@ Workspace/L1/L0预算与R-001相同。gate输入比FP32少2字节/元素，但�
 
 ##### 函数级调用链
 
-entry→Init→初态half直拷h→scheduler→WH→Vnew<float gate>→KV→HUpdate<half final>；任务图与R-001相同，初态与末态转换不同。
+entry→Init→初态half直拷h→scheduler→WH→Vnew\<float gate>→KV→HUpdate\<half final>；任务图与R-001相同，初态与末态转换不同。
 
 ##### 源码等价伪码
 
@@ -562,7 +562,7 @@ R-001图保持，初态支路为GM half→UB state→GM h；final支路为FP32 u
 
 ##### 函数级调用链
 
-entry→Init→初态half直拷→ProcessUnifiedCore→WH→Vnew<half gate>→KV→HUpdate<half gate,half final>。
+entry→Init→初态half直拷→ProcessUnifiedCore→WH→Vnew\<half gate>→KV→HUpdate<half gate,half final>。
 
 ##### 源码等价伪码
 

@@ -215,7 +215,7 @@ y_after[t,s*r+k] = Cast_RINT_to_Y(lambda*z[t,s,k]), 0<=k<r
 | indices | [numBlocks]连续 | INT32 | 负值跳过，其它adapter有效 |
 | seq_len | [numBlocks]连续 | INT32 | 非负有效前缀，期望token应被覆盖；不足返回-1跳过 |
 | ranks | [L]连续 | INT32 | 公开已验证16/32/64，r0跳过；无rank8补齐、实际r由Device读取且未校验 |
-| scales | [L]连续 | FP16 | Device固定GlobalTensor<half>，即使xBF16也非BF16 scale；读入INNER_T=float |
+| scales | [L]连续 | FP16 | Device固定GlobalTensor\<half>，即使xBF16也非BF16 scale；读入INNER_T=float |
 | y / yRef | [B,S*R]连续 | 与x/weight同型 | Ref同址；entry忽略yRef而写input y指针，只覆盖有效列 |
 | slice_count | 标量属性 | int64 Host→uint32 POD | Python/C++签名必填；OpDef REQUIRED.Int(1)，raw缺属性回1不等公开optional |
 | workspace | 系统+用户scratch | BYTE | query实际W，Host LibApiSize+G*4aM*N；entry依赖GetSysWorkSpacePtr非空 |
@@ -316,7 +316,7 @@ loop I GetTensorC/Wait -> FP32 Muls(scale_half->float) -> RINT -> fixed CopyOut
 | SglSgemmcShrinkTilingData | loraIndicesSize | uint32/32 | offset0,size4；总232/align4 | 元素/计数 | TilingSglSgemmcShrink: indices.shape[0] | indices GM视图 | 部分U32 guard不保护后续乘积 |
 | SglSgemmcShrinkTilingData | seqLenSize | uint32/32 | offset4,size4；总232/align4 | 元素/计数 | TilingSglSgemmcShrink: seq_len.shape[0] | BlockIterator范围 | 部分U32 guard不保护后续乘积 |
 | SglSgemmcShrinkTilingData | loraRanksSize | uint32/32 | offset8,size4；总232/align4 | 元素/计数 | TilingSglSgemmcShrink: ranks.shape[0] | rank GM视图 | 部分U32 guard不保护后续乘积 |
-| SglSgemmcShrinkTilingData | loraScalesSize | uint32/32 | offset12,size4；总232/align4 | 元素/计数 | TilingSglSgemmcShrink: scales.shape[0] | GlobalTensor<half> scale视图 | 部分U32 guard不保护后续乘积 |
+| SglSgemmcShrinkTilingData | loraScalesSize | uint32/32 | offset12,size4；总232/align4 | 元素/计数 | TilingSglSgemmcShrink: scales.shape[0] | GlobalTensor\<half> scale视图 | 部分U32 guard不保护后续乘积 |
 | SglSgemmcShrinkTilingData | batchSize | uint32/32 | offset16,size4；总232/align4 | 元素/计数 | TilingSglSgemmcShrink: B=x.rows | Init保存，Process未用作token界限 | 部分U32 guard不保护后续乘积 |
 | SglSgemmcShrinkTilingData | inputHiddenDim | uint32/32 | offset20,size4；总232/align4 | 元素/计数 | TilingSglSgemmcShrink: H=x.width | X/weight物理K行步长与adapter跨度 | 部分U32 guard不保护后续乘积 |
 | SglSgemmcShrinkTilingData | maxLoRARank | uint32/32 | offset24,size4；总232/align4 | 元素/计数 | TilingSglSgemmcShrink: R=floor(y.width/S) | 输出row跨度与adapter容量 | 部分U32 guard不保护后续乘积 |
@@ -384,9 +384,9 @@ loop I GetTensorC/Wait -> FP32 Muls(scale_half->float) -> RINT -> fixed CopyOut
 
 ### 公共执行流程
 
-Init复制TCube与8字段，singleLoRAWeightLen=H*R*S保存uint32；绑定x/weight/y及四metadata GM，scales始终GlobalTensor<half>。Process系统base空先return，再标准f/token/slice映射；BlockIterator顺序扫seq_len求该单token block，负ID/未映射return；读r和half scale→float，再r0 return。不同于Vector Shrink的先r0后scale，不能混写两入口。
+Init复制TCube与8字段，singleLoRAWeightLen=H*R*S保存uint32；绑定x/weight/y及四metadata GM，scales始终GlobalTensor\<half>。Process系统base空先return，再标准f/token/slice映射；BlockIterator顺序扫seq_len求该单token block，负ID/未映射return；读r和half scale→float，再r0 return。不同于Vector Shrink的先r0后scale，不能混写两入口。
 
-正常分支取bM/bN/E/E0与scratchStride=aM*N，将workspaceGlobal切到f区；REGIST使用systemBase、对象0。AIC初始化当前MDL Matmul service，AIV DisableBias/SetWorkspace、SetOrgShape(M,N,Ka,Kb)、SetSingleShape(SCM,r,SCK)、SetTensorA(x[t*H],false)、SetTensorB(weight[a*H*R*S+s*H*r],true)，Iterate<false>。
+正常分支取bM/bN/E/E0与scratchStride=aM*N，将workspaceGlobal切到f区；REGIST使用systemBase、对象0。AIC初始化当前MDL Matmul service，AIV DisableBias/SetWorkspace、SetOrgShape(M,N,Ka,Kb)、SetSingleShape(SCM,r,SCK)、SetTensorA(x[t*H],false)、SetTensorB(weight[a*H*R*S+s*H*r],true)，Iterate\<false>。
 
 AIC当前type/config：GM VECTOR A以CopyVector2A1的ceil(tileK/16)个32B块进L1，GM ND转置B以ND2NZ源行stride H进L1；L1 q/cache与MDL KLoop复用，A LoadToL0A VECTOR、B转置LoadToL0B，L0 Allocate→MTE1_M0/1→Mmad→M_MTE1复用。Mmad FP32 C首K初始化/后K累计，小M/N后PIPE_M；CO1→Fixpipe FP32 ND写全部顺序GM chunks；L0C queue释放。SDK2201 A/B LoadData2d，3510 A/B V2、Fixpipe参数后端不同，但本MIX1:1禁SSBUF，所以交接都走GM。
 
@@ -762,7 +762,7 @@ SDK系统map不是业务scratch：默认MAX_MSG_COUNT64、常规SDK消息ABI Kfc
 #### 触发与源码依据
 
 - 适用 Route：R-001/R-002。
-- 触发条件：非skip分支，当前CFG_MDL的GM KFC异步Iterate<false>，N为Host每slice容量R。
+- 触发条件：非skip分支，当前CFG_MDL的GM KFC异步Iterate\<false>，N为Host每slice容量R。
 - Golden 来源：[固定提交连续103–110行](https://github.com/sgl-project/sgl-kernel-npu/blob/dda6d36b0cdb4081e102d14c0a2fb276fc416e69/csrc/lora/sgemmc_shrink/op_kernel/sgemmc_shrink.cpp#L103-L110)。
 
 **官方源码（固定 Commit 连续逐字摘录）**：
@@ -823,7 +823,7 @@ INNER_T=float，Cube/Fixpipe/scratch/mmQueue都保留FP32点积。Muls把Half存
 
 #### 错误做法
 
-把scales按x的BF16重解释会读取错误表示；代码GlobalTensor<half>与OpDef FP16组合明确不随payload改变。把r0 skip移成“没有读取scale”的既有事实也不正确，当前读scale先于r0检查；本卡不自行修源。
+把scales按x的BF16重解释会读取错误表示；代码GlobalTensor\<half>与OpDef FP16组合明确不随payload改变。把r0 skip移成“没有读取scale”的既有事实也不正确，当前读scale先于r0检查；本卡不自行修源。
 
 ### Trick T-003：实际rank紧凑切片保持权重和低秩输出配对
 

@@ -96,7 +96,7 @@ Removing 7 redundant reinterpret casts and their 7 corresponding no-op Adds oper
 
 ## 适用条件
 
-- When vector kernels contain redundant reinterpret casts like a_div2.template ReinterpretCast<FpT>()
+- When vector kernels contain redundant reinterpret casts like a_div2.template ReinterpretCast\<FpT>()
 - When no-op arithmetic operations (Adds with zero) follow reinterpret casts
 - When profiling shows high aiv_vec_total_cflt_ratio_mean (>0.15) and aiv_vec_fp32_ratio_mean (>0.4)
 - When the BinaryGcd function or similar vector algorithms use temporary tensors with unnecessary type conversions

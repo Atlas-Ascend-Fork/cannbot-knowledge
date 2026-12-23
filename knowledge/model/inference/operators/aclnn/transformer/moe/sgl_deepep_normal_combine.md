@@ -402,8 +402,8 @@ SDK opaque init64/cc512实际inner如下；offset相对inner，所有reserved为
 
 | Route | Key/selector | Host/Tiling producer | POD/参数 | Kernel entry/router 节点 | Kernel body/直接依赖 | 构建接线 |
 |---|---|---|---|---|---|---|
-| R-001 | 10000 A2 ops2；maxRound≤1；recvX/out同BF16或同FP16且公共Host检查通过 | csrc/deepep/ops2/op_host/cam_moe_combine_normal_tiling.cc::CamMoeCombineNormalTilingFunc/CheckAttrs/CheckTensorShape/SetHCommCfg | Info88/外壳1176/SDK64+512+512 | csrc/deepep/ops2/op_kernel/cam_moe_combine_normal.cpp::cam_moe_combine_normal→CamMoeCombineNormal | csrc/deepep/ops2/op_kernel/cam_moe_combine_normal.h；moe_distribute_base/comm_args；SDK Hccl<AICPU> InitV2/SetCcTilingV2/GetWindowsInAddr/Finalize | build.sh→compile_ascend_proj.sh→csrc/deepep/ops2/{op_host,op_kernel}/CMakeLists.txt；OpDef ascend910b |
-| R-002 | 10001 A2 ops2；maxRound>1；recvX/out同BF16或同FP16且公共Host检查通过 | csrc/deepep/ops2/op_host/cam_moe_combine_normal_tiling.cc::CamMoeCombineNormalTilingFunc/CheckAttrs/CheckTensorShape/SetHCommCfg | Info88/外壳1176/SDK64+512+512 | csrc/deepep/ops2/op_kernel/cam_moe_combine_normal.cpp::cam_moe_combine_normal→CamMoeCombineNormalMultiRound | csrc/deepep/ops2/op_kernel/cam_moe_combine_normal_multi_round.h；moe_distribute_base/comm_args；SDK Hccl<AICPU> InitV2/SetCcTilingV2/GetWindowsInAddr/Finalize | build.sh→compile_ascend_proj.sh→csrc/deepep/ops2/{op_host,op_kernel}/CMakeLists.txt；OpDef ascend910b |
+| R-001 | 10000 A2 ops2；maxRound≤1；recvX/out同BF16或同FP16且公共Host检查通过 | csrc/deepep/ops2/op_host/cam_moe_combine_normal_tiling.cc::CamMoeCombineNormalTilingFunc/CheckAttrs/CheckTensorShape/SetHCommCfg | Info88/外壳1176/SDK64+512+512 | csrc/deepep/ops2/op_kernel/cam_moe_combine_normal.cpp::cam_moe_combine_normal→CamMoeCombineNormal | csrc/deepep/ops2/op_kernel/cam_moe_combine_normal.h；moe_distribute_base/comm_args；SDK Hccl\<AICPU> InitV2/SetCcTilingV2/GetWindowsInAddr/Finalize | build.sh→compile_ascend_proj.sh→csrc/deepep/ops2/{op_host,op_kernel}/CMakeLists.txt；OpDef ascend910b |
+| R-002 | 10001 A2 ops2；maxRound>1；recvX/out同BF16或同FP16且公共Host检查通过 | csrc/deepep/ops2/op_host/cam_moe_combine_normal_tiling.cc::CamMoeCombineNormalTilingFunc/CheckAttrs/CheckTensorShape/SetHCommCfg | Info88/外壳1176/SDK64+512+512 | csrc/deepep/ops2/op_kernel/cam_moe_combine_normal.cpp::cam_moe_combine_normal→CamMoeCombineNormalMultiRound | csrc/deepep/ops2/op_kernel/cam_moe_combine_normal_multi_round.h；moe_distribute_base/comm_args；SDK Hccl\<AICPU> InitV2/SetCcTilingV2/GetWindowsInAddr/Finalize | build.sh→compile_ascend_proj.sh→csrc/deepep/ops2/{op_host,op_kernel}/CMakeLists.txt；OpDef ascend910b |
 | R-003 | 13000 ops SoC A3；maxRound≤1；hybrid=false；recvX/out同BF16或同FP16且公共Host检查通过 | csrc/deepep/ops/op_host/cam_moe_combine_normal_tiling.cc::CamMoeCombineNormalTilingFunc/CheckAttrs/CheckTensorShape/SetHCommCfg | Info88/外壳1176/SDK64+512+512 | csrc/deepep/ops/op_kernel/cam_moe_combine_normal.cpp::cam_moe_combine_normal→CamMoeCombineNormal | csrc/deepep/ops/op_kernel/cam_moe_combine_normal.h；moe_distribute_base/comm_args；window_layout | build.sh→compile_ascend_proj.sh→csrc/deepep/ops/{op_host,op_kernel}/CMakeLists.txt；OpDef ascend910_93 |
 | R-004 | 13000 ops SoC A3；maxRound≤1；hybrid=true；recvX/out同BF16或同FP16且公共Host检查通过 | csrc/deepep/ops/op_host/cam_moe_combine_normal_tiling.cc::CamMoeCombineNormalTilingFunc/CheckAttrs/CheckTensorShape/SetHCommCfg | Info88/外壳1176/SDK64+512+512 | csrc/deepep/ops/op_kernel/cam_moe_combine_normal.cpp::cam_moe_combine_normal→CamMoeCombineNormal | csrc/deepep/ops/op_kernel/cam_moe_combine_normal.h；moe_distribute_base/comm_args；window_layout | build.sh→compile_ascend_proj.sh→csrc/deepep/ops/{op_host,op_kernel}/CMakeLists.txt；OpDef ascend910_93 |
 | R-005 | 13001 ops SoC A3；maxRound>1；hybrid=false；recvX/out同BF16或同FP16且公共Host检查通过 | csrc/deepep/ops/op_host/cam_moe_combine_normal_tiling.cc::CamMoeCombineNormalTilingFunc/CheckAttrs/CheckTensorShape/SetHCommCfg | Info88/外壳1176/SDK64+512+512 | csrc/deepep/ops/op_kernel/cam_moe_combine_normal.cpp::cam_moe_combine_normal→CamMoeCombineNormalMultiRound | csrc/deepep/ops/op_kernel/cam_moe_combine_normal_multi_round.h；moe_distribute_base/comm_args；window_layout | build.sh→compile_ascend_proj.sh→csrc/deepep/ops/{op_host,op_kernel}/CMakeLists.txt；OpDef ascend910_93 |
@@ -532,7 +532,7 @@ state每有效发送32B；每输出轮询读取32K B/次并清32K B，轮询次�
 | weighted sum | Cast NONE/Muls/Add/Cast RINT | BF16/FP16+F32 weight | FP32 sum→same X | 数值 | 依k顺序；不声明特殊NaN/Inf普遍保证 |
 | output | MTE3_V/Queue事件 | 本token输出 | 下一token复用 | xOut/scratch | 实际2H B；N0或core空按body早退 |
 | 阶段交接 | send PIPE_ALL→recv Reset | 各发送core | 每tokenready等待 | send/recv UB | 无独立全局send→recv barrier |
-| diagnose | SetAtomicAdd<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
+| diagnose | SetAtomicAdd\<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
 
 #### 关键实现
 
@@ -677,8 +677,8 @@ state每有效发送32B；每输出轮询读取32K B/次并清32K B，轮询次�
 | wait/clear | S_MTE2/MTE2_V/V_S/S_V/V_MTE3 | 32K状态 | Sum=8validCount后清零 | 每token每slot | invalid不等但全部Kflag被清 |
 | weighted sum | Cast NONE/Muls/Add/Cast RINT | BF16/FP16+F32 weight | FP32 sum→same X | 数值 | 依k顺序；不声明特殊NaN/Inf普遍保证 |
 | output | MTE3_V/Queue事件 | 本token输出 | 下一token复用 | xOut/scratch | 实际2H B；N0或core空按body早退 |
-| round | SetRoundStatus/WaitRoundStatus/SyncAll<true> | core0 gate；全部core尾SyncAll | 本rankcore0等所有rank后flip | 两round数据/状态区 | 源码无post前SyncAll；双区允许一round偏差，复用依后续gate+本地尾barrier |
-| diagnose | SetAtomicAdd<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
+| round | SetRoundStatus/WaitRoundStatus/SyncAll\<true> | core0 gate；全部core尾SyncAll | 本rankcore0等所有rank后flip | 两round数据/状态区 | 源码无post前SyncAll；双区允许一round偏差，复用依后续gate+本地尾barrier |
+| diagnose | SetAtomicAdd\<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
 
 #### 关键实现
 
@@ -806,7 +806,7 @@ state每有效发送32B；每输出轮询读取32K B/次并清32K B，轮询次�
 | weighted sum | Cast NONE/Muls/Add/Cast RINT | BF16/FP16+F32 weight | FP32 sum→same X | 数值 | 依k顺序；不声明特殊NaN/Inf普遍保证 |
 | output | MTE3_V/Queue事件 | 本token输出 | 下一token复用 | xOut/scratch | 实际2H B；N0或core空按body早退 |
 | 阶段交接 | send PIPE_ALL→recv Reset | 各发送core | 每tokenready等待 | send/recv UB | 无独立全局send→recv barrier |
-| diagnose | SetAtomicAdd<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
+| diagnose | SetAtomicAdd\<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
 
 #### 关键实现
 
@@ -934,7 +934,7 @@ state每有效发送32B；每输出轮询读取32K B/次并清32K B，轮询次�
 | weighted sum | Cast NONE/Muls/Add/Cast RINT | BF16/FP16+F32 weight | FP32 sum→same X | 数值 | 依k顺序；不声明特殊NaN/Inf普遍保证 |
 | output | MTE3_V/Queue事件 | 本token输出 | 下一token复用 | xOut/scratch | 实际2H B；N0或core空按body早退 |
 | 阶段交接 | send PIPE_ALL→recv Reset | 各发送core | 每tokenready等待 | send/recv UB | 无独立全局send→recv barrier |
-| diagnose | SetAtomicAdd<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
+| diagnose | SetAtomicAdd\<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
 
 #### 关键实现
 
@@ -1077,8 +1077,8 @@ state每有效发送32B；每输出轮询读取32K B/次并清32K B，轮询次�
 | wait/clear | S_MTE2/MTE2_V/V_S/S_V/V_MTE3 | 32K状态 | Sum=8validCount后清零 | 每token每slot | invalid不等但全部Kflag被清 |
 | weighted sum | Cast NONE/Muls/Add/Cast RINT | BF16/FP16+F32 weight | FP32 sum→same X | 数值 | 依k顺序；不声明特殊NaN/Inf普遍保证 |
 | output | MTE3_V/Queue事件 | 本token输出 | 下一token复用 | xOut/scratch | 实际2H B；N0或core空按body早退 |
-| round | SetRoundStatus/WaitRoundStatus/SyncAll<true> | core0 gate；全部core尾SyncAll | 本rankcore0等所有rank后flip | 两round数据/状态区 | 源码无post前SyncAll；双区允许一round偏差，复用依后续gate+本地尾barrier |
-| diagnose | SetAtomicAdd<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
+| round | SetRoundStatus/WaitRoundStatus/SyncAll\<true> | core0 gate；全部core尾SyncAll | 本rankcore0等所有rank后flip | 两round数据/状态区 | 源码无post前SyncAll；双区允许一round偏差，复用依后续gate+本地尾barrier |
+| diagnose | SetAtomicAdd\<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
 
 #### 关键实现
 
@@ -1221,8 +1221,8 @@ state每有效发送32B；每输出轮询读取32K B/次并清32K B，轮询次�
 | wait/clear | S_MTE2/MTE2_V/V_S/S_V/V_MTE3 | 32K状态 | Sum=8validCount后清零 | 每token每slot | invalid不等但全部Kflag被清 |
 | weighted sum | Cast NONE/Muls/Add/Cast RINT | BF16/FP16+F32 weight | FP32 sum→same X | 数值 | 依k顺序；不声明特殊NaN/Inf普遍保证 |
 | output | MTE3_V/Queue事件 | 本token输出 | 下一token复用 | xOut/scratch | 实际2H B；N0或core空按body早退 |
-| round | SetRoundStatus/WaitRoundStatus/SyncAll<true> | core0 gate；全部core尾SyncAll | 本rankcore0等所有rank后flip | 两round数据/状态区 | 源码无post前SyncAll；双区允许一round偏差，复用依后续gate+本地尾barrier |
-| diagnose | SetAtomicAdd<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
+| round | SetRoundStatus/WaitRoundStatus/SyncAll\<true> | core0 gate；全部core尾SyncAll | 本rankcore0等所有rank后flip | 两round数据/状态区 | 源码无post前SyncAll；双区允许一round偏差，复用依后续gate+本地尾barrier |
+| diagnose | SetAtomicAdd\<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
 
 #### 关键实现
 
@@ -1366,7 +1366,7 @@ state每有效发送32B；每输出轮询读取32K B/次并清32K B，轮询次�
 | SDK内存机制 | [sdk:impl/basic_api/kernel_tpipe_impl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/impl/basic_api/kernel_tpipe_impl.h) | TPipe::InitBuffer/Reset | 32B对齐、pool与句柄递增、Reset生命周期 |
 | SDK版本 | [sdk:version.cmake](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/version.cmake) | ASCENDC_VERSION | 固定9.1.0 |
 | SDK公开地址契约 | [sdk:docs/api/SIMD-API/高阶API/HCCL通信类/HCCL-Kernel侧接口/GetWindowsInAddr.md](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/docs/api/SIMD-API/高阶API/HCCL通信类/HCCL-Kernel侧接口/GetWindowsInAddr.md) | GetWindowsInAddr | rank非法返回nullptr |
-| SDK接口 | [sdk:include/adv_api/hccl/hccl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/include/adv_api/hccl/hccl.h) | Hccl<AICPU> | 默认config与Finalize |
+| SDK接口 | [sdk:include/adv_api/hccl/hccl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/include/adv_api/hccl/hccl.h) | Hccl\<AICPU> | 默认config与Finalize |
 | SDK实现选择 | [sdk:include/adv_api/hccl/internal/hccl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/include/adv_api/hccl/internal/hccl.h) | HcclImpl | 平台实例分发 |
 | SDK AICPU client | [sdk:impl/adv_api/detail/hccl/impl/platform_v220/hccl_aicpu.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/impl/adv_api/detail/hccl/impl/platform_v220/hccl_aicpu.h) | InitV2/GetWindowsInAddr | devType/multiFlag地址映射 |
 | SDK client | [sdk:impl/adv_api/detail/hccl/common/hccl_aicpu_impl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/impl/adv_api/detail/hccl/common/hccl_aicpu_impl.h) | InitInner/Finalize/SendMsgToServer | 消息区对齐、finalize控制与等待 |

@@ -101,18 +101,18 @@ platforms:
 
 # 性能优化策略：UpdateMask 计数器作用域与 POST_DECREMENT 跨块语义
 
-单一优化点：UpdateMask<T>(sreg) 为 POST_DECREMENT 语义：返回 min(sreg, VL) 的逐块有效 lane 掩码后原地递减。掩码计数器 sreg 的声明/初始化位置决定跨块行为——若被移入逐块循环，非 BLK 整数倍的末块会得到全 lane 掩码，StoreAlign 越界写 UB 且尾 lane 残留垃圾，输出首尾列同时出错。
+单一优化点：UpdateMask\<T>(sreg) 为 POST_DECREMENT 语义：返回 min(sreg, VL) 的逐块有效 lane 掩码后原地递减。掩码计数器 sreg 的声明/初始化位置决定跨块行为——若被移入逐块循环，非 BLK 整数倍的末块会得到全 lane 掩码，StoreAlign 越界写 UB 且尾 lane 残留垃圾，输出首尾列同时出错。
 
 ## 1. 原理
 
 掩码计数器若设计为跨块递减（POST_DECREMENT），其状态必须跨块保留：计数器初始化为块总长度，逐块递减，末块自动得到部分尾掩码。若在每块入口重新初始化为完整 innerChunk，末块不再有部分尾掩码，任何 innerChunk%BLK!=0 的长度都必然越界。
 
-实现机制：round 2 把 uint32_t sreg{innerChunk} 从原验证版 VF 的循环外（rr 循环内、b 循环外）错误移入逐块 b 循环（arg_max_impl.h:132/182/224）。每块 sreg=innerChunk>=64 时 UpdateMask 恒返回 64 lane 全掩码；末块（case8 innerChunk=1016 末块 56 lane、case10 innerChunk=368 末块 48 lane）越过尾界：StoreAlign(maxValUb+off) 越界写 32-64B 覆写相邻 UB 缓冲，StoreAlign(maxIdxUb+off) 使 maxIdxBuf_ 尾部 lane 从未写入残留垃圾，且 maxValBuf_ 越界数据（UB 分配顺序紧邻 maxIdxBuf_ 之前）覆写 maxIdxBuf_[0..3]/[0..7] 导致输出前几列错误。修复：sreg 声明移回循环外（恢复跨块 POST_DECREMENT），或在块首显式 UpdateMask<DX>(min(innerChunk-off, BLK)) 计算逐块部分掩码；b64（BLK=32）路径须一并修复。
+实现机制：round 2 把 uint32_t sreg{innerChunk} 从原验证版 VF 的循环外（rr 循环内、b 循环外）错误移入逐块 b 循环（arg_max_impl.h:132/182/224）。每块 sreg=innerChunk>=64 时 UpdateMask 恒返回 64 lane 全掩码；末块（case8 innerChunk=1016 末块 56 lane、case10 innerChunk=368 末块 48 lane）越过尾界：StoreAlign(maxValUb+off) 越界写 32-64B 覆写相邻 UB 缓冲，StoreAlign(maxIdxUb+off) 使 maxIdxBuf_ 尾部 lane 从未写入残留垃圾，且 maxValBuf_ 越界数据（UB 分配顺序紧邻 maxIdxBuf_ 之前）覆写 maxIdxBuf_[0..3]/[0..7] 导致输出前几列错误。修复：sreg 声明移回循环外（恢复跨块 POST_DECREMENT），或在块首显式 UpdateMask\<DX>(min(innerChunk-off, BLK)) 计算逐块部分掩码；b64（BLK=32）路径须一并修复。
 
 ## 2. 性能问题模式
 
 - 优化目标：避免把逐块掩码计数器错误初始化在块内循环导致非对齐尾块越界读写 UB 的确定性正确性 bug（性能收益无法掩盖）。
-- 适用数据流：使用 UpdateMask<T>(sreg) 或等价 POST_DECREMENT 掩码计数器的 strided argmax/argmin 向量归约（dimIsLast=0、stridedMode=1 的 T2 路径）
+- 适用数据流：使用 UpdateMask\<T>(sreg) 或等价 POST_DECREMENT 掩码计数器的 strided argmax/argmin 向量归约（dimIsLast=0、stridedMode=1 的 T2 路径）
 - Feature signature：`{"bottleneck": ["tail-block-oob", "precision-mismatch", "mask-counter-scope"], "pattern": "update-mask-counter-scope", "reduce_mode": "argmax-argmin", "structure": ["vector-reduce", "mask-counter", "tail-mask"]}`
 
 ## 3. 正确性红线
@@ -131,7 +131,7 @@ platforms:
 
 适用：
 
-- 向量归约路径用 UpdateMask<T>(sreg) 或等价 POST_DECREMENT 语义的掩码计数器逐块递减
+- 向量归约路径用 UpdateMask\<T>(sreg) 或等价 POST_DECREMENT 语义的掩码计数器逐块递减
 - 归约轴长度 innerChunk 可能不是 BLK(64/32) 整数倍（存在非对齐尾块）
 - 输出索引/值经 StoreAlign 等全宽向量写回 UB，掩码错误会同时造成越界写与尾 lane 未写
 
@@ -150,7 +150,7 @@ platforms:
 
 ## 6. LLM 前置问题
 
-- 目标实现是否满足：向量归约路径用 UpdateMask<T>(sreg) 或等价 POST_DECREMENT 语义的掩码计数器逐块递减？
+- 目标实现是否满足：向量归约路径用 UpdateMask\<T>(sreg) 或等价 POST_DECREMENT 语义的掩码计数器逐块递减？
 - 目标实现是否满足：归约轴长度 innerChunk 可能不是 BLK(64/32) 整数倍（存在非对齐尾块）？
 - 目标实现是否满足：输出索引/值经 StoreAlign 等全宽向量写回 UB，掩码错误会同时造成越界写与尾 lane 未写？
 - 是否命中排除条件：全部 innerChunk 均为 BLK 整数倍（末块恒为全 lane 掩码），计数器作用域错误不触发？

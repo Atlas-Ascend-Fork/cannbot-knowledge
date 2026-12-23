@@ -637,7 +637,7 @@ MatmulSplitN -> nTile loop -> MatmulSplitK -> K_L1 loop -> MatmulL1 -> stepK loo
                 FIX_M ↔ M_FIX或实际unitFlag3
 ```
 
-M的前两MM特有MatmulSplitMKOuter：一次Dn2Nz载完整A scale到L1B64KiB；A scale extent align16(curM)*(He/32)B，B scale从其后开始，每个B bank相同相对offset。K_L1外循环，A数据只用slot0，B按nb&1双bank，预取nb+1的B数据及完整Kscale；B scale无padding。每K_L1内每N64块L0C从首sk初始化，执行stepK个MX Mmad后SetAtomicAdd<float>→FIX部分和→SetAtomicNone，GM必须先零。Kouter结束释放SCALE_EVENT；AIC flag2确保先前MTE3零填提交后才开始首次AtomicAdd，但没有提供下轮零填对另一AIV旧读的保护。
+M的前两MM特有MatmulSplitMKOuter：一次Dn2Nz载完整A scale到L1B64KiB；A scale extent align16(curM)*(He/32)B，B scale从其后开始，每个B bank相同相对offset。K_L1外循环，A数据只用slot0，B按nb&1双bank，预取nb+1的B数据及完整Kscale；B scale无padding。每K_L1内每N64块L0C从首sk初始化，执行stepK个MX Mmad后SetAtomicAdd\<float>→FIX部分和→SetAtomicNone，GM必须先零。Kouter结束释放SCALE_EVENT；AIC flag2确保先前MTE3零填提交后才开始首次AtomicAdd，但没有提供下轮零填对另一AIV旧读的保护。
 
 | 层级/缓冲区 | offset/地址公式 | extent/容量公式 | dtype/layout | producer | consumer | owner/lifetime | 对齐/复用 |
 |---|---|---|---|---|---|---|---|

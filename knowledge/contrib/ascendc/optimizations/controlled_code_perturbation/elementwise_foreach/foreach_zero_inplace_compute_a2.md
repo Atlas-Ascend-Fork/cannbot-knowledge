@@ -85,7 +85,7 @@ Replace scalar loop with Duplicate -> Vector utilization increases from 1e-06 to
 ## 适用条件
 
 - When initializing local tensors with constant values in Ascend C kernels
-- When using LocalTensor<T> allocations from data queues
+- When using LocalTensor\<T> allocations from data queues
 - When the initialization value is a compile-time constant (e.g., zero)
 - When operating on contiguous memory regions in ComputeAndCopyOut methods
 
@@ -199,7 +199,7 @@ Replace scalar loop with Duplicate -> Vector utilization increases from 1e-06 to
 
 - Replace scalar loops of the form 'for (int64_t i = 0; i < dataCount; ++i) { dataLocal.SetValue(i, (T)0); }' with 'Duplicate(dataLocal, (T)0, dataCount);'
 - Apply in ForeachZeroInplaceND::ComputeAndCopyOut method in op_kernel/foreach_zero_inplace.cpp
-- Ensure the tensor is properly allocated via dataQueue.AllocTensor<T>() before calling Duplicate
+- Ensure the tensor is properly allocated via dataQueue.AllocTensor\<T>() before calling Duplicate
 - Maintain the same event synchronization pattern with GetTPipePtr()->FetchEventID(HardEvent::V_MTE3)
 
 ## 检索线索

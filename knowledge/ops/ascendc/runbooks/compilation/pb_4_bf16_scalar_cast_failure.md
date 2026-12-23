@@ -18,7 +18,7 @@ aliases: ["PB-4"]
 > 原 OKF v1 卡号：**PB-4**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - static_cast<float>(bf16_var) produces wrong values in scalar context
+> - static_cast\<float>(bf16_var) produces wrong values in scalar context
 
 ## 适用场景
 

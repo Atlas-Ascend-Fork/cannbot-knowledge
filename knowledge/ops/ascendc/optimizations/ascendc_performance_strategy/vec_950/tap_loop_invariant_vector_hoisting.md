@@ -129,7 +129,7 @@ platforms:
 
 这类 kernel 的标量管成本有两层：一是逐 tap 的标量发射次数本身，二是每次发射携带的向量构造工作（下标、掩码、夹取、Select）。不变量只在 (W,kW,sW,pW,chunkStart,lanes) 上变化，而这个元组的取值数等于 chunk 数乘以行数，远小于 tap 调用次数（每次调用乘以 kD*kH）。把它们提到 tap 循环之外、以寄存器常驻形式复用，等于把 O(rows x taps x chunks) 次构造降为 O(rows x chunks) 次，tap 体收缩为纯数据路径。为什么必须编译期特化而不是运行期守卫展开：守卫展开会在循环内引入额外的 vec 负载（判断与路径分叉）与更长的活跃区间，寄存器压力上升，在 kW 较大的 case 上反而把 vec 管拖慢——这与既有卡 covh-init-precompute-ub-resident 的区别就在这里：那张卡把不变量提升为 Init 期一次生成、整 kernel 生存期的 UB 常驻表（存储类为 UB、生存期为整个 kernel、有容量守卫）；本机制的不变量是寄存器常驻、生存期仅为一个 (row, chunk) 的 tap 循环（存储类为寄存器、无需容量守卫），因此不适用于需要跨 batch 复用的量，也不引入 UB 预算变化。
 
-实现机制：AccumulateRow 每个 (output row x valid kD*kH tap x Wout chunk) 都重建只依赖 (W,kW,sW,pW,chunkStart,lanes) 的量。新增 AvgPool3dRegImpl::AccumulateRowsHoisted<KW> 模板，per (row, chunk) 只构造一次：tap 下标基（Arange+Muls+Adds）、逐 k 夹取后的 gather 下标寄存器 g0..g3（Move+Maxs+Mins）、逐 k 有效性掩码 m0..m3（2x CompareScalar+And）、zero 寄存器与零初始化累加器；tap 循环体因此只剩 KW x (Gather+Select+Add)，累加器留在寄存器，chunk 末一次 StoreAlign。实现的关键另一半是编译期 kW 模板特化：ComputeRow 用 switch(kW){1,2,3,4} 分派，避免逐 tap 运行期分支并让寄存器活跃集精确；kW>4 保留原 AccumulateRow + ResetAccumulator 遗留路径。数值上与 champion 位级相同（同 gather 下标、同掩码、同 zero、同 tap/k 访问顺序、同除数路径）。
+实现机制：AccumulateRow 每个 (output row x valid kD*kH tap x Wout chunk) 都重建只依赖 (W,kW,sW,pW,chunkStart,lanes) 的量。新增 AvgPool3dRegImpl::AccumulateRowsHoisted\<KW> 模板，per (row, chunk) 只构造一次：tap 下标基（Arange+Muls+Adds）、逐 k 夹取后的 gather 下标寄存器 g0..g3（Move+Maxs+Mins）、逐 k 有效性掩码 m0..m3（2x CompareScalar+And）、zero 寄存器与零初始化累加器；tap 循环体因此只剩 KW x (Gather+Select+Add)，累加器留在寄存器，chunk 末一次 StoreAlign。实现的关键另一半是编译期 kW 模板特化：ComputeRow 用 switch(kW){1,2,3,4} 分派，避免逐 tap 运行期分支并让寄存器活跃集精确；kW>4 保留原 AccumulateRow + ResetAccumulator 遗留路径。数值上与 champion 位级相同（同 gather 下标、同掩码、同 zero、同 tap/k 访问顺序、同除数路径）。
 
 ## 2. 性能问题模式
 
@@ -147,7 +147,7 @@ platforms:
 
 资源与硬件约束：
 
-- kW 必须走编译期模板特化（ComputeRow 的 switch(kW){1,2,3,4} 分派到 AccumulateRowsHoisted<KW>），不得用运行期守卫展开——round_01 的运行期守卫版本在 kW=4 case 上因额外 vec 负载与寄存器压力回退（case3 +6.5%、case20 +4.0%）并在该方向内回滚
+- kW 必须走编译期模板特化（ComputeRow 的 switch(kW){1,2,3,4} 分派到 AccumulateRowsHoisted\<KW>），不得用运行期守卫展开——round_01 的运行期守卫版本在 kW=4 case 上因额外 vec 负载与寄存器压力回退（case3 +6.5%、case20 +4.0%）并在该方向内回滚
 - kW>4 保留原 AccumulateRow + ResetAccumulator 遗留路径，特化只覆盖有界的取值域（本 run 1..4）
 - 可外提的量必须是 (W,kW,sW,pW,chunkStart,lanes) 的函数（每 chunk 构造一次）；随 tap/k 变化的量不得外提，否则不再是同一计算结果
 - gather 下标、有效性掩码、zero 寄存器、tap/k 访问顺序与除数路径必须全部不变，否则位级一致性不成立
@@ -171,7 +171,7 @@ platforms:
 
 ## 5. 实施步骤
 
-1. 在 AvgPool3dRegImpl 增加 AccumulateRowsHoisted<KW> 模板：每 (row, chunk) 只构造一次 tap 下标基（Arange+Muls+Adds）、逐 k 夹取后的 gather 下标寄存器 g0..g3（Move+Maxs+Mins）、逐 k 有效性掩码 m0..m3（2x CompareScalar+And）、zero 寄存器与零初始化累加器
+1. 在 AvgPool3dRegImpl 增加 AccumulateRowsHoisted\<KW> 模板：每 (row, chunk) 只构造一次 tap 下标基（Arange+Muls+Adds）、逐 k 夹取后的 gather 下标寄存器 g0..g3（Move+Maxs+Mins）、逐 k 有效性掩码 m0..m3（2x CompareScalar+And）、zero 寄存器与零初始化累加器
 2. 把 tap 循环体收缩为 KW x (Gather+Select+Add)，累加器保持寄存器常驻，chunk 末只做一次 StoreAlign
 3. ComputeRow 用 switch(kW){1,2,3,4} 分派到编译期特化（无逐 tap 运行期分支，寄存器活跃集精确）；kW>4 保留原 AccumulateRow + ResetAccumulator
 4. 保持 gather 下标、掩码、zero、tap/k 访问顺序与除数路径不变，用逐 case MERE/MARE 与冻结基线逐字节一致来验证位级相同

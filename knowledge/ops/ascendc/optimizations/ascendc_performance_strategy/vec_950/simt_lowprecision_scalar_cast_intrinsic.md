@@ -118,7 +118,7 @@ platforms:
 
 编译器在 SIMT 上下文中对低精度标量执行 C++ 转换时可能不生成正确的数值转换，而生成恒等或错误路径；显式 intrinsic 把转换语义固定到平台定义的操作上，使结果可预测。
 
-实现机制：__simt_vf__ 内 static_cast<float>(half) 实测产生 0；必须使用 __half2float / __bfloat162float 显式转换。
+实现机制：__simt_vf__ 内 static_cast\<float>(half) 实测产生 0；必须使用 __half2float / __bfloat162float 显式转换。
 
 ## 2. 性能问题模式
 

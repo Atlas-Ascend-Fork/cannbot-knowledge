@@ -479,11 +479,11 @@ This CAND captures the **workflow shape** — what artifacts to produce per phas
 
 **KB-carveout discipline** (per CLAUDE.md §V3.x): patterns + parameter values only. No verbatim source. The dispatched agent operates under that constraint; verify by checking returned content doesn't contain large code blocks.
 
-**Output artifact**: 1-N "CAND-<op>-<aspect>" entries each with "CANN's approach / ours / measured gap / open-question" structure.
+**Output artifact**: 1-N "CAND-\<op>-\<aspect>" entries each with "CANN's approach / ours / measured gap / open-question" structure.
 
 **Worked example anchor**: PR #106 used CANN-source agent to find the `SetOrgShape` 5-arg variant for layout-aware strided GM loads. PR #109 used a second agent to find the s1/s2 double-tiling nesting. PR #110 used a third agent for the 5-delta perf comparison (L0C residency / fp32 buf / tile sel / fused-stage / single-launch).
 
-#### Phase 3 — 5-delta perf-comparison schema authoring (CAND-<OP>-MULTI-LAUNCH-PERF-GAP)
+#### Phase 3 — 5-delta perf-comparison schema authoring (CAND-\<OP>-MULTI-LAUNCH-PERF-GAP)
 
 **Goal**: after Phase 2's CANN reads surface 3-5 structural design choices, codify them as a single CAND entry with concrete per-delta breakdown.
 
@@ -503,7 +503,7 @@ This CAND captures the **workflow shape** — what artifacts to produce per phas
 
 **Risk-ordered adoption sequence**: #2 + #3 first (LOW risk, structural-only, ~3h combined) → #4 (MEDIUM risk, reorder/fusion, ~3h) → #1 + #5 together (HIGH risk, requires single-launch + Pattern C falsification probe, ~8h).
 
-**Output artifact**: one CAND-<OP>-MULTI-LAUNCH-PERF-GAP entry in `patterns/unverified/candidates.md` with all 5 deltas filled in.
+**Output artifact**: one CAND-\<OP>-MULTI-LAUNCH-PERF-GAP entry in `patterns/unverified/candidates.md` with all 5 deltas filled in.
 
 **Worked example anchor**: CAND-FA-MULTI-LAUNCH-PERF-GAP (PR #110) is the canonical instance for FA.
 
@@ -516,7 +516,7 @@ This CAND captures the **workflow shape** — what artifacts to produce per phas
 2. Run full correctness sweep (regression check across all previously-PASSing shapes)
 3. Measure perf vs CANN on the same shape grid
 4. Compute "actual_gain / predicted_gain" — calibration data
-5. Update CAND-<OP>-MULTI-LAUNCH-PERF-GAP's §N with "MEASURED: predicted X, got Y. Reason for delta:..." (per OL-175 "failure knowledge is KB-valuable")
+5. Update CAND-\<OP>-MULTI-LAUNCH-PERF-GAP's §N with "MEASURED: predicted X, got Y. Reason for delta:..." (per OL-175 "failure knowledge is KB-valuable")
 
 **Critical discipline**: if a delta MISSES its predicted gain, codify WHY — that's where the real KB value compounds. PR #114's S=1024 plateau (Δ#4 didn't move S=1024 despite +25% on smaller S) is the canonical "calibration finding" — surfaced that dO_part GM round-trip becomes its own bottleneck at large S, confirming Δ#1 (L0C residency) as the larger lever.
 
@@ -547,7 +547,7 @@ This CAND captures the **workflow shape** — what artifacts to produce per phas
 #### Compound output: workflow → next-iter speedup
 
 Iteration N benefits from prior iterations on different ops:
-- CAND-<OP>-MULTI-LAUNCH-PERF-GAP from prior op → schema template for new op's CAND (same 5-delta structure)
+- CAND-\<OP>-MULTI-LAUNCH-PERF-GAP from prior op → schema template for new op's CAND (same 5-delta structure)
 - Pattern C probe result from prior op → known whether V220 single-launch is feasible → skip probe if already falsified
 - CAND-NO-CHEAT-AUDIT-CHECKLIST → pre-DONE audit for new op
 - OL-175 framing discipline → honest scoreboards prevent reward-hacking in new op's PRs
@@ -563,6 +563,6 @@ After this CAND lands + 2-3 different op-class iterations validate the schema, p
 - **PR #110 / #112 / #114** (worked examples: Phase 3 / 4 / 4-with-calibration)
 - **CLAUDE.md V3.x CANN-learn carve-out** (Phase 2 source-read authorization)
 
-**Promotion path**: candidate to OL once 2+ different L4 op-classes use this workflow successfully (each producing their own CAND-<OP>-MULTI-LAUNCH-PERF-GAP). FA is the first; need at least one more (target: MoE finalize OR fused norm + activation + quant) to validate generalizability.
+**Promotion path**: candidate to OL once 2+ different L4 op-classes use this workflow successfully (each producing their own CAND-\<OP>-MULTI-LAUNCH-PERF-GAP). FA is the first; need at least one more (target: MoE finalize OR fused norm + activation + quant) to validate generalizability.
 
 <!-- 迁移自 porter kb/target/ascendc/patterns/unverified/candidates.md（CAND-OPAQUE-STRUCT-RUNTIME-VERIFY，convert_cand_to_okf.py）。status=stub 未验证,待复现后 promote。 -->

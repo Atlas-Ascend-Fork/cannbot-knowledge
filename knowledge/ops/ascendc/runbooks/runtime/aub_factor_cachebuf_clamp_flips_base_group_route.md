@@ -59,8 +59,8 @@ B 进入链路的路径：B ↑ → rLoopCntTotal ↑ → FindNearestPower2(rLoo
 
 - 工具链：CANN 9.0.0-beta.2，GCC 13.3.0，python3 3.12.9 + torch 2.7.1+cpu（数据生成侧）。
 - 目标平台：ascend950（实机 ACLNN 运行）。
-- 目录布局：operators/<pkg>/{op_host/arch35, op_kernel/arch35, tests/aclnn}。
-- 相关文件（与事件流实际读写一一对应）：op_host/arch35/<op>_tiling_arch35.cpp/.h（因子与钳制环、ctx 结构）、tests/aclnn/st_cases_branch1.json（P3/G5 的钳制注记）、tests/aclnn/{gen_st_oracle.py, test_aclnn.cpp}（探针数据与实跑）、/tmp 临时探针清单（PRB-N2）。
+- 目录布局：operators/\<pkg>/{op_host/arch35, op_kernel/arch35, tests/aclnn}。
+- 相关文件（与事件流实际读写一一对应）：op_host/arch35/\<op>_tiling_arch35.cpp/.h（因子与钳制环、ctx 结构）、tests/aclnn/st_cases_branch1.json（P3/G5 的钳制注记）、tests/aclnn/{gen_st_oracle.py, test_aclnn.cpp}（探针数据与实跑）、/tmp 临时探针清单（PRB-N2）。
 
 ## 完整代码
 

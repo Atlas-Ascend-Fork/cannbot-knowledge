@@ -47,12 +47,12 @@ platforms: []
 
 配套的可执行样例如下：
 
-- [AIV/AIC环形消息队列通信C API样例](https://gitcode.com/cann/asc-devkit/tree/639b2b5c1031188107d23d785d52b935f1b4f13b/examples/02_simd_c_api/05_best_practices/03_fusion_compute/ssbuf_aiv_aic_comm)：使用C API实现两条AIV到AIC的消息队列，也是当前章节采用的完整样例。
-- [AIV/AIC环形消息队列通信](https://gitcode.com/cann/asc-devkit/tree/639b2b5c1031188107d23d785d52b935f1b4f13b/examples/01_simd_cpp_api/05_best_practices/03_fusion_compute/ssbuf_aiv_aic_comm)：使用基础API实现两条AIV到AIC的消息队列。
+- [AIV/AIC环形消息队列通信C API样例](https://gitcode.com/cann/asc-devkit/tree/74032bd616919bc1e506a1a8ebfb35e46cd0f51b/examples/02_simd_c_api/05_best_practices/03_fusion_compute/ssbuf_aiv_aic_comm)：使用C API实现两条AIV到AIC的消息队列，也是当前章节采用的完整样例。
+- [AIV/AIC环形消息队列通信](https://gitcode.com/cann/asc-devkit/tree/74032bd616919bc1e506a1a8ebfb35e46cd0f51b/examples/01_simd_cpp_api/05_best_practices/03_fusion_compute/ssbuf_aiv_aic_comm)：使用基础API实现两条AIV到AIC的消息队列。
 
 下文以基于SSBuffer的AIV/AIC通信算子为例，介绍显式SSBuffer通信的设计和实现过程。该核函数使用[`__mix__(1, 2)`执行空间限定符](../../../../programming_guide/language_extension/simd_builtin_keywords.md#section1074418132518)，表示核函数（Kernel）启动的Cube核和Vector核的配比。每个AIV通过自己的环形消息队列发送12条消息；AIC读取消息，校验功能号、发送方、序号和校验值，并将消息字段及校验结果写入GM；Host侧逐条校验24个结果中的`valid`、`sender`、`sequence`、`value`和`checksum`字段。
 
-算子的设计过程分为**算子分析、数据流分析、SSBuffer空间规划、通信规则设计、算子实现**五部分。完整代码请参考[SSBuffer AIV/AIC通信C API样例](https://gitcode.com/cann/asc-devkit/tree/639b2b5c1031188107d23d785d52b935f1b4f13b/examples/02_simd_c_api/05_best_practices/03_fusion_compute/ssbuf_aiv_aic_comm)。
+算子的设计过程分为**算子分析、数据流分析、SSBuffer空间规划、通信规则设计、算子实现**五部分。完整代码请参考[SSBuffer AIV/AIC通信C API样例](https://gitcode.com/cann/asc-devkit/tree/74032bd616919bc1e506a1a8ebfb35e46cd0f51b/examples/02_simd_c_api/05_best_practices/03_fusion_compute/ssbuf_aiv_aic_comm)。
 
 ## 算子分析
 

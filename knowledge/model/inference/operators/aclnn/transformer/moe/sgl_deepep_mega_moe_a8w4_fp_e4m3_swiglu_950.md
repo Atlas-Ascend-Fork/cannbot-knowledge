@@ -651,7 +651,7 @@ BatchHandle为Device局部对象：channelHandle、SqContext、CqContext、Batch
 
 AIV0 Prologue先预装两个K半片，随后每K256分两次K128加载。packed UB四槽为0/16/32/48KiB，各16KiB；W8 UB以64KiB为base、四槽起点相隔256B，布局InnerStride1024B使四路输出交织，全部W8 backing占128KiB，总高水位192KiB≤248KiB。每半片等待MTE2→V，ShiftW4ToW8后归还V→MTE2 credit，先提交下一半片GM load再发当前MTE3；首半片等待AIC归还B槽，两个半片写完才发B-ready。W1 CopyGmm1WeightConcatToUb保持原N跨度，从gate/up各取半tile，blockCount=U16(2K/32)、columnBytes=16、blockBytes=(tileN/2)*16、源步距=(N/2)*16B；W2普通C0_32 GM→UB按nibble stride除2。W8 Shift使用E2M1 SHR2/SHL4/AND0x9c，DIST_US_B8展开；CopyUB2L1Weight8Bit转入CopyPaddedUBToL1，blockCount=k1*n1、blockLen=n0*c0/32、srcGap=innerStride/32-blockLen、dstGap0。不能把strided四槽当四个连续32KiB片。
 
-AIC构造预置b个B空槽credit、a个A MTE1→MTE2 credit、两个scale credit，以及L0A的M→MTE1事件0/1、L0B事件2/3。A/scale由AIC GM→L1；B由AIV0 UB→L1。scaleK窗口始终先于对应A数据入队，只预装当前与下一窗口，防止等待第三scale槽阻塞当前消费。每K256以K128为L0步长，每个B及scaleB只装一次，复用到最多两个M128 strip；L0A/B独立32KiB双槽，scale offset=l0Offset>>4。L0C每strip起点=mOffset*A16(n)*4，最大0..256KiB，保持512B对齐；首K清零、末KUPDATE，其余KEEP；末K每strip用scalar64 Fixpipe写BF16 GM。两stage调用Init<false>保留A/B/scale/L0轮转相位，不按expert或wave重置；末尾Prologue回收b个B credit并排空四组V/MTE事件，AIC析构等待A/scale/L0 credit。
+AIC构造预置b个B空槽credit、a个A MTE1→MTE2 credit、两个scale credit，以及L0A的M→MTE1事件0/1、L0B事件2/3。A/scale由AIC GM→L1；B由AIV0 UB→L1。scaleK窗口始终先于对应A数据入队，只预装当前与下一窗口，防止等待第三scale槽阻塞当前消费。每K256以K128为L0步长，每个B及scaleB只装一次，复用到最多两个M128 strip；L0A/B独立32KiB双槽，scale offset=l0Offset>>4。L0C每strip起点=mOffset*A16(n)*4，最大0..256KiB，保持512B对齐；首K清零、末KUPDATE，其余KEEP；末K每strip用scalar64 Fixpipe写BF16 GM。两stage调用Init\<false>保留A/B/scale/L0轮转相位，不按expert或wave重置；末尾Prologue回收b个B credit并排空四组V/MTE事件，AIC析构等待A/scale/L0 credit。
 
 GMM1→激活始终走GM：AIC FIX ready8+16=24，AIV1 MTE2等待本地8；AIV1完成BF16→FP32 SwiGLU→BF16→MX E4及GM写回后发credit9，AIC PIPE_S等待25。最多15个pending，主流程尾EndSync排空；AIV1每tile只使用0..128KiB输入，不访问第二raw槽，不能套用A8W8双raw槽262144B预算冲突。其slot内激活/quant/scale/scratch复用最大约101KiB，仍在输入128KiB区内。激活完成按N tile原子增加每256行group的64B activationReady；GMM2等ceil(N/256)。MTE GMM2→AIV1为独立ready10/credit11（AIC26/27），先GM后MTE2 UB；NotifyCombineTileReady编译期true，但运行期sync指针和dedup bit控制是否握手，当前自动dedup仅0/2、combine关闭，指针有效。Layered改用Fix_S后的GM组counter连接Combine。
 
@@ -829,7 +829,7 @@ UB_W4_Prologue =196608B <=253952B；UB_AIV1_GMM1_input =131072B；阶段复用�
 | Device body/helper | arch35/mega_moe_wave_a8w4.h | Process/GMM波次 | startup、滚动核、B≥4096一wave GMM2延迟 |
 | Device body/helper | stage/mega_moe_token_dedup.h | FIRST/成员描述符 | 一次远端拉取、本地fanout |
 | Device body/helper | stage/mega_moe_gmm1_activation.h | RunGmm1A8W4/Gmm1ExecA8W4 | AIV0展开、AIC→GM、AIV1激活 |
-| Device body/helper | 自有blaze/gemm/block/block_mmad_mx_fp8fp4.h | BlockMmad<MatmulMxFp8Fp4DynamicKL1TailResplit> | M条带复用B、Host L1槽与scalar64 GM输出 |
+| Device body/helper | 自有blaze/gemm/block/block_mmad_mx_fp8fp4.h | BlockMmad\<MatmulMxFp8Fp4DynamicKL1TailResplit> | M条带复用B、Host L1槽与scalar64 GM输出 |
 
 
 ### Route R-002：Layered URMA
@@ -1129,7 +1129,7 @@ RoCE batch 的实际提交/回收字节与同步：固定来源没有对应实�
 | Host/Tiling producer | comm_context.cpp | UBX topology/channel mapping | 连续domain、跨域RoCE |
 | Kernel entry/router | arch35/mega_moe_apt.cpp | topo2→LayeredUbxComm | 自有Host可达路线必须保留 |
 | Device body/helper | common/mega_moe_layered_comm.h | LayeredUbxComm | 相同业务、按peer保存协议位、RoCE额外localAddr |
-| External terminal | asc-comm impl/hcomm_impl.h | Hcomm<ROCE>::MakeBatchHandle/Lock/Unlock | 明确要求UB_CTP的static_assert |
+| External terminal | asc-comm impl/hcomm_impl.h | Hcomm\<ROCE>::MakeBatchHandle/Lock/Unlock | 明确要求UB_CTP的static_assert |
 | External readable core | asc-comm hcomm_aiv_roce.h | PostSend/MakeWqe/PollCq | 仅channel版64B WQE/DB/CQ，不替代缺失batch |
 
 ## 算子特定优化
@@ -1276,7 +1276,7 @@ payload用ODR5/fence1/cqe0减少逐块CQE，最后ready改ODR6/fence1/cqe1提供
 
 #### 机制与设计原因
 
-AIV0以bit shift生成值为FP4/64的E4M3权重，AIC仍用原E8M0 scale做MX MMAD。末K的每M128 strip用0x42800000标量Fixpipe恢复64倍并写BF16 GM；保留原每元素K累加顺序，B/scaleB跨两个M strip复用。Host一份L1布局和Init<false>使GMM1、GMM2、下一expert/wave的A/B/scale相位连续，Prologue和AIC的B-ready/credit不能单边重置。
+AIV0以bit shift生成值为FP4/64的E4M3权重，AIC仍用原E8M0 scale做MX MMAD。末K的每M128 strip用0x42800000标量Fixpipe恢复64倍并写BF16 GM；保留原每元素K累加顺序，B/scaleB跨两个M strip复用。Host一份L1布局和Init\<false>使GMM1、GMM2、下一expert/wave的A/B/scale相位连续，Prologue和AIC的B-ready/credit不能单边重置。
 
 #### 迁移边界
 
@@ -1451,8 +1451,8 @@ AIV0以bit shift生成值为FP4/64的E4M3权重，AIC仍用原E8M0 scale做MX MM
 | Device/依赖/构建 | [src/legacy/ascend950/unified_platform/resource/buffer/local_ipc_rma_buffer.cc](https://gitcode.com/cann/hcomm/blob/95dd5a3f4dd78d05b32fa7a679b8d16f5b3f2cea/src/legacy/ascend950/unified_platform/resource/buffer/local_ipc_rma_buffer.cc) | local_ipc_rma_buffer.cc | 上文入口、布局、同步、量化或明确边界 |
 | Device/依赖/构建 | [src/legacy/ascend950/unified_platform/resource/buffer/exchange_ipc_buffer_dto.h](https://gitcode.com/cann/hcomm/blob/95dd5a3f4dd78d05b32fa7a679b8d16f5b3f2cea/src/legacy/ascend950/unified_platform/resource/buffer/exchange_ipc_buffer_dto.h) | exchange_ipc_buffer_dto | 上文入口、布局、同步、量化或明确边界 |
 | Device/依赖/构建 | [src/legacy/ascend950/unified_platform/resource/mem/user_remote_mem_getter.h](https://gitcode.com/cann/hcomm/blob/95dd5a3f4dd78d05b32fa7a679b8d16f5b3f2cea/src/legacy/ascend950/unified_platform/resource/mem/user_remote_mem_getter.h) | user_remote_mem_getter | 上文入口、布局、同步、量化或明确边界 |
-| Device/依赖/构建 | [mc2/mega_moe/op_kernel/arch35_92/blaze/gemm/block/block_mmad_mx_fp8fp4.h](https://gitcode.com/cann/ops-transformer/blob/e7da18105f08b06e01ef0fff78f439098d483746/mc2/mega_moe/op_kernel/arch35_92/blaze/gemm/block/block_mmad_mx_fp8fp4.h) | BlockMmad<MatmulMxFp8Fp4DynamicKL1TailResplit> | 上文入口、布局、同步、量化或明确边界 |
-| Device/依赖/构建 | [mc2/mega_moe/op_kernel/arch35_92/blaze/prologue/block_prologue_mx_fp8fp4.h](https://gitcode.com/cann/ops-transformer/blob/e7da18105f08b06e01ef0fff78f439098d483746/mc2/mega_moe/op_kernel/arch35_92/blaze/prologue/block_prologue_mx_fp8fp4.h) | BlockPrologue<MatmulMxFp8Fp4DynamicKL1TailResplit> | 上文入口、布局、同步、量化或明确边界 |
+| Device/依赖/构建 | [mc2/mega_moe/op_kernel/arch35_92/blaze/gemm/block/block_mmad_mx_fp8fp4.h](https://gitcode.com/cann/ops-transformer/blob/e7da18105f08b06e01ef0fff78f439098d483746/mc2/mega_moe/op_kernel/arch35_92/blaze/gemm/block/block_mmad_mx_fp8fp4.h) | BlockMmad\<MatmulMxFp8Fp4DynamicKL1TailResplit> | 上文入口、布局、同步、量化或明确边界 |
+| Device/依赖/构建 | [mc2/mega_moe/op_kernel/arch35_92/blaze/prologue/block_prologue_mx_fp8fp4.h](https://gitcode.com/cann/ops-transformer/blob/e7da18105f08b06e01ef0fff78f439098d483746/mc2/mega_moe/op_kernel/arch35_92/blaze/prologue/block_prologue_mx_fp8fp4.h) | BlockPrologue\<MatmulMxFp8Fp4DynamicKL1TailResplit> | 上文入口、布局、同步、量化或明确边界 |
 | Device/依赖/构建 | [mc2/mega_moe/op_kernel/arch35_92/blaze/gemm/policy/dispatch_policy_mega_moe.h](https://gitcode.com/cann/ops-transformer/blob/e7da18105f08b06e01ef0fff78f439098d483746/mc2/mega_moe/op_kernel/arch35_92/blaze/gemm/policy/dispatch_policy_mega_moe.h) | dispatch_policy_mega_moe | 上文入口、布局、同步、量化或明确边界 |
 | Device/依赖/构建 | [mc2/mega_moe/op_kernel/arch35_92/blaze/gemm/utils/common_utils_mega_moe.h](https://gitcode.com/cann/ops-transformer/blob/e7da18105f08b06e01ef0fff78f439098d483746/mc2/mega_moe/op_kernel/arch35_92/blaze/gemm/utils/common_utils_mega_moe.h) | common_utils_mega_moe | 上文入口、布局、同步、量化或明确边界 |
 | Device/依赖/构建 | [include/blaze/gemm/utils/layout_struct.h](https://atomgit.com/cann/ops-tensor/blob/fe1d9908c4eaff2943a3b6cea9c2467b8c427f18/include/blaze/gemm/utils/layout_struct.h) | layout_struct | 上文入口、布局、同步、量化或明确边界 |

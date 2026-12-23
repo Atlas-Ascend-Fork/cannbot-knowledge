@@ -14,7 +14,7 @@ platforms: ["950"]
 
 ## 现象
 
-为自定义算子包跑 TTK 白盒（`python -m ttk kernel -i whitebox_all.csv --plugin golden_plugin.py ...`），工作目录在测试目录（operators/<Package>/tests/whitebox/branch-0/ttk/）。清掉 .ttk 失败缓存后，单用例仍失败：
+为自定义算子包跑 TTK 白盒（`python -m ttk kernel -i whitebox_all.csv --plugin golden_plugin.py ...`），工作目录在测试目录（operators/\<Package>/tests/whitebox/branch-0/ttk/）。清掉 .ttk 失败缓存后，单用例仍失败：
 
 ```
 [ERROR] [<用例名> OnDynCompilation] [dynamic_compilation.py:182]: Dyn operator dyn_op_<用例名> build artifacts not found
@@ -47,7 +47,7 @@ mkdir -p /tmp/ascendc_build_log
 find <仓库根> -name "<dyn_op名>.*" 2>/dev/null
 ```
 
-3. 原始观测：产物出现在**运行目录**的 ./kernel_meta/（如 operators/<Package>/tests/whitebox/branch-0/ttk/kernel_meta/dyn_op_*.json），TTK 查找路径为 <TTK根>/kernel_meta（ttk/utilities/classes.py: `self.kernel_meta = os.path.join(self.root_path, "kernel_meta")`，root_path 为 TTK 安装根的三级上级目录）。
+3. 原始观测：产物出现在**运行目录**的 ./kernel_meta/（如 operators/\<Package>/tests/whitebox/branch-0/ttk/kernel_meta/dyn_op_*.json），TTK 查找路径为 <TTK根>/kernel_meta（ttk/utilities/classes.py: `self.kernel_meta = os.path.join(self.root_path, "kernel_meta")`，root_path 为 TTK 安装根的三级上级目录）。
 4. 解释：TBE 编译侧以 CWD 相对 `./kernel_meta/` 写产物，TTK 侧按安装根绝对路径读产物，两边不一致 → FileNotFoundError → BUILD_LOST。kernel_meta 是隐藏 switch，无 CLI/配置入口。
 
 ## 根因

@@ -38,7 +38,7 @@ hivm.hir.fixpipe {dma_mode = #hivm.dma_mode<nz2nd>} ins(...) outs(...)
 | `src` | AnyShaped | 源缓冲区（L0C，地址空间 `cc`） |
 | `dst` | AnyShaped | 目标（GM/UB/L1；dst=UB 仅 Ascend950） |
 | `quant_scale` | AnyFloat | 量化缩放因子，仅 QF322F32_PRE 模式使用 |
-| `unit_flag_cond` / `unit_flag_mode` | Variadic<I1>/UnitFlagArrayAttr | Unit-flag 模式，用于循环至少执行一次的依赖场景 |
+| `unit_flag_cond` / `unit_flag_mode` | Variadic\<I1>/UnitFlagArrayAttr | Unit-flag 模式，用于循环至少执行一次的依赖场景 |
 
 ## 属性枚举
 

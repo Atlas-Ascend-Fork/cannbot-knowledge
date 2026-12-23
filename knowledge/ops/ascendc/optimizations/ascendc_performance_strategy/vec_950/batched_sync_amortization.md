@@ -199,7 +199,7 @@ platforms:
 - Related anti-patterns：per-row-pipebarrier-sync
 
 - strategy-unsorted-segment-sum-20260820-uss-004（status=accepted, case=5, speedup=3.8）
-- ksearch-rms-norm-<run-id>（status=accepted, case=baseline-anchor, speedup=2.62）
+- ksearch-rms-norm-\<run-id>（status=accepted, case=baseline-anchor, speedup=2.62）
 
 ## 检索卡（短卡）
 

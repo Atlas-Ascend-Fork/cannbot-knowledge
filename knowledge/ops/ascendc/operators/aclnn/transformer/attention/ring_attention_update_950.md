@@ -600,7 +600,7 @@ ND小时用额外8S字节将BNS8 gather后的权重重排为Seq*N顺序，使att
 | 对比维度 | R-001 SBH | R-002 Softmax-TND | R-003 TND单Seq | R-004 TND多Seq | 设计选择依据 |
 |---|---|---|---|---|---|
 | 命中条件/优先级 | SBH | TND+TND | TND+3D BNS8线性化,seq=1 | TND+3D BNS8线性化,seq>1 | layout/UB |
-| 模板与 dtype | SBH<T> | SoftmaxTND<T> | TND<T> | 同左 | binary dtype宏 |
+| 模板与 dtype | SBH\<T> | SoftmaxTND\<T> | TND\<T> | 同左 | binary dtype宏 |
 | 循环与分核 | BN/S/D | TN/D | T/N/D | T/Seq全ND | 连续性 |
 | Queue/TBuf/寄存器 | 6Q+2B+reg | 同 | 同 | 6Q+4B+reg | 重排需求 |
 | UB 总占用与复用 | 6Ae+56S | 同 | 同 | 6Ae+64S | 条件buffer |

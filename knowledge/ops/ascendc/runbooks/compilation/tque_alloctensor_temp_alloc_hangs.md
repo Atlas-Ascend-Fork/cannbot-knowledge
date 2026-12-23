@@ -57,7 +57,7 @@ shell tool terminated command after exceeding timeout 600000 ms. ...
 
 ## 根因
 
-机制未完全明确（无 plog/硬件级证据）。经验结论：`TQue::AllocTensor/FreeTensor` 是流水线队列管理语义（与 EnQue/DeQue 的事件配对），在 Compute 内对同一个（甚至独立的）VECIN 队列做"DeQue 输入之后再 AllocTensor 若干次当临时、再 FreeTensor"的用法会让 kernel 挂起（疑似队列事件等待死锁——depth 2 与独立队列仍挂起说明不是槽位耗尽）；`TBuf` 才是通用临时内存的正确抽象（静态划分，一次 InitBuffer，Get<T>() 随取）。
+机制未完全明确（无 plog/硬件级证据）。经验结论：`TQue::AllocTensor/FreeTensor` 是流水线队列管理语义（与 EnQue/DeQue 的事件配对），在 Compute 内对同一个（甚至独立的）VECIN 队列做"DeQue 输入之后再 AllocTensor 若干次当临时、再 FreeTensor"的用法会让 kernel 挂起（疑似队列事件等待死锁——depth 2 与独立队列仍挂起说明不是槽位耗尽）；`TBuf` 才是通用临时内存的正确抽象（静态划分，一次 InitBuffer，Get\<T>() 随取）。
 
 ## 判别方法
 

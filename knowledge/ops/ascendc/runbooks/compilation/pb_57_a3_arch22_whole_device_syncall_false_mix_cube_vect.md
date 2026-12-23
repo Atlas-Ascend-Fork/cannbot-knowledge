@@ -18,7 +18,7 @@ aliases: ["PB-57", "KERNEL_TYPE_MIX_AIC_1_1"]
 > 原 OKF v1 卡号：**PB-57**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - a MIX (cube+vector) kernel that uses whole-device SyncAll<false>() as its cross-core barrier and emits NO task-type macro hangs at torch.npu.synchronize() with
+> - a MIX (cube+vector) kernel that uses whole-device SyncAll\<false>() as its cross-core barrier and emits NO task-type macro hangs at torch.npu.synchronize() with
 
 ## 适用场景
 

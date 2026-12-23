@@ -21,7 +21,7 @@ aliases: ["P-P280"]
   // host tiling func — fp64 precompute, single fp32 round, carried via tiling array
   float freqArr[256] = {0};
   for (uint64_t k = 0; k < half; ++k)
-      freqArr[k] = static_cast<float>(std::pow(10000.0, -static_cast<double>(k) / half));
+      freqArr[k] = static_cast\<float>(std::pow(10000.0, -static_cast\<double>(k) / half));
   tilingData.set_freq(freqArr);            // TILING_DATA_FIELD_DEF_ARR(float, 256, freq)
   // kernel — scalar-copy into UB once at Init, then VEC Muls/Cos/Sin on the bit-matched angle
   freq.SetValue(k, tiling->freq[k]);

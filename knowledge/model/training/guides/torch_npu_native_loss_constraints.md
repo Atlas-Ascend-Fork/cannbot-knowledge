@@ -250,7 +250,7 @@ F.multi_margin_loss在七版本页列三类产品，但未重复nn.MultiMarginLo
 
 三份手写包装都先执行对应DO_COMPATIBILITY，实际传原输入给SDK，没有在这些函数统一materialize广播后的输入或先做dtype转换。broadcast helper只调用infer_size；不能把shape推导当作底层已完成广播复制。MSE out保存广播helper结果的局部类型为IntArrayRef，本节不把这段静态语句外推成所有生命周期与shape组合已运行验证。
 
-SmoothL1前后向将double beta显式static_cast<float>为sigma，再传aclnnSmoothL1Loss/aclnnSmoothL1LossBackward；不能据Python参数外观或最终输出dtype声称保留任意double beta精度。这里没有额外beta==0捷径、负值完整检查或异常后重跑协议，SDK数值边界另核。
+SmoothL1前后向将double beta显式static_cast\<float>为sigma，再传aclnnSmoothL1Loss/aclnnSmoothL1LossBackward；不能据Python参数外观或最终输出dtype声称保留任意double beta精度。这里没有额外beta==0捷径、负值完整检查或异常后重跑协议，SDK数值边界另核。
 
 MSE backward由两版Schema的gen_opapi配置描述，而非本组某个不存在的MseLossBackward CPP：functional输出size为嵌套广播(grad_output,self,target)，dtype=self，exec=aclnnMseLossBackward；grad_input重载声明同一size，没有同一显式dtype配置。生成配置的通用解释见[OpPlugin适配](../../inference/guides/optimization/torch_npu/torch_npu_opplugin_adaptation.md)，本卡没有执行生成器或据配置推导完整反向支持。
 

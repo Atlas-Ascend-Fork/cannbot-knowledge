@@ -24,7 +24,7 @@ platforms: [a2, a3]
 value[i0, i1, ..., in] = offset + Σ_k (i_k * strides[k])
 ```
 
-- `offset`（Optional<Index>，默认 0）；`strides`（Variadic<Index>，≥1，个数应等于 rank）。
+- `offset`（Optional\<Index>，默认 0）；`strides`（Variadic\<Index>，≥1，个数应等于 rank）。
 - 类型：I16, I32, F16, F32, I64；rank ≤ 3。
 - 降级 → `hfusion.arange`。
 

@@ -21,8 +21,8 @@ platforms:
 
 > **来源：A5 自由探索实测（linear_permute_sigmoid_mul，2026-09-17；linear，2026-09-16，107 裸机）**
 > direction_key: `v0-transpose-n-tile-redundancy::m-major-chunk-strip-hoist::v0-producer-task-mapping`（实例一）；`mte2-a-operand-traffic::a-ring-rowblock-dedup::v0-c0-ring-layout`（实例二）
-> 证据：<AOA_ROOT>/campaigns/linear-permute-sigmoid-mul-kb-a5-107-20260917-opencode/framework/aoa_out/linear_permute_sigmoid_mul_custom/loop_<run-id>/explore/direction_001/
->       <AOA_ROOT>/campaigns/task-0195-linear-a5-107-20260916-opencode/framework/aoa_out/linear/loop_<run-id>/explore/direction_002/
+> 证据：<AOA_ROOT>/campaigns/linear-permute-sigmoid-mul-kb-a5-107-20260917-opencode/framework/aoa_out/linear_permute_sigmoid_mul_custom/loop_\<run-id>/explore/direction_001/
+>       <AOA_ROOT>/campaigns/task-0195-linear-a5-107-20260916-opencode/framework/aoa_out/linear/loop_\<run-id>/explore/direction_002/
 > 实测：实例一 1.3328 x（geomean 54.292→40.736us，matmul 重 case 4.1~5.5x，C=512 档 2.7x）25/25；实例二 1.1030 x（geomean 15.8702→14.3886us，4 个 gridN≥8 大 case 1.54~1.83x，gridN=1 小 case 落在噪声带 0.982~1.006）22/22 且逐 case 指标与基线完全一致。
 
 ## 原理

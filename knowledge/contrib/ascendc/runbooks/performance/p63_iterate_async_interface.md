@@ -26,7 +26,7 @@ aliases:
 
 > 本 Playbook 为**强制流程**。采纳 P63 策略的子 agent 必须逐步执行，每步填写/验证后才能进入下一步。禁止跳步。
 >
-> P63 的核心是**在 MIX 场景中用 Iterate<false> 异步接口替代 Iterate<true> 同步接口，仅第一次发送 AIV→AIC 消息，减少核间通信开销**。
+> P63 的核心是**在 MIX 场景中用 Iterate\<false> 异步接口替代 Iterate\<true> 同步接口，仅第一次发送 AIV→AIC 消息，减少核间通信开销**。
 
 ## Step 1: 定位关键结构
 
@@ -60,7 +60,7 @@ grep -n "true|false|boolean" \
 
 ### 3A. 形态识别
 
-- **形态 α — 全异步（最常见）**：IterateAll<false>。
+- **形态 α — 全异步（最常见）**：IterateAll\<false>。
 - **形态 β — 部分异步**：首次同步，后续异步。
 
 **必须在 {NOTE_FILE} "Playbook Step 3A" 明确声明**：`form: alpha | beta | gamma`
@@ -84,7 +84,7 @@ matmulObj.Iterate<false>(cGlobal);
 
 - 需额外 workspace（singleCoreM * singleCoreN * sizeof(float)）
 - 仅 MIX 场景
-- Iterate<false> 后不能依赖同步语义
+- Iterate\<false> 后不能依赖同步语义
 
 **在 `{NOTE_FILE}` "Playbook Step 4" 中报告具体数值**（实际数值 + 是否通过）。
 ## Step 5: 编码后自检

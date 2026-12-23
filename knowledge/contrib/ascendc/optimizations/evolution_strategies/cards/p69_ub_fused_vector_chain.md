@@ -19,7 +19,7 @@ platforms:
 # P69: UB 融合连续 Vector 计算 (UB Fused Vector Chain)
 
 ## 核心思想
-多次 Vector 计算且前一次输出是后一次输入时，反例做法是每次计算后将结果从 UB 搬到 GM 再搬回 UB。正例做法是使用 TQue<VECCALC> 将中间结果暂存在 UB 上直接作为下一次计算输入，仅在首次搬入和最终搬出时访问 GM。n 次 Vector 计算从 2n 次 GM 搬运减少到 2 次。
+多次 Vector 计算且前一次输出是后一次输入时，反例做法是每次计算后将结果从 UB 搬到 GM 再搬回 UB。正例做法是使用 TQue\<VECCALC> 将中间结果暂存在 UB 上直接作为下一次计算输入，仅在首次搬入和最终搬出时访问 GM。n 次 Vector 计算从 2n 次 GM 搬运减少到 2 次。
 
 ## 代码骨架
 

@@ -859,8 +859,8 @@ mean、SSD、最终输出分为三遍 slice，统计量仅保留为 FP32 scalar�
 | selector | `norm/layer_norm_quant/op_host/layer_norm_quant_tiling.cpp` | CanUseRegbase/Tiling4 | 950跳转RegTiling/workspace |
 | 950 Tiling | `norm/layer_norm_quant/op_host/layer_norm_quant_tiling_arch35.cpp` | DoTiling/GetTilingSliceInfo | 六key与dtype容量 |
 | Kernel entry | `norm/layer_norm_quant/op_kernel/layer_norm_quant_apt.cpp` | `layer_norm_quant` | AIV-only六路router |
-| Fast body | `norm/layer_norm_quant/op_kernel/arch35/layer_norm_quant_regbase_normal.h` | Normal<T> | 三dtype整载 |
-| Split body | `norm/layer_norm_quant/op_kernel/arch35/layer_norm_quant_regbase_spilt_d.h` | SplitD<T> | 三dtype分片 |
+| Fast body | `norm/layer_norm_quant/op_kernel/arch35/layer_norm_quant_regbase_normal.h` | Normal\<T> | 三dtype整载 |
+| Split body | `norm/layer_norm_quant/op_kernel/arch35/layer_norm_quant_regbase_spilt_d.h` | SplitD\<T> | 三dtype分片 |
 | Helper | `norm/layer_norm_quant/op_kernel/arch35/utils.h` | Compute/cast helpers | dtype分支/量化 |
 | 构建接线 | `norm/layer_norm_quant/op_host/config/ascend950/layer_norm_quant_binary.json` | `op_list` | 三dtype binary |
 | 构建总表 | `scripts/kernel/binary_config/ascendc_config.json` | LayerNormQuant | ascend950 compute unit |

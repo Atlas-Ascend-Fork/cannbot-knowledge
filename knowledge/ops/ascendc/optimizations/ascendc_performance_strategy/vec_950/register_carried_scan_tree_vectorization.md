@@ -121,7 +121,7 @@ platforms:
 
 前缀扫描的 running-min/argmin 可携带在 full-width 寄存器中跨扫描驻留；Hillis-Steele 扫描树把 per-element 串行 O(n) 指令降为 per-64-block O(log n) 全宽向量步。LE 并列（right wins on <=，后出现索引胜）与 fp32 NaN sticky 语义在 combine 规则中显式保留，可在指令/延迟受限的串行扫描上获得与向量宽度成比例的加速。
 
-实现机制：sizeof(DX)==4 && tileLen>=64 时：runValReg/runIdxReg 全宽 RegTensor 跨块与跨 tile 驻留；每个 64 元素块做 6 步 tree（Gather vselr 右移 + Compare<LE> + fp32 NaN Compare<NE>/MaskOr + Select 值 + Gather 索引 + Select 索引）+ 一次 carry-apply + 两次全块 store；int64 索引块用单条双寄存器 StoreAlign<uint32, DIST_INTLV_B32>（low=runIdx, high=sign-extended）；lane 用预计算 clamp 索引寄存器 gi_d[i]=max(i-d,0)（d=1,2,4,8,16,32）与 +inf/INT_MAX sentinel 使无效 lane 永不赢；串行尾块与非 4-byte dtype（fp16/bf16/int8/int16）保留原 per-element 扫描；tile 边界 carry 经 32B 对齐 UB 槽交接不变
+实现机制：sizeof(DX)==4 && tileLen>=64 时：runValReg/runIdxReg 全宽 RegTensor 跨块与跨 tile 驻留；每个 64 元素块做 6 步 tree（Gather vselr 右移 + Compare\<LE> + fp32 NaN Compare\<NE>/MaskOr + Select 值 + Gather 索引 + Select 索引）+ 一次 carry-apply + 两次全块 store；int64 索引块用单条双寄存器 StoreAlign<uint32, DIST_INTLV_B32>（low=runIdx, high=sign-extended）；lane 用预计算 clamp 索引寄存器 gi_d[i]=max(i-d,0)（d=1,2,4,8,16,32）与 +inf/INT_MAX sentinel 使无效 lane 永不赢；串行尾块与非 4-byte dtype（fp16/bf16/int8/int16）保留原 per-element 扫描；tile 边界 carry 经 32B 对齐 UB 槽交接不变
 
 ## 2. 性能问题模式
 
@@ -162,7 +162,7 @@ platforms:
 1. 在 ComputeScanPrefixVFRegImpl 分派 sizeof(DX)==4 && tileLen>=64 -> 扫描树 + 串行尾；否则原串行扫描
 2. 把原 per-element 串行循环重构为 SerialScanVFRegRangeImpl 供尾块与非 4-byte 回退使用
 3. 预构建 clamp 索引寄存器 gi_d[i]=max(i-d,0)（d=1,2,4,8,16,32）与 sentinel 初始化
-4. 实现 ScanTreeStep64：Gather + Compare<LE>（fp32 加 NaN Compare<NE>/MaskOr）+ Select 值/索引
+4. 实现 ScanTreeStep64：Gather + Compare\<LE>（fp32 加 NaN Compare\<NE>/MaskOr）+ Select 值/索引
 5. 每个 64 元素块用双寄存器 DIST_INTLV_B32 store 写出 int64 索引；tile 边界 carry 交接不变
 
 ## 6. LLM 前置问题

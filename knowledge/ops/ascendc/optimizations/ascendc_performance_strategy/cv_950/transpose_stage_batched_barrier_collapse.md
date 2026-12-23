@@ -21,8 +21,8 @@ platforms:
 
 > **来源：A5 自由探索实测（linear_permute_sigmoid_mul，2026-09-17，107 裸机）**
 > direction_key: `v0-per-fractal-copy-barrier-serialization::batched-multifractal-ub-staging::v0-processstrip-hotloop`（实例一）；`v0-fi-axis-batch-barrier-serialization::cross-fi-fused-slab-staging::v0-processstrip-hotloop`（实例二）
-> 证据：<AOA_ROOT>/campaigns/linear-permute-sigmoid-mul-kb-a5-107-20260917-opencode/framework/aoa_out/linear_permute_sigmoid_mul_custom/loop_<run-id>/explore/direction_002/
->       <AOA_ROOT>/campaigns/linear-permute-sigmoid-mul-kb-a5-107-20260917-opencode/framework/aoa_out/linear_permute_sigmoid_mul_custom/loop_<run-id>/explore/direction_003/
+> 证据：<AOA_ROOT>/campaigns/linear-permute-sigmoid-mul-kb-a5-107-20260917-opencode/framework/aoa_out/linear_permute_sigmoid_mul_custom/loop_\<run-id>/explore/direction_002/
+>       <AOA_ROOT>/campaigns/linear-permute-sigmoid-mul-kb-a5-107-20260917-opencode/framework/aoa_out/linear_permute_sigmoid_mul_custom/loop_\<run-id>/explore/direction_003/
 > 实测：实例一 1.4426 x（geomean 40.7048→28.2172us，general0/5 1.62x、general22 1.78x、general23 1.43x、general24 1.60x，零回退）25/25；实例二 1.0354 x（geomean 28.2077→27.2438us，general18 1.126x，最差 case -0.63% 落在噪声带）25/25。两者均按位等价（x_perm 逐字节相同）。
 
 ## 原理

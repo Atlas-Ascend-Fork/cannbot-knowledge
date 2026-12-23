@@ -26,7 +26,7 @@ source_headers:
 
 获取输入uint64类型数据`x`和`y`乘积的高64位。
 
-![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/formulaimage_0000002531050522.png)
+![](https://raw.gitcode.com/cann/asc-devkit/raw/639b2b5c1031188107d23d785d52b935f1b4f13b/docs/zh/api/figures/zh-cn_formulaimage_0000002531050522.png)
 
 ## 函数原型
 

@@ -13,12 +13,12 @@ platforms: ["950"]
 aliases: ["PB-11"]
 ---
 
-# DataCopy to TBuf<VECCALC> — silent corruption on multi-iteration loops
+# DataCopy to TBuf\<VECCALC> — silent corruption on multi-iteration loops
 
 > 原 OKF v1 卡号：**PB-11**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - DataCopy(TBuf<VECCALC>::Get<T>(), GM_tensor, count) with manual SetFlag<MTE2_V>/WaitFlag<MTE2_V> sync produces correct data on the first loop iteration but stal
+> - DataCopy(TBuf\<VECCALC>::Get\<T>(), GM_tensor, count) with manual SetFlag<MTE2_V>/WaitFlag<MTE2_V> sync produces correct data on the first loop iteration but stal
 
 - **Precision-audit (CPU-truth, 2026-04-29)**: ✅ VALIDATED-CPU — co-occurs with CANN-pass op (17_EmbeddingWithInitialLayernormBackward). Do not downgrade.
 - **Symptom**: `DataCopy(TBuf<VECCALC>::Get<T>(), GM_tensor, count)` with manual `SetFlag<MTE2_V>/WaitFlag<MTE2_V>` sync produces correct data on the first loop iteration but stale/corrupt data on subsequent iterations. Related to PB-9 (both are DataCopy corruption) but distinct mechanism: PB-9 is UB→UB; PB-11 is GM→VECCALC with manual sync in a loop.

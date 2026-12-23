@@ -200,8 +200,8 @@ platforms:
 - Generality：`op_class`
 - Related anti-patterns：per-row-pipebarrier-sync
 
-- ksearch-arg-max-<run-id>（status=accepted, case=1, speedup=3.25）
-- arg_max-<run-id>（round=1, status=accepted）
+- ksearch-arg-max-\<run-id>（status=accepted, case=1, speedup=3.25）
+- arg_max-\<run-id>（round=1, status=accepted）
 
 ## 检索卡（短卡）
 

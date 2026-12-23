@@ -18,7 +18,7 @@ aliases: ["OL-92"]
 > 原 OKF v1 卡号：**OL-92**。
 > 现象分类：precision_issue；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - API has parallel config surfaces — e.g. a template parameter named <X> AND a member function Set<X>(bool). The naming suggests they're equivalent; the source ma
+> - API has parallel config surfaces — e.g. a template parameter named \<X> AND a member function Set\<X>(bool). The naming suggests they're equivalent; the source ma
 
 ## 适用场景
 

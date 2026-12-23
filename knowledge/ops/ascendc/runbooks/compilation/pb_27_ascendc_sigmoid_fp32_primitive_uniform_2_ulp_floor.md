@@ -18,7 +18,7 @@ aliases: ["PB-27", "Sigmoid<fp32>"]
 > 原 OKF v1 卡号：**PB-27**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - AscendC::Sigmoid<float> floor is 2 ULP uniformly across all bands (small / mid / transition / plateau). No degeneracy near zero (unlike Tanh in PB-24).
+> - AscendC::Sigmoid\<float> floor is 2 ULP uniformly across all bands (small / mid / transition / plateau). No degeneracy near zero (unlike Tanh in PB-24).
 
 ## 适用场景
 

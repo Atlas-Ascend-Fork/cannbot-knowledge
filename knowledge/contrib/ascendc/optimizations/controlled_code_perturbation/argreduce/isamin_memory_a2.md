@@ -95,7 +95,7 @@ apply memory.barrier.overhead in op_kernel/isamin.cpp -> improve aiv_utilization
 ## 适用条件
 
 - Operator uses WholeReduceMin or similar reduction operations in Ascend C
-- Code contains SetFlag<HardEvent::V_S> followed by WaitFlag<HardEvent::V_S> calls
+- Code contains SetFlag\<HardEvent::V_S> followed by WaitFlag\<HardEvent::V_S> calls
 - Reduction loop has unnecessary synchronization after vector operations
 - Profile shows high aiv_vec_wait_ratio_mean (>0.3) indicating pipeline stalls
 
@@ -218,7 +218,7 @@ apply memory.barrier.overhead in op_kernel/isamin.cpp -> improve aiv_utilization
 
 ## 复用提示
 
-- 1. Search for SetFlag<HardEvent::V_S> and WaitFlag<HardEvent::V_S> calls in op_kernel/isamin.cpp or similar reduction kernels
+- 1. Search for SetFlag\<HardEvent::V_S> and WaitFlag\<HardEvent::V_S> calls in op_kernel/isamin.cpp or similar reduction kernels
 - 2. Verify if the barrier is necessary by checking data dependencies between vector operations
 - 3. Remove redundant V_S memory barriers inserted after WholeReduceMin operations
 - 4. Test that operator still produces correct results without the barrier

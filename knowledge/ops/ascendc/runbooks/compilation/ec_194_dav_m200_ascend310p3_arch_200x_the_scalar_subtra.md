@@ -61,4 +61,4 @@ constexpr int32_t LN_TILE = 2048;
 
 > // x_centered = x - mean (Subs not on dav-m200 -> Adds with -mean)
 
-> Adds<float>(xLocal, xLocal, -meanScalar, alignedLen); // a + (-mean), not Subs(a, mean)
+> Adds\<float>(xLocal, xLocal, -meanScalar, alignedLen); // a + (-mean), not Subs(a, mean)

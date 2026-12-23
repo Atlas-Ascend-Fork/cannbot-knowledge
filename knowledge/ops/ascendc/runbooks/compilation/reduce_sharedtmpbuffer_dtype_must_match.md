@@ -130,7 +130,7 @@ __aicore__ inline void ReduceSum(const LocalTensor<T>& dst, const LocalTensor<T>
 ### 复现增量验证信号
 
 - 修复前完整编译日志出现 `error: no matching function for call to 'ReduceSum'`（int64_t 计数 + 异型临时缓冲）（来源平台：950；证据等级：tool_observed）。
-- 按配方修复（count 显式 static_cast<int32_t> + 独立 LocalTensor<float> 临时缓冲）后，再取完整编译日志（`bash build.sh --soc=ascend950 -j1 2>&1 | grep -i "error:"`），ReduceSum 报错消失，仅剩另一处不相关的错误；随后 kernel 链接通过（来源平台：950；证据等级：tool_observed）。
+- 按配方修复（count 显式 static_cast<int32_t> + 独立 LocalTensor\<float> 临时缓冲）后，再取完整编译日志（`bash build.sh --soc=ascend950 -j1 2>&1 | grep -i "error:"`），ReduceSum 报错消失，仅剩另一处不相关的错误；随后 kernel 链接通过（来源平台：950；证据等级：tool_observed）。
 
 ### 复现增量边界
 

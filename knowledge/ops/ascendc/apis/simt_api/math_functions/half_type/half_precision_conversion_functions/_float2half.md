@@ -110,4 +110,4 @@ result: 128, 128, 128.25, -128.25, inf, -inf, nan
 
 ## 配套 API 与常见组合
 
-- [__half2float](_half2float.md)——foreach_acos 的 AcosCompute<half> 同一特化内 __half2float 下变换→acosf→__float2half 上变换回写，转换对生命周期配对，P(b|a)=1.00，缺一即类型断裂
+- [__half2float](_half2float.md)——foreach_acos 的 AcosCompute\<half> 特化中 __half2float 下变换→acosf→__float2half 上变换回写，转换对生命周期配对，P(b|a)=1.00，缺一即类型断裂

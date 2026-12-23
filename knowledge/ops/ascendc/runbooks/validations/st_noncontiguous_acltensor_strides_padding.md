@@ -31,7 +31,7 @@ platforms: ["950"]
 
 ## 完整代码
 
-非连续 tensor 创建函数（tests/st/test_aclnn_<op>.cpp，完整实现）：
+非连续 tensor 创建函数（tests/st/test_aclnn_\<op>.cpp，完整实现）：
 
 ```cpp
 // 创建非连续 aclTensor（仅在 H 维度后加 padding，模拟 ND 非连续存储）

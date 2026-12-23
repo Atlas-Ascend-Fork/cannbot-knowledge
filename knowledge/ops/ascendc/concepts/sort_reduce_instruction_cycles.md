@@ -98,7 +98,7 @@ cold-start noise. NPU 1 verified idle (AICore 0%, no foreign process) before
 AND after the measurement set.
 
 ### Raw files
-- Kernel:          `workspace/probe_instruction_cycles/kernel/probe_kernel.h` (ProbeWholeMax, ProbeBlockMax, ProbeMrgSort<QLEN>)
+- Kernel:          `workspace/probe_instruction_cycles/kernel/probe_kernel.h` (ProbeWholeMax, ProbeBlockMax, ProbeMrgSort\<QLEN>)
 - Kernel exports:  `workspace/probe_instruction_cycles/kernel/probe_kernels.cpp`
 - Timing harness:  `workspace/probe_instruction_cycles/kernel/pybind11.cpp`
 - Runner:          `workspace/probe_instruction_cycles/run_probe.py`

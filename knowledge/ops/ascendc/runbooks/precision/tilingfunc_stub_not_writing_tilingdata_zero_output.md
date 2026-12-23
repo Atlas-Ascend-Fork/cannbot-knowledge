@@ -33,7 +33,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
 ## 适用场景
 
 - 工程形态：算子仓（operators/ 工程包）aclnn 自定义算子开发 + 白盒 ST（run.sh）。
-- API 路径：op_host 侧 `gert::TilingContext`（GetInputShape/GetInputTensor/GetPlatformInfo/GetTilingData<T>/SetTilingKey/SetBlockDim）+ `platform_ascendc::PlatformAscendC`（GetCoreNumAiv/GetCoreMemSize）+ kernel 侧 `REGISTER_TILING_DEFAULT`/`GET_TILING_DATA`。
+- API 路径：op_host 侧 `gert::TilingContext`（GetInputShape/GetInputTensor/GetPlatformInfo/GetTilingData\<T>/SetTilingKey/SetBlockDim）+ `platform_ascendc::PlatformAscendC`（GetCoreNumAiv/GetCoreMemSize）+ kernel 侧 `REGISTER_TILING_DEFAULT`/`GET_TILING_DATA`。
 - 验证过的平台与 CANN 版本：ascend950，CANN 9.0.0-beta.2（与 frontmatter `platforms` 一致）。
 - 适用粒度：operator_family——所有"kernel 编译过、ST 全 0 失败"的自定义算子（kernel 未执行/切分层问题，非精度逻辑）。
 - 路线优先级：recommended_fastpath。
@@ -195,7 +195,7 @@ static ge::graphStatus TilingFunc(gert::TilingContext* context)
 ## 误诊
 
 - 全 0 出现后先怀疑 VF 常量表加载/StoreAlign 写出与 UB 常量表布局（把常量改成按 VL 重复填充、换成 c32Ptr 常量输出探针多轮），又怀疑 TQue EnQue/DeQueue 保数性——恒等/常量探针仍全 0 才转向 host tiling。
-- 第一轮实现 TilingFunc 用了臆造 API（`context->GetInputDataType(0)`、`context->GetCoreNum()`、`GetTilingData(0)` 的 SetRawData 形态），host 编译失败（`no matching function`）后一度回退 stub 并在开发日志记"tiling 需后续接线"；正确形态（GetOriginShape().GetShapeSize/GetInputTensor/PlatformAscendC/GetTilingData<T>）在后续修复会话才落地。
+- 第一轮实现 TilingFunc 用了臆造 API（`context->GetInputDataType(0)`、`context->GetCoreNum()`、`GetTilingData(0)` 的 SetRawData 形态），host 编译失败（`no matching function`）后一度回退 stub 并在开发日志记"tiling 需后续接线"；正确形态（GetOriginShape().GetShapeSize/GetInputTensor/PlatformAscendC/GetTilingData\<T>）在后续修复会话才落地。
 
 ## 后续增量（2026-09-17，并行策展批：纯桩不引用结构体——未编入 host 的静默形态与三件套验收门）
 

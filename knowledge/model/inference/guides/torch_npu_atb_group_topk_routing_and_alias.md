@@ -49,7 +49,7 @@ GroupTopkParam固定头声明：groupNum在[1,专家总数]，k在[1,groupNum]�
 
 schema的Tensor self没有(a!)可写别名标记，而本地实现直接用self作输出，测试也检查调用后input0。应同时记录这个schema与实现差别；本次静态证据不能证明编译器的别名分析、自动求导或跨task更新已正确处理它。
 
-OpParamCache<GroupTopkParam>以GroupTopkOperation取Operation；专用hash写groupNum/k/groupMultiFlag/n，再走RunAtbCmd。缓存的是Operation配置，不是这次self/idx的数据。Python API_LIST及转发/补丁把准确名字暴露为torch_npu._npu_group_topk。
+OpParamCache\<GroupTopkParam>以GroupTopkOperation取Operation；专用hash写groupNum/k/groupMultiFlag/n，再走RunAtbCmd。缓存的是Operation配置，不是这次self/idx的数据。Python API_LIST及转发/补丁把准确名字暴露为torch_npu._npu_group_topk。
 
 ## 测试参考覆盖什么
 

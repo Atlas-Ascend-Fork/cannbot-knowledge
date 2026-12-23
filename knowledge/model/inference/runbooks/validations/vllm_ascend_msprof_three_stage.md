@@ -46,15 +46,15 @@ Profile 产物在 `${PROFILE_ROOT}/`，按 stage 分目录：
 
 ```
 ${PROFILE_ROOT}/
-├── stage0_rank0/<hash>_ascend_pt/ASCEND_PROFILER_OUTPUT/
+├── stage0_rank0/\<hash>_ascend_pt/ASCEND_PROFILER_OUTPUT/
 │   ├── trace_view.json   (660 MB, Perfetto 可打开)
 │   ├── op_statistic.csv
 │   ├── operator_details.csv
 │   ├── kernel_details.csv
 │   ├── api_statistic.csv
 │   └── step_trace_time.csv
-├── stage1_rank0/<hash>_ascend_pt/ASCEND_PROFILER_OUTPUT/  (同上结构)
-└── stage2_rank0/<hash>_ascend_pt/   (原始数据已落盘，在线解析还在跑/可中断)
+├── stage1_rank0/\<hash>_ascend_pt/ASCEND_PROFILER_OUTPUT/  (同上结构)
+└── stage2_rank0/\<hash>_ascend_pt/   (原始数据已落盘，在线解析还在跑/可中断)
 ```
 
 - **stage0、stage1**：已完整解析，`trace_view.json` + CSV 齐全，可直接用 Perfetto 或 MindStudio 打开。

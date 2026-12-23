@@ -264,18 +264,18 @@ T=bfloat16_t对应dtypeKey0、half对应1；两者元素均2B，地址/资源/�
 
 | Route | Key/selector | Host/Tiling producer | POD/参数 | Kernel entry/router 节点 | Kernel body/直接依赖 | 构建接线 |
 |---|---|---|---|---|---|---|
-| R-001 | width=1,plan=1,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeqFnRolling；950命中arch35实际VF | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
-| R-002 | width=2,plan=1,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeqFnRolling；950命中arch35实际VF | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
-| R-003 | width=3,plan=1,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeqFnRolling；950命中arch35实际VF | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
-| R-004 | width=1,plan=1,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeq | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
-| R-005 | width=2,plan=1,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeq | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
-| R-006 | width=3,plan=1,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeq | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
-| R-007 | width=1,plan=2,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeqFnRolling；950命中arch35实际VF | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
-| R-008 | width=2,plan=2,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeqFnRolling；950命中arch35实际VF | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
-| R-009 | width=3,plan=2,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeqFnRolling；950命中arch35实际VF | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
-| R-010 | width=1,plan=2,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeq | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
-| R-011 | width=2,plan=2,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeq | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
-| R-012 | width=3,plan=2,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeq | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
+| R-001 | width=1,plan=1,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn\<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeqFnRolling；950命中arch35实际VF | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
+| R-002 | width=2,plan=1,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn\<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeqFnRolling；950命中arch35实际VF | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
+| R-003 | width=3,plan=1,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn\<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeqFnRolling；950命中arch35实际VF | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
+| R-004 | width=1,plan=1,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn\<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeq | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
+| R-005 | width=2,plan=1,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn\<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeq | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
+| R-006 | width=3,plan=1,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn\<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeq | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
+| R-007 | width=1,plan=2,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn\<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeqFnRolling；950命中arch35实际VF | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
+| R-008 | width=2,plan=2,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn\<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeqFnRolling；950命中arch35实际VF | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
+| R-009 | width=3,plan=2,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn\<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeqFnRolling；950命中arch35实际VF | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
+| R-010 | width=1,plan=2,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn\<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeq | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
+| R-011 | width=2,plan=2,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn\<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeq | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
+| R-012 | width=3,plan=2,dtype=0/1 | op_host/causal_conv1d.cpp::causal_conv1d_impl/ComputeTilingData | CausalConv1dTilingData，逐字段见上表 | op_kernel/causal_conv1d.cpp::DispatchFn\<T> | causal_conv1d_fn.h::CausalConv1dFn + causal_conv1d_fn_tasks.h::ProcessVarlenTokenTiled/ProcessFnChunk；causal_conv1d.h::RunSeq | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
 
 ## Kernel 实现
 
@@ -298,7 +298,7 @@ K=2，D≤4096且A>0，bias与accepted Tensor均空，实际POD与本次metadata
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=2，plan=1 | dtypeKey0/1、widthKey1、token/channel参数 |
-| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn<T> | uint32(runModeKey)≠1，widthKey=1，plan=1 | CausalConv1dFn<T,1,1> |
+| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=1，plan=1 | CausalConv1dFn<T,1,1> |
 | Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | !hasBias && !hasNumAcceptedTokens | RunSeqFnRolling |
 
 #### Device 数据流
@@ -418,7 +418,7 @@ snapshot有效域 = B×1×D项；不是按真实initialFlag=1项压缩
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData/causal_conv1d_impl | plan1、K2、dtype和资源producer |
-| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn<T>/RunCausalConv1dFn<T,1,1> | 实际模板映射，无Cube |
+| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn\<T>/RunCausalConv1dFn<T,1,1> | 实际模板映射，无Cube |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_fn_tasks.h | ProcessVarlenTokenTiled/InitRingSeqSplit/ProcessFnChunk | token/channel地址、snapshot、尾owner |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | RestoreFnLocalPartials/RunSeqFnRolling/AdvanceFnLocalPartials | 上述运算与生命周期 |
 
@@ -434,7 +434,7 @@ K=3，D≤4096且A>0，bias与accepted Tensor均空，实际POD与本次metadata
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=3，plan=1 | dtypeKey0/1、widthKey2、token/channel参数 |
-| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn<T> | uint32(runModeKey)≠1，widthKey=2，plan=1 | CausalConv1dFn<T,2,1> |
+| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=2，plan=1 | CausalConv1dFn<T,2,1> |
 | Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | !hasBias && !hasNumAcceptedTokens | RunSeqFnRolling |
 
 #### Device 数据流
@@ -554,7 +554,7 @@ snapshot有效域 = B×2×D项；不是按真实initialFlag=1项压缩
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData/causal_conv1d_impl | plan1、K3、dtype和资源producer |
-| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn<T>/RunCausalConv1dFn<T,2,1> | 实际模板映射，无Cube |
+| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn\<T>/RunCausalConv1dFn<T,2,1> | 实际模板映射，无Cube |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_fn_tasks.h | ProcessVarlenTokenTiled/InitRingSeqSplit/ProcessFnChunk | token/channel地址、snapshot、尾owner |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | RestoreFnLocalPartials/RunSeqFnRolling/AdvanceFnLocalPartials | 上述运算与生命周期 |
 
@@ -570,7 +570,7 @@ K=4，D≤4096且A>0，bias与accepted Tensor均空，实际POD与本次metadata
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=4，plan=1 | dtypeKey0/1、widthKey3、token/channel参数 |
-| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn<T> | uint32(runModeKey)≠1，widthKey=3，plan=1 | CausalConv1dFn<T,3,1> |
+| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=3，plan=1 | CausalConv1dFn<T,3,1> |
 | Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | !hasBias && !hasNumAcceptedTokens | RunSeqFnRolling |
 
 #### Device 数据流
@@ -690,7 +690,7 @@ snapshot有效域 = B×3×D项；不是按真实initialFlag=1项压缩
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData/causal_conv1d_impl | plan1、K4、dtype和资源producer |
-| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn<T>/RunCausalConv1dFn<T,3,1> | 实际模板映射，无Cube |
+| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn\<T>/RunCausalConv1dFn<T,3,1> | 实际模板映射，无Cube |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_fn_tasks.h | ProcessVarlenTokenTiled/InitRingSeqSplit/ProcessFnChunk | token/channel地址、snapshot、尾owner |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | RestoreFnLocalPartials/RunSeqFnRolling/AdvanceFnLocalPartials | 上述运算与生命周期 |
 
@@ -706,7 +706,7 @@ K=2，D≤4096且A>0，bias或accepted Tensor至少一个非空，实际POD与�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=2，plan=1 | dtypeKey0/1、widthKey1、token/channel参数 |
-| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn<T> | uint32(runModeKey)≠1，widthKey=1，plan=1 | CausalConv1dFn<T,1,1> |
+| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=1，plan=1 | CausalConv1dFn<T,1,1> |
 | Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias || hasNumAcceptedTokens | RunSeq通用循环 |
 
 #### Device 数据流
@@ -826,7 +826,7 @@ snapshot有效域 = B×1×D项；不是按真实initialFlag=1项压缩
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData/causal_conv1d_impl | plan1、K2、dtype和资源producer |
-| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn<T>/RunCausalConv1dFn<T,1,1> | 实际模板映射，无Cube |
+| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn\<T>/RunCausalConv1dFn<T,1,1> | 实际模板映射，无Cube |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_fn_tasks.h | ProcessVarlenTokenTiled/InitRingSeqSplit/ProcessFnChunk | token/channel地址、snapshot、尾owner |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | RunSeq/LoadWeightAndBias/WriteBackState | 上述运算与生命周期 |
 
@@ -842,7 +842,7 @@ K=3，D≤4096且A>0，bias或accepted Tensor至少一个非空，实际POD与�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=3，plan=1 | dtypeKey0/1、widthKey2、token/channel参数 |
-| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn<T> | uint32(runModeKey)≠1，widthKey=2，plan=1 | CausalConv1dFn<T,2,1> |
+| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=2，plan=1 | CausalConv1dFn<T,2,1> |
 | Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias || hasNumAcceptedTokens | RunSeq通用循环 |
 
 #### Device 数据流
@@ -962,7 +962,7 @@ snapshot有效域 = B×2×D项；不是按真实initialFlag=1项压缩
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData/causal_conv1d_impl | plan1、K3、dtype和资源producer |
-| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn<T>/RunCausalConv1dFn<T,2,1> | 实际模板映射，无Cube |
+| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn\<T>/RunCausalConv1dFn<T,2,1> | 实际模板映射，无Cube |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_fn_tasks.h | ProcessVarlenTokenTiled/InitRingSeqSplit/ProcessFnChunk | token/channel地址、snapshot、尾owner |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | RunSeq/LoadWeightAndBias/WriteBackState | 上述运算与生命周期 |
 
@@ -978,7 +978,7 @@ K=4，D≤4096且A>0，bias或accepted Tensor至少一个非空，实际POD与�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=4，plan=1 | dtypeKey0/1、widthKey3、token/channel参数 |
-| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn<T> | uint32(runModeKey)≠1，widthKey=3，plan=1 | CausalConv1dFn<T,3,1> |
+| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=3，plan=1 | CausalConv1dFn<T,3,1> |
 | Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias || hasNumAcceptedTokens | RunSeq通用循环 |
 
 #### Device 数据流
@@ -1098,7 +1098,7 @@ snapshot有效域 = B×3×D项；不是按真实initialFlag=1项压缩
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData/causal_conv1d_impl | plan1、K4、dtype和资源producer |
-| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn<T>/RunCausalConv1dFn<T,3,1> | 实际模板映射，无Cube |
+| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn\<T>/RunCausalConv1dFn<T,3,1> | 实际模板映射，无Cube |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_fn_tasks.h | ProcessVarlenTokenTiled/InitRingSeqSplit/ProcessFnChunk | token/channel地址、snapshot、尾owner |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | RunSeq/LoadWeightAndBias/WriteBackState | 上述运算与生命周期 |
 
@@ -1114,7 +1114,7 @@ K=2，不满足D≤4096且A>0，bias与accepted Tensor均空，实际POD与本�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=2，plan=2 | dtypeKey0/1、widthKey1、token/channel参数 |
-| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn<T> | uint32(runModeKey)≠1，widthKey=1，plan=2 | CausalConv1dFn<T,1,2> |
+| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=1，plan=2 | CausalConv1dFn<T,1,2> |
 | Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | !hasBias && !hasNumAcceptedTokens | RunSeqFnRolling |
 
 #### Device 数据流
@@ -1234,7 +1234,7 @@ snapshot有效域 = B×1×D项；不是按真实initialFlag=1项压缩
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData/causal_conv1d_impl | plan2、K2、dtype和资源producer |
-| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn<T>/RunCausalConv1dFn<T,1,2> | 实际模板映射，无Cube |
+| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn\<T>/RunCausalConv1dFn<T,1,2> | 实际模板映射，无Cube |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_fn_tasks.h | ProcessVarlenTokenTiled/InitRingSeqSplit/ProcessFnChunk | token/channel地址、snapshot、尾owner |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | RestoreFnLocalPartials/RunSeqFnRolling/AdvanceFnLocalPartials | 上述运算与生命周期 |
 
@@ -1250,7 +1250,7 @@ K=3，不满足D≤4096且A>0，bias与accepted Tensor均空，实际POD与本�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=3，plan=2 | dtypeKey0/1、widthKey2、token/channel参数 |
-| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn<T> | uint32(runModeKey)≠1，widthKey=2，plan=2 | CausalConv1dFn<T,2,2> |
+| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=2，plan=2 | CausalConv1dFn<T,2,2> |
 | Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | !hasBias && !hasNumAcceptedTokens | RunSeqFnRolling |
 
 #### Device 数据流
@@ -1370,7 +1370,7 @@ snapshot有效域 = B×2×D项；不是按真实initialFlag=1项压缩
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData/causal_conv1d_impl | plan2、K3、dtype和资源producer |
-| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn<T>/RunCausalConv1dFn<T,2,2> | 实际模板映射，无Cube |
+| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn\<T>/RunCausalConv1dFn<T,2,2> | 实际模板映射，无Cube |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_fn_tasks.h | ProcessVarlenTokenTiled/InitRingSeqSplit/ProcessFnChunk | token/channel地址、snapshot、尾owner |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | RestoreFnLocalPartials/RunSeqFnRolling/AdvanceFnLocalPartials | 上述运算与生命周期 |
 
@@ -1386,7 +1386,7 @@ K=4，不满足D≤4096且A>0，bias与accepted Tensor均空，实际POD与本�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=4，plan=2 | dtypeKey0/1、widthKey3、token/channel参数 |
-| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn<T> | uint32(runModeKey)≠1，widthKey=3，plan=2 | CausalConv1dFn<T,3,2> |
+| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=3，plan=2 | CausalConv1dFn<T,3,2> |
 | Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | !hasBias && !hasNumAcceptedTokens | RunSeqFnRolling |
 
 #### Device 数据流
@@ -1506,7 +1506,7 @@ snapshot有效域 = B×3×D项；不是按真实initialFlag=1项压缩
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData/causal_conv1d_impl | plan2、K4、dtype和资源producer |
-| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn<T>/RunCausalConv1dFn<T,3,2> | 实际模板映射，无Cube |
+| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn\<T>/RunCausalConv1dFn<T,3,2> | 实际模板映射，无Cube |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_fn_tasks.h | ProcessVarlenTokenTiled/InitRingSeqSplit/ProcessFnChunk | token/channel地址、snapshot、尾owner |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | RestoreFnLocalPartials/RunSeqFnRolling/AdvanceFnLocalPartials | 上述运算与生命周期 |
 
@@ -1522,7 +1522,7 @@ K=2，不满足D≤4096且A>0，bias或accepted Tensor至少一个非空，实�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=2，plan=2 | dtypeKey0/1、widthKey1、token/channel参数 |
-| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn<T> | uint32(runModeKey)≠1，widthKey=1，plan=2 | CausalConv1dFn<T,1,2> |
+| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=1，plan=2 | CausalConv1dFn<T,1,2> |
 | Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias || hasNumAcceptedTokens | RunSeq通用循环 |
 
 #### Device 数据流
@@ -1642,7 +1642,7 @@ snapshot有效域 = B×1×D项；不是按真实initialFlag=1项压缩
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData/causal_conv1d_impl | plan2、K2、dtype和资源producer |
-| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn<T>/RunCausalConv1dFn<T,1,2> | 实际模板映射，无Cube |
+| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn\<T>/RunCausalConv1dFn<T,1,2> | 实际模板映射，无Cube |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_fn_tasks.h | ProcessVarlenTokenTiled/InitRingSeqSplit/ProcessFnChunk | token/channel地址、snapshot、尾owner |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | RunSeq/LoadWeightAndBias/WriteBackState | 上述运算与生命周期 |
 
@@ -1658,7 +1658,7 @@ K=3，不满足D≤4096且A>0，bias或accepted Tensor至少一个非空，实�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=3，plan=2 | dtypeKey0/1、widthKey2、token/channel参数 |
-| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn<T> | uint32(runModeKey)≠1，widthKey=2，plan=2 | CausalConv1dFn<T,2,2> |
+| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=2，plan=2 | CausalConv1dFn<T,2,2> |
 | Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias || hasNumAcceptedTokens | RunSeq通用循环 |
 
 #### Device 数据流
@@ -1778,7 +1778,7 @@ snapshot有效域 = B×2×D项；不是按真实initialFlag=1项压缩
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData/causal_conv1d_impl | plan2、K3、dtype和资源producer |
-| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn<T>/RunCausalConv1dFn<T,2,2> | 实际模板映射，无Cube |
+| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn\<T>/RunCausalConv1dFn<T,2,2> | 实际模板映射，无Cube |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_fn_tasks.h | ProcessVarlenTokenTiled/InitRingSeqSplit/ProcessFnChunk | token/channel地址、snapshot、尾owner |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | RunSeq/LoadWeightAndBias/WriteBackState | 上述运算与生命周期 |
 
@@ -1794,7 +1794,7 @@ K=4，不满足D≤4096且A>0，bias或accepted Tensor至少一个非空，实�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=4，plan=2 | dtypeKey0/1、widthKey3、token/channel参数 |
-| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn<T> | uint32(runModeKey)≠1，widthKey=3，plan=2 | CausalConv1dFn<T,3,2> |
+| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=3，plan=2 | CausalConv1dFn<T,3,2> |
 | Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias || hasNumAcceptedTokens | RunSeq通用循环 |
 
 #### Device 数据流
@@ -1914,7 +1914,7 @@ snapshot有效域 = B×3×D项；不是按真实initialFlag=1项压缩
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData/causal_conv1d_impl | plan2、K4、dtype和资源producer |
-| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn<T>/RunCausalConv1dFn<T,3,2> | 实际模板映射，无Cube |
+| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | DispatchFn\<T>/RunCausalConv1dFn<T,3,2> | 实际模板映射，无Cube |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_fn_tasks.h | ProcessVarlenTokenTiled/InitRingSeqSplit/ProcessFnChunk | token/channel地址、snapshot、尾owner |
 | Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | RunSeq/LoadWeightAndBias/WriteBackState | 上述运算与生命周期 |
 

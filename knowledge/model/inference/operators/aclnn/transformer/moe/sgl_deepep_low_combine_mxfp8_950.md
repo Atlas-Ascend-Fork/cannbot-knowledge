@@ -137,7 +137,7 @@ P3=`csrc/deepep/ops/`；P2=`csrc/deepep/ops2/`。SGL固定dda6d36b0cdb4081e102d1
 
 对每个原token n和有效slot k，dispatch handle把本rank FFN输出row映射回目标rank/n/k。sender每32个X元素生成一个共享E8 scale和E4M3数据；receiver重建F32向量、乘F32 expertScales[n,k]。实际异步归并是`xOut[n] = AtomicAdd_X(...AtomicAdd_X(0,RINT_X(weight[n,k]*Dequant(packet[n,k])))...)`；每项在F32中计算后先RINT到X，再做X dtype原子加。它不等于先把K项全放F32按固定k序求和再一次Cast，也未给出bitwise确定性承诺。
 
-ComputeMaxExp双寄存器解交织输入，按32个原元素取最大指数；FP16先检测0x7c00非有限指数，再以TRUNC转换BF16提取0x7f80指数；BF16直接提取。ComputeScale<E4M3>使用target0x0400：maxExp先限到不小于target，sharedExp=maxExp-target，scaleByte=sharedExp>>7；原非有限指数选255，零指数选0。BF16倒数位串为0x7f00-sharedExp，非有限选0x7f81，零选0，sharedExp==0x7f00选0x0040。普通有限值可理解为基于floor(log2(maxAbs))-8的2次幂scale，但微小值/零/非有限严格以这些位分支为准。FP16在FP32中乘BF16倒数；BF16先BF16乘再Cast到FP32。F32→E4M3 CastTrait明确SAT、RINT，不沿用per-token FP8的NO_SAT规则。
+ComputeMaxExp双寄存器解交织输入，按32个原元素取最大指数；FP16先检测0x7c00非有限指数，再以TRUNC转换BF16提取0x7f80指数；BF16直接提取。ComputeScale\<E4M3>使用target0x0400：maxExp先限到不小于target，sharedExp=maxExp-target，scaleByte=sharedExp>>7；原非有限指数选255，零指数选0。BF16倒数位串为0x7f00-sharedExp，非有限选0x7f81，零选0，sharedExp==0x7f00选0x0040。普通有限值可理解为基于floor(log2(maxAbs))-8的2次幂scale，但微小值/零/非有限严格以这些位分支为准。FP16在FP32中乘BF16倒数；BF16先BF16乘再Cast到FP32。F32→E4M3 CastTrait明确SAT、RINT，不沿用per-token FP8的NO_SAT规则。
 
 反量化把E8字节UNPACK到u32后左移23位，按F32解释，INTLV复制scale用于g32广播；scale字节0实际变float0，255实际变+Inf。E4→F32后依次乘scale、router权重，Add到本task清零的sumFloat。该位算法不是对全部E8特殊编码的抽象标准保证，不承诺NaN/Inf输入得到有限输出。
 
@@ -1772,7 +1772,7 @@ UNPACK4_B8把E8 scale装入u32槽，ShiftLefts23直接形成F32指数位；INTLV
 
 #### 机制与设计原因
 
-标准EP无special、无expert mask时，tokenBuf、rowTmpFloat和scale展开的lifetime不重叠，选择max(Xi,F,a32(16Q))的一次分配。Mxfp8DequantProcess先把它当F32 scale scratch；ProcessAsyncTopK明确PipeV后才Get<XType>/Cast输出，V_MTE3保护atomic DMA。expert mask计算需要token/row同时存在，必须保留T+Row，不把它也合并。
+标准EP无special、无expert mask时，tokenBuf、rowTmpFloat和scale展开的lifetime不重叠，选择max(Xi,F,a32(16Q))的一次分配。Mxfp8DequantProcess先把它当F32 scale scratch；ProcessAsyncTopK明确PipeV后才Get\<XType>/Cast输出，V_MTE3保护atomic DMA。expert mask计算需要token/row同时存在，必须保留T+Row，不把它也合并。
 
 #### 迁移边界
 

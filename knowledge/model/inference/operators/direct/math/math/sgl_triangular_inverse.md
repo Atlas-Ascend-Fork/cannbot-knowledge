@@ -139,8 +139,8 @@ Device：仅AIV执行Init→Process，无其他router/key/fallback
 
 | Route | key/selector | dtype/shape/platform 完整命中条件 | 执行拓扑与 Kernel 节点 | 实际模板/body | 内存与同步特征 | tail/fallback |
 |---|---|---|---|---|---|---|
-| R-001 | half | A3；Host rank/square通过、E/B计算可完成、dtype half | 单tri_inv_col_sweep_fp16 AIV | run_tri_inv_col_sweep<half>→KernelTriInvColumnSweep<half> | depth1 in/out矩阵+half b；Queue依赖 | README N16/32/64/128；无任意N修复 |
-| R-002 | float | 同前，前项不命中且dtype float | 单tri_inv_col_sweep_fp32 AIV | run_tri_inv_col_sweep<float>→KernelTriInvColumnSweep<float> | 相同拓扑但容量翻倍，FP32 b | 无BF16/FP64路径，unsupported抛错 |
+| R-001 | half | A3；Host rank/square通过、E/B计算可完成、dtype half | 单tri_inv_col_sweep_fp16 AIV | run_tri_inv_col_sweep\<half>→KernelTriInvColumnSweep\<half> | depth1 in/out矩阵+half b；Queue依赖 | README N16/32/64/128；无任意N修复 |
+| R-002 | float | 同前，前项不命中且dtype float | 单tri_inv_col_sweep_fp32 AIV | run_tri_inv_col_sweep\<float>→KernelTriInvColumnSweep\<float> | 相同拓扑但容量翻倍，FP32 b | 无BF16/FP64路径，unsupported抛错 |
 
 ### 隐藏性能 Guard
 
@@ -166,8 +166,8 @@ Device：仅AIV执行Init→Process，无其他router/key/fallback
 
 | Route | Key/selector | Host/Tiling producer | POD/参数 | Kernel entry/router 节点 | Kernel body/直接依赖 | 构建接线 |
 |---|---|---|---|---|---|---|
-| R-001 | Half | tri_inv.cpp::tri_inv_col_sweep/calc_tiling | 三u32+三GM地址 | tri_inv_kernel.cpp::tri_inv_col_sweep_fp16 | kernel_tri_inv.h::<half>::Init/Process/InvertMatrix/GetTilingData | legacy_kernels.cmake A3_ONLY；pytorch_extensions PrivateUse1 |
-| R-002 | Float | 同一Host实际else-if | 同布局 | tri_inv_col_sweep_fp32 | 同文件完整<float>实例 | 同target中的第二entry |
+| R-001 | Half | tri_inv.cpp::tri_inv_col_sweep/calc_tiling | 三u32+三GM地址 | tri_inv_kernel.cpp::tri_inv_col_sweep_fp16 | kernel_tri_inv.h::\<half>::Init/Process/InvertMatrix/GetTilingData | legacy_kernels.cmake A3_ONLY；pytorch_extensions PrivateUse1 |
+| R-002 | Float | 同一Host实际else-if | 同布局 | tri_inv_col_sweep_fp32 | 同文件完整\<float>实例 | 同target中的第二entry |
 
 ## Kernel 实现
 
@@ -184,7 +184,7 @@ Device：仅AIV执行Init→Process，无其他router/key/fallback
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/tri_inv/op_host/tri_inv.cpp | tri_inv_col_sweep | dtype==at::kHalf | tri_inv_col_sweep_fp16，blockDim=B |
-| entry | csrc/tri_inv/op_kernel/tri_inv_kernel.cpp | tri_inv_col_sweep_fp16 | 读取E,N | run_tri_inv_col_sweep<half> |
+| entry | csrc/tri_inv/op_kernel/tri_inv_kernel.cpp | tri_inv_col_sweep_fp16 | 读取E,N | run_tri_inv_col_sweep\<half> |
 | body | csrc/tri_inv/op_kernel/kernel_tri_inv.h | run_tri_inv_col_sweep | ASCEND_IS_AIV | Init→Process；非AIV无计算 |
 
 #### Device 数据流
@@ -271,7 +271,7 @@ dynamic_ub=N/A；算法workspace_total=0；GM tiling=32B（不当额外UB）
 |---|---|---|---|---|---|
 | CopyIn→compute | in_q EnQue/DeQue | MTE2 | InvertMatrix | 整输入矩阵 | 原half，无Cast |
 | 每j初始化 | Duplicate + SetValue | Vector/scalar | 倒序k | b与out | 0/1按half存储 |
-| 前缀消元 | Axpy<half>(b,A_k,T(x_k),k) | 本次b/x[k] | 下一k读取b[k−1] | b[0:k] | x先转float取负再转half；b本身仍half，不宣称FP32内部累加或具体FMA舍入 |
+| 前缀消元 | Axpy\<half>(b,A_k,T(x_k),k) | 本次b/x[k] | 下一k读取b[k−1] | b[0:k] | x先转float取负再转half；b本身仍half，不宣称FP32内部累加或具体FMA舍入 |
 | k=0 | if(k>0)跳过Axpy | 最后标量写 | 列完成 | x[0] | 无零count Axpy |
 | Compute→CopyOut | out_q EnQue/DeQue | 全部j | MTE3 | 整输出矩阵 | 无输出尾tile/降精度步骤 |
 | copy完成复用 | out_q FreeTensor | MTE3 | TPipe结束 | out_q | 无人为跨核barrier |
@@ -284,7 +284,7 @@ dynamic_ub=N/A；算法workspace_total=0；GM tiling=32B（不当额外UB）
 |---|---|---|---|
 | Host/Tiling producer | csrc/tri_inv/op_host/tri_inv.cpp | tri_inv_col_sweep/calc_tiling | dtype、B/E/N、32B参数运输 |
 | Kernel entry/router | csrc/tri_inv/op_kernel/tri_inv_kernel.cpp | tri_inv_col_sweep_fp16 | 三地址、三u32→half实例 |
-| Device body/helper | csrc/tri_inv/op_kernel/kernel_tri_inv.h | KernelTriInvColumnSweep<half>::Init/Process/InvertMatrix | 三UB、整矩阵Copy、j/k/Axpy前缀 |
+| Device body/helper | csrc/tri_inv/op_kernel/kernel_tri_inv.h | KernelTriInvColumnSweep\<half>::Init/Process/InvertMatrix | 三UB、整矩阵Copy、j/k/Axpy前缀 |
 
 ### Route R-002：float单位三角列扫
 
@@ -295,7 +295,7 @@ dynamic_ub=N/A；算法workspace_total=0；GM tiling=32B（不当额外UB）
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/tri_inv/op_host/tri_inv.cpp | tri_inv_col_sweep | dtype==at::kFloat（Half分支之后） | tri_inv_col_sweep_fp32，blockDim=B |
-| entry | csrc/tri_inv/op_kernel/tri_inv_kernel.cpp | tri_inv_col_sweep_fp32 | 读取E,N | run_tri_inv_col_sweep<float> |
+| entry | csrc/tri_inv/op_kernel/tri_inv_kernel.cpp | tri_inv_col_sweep_fp32 | 读取E,N | run_tri_inv_col_sweep\<float> |
 | body | csrc/tri_inv/op_kernel/kernel_tri_inv.h | run_tri_inv_col_sweep | ASCEND_IS_AIV | Init→Process；非AIV无计算 |
 
 #### Device 数据流
@@ -382,7 +382,7 @@ dynamic_ub=N/A；算法workspace_total=0；GM tiling=32B（不当额外UB）
 |---|---|---|---|---|---|
 | CopyIn→compute | in_q EnQue/DeQue | MTE2 | InvertMatrix | 整输入矩阵 | 原float，无Cast |
 | 每j初始化 | Duplicate + SetValue | Vector/scalar | 倒序k | b与out | 0/1按float存储 |
-| 前缀消元 | Axpy<float>(b,A_k,T(x_k),k) | 本次b/x[k] | 下一k读取b[k−1] | b[0:k] | x先转float取负再转float；b本身仍float，不宣称FP32内部累加或具体FMA舍入 |
+| 前缀消元 | Axpy\<float>(b,A_k,T(x_k),k) | 本次b/x[k] | 下一k读取b[k−1] | b[0:k] | x先转float取负再转float；b本身仍float，不宣称FP32内部累加或具体FMA舍入 |
 | k=0 | if(k>0)跳过Axpy | 最后标量写 | 列完成 | x[0] | 无零count Axpy |
 | Compute→CopyOut | out_q EnQue/DeQue | 全部j | MTE3 | 整输出矩阵 | 无输出尾tile/降精度步骤 |
 | copy完成复用 | out_q FreeTensor | MTE3 | TPipe结束 | out_q | 无人为跨核barrier |
@@ -395,7 +395,7 @@ dynamic_ub=N/A；算法workspace_total=0；GM tiling=32B（不当额外UB）
 |---|---|---|---|
 | Host/Tiling producer | csrc/tri_inv/op_host/tri_inv.cpp | tri_inv_col_sweep/calc_tiling | dtype、B/E/N、32B参数运输 |
 | Kernel entry/router | csrc/tri_inv/op_kernel/tri_inv_kernel.cpp | tri_inv_col_sweep_fp32 | 三地址、三u32→float实例 |
-| Device body/helper | csrc/tri_inv/op_kernel/kernel_tri_inv.h | KernelTriInvColumnSweep<float>::Init/Process/InvertMatrix | 三UB、整矩阵Copy、j/k/Axpy前缀 |
+| Device body/helper | csrc/tri_inv/op_kernel/kernel_tri_inv.h | KernelTriInvColumnSweep\<float>::Init/Process/InvertMatrix | 三UB、整矩阵Copy、j/k/Axpy前缀 |
 
 ## 算子特定优化
 
@@ -475,7 +475,7 @@ dynamic_ub=N/A；算法workspace_total=0；GM tiling=32B（不当额外UB）
 | 对比维度 | R-001 half | R-002 float | 设计选择依据 |
 |---|---|---|---|
 | 命中条件/优先级 | dtype Half先检查 | Float后检查 | 其他dtype分配后抛错 |
-| 模板与 dtype | KernelTriInvColumnSweep<half> | <float> | 同一算法的两typed entry |
+| 模板与 dtype | KernelTriInvColumnSweep\<half> | \<float> | 同一算法的两typed entry |
 | 循环与分核 | B blocks；每核j×倒序k | 相同 | 无平台核数selector |
 | Queue/TBuf/寄存器/dynamic UB/通信 window | 两depth1 Queue+b TBuf | 相同三分配 | 无dynamic UB/通信 |
 | 内存总占用与复用 | 2*(2N²+N)B | 4*(2N²+N)B | float预算两倍 |

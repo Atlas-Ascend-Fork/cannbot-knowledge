@@ -84,7 +84,7 @@ slash_command_dispatch.yml仅issue_comment created、comment.user.type=User，PR
 
 DIFF_FILE为空时消息称already_included，但该diff不比较目标分支内容；空PR差异本身不独立证明目标已含预期修复。apply冲突设置conflict并失败，目标存在也不证明依赖、构建或模型行为兼容。
 
-fork仓固定为PAT owner/vllm-ascend，分支cherry-pick/pr-<number>-to-<target中的/转->；先git push -f，再查open PR。重复调用可刷新原PR分支；并非总创建新PR，也不是合并。实际标题是[Cherry-pick][<target>]前缀，区别于文档少目标标记的例子。
+fork仓固定为PAT owner/vllm-ascend，分支cherry-pick/pr-\<number>-to-<target中的/转->；先git push -f，再查open PR。重复调用可刷新原PR分支；并非总创建新PR，也不是合并。实际标题是[Cherry-pick][\<target>]前缀，区别于文档少目标标记的例子。
 
 PR list失败被忽略，create失败还会从错误文本提取首个GitHub pull URL当既有PR。success/refreshed/返回URL均需核对真实repo/base/head/commit、PR状态、review和测试，不能以字符串或hooray判回补完成。
 
@@ -94,7 +94,7 @@ PR list失败被忽略，create失败还会从错误文本提取首个GitHub pul
 
 源码意图先git revert -m 1，捕获错误后abort，在文本含is not a merge时尝试普通revert。实际默认shell为bash -el，REVERT_OUTPUT=$(git revert ...)没有放入if等条件保护；在-e语义下非零可能先退出，来不及执行$?捕获、abort、fallback和revert_status。此为静态控制流风险，未在上游执行复现，不把注释当已实现且可靠的回退合同，也不保证冲突专用评论一定触发。
 
-后续若到达push/PR路径，使用revert/pr-<number>-to-<base>、PAT fork、force push及既有open PR刷新，与cherry-pick一样需要核对真实分支。即便PR创建成功也仅是待审查的撤销建议，需验证目标修复范围、反向依赖、正确性与性能，未自动合并或回滚部署。
+后续若到达push/PR路径，使用revert/pr-\<number>-to-<base>、PAT fork、force push及既有open PR刷新，与cherry-pick一样需要核对真实分支。即便PR创建成功也仅是待审查的撤销建议，需验证目标修复范围、反向依赖、正确性与性能，未自动合并或回滚部署。
 
 ## 斜杠取证：下载请求解析与节点身份
 

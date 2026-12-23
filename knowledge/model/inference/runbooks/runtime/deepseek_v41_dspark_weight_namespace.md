@@ -34,7 +34,7 @@ vLLM 读者应沿 model loader → 具体模型 `load_weights` → 参数 weight
 
 诊断时应保留完整链条：checkpoint tensor → 名称映射 → 参数对象 → 专属加载器 → 最终加载覆盖。共享对象的别名可以只加载一次，但应由模型/加载器合同明确其所有者与覆盖计数，不能仅按字符串数量判断成功。
 
-recipes/CANN Executor 的 DSpark 案例展示了这种错位：构造将 decoder 挂到 self.model，再让 self.mtp 引用同一组 layers；checkpoint 使用 mtp.<stage>，而参数遍历可能先暴露 model.layers.<stage>。adapter 生成指向原 Parameter 的键名视图，加载器再记录命中键并做一般覆盖与关键集合检查。本卡记录这些检查，不是一次真实 checkpoint 装载成功。
+recipes/CANN Executor 的 DSpark 案例展示了这种错位：构造将 decoder 挂到 self.model，再让 self.mtp 引用同一组 layers；checkpoint 使用 mtp.\<stage>，而参数遍历可能先暴露 model.layers.\<stage>。adapter 生成指向原 Parameter 的键名视图，加载器再记录命中键并做一般覆盖与关键集合检查。本卡记录这些检查，不是一次真实 checkpoint 装载成功。
 
 该参考草稿还含不同职责的头与层参数：采集 L 个主模型目标层、hidden 宽 H 时，main_proj 把 L×H 拼接特征映为 H 宽草稿输入；Markov 把 token ID 映成 R 维向量再投到 V 维词表修正；Confidence 把 H 维 hidden 与 R 维 Markov 向量拼接后投成每步一个分数。它们轴与 owner 不同，不能因处于同一 stage 就共用加载假设；其它模型未必具有这些头。
 
@@ -57,7 +57,7 @@ recipes/CANN Executor 的 DSpark 案例展示了这种错位：构造将 decoder
 
 | recipes 当前注册/内部名 | recipes checkpoint 名职责 | 本案例应检查什么 |
 |---|---|---|
-| layers.<stage> 或 model.layers.<stage> | mtp.<stage> 草稿 stage | stage 为草稿层序号，不能误换成主模型层号 |
+| layers.\<stage> 或 model.layers.\<stage> | mtp.\<stage> 草稿 stage | stage 为草稿层序号，不能误换成主模型层号 |
 | markov_head.markov_w1 / markov_w2 | markov_head.embed / head | token ID 的低秩向量与词表修正分别装载 |
 | tid2eid / e_score_correction_bias | gate.tid2eid / bias | token 到专家映射与路由修正，不是普通 Linear |
 | shared_experts.down_proj | shared_experts.w2 | 共享专家输出投影的专属命名适配 |

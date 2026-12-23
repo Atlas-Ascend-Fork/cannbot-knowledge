@@ -13,7 +13,7 @@ platforms: [a3]
 aliases: ["OL-128"]
 ---
 
-# V220 TBuf→MTE3 DataCopy reads stale data even after VEC write — use TQue<VECOUT> for output [V220]
+# V220 TBuf→MTE3 DataCopy reads stale data even after VEC write — use TQue\<VECOUT> for output [V220]
 
 > 原 OKF v1 卡号：**OL-128**。
 > 现象分类：precision_issue；观测置信度：single_run（单次观测）。
@@ -29,7 +29,7 @@ aliases: ["OL-128"]
 
 **Fix**: Use `TQue<QuePosition::VECOUT, depth=1>` for output instead of bare `TBuf<VECCALC>` + `DataCopy`. The TQue's `EnQue/DeQue` rotation provides hardware-managed V→MTE3 sync.
 
-**Evidence**: op#31 IOU DS kw-3 (2026-05-01): 5 precision iterations, DataCopy always read wrong buffer. kw-4 applied TQue<VECOUT> → MTE3 coherence fixed.
+**Evidence**: op#31 IOU DS kw-3 (2026-05-01): 5 precision iterations, DataCopy always read wrong buffer. kw-4 applied TQue\<VECOUT> → MTE3 coherence fixed.
 
 **Other instances (predicted)**: any V220 kernel where TBuf is used for output staging before DataCopy to GM.
 

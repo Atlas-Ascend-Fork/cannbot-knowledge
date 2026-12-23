@@ -164,7 +164,7 @@ A2的pr_only作业按filter!=all且包含相应group来决定，不是仅按PR�
 
 ## 四种身份与运行链接
 
-分别保存工作流定义SHA、实际vllm_ascend_ref、矩阵blob/配置SHA、Native vllm_ref及最终安装身份。--ref main选择工作流定义；模型测试PR SHA来自PR head查询；外层矩阵随后从pull/<number>/head动态读取，连续push可能使两次取值漂移。这是源码路径上的并发风险推断，未复现竞态，不把PR分支名当不可变配置身份。
+分别保存工作流定义SHA、实际vllm_ascend_ref、矩阵blob/配置SHA、Native vllm_ref及最终安装身份。--ref main选择工作流定义；模型测试PR SHA来自PR head查询；外层矩阵随后从pull/\<number>/head动态读取，连续push可能使两次取值漂移。这是源码路径上的并发风险推断，未复现竞态，不把PR分支名当不可变配置身份。
 
 下游setup-vars把PR configs检出到./pr，普通分支代码/解析器另行检出；profiling工具明确来自github.sha的profile-source，不因模型测试使用PR SHA就自动覆盖为PR里的工具代码。request_id还影响显示名和并发组：同ref/SoC/request_id可cancel-in-progress，其他PR仍可并发。显示Nightly-* (PR)不能单独证明源码真的来自PR。
 

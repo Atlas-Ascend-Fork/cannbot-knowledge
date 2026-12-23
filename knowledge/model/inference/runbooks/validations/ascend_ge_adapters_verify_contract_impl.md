@@ -19,7 +19,7 @@
 
 ## 适用场景
 
-在 ascend-ge-adapters 按架构文档 §5.4 契约实现 core/verify.py 的 save_bundle：按 logical 名落盘 inputs/<logical>.bin 与 golden_logits.bin、记录具体 shape（非 io_spec 的 -1）并把 provenance 原样写入 bundle.json。4 步自验（mock）全部通过：bundle 结构、cosine 对比、monkeypatch 探针证实 compute_metrics 被调用（走 tools/compare.py）、.bin 路径对比。验证层级为 mock 自测（cpu_reference）。
+在 ascend-ge-adapters 按架构文档 §5.4 契约实现 core/verify.py 的 save_bundle：按 logical 名落盘 inputs/\<logical>.bin 与 golden_logits.bin、记录具体 shape（非 io_spec 的 -1）并把 provenance 原样写入 bundle.json。4 步自验（mock）全部通过：bundle 结构、cosine 对比、monkeypatch 探针证实 compute_metrics 被调用（走 tools/compare.py）、.bin 路径对比。验证层级为 mock 自测（cpu_reference）。
 
 ## 触发与观测
 

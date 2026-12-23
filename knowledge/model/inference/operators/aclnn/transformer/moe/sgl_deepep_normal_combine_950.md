@@ -461,7 +461,7 @@ state每有效发送32B；每输出轮询读取32K B/次并清32K B，轮询次�
 | weighted sum | Cast NONE/Muls/Add/Cast RINT | BF16/FP16+F32 weight | FP32 sum→same X | 数值 | 依k顺序；不声明特殊NaN/Inf普遍保证 |
 | output | MTE3_V/Queue事件 | 本token输出 | 下一token复用 | xOut/scratch | 实际2H B；N0或core空按body早退 |
 | 阶段交接 | send PIPE_ALL→recv Reset | 各发送core | 每tokenready等待 | send/recv UB | 无独立全局send→recv barrier |
-| diagnose | SetAtomicAdd<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数1000，源码注释us，未测时间单位 |
+| diagnose | SetAtomicAdd\<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数1000，源码注释us，未测时间单位 |
 
 #### 关键实现
 
@@ -592,7 +592,7 @@ state每有效发送32B；每输出轮询读取32K B/次并清32K B，轮询次�
 | weighted sum | Cast NONE/Muls/Add/Cast RINT | BF16/FP16+F32 weight | FP32 sum→same X | 数值 | 依k顺序；不声明特殊NaN/Inf普遍保证 |
 | output | MTE3_V/Queue事件 | 本token输出 | 下一token复用 | xOut/scratch | 实际2H B；N0或core空按body早退 |
 | 阶段交接 | send PIPE_ALL→recv Reset | 各发送core | 每tokenready等待 | send/recv UB | 无独立全局send→recv barrier |
-| diagnose | SetAtomicAdd<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数1000，源码注释us，未测时间单位 |
+| diagnose | SetAtomicAdd\<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数1000，源码注释us，未测时间单位 |
 
 #### 关键实现
 
@@ -723,7 +723,7 @@ state每有效发送32B；每输出轮询读取32K B/次并清32K B，轮询次�
 | weighted sum | Cast NONE/Muls/Add/Cast RINT | BF16/FP16+F32 weight | FP32 sum→same X | 数值 | 依k顺序；不声明特殊NaN/Inf普遍保证 |
 | output | MTE3_V/Queue事件 | 本token输出 | 下一token复用 | xOut/scratch | 实际2H B；N0或core空按body早退 |
 | 阶段交接 | send PIPE_ALL→recv Reset | 各发送core | 每tokenready等待 | send/recv UB | 无独立全局send→recv barrier |
-| diagnose | SetAtomicAdd<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数1000，源码注释us，未测时间单位 |
+| diagnose | SetAtomicAdd\<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数1000，源码注释us，未测时间单位 |
 
 #### 关键实现
 
@@ -854,7 +854,7 @@ state每有效发送32B；每输出轮询读取32K B/次并清32K B，轮询次�
 | weighted sum | Cast NONE/Muls/Add/Cast RINT | BF16/FP16+F32 weight | FP32 sum→same X | 数值 | 依k顺序；不声明特殊NaN/Inf普遍保证 |
 | output | MTE3_V/Queue事件 | 本token输出 | 下一token复用 | xOut/scratch | 实际2H B；N0或core空按body早退 |
 | 阶段交接 | send PIPE_ALL→recv Reset | 各发送core | 每tokenready等待 | send/recv UB | 无独立全局send→recv barrier |
-| diagnose | SetAtomicAdd<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数1000，源码注释us，未测时间单位 |
+| diagnose | SetAtomicAdd\<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数1000，源码注释us，未测时间单位 |
 
 #### 关键实现
 
@@ -997,8 +997,8 @@ state每有效发送32B；每输出轮询读取32K B/次并清32K B，轮询次�
 | wait/clear | S_MTE2/MTE2_V/V_S/S_V/V_MTE3 | 32K状态 | Sum=8validCount后清零 | 每token每slot | invalid不等但全部Kflag被清 |
 | weighted sum | Cast NONE/Muls/Add/Cast RINT | BF16/FP16+F32 weight | FP32 sum→same X | 数值 | 依k顺序；不声明特殊NaN/Inf普遍保证 |
 | output | MTE3_V/Queue事件 | 本token输出 | 下一token复用 | xOut/scratch | 实际2H B；N0或core空按body早退 |
-| round | SetRoundStatus/WaitRoundStatus/SyncAll<true> | core0 gate；全部core尾SyncAll | 本rankcore0等所有rank后flip | 两round数据/状态区 | 源码无post前SyncAll；双区允许一round偏差，复用依后续gate+本地尾barrier |
-| diagnose | SetAtomicAdd<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
+| round | SetRoundStatus/WaitRoundStatus/SyncAll\<true> | core0 gate；全部core尾SyncAll | 本rankcore0等所有rank后flip | 两round数据/状态区 | 源码无post前SyncAll；双区允许一round偏差，复用依后续gate+本地尾barrier |
+| diagnose | SetAtomicAdd\<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
 
 #### 关键实现
 
@@ -1141,8 +1141,8 @@ state每有效发送32B；每输出轮询读取32K B/次并清32K B，轮询次�
 | wait/clear | S_MTE2/MTE2_V/V_S/S_V/V_MTE3 | 32K状态 | Sum=8validCount后清零 | 每token每slot | invalid不等但全部Kflag被清 |
 | weighted sum | Cast NONE/Muls/Add/Cast RINT | BF16/FP16+F32 weight | FP32 sum→same X | 数值 | 依k顺序；不声明特殊NaN/Inf普遍保证 |
 | output | MTE3_V/Queue事件 | 本token输出 | 下一token复用 | xOut/scratch | 实际2H B；N0或core空按body早退 |
-| round | SetRoundStatus/WaitRoundStatus/SyncAll<true> | core0 gate；全部core尾SyncAll | 本rankcore0等所有rank后flip | 两round数据/状态区 | 源码无post前SyncAll；双区允许一round偏差，复用依后续gate+本地尾barrier |
-| diagnose | SetAtomicAdd<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
+| round | SetRoundStatus/WaitRoundStatus/SyncAll\<true> | core0 gate；全部core尾SyncAll | 本rankcore0等所有rank后flip | 两round数据/状态区 | 源码无post前SyncAll；双区允许一round偏差，复用依后续gate+本地尾barrier |
+| diagnose | SetAtomicAdd\<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
 
 #### 关键实现
 
@@ -1285,8 +1285,8 @@ state每有效发送32B；每输出轮询读取32K B/次并清32K B，轮询次�
 | wait/clear | S_MTE2/MTE2_V/V_S/S_V/V_MTE3 | 32K状态 | Sum=8validCount后清零 | 每token每slot | invalid不等但全部Kflag被清 |
 | weighted sum | Cast NONE/Muls/Add/Cast RINT | BF16/FP16+F32 weight | FP32 sum→same X | 数值 | 依k顺序；不声明特殊NaN/Inf普遍保证 |
 | output | MTE3_V/Queue事件 | 本token输出 | 下一token复用 | xOut/scratch | 实际2H B；N0或core空按body早退 |
-| round | SetRoundStatus/WaitRoundStatus/SyncAll<true> | core0 gate；全部core尾SyncAll | 本rankcore0等所有rank后flip | 两round数据/状态区 | 源码无post前SyncAll；双区允许一round偏差，复用依后续gate+本地尾barrier |
-| diagnose | SetAtomicAdd<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
+| round | SetRoundStatus/WaitRoundStatus/SyncAll\<true> | core0 gate；全部core尾SyncAll | 本rankcore0等所有rank后flip | 两round数据/状态区 | 源码无post前SyncAll；双区允许一round偏差，复用依后续gate+本地尾barrier |
+| diagnose | SetAtomicAdd\<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
 
 #### 关键实现
 
@@ -1429,8 +1429,8 @@ state每有效发送32B；每输出轮询读取32K B/次并清32K B，轮询次�
 | wait/clear | S_MTE2/MTE2_V/V_S/S_V/V_MTE3 | 32K状态 | Sum=8validCount后清零 | 每token每slot | invalid不等但全部Kflag被清 |
 | weighted sum | Cast NONE/Muls/Add/Cast RINT | BF16/FP16+F32 weight | FP32 sum→same X | 数值 | 依k顺序；不声明特殊NaN/Inf普遍保证 |
 | output | MTE3_V/Queue事件 | 本token输出 | 下一token复用 | xOut/scratch | 实际2H B；N0或core空按body早退 |
-| round | SetRoundStatus/WaitRoundStatus/SyncAll<true> | core0 gate；全部core尾SyncAll | 本rankcore0等所有rank后flip | 两round数据/状态区 | 源码无post前SyncAll；双区允许一round偏差，复用依后续gate+本地尾barrier |
-| diagnose | SetAtomicAdd<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
+| round | SetRoundStatus/WaitRoundStatus/SyncAll\<true> | core0 gate；全部core尾SyncAll | 本rankcore0等所有rank后flip | 两round数据/状态区 | 源码无post前SyncAll；双区允许一round偏差，复用依后续gate+本地尾barrier |
+| diagnose | SetAtomicAdd\<I32>/SetAtomicNone | 每core cycle统计 | cost[R] | 调用者counter | 时长除数50，源码注释us，未测时间单位 |
 
 #### 关键实现
 

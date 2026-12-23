@@ -257,7 +257,7 @@ flowchart LR
 | Host→K0 | 两套Tiling→entry | blockDim=CalcTschBlockDim(A,0,A)，POD1216；MTE schedule1 | 框架stream/executor | inner生成不可见边界；Host拒绝不启动有效Route |
 | MTE grid | producer core→prefix core | user+512*(A*producer+consumer)，首i32 | MTE3/PIPE_ALL→SyncAll→MTE2 | 同kernel生命周期 |
 | MTE tokenMeta | 分expert writer→lastCore | user+tokenMetaBase+512*l，首i64；UB每l占64B | DCCI+SyncAll→DMA→MTE2_S→MTE3 | 多expert独立Route；私有写入不触碰compact输出 |
-| AIV→CCU | scatter payload/size/offset→mission0/1 | sendBuf[R*Pdata]、2R size、2R offset | 全AIV SyncAll→core0 AlltoAllvWrite<true>→Xn flush→HBM start=1 | Wait返回前保持源区，SGL未检查handle/-1或Wait结果 |
+| AIV→CCU | scatter payload/size/offset→mission0/1 | sendBuf[R*Pdata]、2R size、2R offset | 全AIV SyncAll→core0 AlltoAllvWrite\<true>→Xn flush→HBM start=1 | Wait返回前保持源区，SGL未检查handle/-1或Wait结果 |
 | CCU→AIV | 两mission远端Write/selfCopy→gather | CCL+status512A+halfz+source*Pdata | writeDone CKE→MissionSync→PostSync→MC2 end HBM→SDKWait→SyncAll | 正确链路是远端完成后读，非提交即完成 |
 | K0→输出 | LocalWindowCopy/TokenGather | 有效compact payload、对应元数据 | Queue/pipe及最终kernel结束 | 尾容量不初始化；有效scale与payload配对；Finalize不修复先前错误输出 |
 
@@ -1319,7 +1319,7 @@ dynamic_ub=N/A。
 |---|---|---|---|---|---|
 | temp8T0/sorted8T0/floatOut/index | TokenScatter Sort | scatter依赖sortedIDs/Index1；SaveExpandIdx | 逆排列Sort，再gather专家总数alias | V_S/PIPE、Communication次序 | 不提前覆盖仍用于scatter的sortedID |
 | tokenInQue/tokenOutQue | inputDMA/QuantProcess | FP32计算/sendBufDMA | 下一tokenAlloc | EnQue/DeQue/Free；S_MTE3保护scale写入 | 输入2H与输出M分别分配 |
-| sendBuf/sizes/offset | scatter | CCU两个mission | SDKWait后/下kernel | SyncAll→commit→CCUdone→Wait | 不能用<true>返回替代完成 |
+| sendBuf/sizes/offset | scatter | CCU两个mission | SDKWait后/下kernel | SyncAll→commit→CCUdone→Wait | 不能用\<true>返回替代完成 |
 | receive window | CCU Write | gather | 两轮后下一写 | WriteDone→MissionSync→PostSync→HBMend→Wait→SyncAll | 全rank轮次/recvOffset必须一致 |
 | CCU MS | localCopy GM→MS | MS→GM | 同loop下次 | 每次LocalWait | self只mission0复制完整数据，mission1不重复 |
 | HBM消息槽 | SDK填Xn/start | HCOMM server | 下一循环槽 | end完成、SDKWait清end并标available | 64资源槽、API≤63prepare；Finalize另占终止消息 |
@@ -1537,7 +1537,7 @@ dynamic_ub=N/A。
 |---|---|---|---|---|---|
 | temp8T0/sorted8T0/floatOut/index | TokenScatter Sort | scatter依赖sortedIDs/Index1；SaveExpandIdx | 逆排列Sort，再gather专家总数alias | V_S/PIPE、Communication次序 | 不提前覆盖仍用于scatter的sortedID |
 | tokenInQue/tokenOutQue | inputDMA/QuantProcess | FP32计算/sendBufDMA | 下一tokenAlloc | EnQue/DeQue/Free；S_MTE3保护scale写入 | 输入2H与输出M分别分配 |
-| sendBuf/sizes/offset | scatter | CCU两个mission | SDKWait后/下kernel | SyncAll→commit→CCUdone→Wait | 不能用<true>返回替代完成 |
+| sendBuf/sizes/offset | scatter | CCU两个mission | SDKWait后/下kernel | SyncAll→commit→CCUdone→Wait | 不能用\<true>返回替代完成 |
 | receive window | CCU Write | gather | 两轮后下一写 | WriteDone→MissionSync→PostSync→HBMend→Wait→SyncAll | 全rank轮次/recvOffset必须一致 |
 | CCU MS | localCopy GM→MS | MS→GM | 同loop下次 | 每次LocalWait | self只mission0复制完整数据，mission1不重复 |
 | HBM消息槽 | SDK填Xn/start | HCOMM server | 下一循环槽 | end完成、SDKWait清end并标available | 64资源槽、API≤63prepare；Finalize另占终止消息 |

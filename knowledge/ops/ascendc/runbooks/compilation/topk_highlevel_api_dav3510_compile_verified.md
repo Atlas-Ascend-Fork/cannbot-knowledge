@@ -48,7 +48,7 @@ operators/bench_no_harness_top_k/
 
 ## 完整代码
 
-**host 侧：tiling 中 TopK 参数计算（op_host/arch35/<op>_tiling.cpp 的 TilingFunc 机制单元，verbatim）**——单行处理模型（outter=1）、isInitIndex=true、TOPK_NORMAL、取最小 tmp：
+**host 侧：tiling 中 TopK 参数计算（op_host/arch35/\<op>_tiling.cpp 的 TilingFunc 机制单元，verbatim）**——单行处理模型（outter=1）、isInitIndex=true、TOPK_NORMAL、取最小 tmp：
 
 ```cpp
     // 8. 获取 TopK Tiling 参数（单行处理 outter=1）
@@ -110,7 +110,7 @@ operators/bench_no_harness_top_k/
     int64_t outterTail = outter % blockDim;
 ```
 
-**device 侧：kernel Compute（op_kernel/arch35/<op>.h 的机制单元，verbatim）**——Arange 初始化索引 → TopK 模板调用 → 索引 int32→int64：
+**device 侧：kernel Compute（op_kernel/arch35/\<op>.h 的机制单元，verbatim）**——Arange 初始化索引 → TopK 模板调用 → 索引 int32→int64：
 
 ```cpp
 template <typename T, int INNER_MODE>

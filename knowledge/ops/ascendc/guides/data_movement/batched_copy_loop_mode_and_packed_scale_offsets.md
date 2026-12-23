@@ -30,4 +30,4 @@ DataCopyEx包装器的count/blockLen/ubAligned额外1块gap可集中参数，仍
 
 跨batch广播mask的1NSD路径由首batch余行、完整中间batch、末batch前缀组成；start/end是何种开闭区间须统一，end恰下一batch起点不能多拷一行。同一mask缓存复用要固定N/S/D范围，B1SD/11SD各有不同映射，不能仅判断batch相同便忽略channel切换。
 
-Gamma预加载适用于所有所处理行共享同一gamma切片且UB区域保留到最后消费；source FastCompute循环仅++pid未展示offset推进，需按行实际偏移。若Get<T>(numColAlignF32)是元素count而非offset参数，需核对重载，不能把函数调用自动视为切到后半区。所有预加载均包含第一次GM搬运及完成同步。
+Gamma预加载适用于所有所处理行共享同一gamma切片且UB区域保留到最后消费；source FastCompute循环仅++pid未展示offset推进，需按行实际偏移。若Get\<T>(numColAlignF32)是元素count而非offset参数，需核对重载，不能把函数调用自动视为切到后半区。所有预加载均包含第一次GM搬运及完成同步。

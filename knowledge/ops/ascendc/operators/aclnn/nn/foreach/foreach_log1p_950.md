@@ -360,7 +360,7 @@ Host 不为每个 Tensor 启动独立 Kernel，也不为不同长度 Tensor 生�
 | Host/Tiling | `foreach/foreach_log1p/op_host/arch35/foreach_log1p_tiling_arch35.cpp` | `ForeachLog1pTilingFunc` | selector、POD、blockDim、localMemory、workspace |
 | POD | `foreach/foreach_log1p/op_kernel/arch35/foreach_log1p_tiling_data.h` | `ForeachLog1pTilingData` | ABI字段与128项累计表 |
 | 模板选择 | `foreach/foreach_log1p/op_kernel/arch35/foreach_log1p_tiling_key.h` | `ForeachLog1p` template args | schMode 0/1/2编译选择 |
-| Kernel entry/body | `foreach/foreach_log1p/op_kernel/arch35/foreach_log1p.cpp` | `foreach_log1p<schMode>` | key→Process<T> |
+| Kernel entry/body | `foreach/foreach_log1p/op_kernel/arch35/foreach_log1p.cpp` | `foreach_log1p<schMode>` | key→Process\<T> |
 | Kernel body | `foreach/foreach_log1p/op_kernel/arch35/foreach_log1p_simt.h` | `Process` / SIMT body/helper | 512 threads、grid-stride、地址、log1pf |
 | 构建接线 | `foreach/foreach_log1p/op_host/config/ascend950/foreach_log1p_binary.json` | `op_list` | 950 三dtype binary |
 | 构建接线 | `foreach/foreach_log1p/op_kernel/CMakeLists.txt` | `add_kernel_sources` | arch35 source仅为ascend950编译 |

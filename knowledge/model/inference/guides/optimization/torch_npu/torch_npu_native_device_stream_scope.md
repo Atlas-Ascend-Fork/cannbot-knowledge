@@ -216,7 +216,7 @@ get_device_capability由TORCH_NPU_DEVICE_CAPABILITY提供兼容值，不代表NP
 
 is_initialized中文仅列A2/A3，英文明确950DT不支持；固定实现只是返回_initialized且不在bad fork，没有这个函数内的SoC分支。保留文档产品表与静态函数层次，不由Python函数存在覆盖产品表或宣称950调用已验证。
 
-temperature/power_draw/clock_rate中文列三类产品支持，英文均列三类产品不支持，两侧都提示可用npu-smi info -t common -i <id>分别看Temperature(C)、NPU Real-time Power(W)、Aicore curFreq(MHZ)。这组材料有支持标记分歧，不能据中文表构造已验证的API采样器；本文未运行CLI或监控设备。
+temperature/power_draw/clock_rate中文列三类产品支持，英文均列三类产品不支持，两侧都提示可用npu-smi info -t common -i \<id>分别看Temperature(C)、NPU Real-time Power(W)、Aicore curFreq(MHZ)。这组材料有支持标记分歧，不能据中文表构造已验证的API采样器；本文未运行CLI或监控设备。
 
 ## Stream和Event的子方法
 

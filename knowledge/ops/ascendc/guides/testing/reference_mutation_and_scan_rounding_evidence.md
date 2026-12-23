@@ -17,7 +17,7 @@ platforms: []
 
 # 参考污染与 Scan 舍入证据
 
-仅包含TORCH_LIBRARY静态注册而无Python扩展入口的共享库，可由torch.ops.load_library加载，包__init__.py也可封装该调用；不能据此称所有.so都不能import，具有PyInit入口的扩展另有机制。候选forward应保留参数位置、默认值和输出结构，注册namespace、包名和OUTPUT_NAME/_kernel.<plat>.so是该构建模板的命名约定，不是PyTorch普遍要求。
+仅包含TORCH_LIBRARY静态注册而无Python扩展入口的共享库，可由torch.ops.load_library加载，包__init__.py也可封装该调用；不能据此称所有.so都不能import，具有PyInit入口的扩展另有机制。候选forward应保留参数位置、默认值和输出结构，注册namespace、包名和OUTPUT_NAME/_kernel.\<plat>.so是该构建模板的命名约定，不是PyTorch普遍要求。
 
 来源声称某NPU版本FP16二维dim0 cumsum重复运行波动、小tensor约0.1–0.5%、8192×16384约10%，但无本批绑定硬件/版本/日志；dim1确定性串行、BF16无问题也不能推广。需要区分重复执行不一致、合法并行归约顺序差和数学误差，记录相同输入、stride、dtype、设备/库版本以及独立高精度输出。
 

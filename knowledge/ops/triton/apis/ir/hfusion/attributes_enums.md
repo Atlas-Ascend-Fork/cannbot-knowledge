@@ -19,7 +19,7 @@ platforms: [a2, a3]
 
 控制逐元操作函数选择、类型转换、舍入、原子类型与融合策略的全部枚举。定义于 HFusionEnums.td / HFusionBase.td / HFusionAttrs.td。使用这些枚举的操作见 [elementwise_ops.md](elementwise_ops.md)、[memory_ops.md](memory_ops.md)、[transforms.md](transforms.md)。
 
-## UnaryFn（unary_fn = <sqrt>，18 个）
+## UnaryFn（unary_fn = \<sqrt>，18 个）
 
 | 值 | 整数 | 值 | 整数 | 值 | 整数 |
 |----|------|----|------|----|------|
@@ -30,7 +30,7 @@ platforms: [a2, a3]
 | vnot | 4 | absi | 10 | expm1 | 16 |
 | tanh | 5 | erf | 11 | ilogb | 17 |
 
-## BinaryFn（binary_fn = <vand>，19 个）
+## BinaryFn（binary_fn = \<vand>，19 个）
 
 | 值 | 整数 | 说明 | 值 | 整数 | 说明 |
 |----|------|------|----|------|------|
@@ -45,7 +45,7 @@ platforms: [a2, a3]
 | shrsi | 8 | 算术右移 | divfhp | 18 | 高精度除法 |
 | shrui | 9 | 逻辑右移 | | | |
 
-## CompareFn（compare_fn = <veq>，10 个）
+## CompareFn（compare_fn = \<veq>，10 个）
 
 veq(0), vne(1), vle(2), vlt(3), vge(4), vgt(5)（有符号）；vule(6), vuge(7), vugt(8), vult(9)（无符号）。
 
@@ -54,7 +54,7 @@ veq(0), vne(1), vle(2), vlt(3), vge(4), vgt(5)（有符号）；vule(6), vuge(7)
 - `ternary_fn`：select(0)，条件选择
 - `type_fn`：cast_signed(0) 有符号转换 / cast_unsigned(1) 无符号转换 / bitcast(2) 位转换
 
-## RoundMode（round_mode = <RINT>）
+## RoundMode（round_mode = \<RINT>）
 
 | 值 | 整数 | 说明 |
 |----|------|------|
@@ -66,11 +66,11 @@ veq(0), vne(1), vle(2), vlt(3), vge(4), vgt(5)（有符号）；vule(6), vuge(7)
 | ODD | 5 | 向奇数取整（Von Neumann 舍入） |
 | TRUNCWITHOVERFLOW | 6 | 截断并检测溢出 |
 
-## UnsignedMode（unsigned_mode = <SI2SI>）
+## UnsignedMode（unsigned_mode = \<SI2SI>）
 
 SI2SI(0) / SI2UI(1) / UI2SI(2) / UI2UI(3)，整数有/无符号互转方向。
 
-## AtomicKind（atomic_kind = <add>）
+## AtomicKind（atomic_kind = \<add>）
 
 | 值 | 整数 | 值 | 整数 |
 |----|------|----|------|

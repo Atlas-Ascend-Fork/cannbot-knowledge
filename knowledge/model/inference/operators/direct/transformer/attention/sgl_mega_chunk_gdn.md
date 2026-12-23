@@ -331,12 +331,12 @@ switch H: 8,12,16,24,32,48,64 → mega_kernel_impl<H>；default return
 
 | Route | key/selector | dtype/shape/platform 完整命中条件 | 执行族与 kernel 节点 | 实际模板/body | 内存与同步特征 | tail/fallback |
 |---|---|---|---|---|---|---|
-| R-001 | H={8,12}，M<=P | F；C=D128；FP16QKVβ/F32g/I32cu | 单MIX七阶段；solve AIC，其余按启动图 | mega_kernel_impl<H>；TriInv<half,float,128,1,true,half>；TH→HT DN逐head | L1solve=196608 B；UB按H精确表+共同stage表；stage全局barrier及局部flags0..4 | r=min(128,l−c128)；AIV两半tail；无后备kernel |
-| R-002 | H={16,24,32,48,64}，M<=P | F；C=D128；FP16QKVβ/F32g/I32cu | 单MIX七阶段；solve AIC，其余按启动图 | mega_kernel_impl<H>；TriInv<half,float,128,1,true,half>；TH→HT TTRANS分块 | L1solve=196608 B；UB按H精确表+共同stage表；stage全局barrier及局部flags0..4 | r=min(128,l−c128)；AIV两半tail；无后备kernel |
-| R-003 | H={8,12}，P<M<=2P | F；C=D128；FP16QKVβ/F32g/I32cu | 单MIX七阶段；solve AIC，其余按启动图 | mega_kernel_impl<H>；TriInv<half,float,128,2,true,half>；TH→HT DN逐head | L1solve=229376 B；UB按H精确表+共同stage表；stage全局barrier及局部flags0..4 | r=min(128,l−c128)；AIV两半tail；无后备kernel |
-| R-004 | H={16,24,32,48,64}，P<M<=2P | F；C=D128；FP16QKVβ/F32g/I32cu | 单MIX七阶段；solve AIC，其余按启动图 | mega_kernel_impl<H>；TriInv<half,float,128,2,true,half>；TH→HT TTRANS分块 | L1solve=229376 B；UB按H精确表+共同stage表；stage全局barrier及局部flags0..4 | r=min(128,l−c128)；AIV两半tail；无后备kernel |
-| R-005 | H={8,12}，M>2P | F；C=D128；FP16QKVβ/F32g/I32cu | 单MIX七阶段；solve AIC，其余按启动图 | mega_kernel_impl<H>；TriInv<half,float,128,4,true,half>；TH→HT DN逐head | L1solve=294912 B；UB按H精确表+共同stage表；stage全局barrier及局部flags0..4 | r=min(128,l−c128)；AIV两半tail；无后备kernel |
-| R-006 | H={16,24,32,48,64}，M>2P | F；C=D128；FP16QKVβ/F32g/I32cu | 单MIX七阶段；solve AIC，其余按启动图 | mega_kernel_impl<H>；TriInv<half,float,128,4,true,half>；TH→HT TTRANS分块 | L1solve=294912 B；UB按H精确表+共同stage表；stage全局barrier及局部flags0..4 | r=min(128,l−c128)；AIV两半tail；无后备kernel |
+| R-001 | H={8,12}，M<=P | F；C=D128；FP16QKVβ/F32g/I32cu | 单MIX七阶段；solve AIC，其余按启动图 | mega_kernel_impl\<H>；TriInv<half,float,128,1,true,half>；TH→HT DN逐head | L1solve=196608 B；UB按H精确表+共同stage表；stage全局barrier及局部flags0..4 | r=min(128,l−c128)；AIV两半tail；无后备kernel |
+| R-002 | H={16,24,32,48,64}，M<=P | F；C=D128；FP16QKVβ/F32g/I32cu | 单MIX七阶段；solve AIC，其余按启动图 | mega_kernel_impl\<H>；TriInv<half,float,128,1,true,half>；TH→HT TTRANS分块 | L1solve=196608 B；UB按H精确表+共同stage表；stage全局barrier及局部flags0..4 | r=min(128,l−c128)；AIV两半tail；无后备kernel |
+| R-003 | H={8,12}，P<M<=2P | F；C=D128；FP16QKVβ/F32g/I32cu | 单MIX七阶段；solve AIC，其余按启动图 | mega_kernel_impl\<H>；TriInv<half,float,128,2,true,half>；TH→HT DN逐head | L1solve=229376 B；UB按H精确表+共同stage表；stage全局barrier及局部flags0..4 | r=min(128,l−c128)；AIV两半tail；无后备kernel |
+| R-004 | H={16,24,32,48,64}，P<M<=2P | F；C=D128；FP16QKVβ/F32g/I32cu | 单MIX七阶段；solve AIC，其余按启动图 | mega_kernel_impl\<H>；TriInv<half,float,128,2,true,half>；TH→HT TTRANS分块 | L1solve=229376 B；UB按H精确表+共同stage表；stage全局barrier及局部flags0..4 | r=min(128,l−c128)；AIV两半tail；无后备kernel |
+| R-005 | H={8,12}，M>2P | F；C=D128；FP16QKVβ/F32g/I32cu | 单MIX七阶段；solve AIC，其余按启动图 | mega_kernel_impl\<H>；TriInv<half,float,128,4,true,half>；TH→HT DN逐head | L1solve=294912 B；UB按H精确表+共同stage表；stage全局barrier及局部flags0..4 | r=min(128,l−c128)；AIV两半tail；无后备kernel |
+| R-006 | H={16,24,32,48,64}，M>2P | F；C=D128；FP16QKVβ/F32g/I32cu | 单MIX七阶段；solve AIC，其余按启动图 | mega_kernel_impl\<H>；TriInv<half,float,128,4,true,half>；TH→HT TTRANS分块 | L1solve=294912 B；UB按H精确表+共同stage表；stage全局barrier及局部flags0..4 | r=min(128,l−c128)；AIV两半tail；无后备kernel |
 
 初态不是新增独立数学算子，但必须保留两个实际子分支：I0=`has_initial_state==0`，AIV S及S_half置零，H0 inactive；I1=`!=0`，每vid从`(sH+h)DD+vid·64D`加载H0并转FP32。两分支工作区相同，入口快照写入和后续flag相同；final返回开关为Python后处理，既不省略H阶段也不省略final写入。
 
@@ -409,12 +409,12 @@ switch H: 8,12,16,24,32,48,64 → mega_kernel_impl<H>；default return
 
 | Route | Key/selector | Host/Tiling producer | POD/参数 | Kernel entry/router | Kernel body/直接依赖 | 构建接线 |
 |---|---|---|---|---|---|---|
-| R-001 | H={8,12}；M<=P | mega_chunk_gdn.cpp::check_shape / mega_chunk_gdn；Python wrapper生产M/P/buffers | 上表36字段；初态I0/I1完整保留 | mega_kernel.cpp::launch_mega_kernel→mega_kernel_impl<H>→mega_solve_tril | 同目录六stage include + 转置/helper；TriInv n=1；PTO af66 a2a3当前Tile/Load/Extract/Matmul/Store/Vector | legacy_kernels.cmake::mega_chunk_gdn_kernel；SDK c220 MIX |
-| R-002 | H={16,24,32,48,64}；M<=P | mega_chunk_gdn.cpp::check_shape / mega_chunk_gdn；Python wrapper生产M/P/buffers | 上表36字段；初态I0/I1完整保留 | mega_kernel.cpp::launch_mega_kernel→mega_kernel_impl<H>→mega_solve_tril | 同目录六stage include + 转置/helper；TriInv n=1；PTO af66 a2a3当前Tile/Load/Extract/Matmul/Store/Vector | legacy_kernels.cmake::mega_chunk_gdn_kernel；SDK c220 MIX |
-| R-003 | H={8,12}；P<M<=2P | mega_chunk_gdn.cpp::check_shape / mega_chunk_gdn；Python wrapper生产M/P/buffers | 上表36字段；初态I0/I1完整保留 | mega_kernel.cpp::launch_mega_kernel→mega_kernel_impl<H>→mega_solve_tril | 同目录六stage include + 转置/helper；TriInv n=2；PTO af66 a2a3当前Tile/Load/Extract/Matmul/Store/Vector | legacy_kernels.cmake::mega_chunk_gdn_kernel；SDK c220 MIX |
-| R-004 | H={16,24,32,48,64}；P<M<=2P | mega_chunk_gdn.cpp::check_shape / mega_chunk_gdn；Python wrapper生产M/P/buffers | 上表36字段；初态I0/I1完整保留 | mega_kernel.cpp::launch_mega_kernel→mega_kernel_impl<H>→mega_solve_tril | 同目录六stage include + 转置/helper；TriInv n=2；PTO af66 a2a3当前Tile/Load/Extract/Matmul/Store/Vector | legacy_kernels.cmake::mega_chunk_gdn_kernel；SDK c220 MIX |
-| R-005 | H={8,12}；M>2P | mega_chunk_gdn.cpp::check_shape / mega_chunk_gdn；Python wrapper生产M/P/buffers | 上表36字段；初态I0/I1完整保留 | mega_kernel.cpp::launch_mega_kernel→mega_kernel_impl<H>→mega_solve_tril | 同目录六stage include + 转置/helper；TriInv n=4；PTO af66 a2a3当前Tile/Load/Extract/Matmul/Store/Vector | legacy_kernels.cmake::mega_chunk_gdn_kernel；SDK c220 MIX |
-| R-006 | H={16,24,32,48,64}；M>2P | mega_chunk_gdn.cpp::check_shape / mega_chunk_gdn；Python wrapper生产M/P/buffers | 上表36字段；初态I0/I1完整保留 | mega_kernel.cpp::launch_mega_kernel→mega_kernel_impl<H>→mega_solve_tril | 同目录六stage include + 转置/helper；TriInv n=4；PTO af66 a2a3当前Tile/Load/Extract/Matmul/Store/Vector | legacy_kernels.cmake::mega_chunk_gdn_kernel；SDK c220 MIX |
+| R-001 | H={8,12}；M<=P | mega_chunk_gdn.cpp::check_shape / mega_chunk_gdn；Python wrapper生产M/P/buffers | 上表36字段；初态I0/I1完整保留 | mega_kernel.cpp::launch_mega_kernel→mega_kernel_impl\<H>→mega_solve_tril | 同目录六stage include + 转置/helper；TriInv n=1；PTO af66 a2a3当前Tile/Load/Extract/Matmul/Store/Vector | legacy_kernels.cmake::mega_chunk_gdn_kernel；SDK c220 MIX |
+| R-002 | H={16,24,32,48,64}；M<=P | mega_chunk_gdn.cpp::check_shape / mega_chunk_gdn；Python wrapper生产M/P/buffers | 上表36字段；初态I0/I1完整保留 | mega_kernel.cpp::launch_mega_kernel→mega_kernel_impl\<H>→mega_solve_tril | 同目录六stage include + 转置/helper；TriInv n=1；PTO af66 a2a3当前Tile/Load/Extract/Matmul/Store/Vector | legacy_kernels.cmake::mega_chunk_gdn_kernel；SDK c220 MIX |
+| R-003 | H={8,12}；P<M<=2P | mega_chunk_gdn.cpp::check_shape / mega_chunk_gdn；Python wrapper生产M/P/buffers | 上表36字段；初态I0/I1完整保留 | mega_kernel.cpp::launch_mega_kernel→mega_kernel_impl\<H>→mega_solve_tril | 同目录六stage include + 转置/helper；TriInv n=2；PTO af66 a2a3当前Tile/Load/Extract/Matmul/Store/Vector | legacy_kernels.cmake::mega_chunk_gdn_kernel；SDK c220 MIX |
+| R-004 | H={16,24,32,48,64}；P<M<=2P | mega_chunk_gdn.cpp::check_shape / mega_chunk_gdn；Python wrapper生产M/P/buffers | 上表36字段；初态I0/I1完整保留 | mega_kernel.cpp::launch_mega_kernel→mega_kernel_impl\<H>→mega_solve_tril | 同目录六stage include + 转置/helper；TriInv n=2；PTO af66 a2a3当前Tile/Load/Extract/Matmul/Store/Vector | legacy_kernels.cmake::mega_chunk_gdn_kernel；SDK c220 MIX |
+| R-005 | H={8,12}；M>2P | mega_chunk_gdn.cpp::check_shape / mega_chunk_gdn；Python wrapper生产M/P/buffers | 上表36字段；初态I0/I1完整保留 | mega_kernel.cpp::launch_mega_kernel→mega_kernel_impl\<H>→mega_solve_tril | 同目录六stage include + 转置/helper；TriInv n=4；PTO af66 a2a3当前Tile/Load/Extract/Matmul/Store/Vector | legacy_kernels.cmake::mega_chunk_gdn_kernel；SDK c220 MIX |
+| R-006 | H={16,24,32,48,64}；M>2P | mega_chunk_gdn.cpp::check_shape / mega_chunk_gdn；Python wrapper生产M/P/buffers | 上表36字段；初态I0/I1完整保留 | mega_kernel.cpp::launch_mega_kernel→mega_kernel_impl\<H>→mega_solve_tril | 同目录六stage include + 转置/helper；TriInv n=4；PTO af66 a2a3当前Tile/Load/Extract/Matmul/Store/Vector | legacy_kernels.cmake::mega_chunk_gdn_kernel；SDK c220 MIX |
 
 ## Kernel 实现
 
@@ -729,7 +729,7 @@ UB_route_address_span = max(cumsum(H), transpose(H),190336,190720,189696,180992)
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/mega_chunk_gdn/op_host/mega_chunk_gdn.cpp | mega_chunk_gdn | 原始35参数、four uint32生成及36字段launch |
-| Kernel entry/router | csrc/mega_chunk_gdn/op_kernel/mega_kernel.cpp | mega_kernel_impl<H>/mega_solve_tril | H={8,12}、M<=P、n=1及七阶段/drain |
+| Kernel entry/router | csrc/mega_chunk_gdn/op_kernel/mega_kernel.cpp | mega_kernel_impl\<H>/mega_solve_tril | H={8,12}、M<=P、n=1及七阶段/drain |
 | Device Vector helper | 同上 | mega_transpose_TH_to_HT<float,H>/<half,H> | 本族每h DN搬运，物理tile/HT pitch如H表 |
 | Device Vector stage | csrc/mega_chunk_gdn/op_kernel/chunk_cumsum.cpp | cumsum_kernel<H,128> | chunk重置、逐时间F32 sum、HTC对齐 |
 | Device Cube/Vector stage | csrc/mega_chunk_gdn/op_kernel/scaled_dot_kkt.cpp | kkt_kernel<H,128,128> | 分组K、clamp/logβ、双slot握手 |
@@ -967,7 +967,7 @@ UB_route_address_span = max(cumsum(H), transpose(H),190336,190720,189696,180992)
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/mega_chunk_gdn/op_host/mega_chunk_gdn.cpp | mega_chunk_gdn | 原始35参数、four uint32生成及36字段launch |
-| Kernel entry/router | csrc/mega_chunk_gdn/op_kernel/mega_kernel.cpp | mega_kernel_impl<H>/mega_solve_tril | H={16,24,32,48,64}、M<=P、n=1及七阶段/drain |
+| Kernel entry/router | csrc/mega_chunk_gdn/op_kernel/mega_kernel.cpp | mega_kernel_impl\<H>/mega_solve_tril | H={16,24,32,48,64}、M<=P、n=1及七阶段/drain |
 | Device Vector helper | 同上 | mega_transpose_TH_to_HT<float,H>/<half,H> | 本族128×HP TTRANS，物理tile/HT pitch如H表 |
 | Device Vector stage | csrc/mega_chunk_gdn/op_kernel/chunk_cumsum.cpp | cumsum_kernel<H,128> | chunk重置、逐时间F32 sum、HTC对齐 |
 | Device Cube/Vector stage | csrc/mega_chunk_gdn/op_kernel/scaled_dot_kkt.cpp | kkt_kernel<H,128,128> | 分组K、clamp/logβ、双slot握手 |
@@ -1205,7 +1205,7 @@ UB_route_address_span = max(cumsum(H), transpose(H),190336,190720,189696,180992)
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/mega_chunk_gdn/op_host/mega_chunk_gdn.cpp | mega_chunk_gdn | 原始35参数、four uint32生成及36字段launch |
-| Kernel entry/router | csrc/mega_chunk_gdn/op_kernel/mega_kernel.cpp | mega_kernel_impl<H>/mega_solve_tril | H={8,12}、P<M<=2P、n=2及七阶段/drain |
+| Kernel entry/router | csrc/mega_chunk_gdn/op_kernel/mega_kernel.cpp | mega_kernel_impl\<H>/mega_solve_tril | H={8,12}、P<M<=2P、n=2及七阶段/drain |
 | Device Vector helper | 同上 | mega_transpose_TH_to_HT<float,H>/<half,H> | 本族每h DN搬运，物理tile/HT pitch如H表 |
 | Device Vector stage | csrc/mega_chunk_gdn/op_kernel/chunk_cumsum.cpp | cumsum_kernel<H,128> | chunk重置、逐时间F32 sum、HTC对齐 |
 | Device Cube/Vector stage | csrc/mega_chunk_gdn/op_kernel/scaled_dot_kkt.cpp | kkt_kernel<H,128,128> | 分组K、clamp/logβ、双slot握手 |
@@ -1443,7 +1443,7 @@ UB_route_address_span = max(cumsum(H), transpose(H),190336,190720,189696,180992)
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/mega_chunk_gdn/op_host/mega_chunk_gdn.cpp | mega_chunk_gdn | 原始35参数、four uint32生成及36字段launch |
-| Kernel entry/router | csrc/mega_chunk_gdn/op_kernel/mega_kernel.cpp | mega_kernel_impl<H>/mega_solve_tril | H={16,24,32,48,64}、P<M<=2P、n=2及七阶段/drain |
+| Kernel entry/router | csrc/mega_chunk_gdn/op_kernel/mega_kernel.cpp | mega_kernel_impl\<H>/mega_solve_tril | H={16,24,32,48,64}、P<M<=2P、n=2及七阶段/drain |
 | Device Vector helper | 同上 | mega_transpose_TH_to_HT<float,H>/<half,H> | 本族128×HP TTRANS，物理tile/HT pitch如H表 |
 | Device Vector stage | csrc/mega_chunk_gdn/op_kernel/chunk_cumsum.cpp | cumsum_kernel<H,128> | chunk重置、逐时间F32 sum、HTC对齐 |
 | Device Cube/Vector stage | csrc/mega_chunk_gdn/op_kernel/scaled_dot_kkt.cpp | kkt_kernel<H,128,128> | 分组K、clamp/logβ、双slot握手 |
@@ -1681,7 +1681,7 @@ UB_route_address_span = max(cumsum(H), transpose(H),190336,190720,189696,180992)
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/mega_chunk_gdn/op_host/mega_chunk_gdn.cpp | mega_chunk_gdn | 原始35参数、four uint32生成及36字段launch |
-| Kernel entry/router | csrc/mega_chunk_gdn/op_kernel/mega_kernel.cpp | mega_kernel_impl<H>/mega_solve_tril | H={8,12}、M>2P、n=4及七阶段/drain |
+| Kernel entry/router | csrc/mega_chunk_gdn/op_kernel/mega_kernel.cpp | mega_kernel_impl\<H>/mega_solve_tril | H={8,12}、M>2P、n=4及七阶段/drain |
 | Device Vector helper | 同上 | mega_transpose_TH_to_HT<float,H>/<half,H> | 本族每h DN搬运，物理tile/HT pitch如H表 |
 | Device Vector stage | csrc/mega_chunk_gdn/op_kernel/chunk_cumsum.cpp | cumsum_kernel<H,128> | chunk重置、逐时间F32 sum、HTC对齐 |
 | Device Cube/Vector stage | csrc/mega_chunk_gdn/op_kernel/scaled_dot_kkt.cpp | kkt_kernel<H,128,128> | 分组K、clamp/logβ、双slot握手 |
@@ -1919,7 +1919,7 @@ UB_route_address_span = max(cumsum(H), transpose(H),190336,190720,189696,180992)
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/mega_chunk_gdn/op_host/mega_chunk_gdn.cpp | mega_chunk_gdn | 原始35参数、four uint32生成及36字段launch |
-| Kernel entry/router | csrc/mega_chunk_gdn/op_kernel/mega_kernel.cpp | mega_kernel_impl<H>/mega_solve_tril | H={16,24,32,48,64}、M>2P、n=4及七阶段/drain |
+| Kernel entry/router | csrc/mega_chunk_gdn/op_kernel/mega_kernel.cpp | mega_kernel_impl\<H>/mega_solve_tril | H={16,24,32,48,64}、M>2P、n=4及七阶段/drain |
 | Device Vector helper | 同上 | mega_transpose_TH_to_HT<float,H>/<half,H> | 本族128×HP TTRANS，物理tile/HT pitch如H表 |
 | Device Vector stage | csrc/mega_chunk_gdn/op_kernel/chunk_cumsum.cpp | cumsum_kernel<H,128> | chunk重置、逐时间F32 sum、HTC对齐 |
 | Device Cube/Vector stage | csrc/mega_chunk_gdn/op_kernel/scaled_dot_kkt.cpp | kkt_kernel<H,128,128> | 分组K、clamp/logβ、双slot握手 |
@@ -1936,7 +1936,7 @@ UB_route_address_span = max(cumsum(H), transpose(H),190336,190720,189696,180992)
 #### 触发与源码依据
 
 - 适用 Route：全部。
-- 触发条件：当前单次MIX七阶段，SyncAllImpl<false>，AIC:AIV 1:2。
+- 触发条件：当前单次MIX七阶段，SyncAllImpl\<false>，AIC:AIV 1:2。
 - Golden 来源：[csrc/mega_chunk_gdn/op_kernel/mega_kernel.cpp:56–74](https://github.com/sgl-project/sgl-kernel-npu/blob/dda6d36b0cdb4081e102d14c0a2fb276fc416e69/csrc/mega_chunk_gdn/op_kernel/mega_kernel.cpp#L56-L74)。
 
 **官方源码（固定 Commit 连续逐字摘录）**：

@@ -501,7 +501,7 @@ L1单tile A/B payload各32768；L0A/B各32768；L0C65536；总物理分配SDK边
 | Stage2 update | PIPE_MTE3 flag5→AIC wait5；PIPE_FIX flag4→AIV wait4 | 衰减/镜像与状态累加 | 后继chunk | stateOut、vInner | BF16路径显式FIX_MTE2 event6 |
 | Stage3 4/3 | AIV set4→AIC wait4；AIC set3→AIV wait3 | maskedQKT / Matmul | Cube / AIV下一任务 | 每core复用tmpGM | sub1不计算但不删共同握手；m≤64 |
 | Vector DMA | DataCopyPad + MTE2_V/V_MTE3；TQue EnQue/DeQue | MTE2/Vector | Vector/MTE3 | Ka/Va padded UB | 输入srcStride以byte；UB输出srcStride以32B block，不能混单位 |
-| Stage间/组间 | SyncAll<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
+| Stage间/组间 | SyncAll\<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
 | 精度 | float CumSum/Exp、BF16 CAST_RINT、Cube实际C类型 | Stage1→2→3 | out/final | 数值边界 | scale在qPrime和maskedQKT两个贡献各施一次；不额外全out再乘scale |
 
 尾chunk `m=min(64,remaining)`：Q/K/V/g/beta按有效行搬运，其余行清0；QKT只生成m×m，Stage3用有效m×m重排并以m,V,m Matmul提交；状态乘法以m为归约维。K/V尾维由32B padding及Ka/Va保护，但Host没有运行资源验证。g的exp可能溢出/下溢，scale/g/beta未做finite检查。
@@ -668,7 +668,7 @@ L1单tile A/B payload各32768；L0A/B各32768；L0C65536；总物理分配SDK边
 | Stage2 update | PIPE_MTE3 flag5→AIC wait5；PIPE_FIX flag4→AIV wait4 | 衰减/镜像与状态累加 | 后继chunk | stateOut、vInner | BF16路径显式FIX_MTE2 event6 |
 | Stage3 4/3 | AIV set4→AIC wait4；AIC set3→AIV wait3 | maskedQKT / Matmul | Cube / AIV下一任务 | 每core复用tmpGM | sub1不计算但不删共同握手；m≤64 |
 | Vector DMA | DataCopyPad + MTE2_V/V_MTE3；TQue EnQue/DeQue | MTE2/Vector | Vector/MTE3 | Ka/Va padded UB | 输入srcStride以byte；UB输出srcStride以32B block，不能混单位 |
-| Stage间/组间 | SyncAll<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
+| Stage间/组间 | SyncAll\<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
 | 精度 | float CumSum/Exp、BF16 CAST_RINT、Cube实际C类型 | Stage1→2→3 | out/final | 数值边界 | scale在qPrime和maskedQKT两个贡献各施一次；不额外全out再乘scale |
 
 尾chunk `m=min(64,remaining)`：Q/K/V/g/beta按有效行搬运，其余行清0；QKT只生成m×m，Stage3用有效m×m重排并以m,V,m Matmul提交；状态乘法以m为归约维。K/V尾维由32B padding及Ka/Va保护，但Host没有运行资源验证。g的exp可能溢出/下溢，scale/g/beta未做finite检查。
@@ -834,7 +834,7 @@ L1单tile A/B payload各32768；L0A/B各32768；L0C65536；总物理分配SDK边
 | Stage2 update | PIPE_MTE3 flag5→AIC wait5；PIPE_FIX flag4→AIV wait4 | 衰减/镜像与状态累加 | 后继chunk | stateOut、vInner | BF16路径显式FIX_MTE2 event6 |
 | Stage3 4/3 | AIV set4→AIC wait4；AIC set3→AIV wait3 | maskedQKT / Matmul | Cube / AIV下一任务 | 每core复用tmpGM | sub1不计算但不删共同握手；m≤64 |
 | Vector DMA | DataCopyPad + MTE2_V/V_MTE3；TQue EnQue/DeQue | MTE2/Vector | Vector/MTE3 | Ka/Va padded UB | 输入srcStride以byte；UB输出srcStride以32B block，不能混单位 |
-| Stage间/组间 | SyncAll<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
+| Stage间/组间 | SyncAll\<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
 | 精度 | float CumSum/Exp、BF16 CAST_RINT、Cube实际C类型 | Stage1→2→3 | out/final | 数值边界 | scale在qPrime和maskedQKT两个贡献各施一次；不额外全out再乘scale |
 
 尾chunk `m=min(64,remaining)`：Q/K/V/g/beta按有效行搬运，其余行清0；QKT只生成m×m，Stage3用有效m×m重排并以m,V,m Matmul提交；状态乘法以m为归约维。K/V尾维由32B padding及Ka/Va保护，但Host没有运行资源验证。g的exp可能溢出/下溢，scale/g/beta未做finite检查。
@@ -1001,7 +1001,7 @@ L1单tile A/B payload各32768；L0A/B各32768；L0C65536；总物理分配SDK边
 | Stage2 update | PIPE_MTE3 flag5→AIC wait5；PIPE_FIX flag4→AIV wait4 | 衰减/镜像与状态累加 | 后继chunk | stateOut、vInner | BF16路径显式FIX_MTE2 event6 |
 | Stage3 4/3 | AIV set4→AIC wait4；AIC set3→AIV wait3 | maskedQKT / Matmul | Cube / AIV下一任务 | 每core复用tmpGM | sub1不计算但不删共同握手；m≤64 |
 | Vector DMA | DataCopyPad + MTE2_V/V_MTE3；TQue EnQue/DeQue | MTE2/Vector | Vector/MTE3 | Ka/Va padded UB | 输入srcStride以byte；UB输出srcStride以32B block，不能混单位 |
-| Stage间/组间 | SyncAll<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
+| Stage间/组间 | SyncAll\<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
 | 精度 | float CumSum/Exp、BF16 CAST_RINT、Cube实际C类型 | Stage1→2→3 | out/final | 数值边界 | scale在qPrime和maskedQKT两个贡献各施一次；不额外全out再乘scale |
 
 尾chunk `m=min(64,remaining)`：Q/K/V/g/beta按有效行搬运，其余行清0；QKT只生成m×m，Stage3用有效m×m重排并以m,V,m Matmul提交；状态乘法以m为归约维。K/V尾维由32B padding及Ka/Va保护，但Host没有运行资源验证。g的exp可能溢出/下溢，scale/g/beta未做finite检查。

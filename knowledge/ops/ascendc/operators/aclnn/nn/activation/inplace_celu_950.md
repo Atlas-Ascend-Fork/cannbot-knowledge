@@ -427,9 +427,9 @@ workspace_total(node) = 512+libApiWorkspace
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 升精度 | `Cast(...,CAST_NONE)` + barrier | xLocal<T> | FP32 CELU 链 | tmp2 | FP16/BF16 先转 FP32。 |
+| 升精度 | `Cast(...,CAST_NONE)` + barrier | xLocal\<T> | FP32 CELU 链 | tmp2 | FP16/BF16 先转 FP32。 |
 | CELU | 与 R-001 相同的 barrier 链 | tmp1/tmp2 | 下一阶段 | 两个 FP32 TBuf | alpha/invAlpha 都为 FP32。 |
-| 降精度 | barrier + `Cast(...,CAST_ROUND)` | FP32 Add | output Queue | yLocal<T> | 指定 ROUND；具体 BF16/FP16硬件舍入细节属于 primitive。 |
+| 降精度 | barrier + `Cast(...,CAST_ROUND)` | FP32 Add | output Queue | yLocal\<T> | 指定 ROUND；具体 BF16/FP16硬件舍入细节属于 primitive。 |
 | tail | copyN + 满 tile Vector | CopyIn/Compute | CopyOut | 尾 tile | 无效 lane 不写回 GM。 |
 
 #### 关键实现

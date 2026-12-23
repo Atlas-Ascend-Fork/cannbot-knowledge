@@ -147,7 +147,7 @@ platforms:
 
 - 驻留窗口容量门（per-dtype RES_CAP）决定 V-B/period-tile 分支是否可达，不得超出驻留上限
 - done-scratch 别名约束：wzero[0] 若同时作数据与 done/gate 槽，必须每-slice 复位，否则污染下一 slice 首元素
-- 本策略只迁移 x2 侧 staging 与 done 复位，编辑面应限定在共享 KernelGcd<T> 类模板内（本 run 仅 op_kernel/gcd.h），T3 等控制臂逐字保留
+- 本策略只迁移 x2 侧 staging 与 done 复位，编辑面应限定在共享 KernelGcd\<T> 类模板内（本 run 仅 op_kernel/gcd.h），T3 等控制臂逐字保留
 
 ## 4. 泛化条件
 

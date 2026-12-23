@@ -14,7 +14,7 @@ aliases: ["CAND-PP86"]
 ---
 
 > **来源说明（2026-10-15）**：本卡内容来自车队私有实测/推理，暂无可公开复核的原始出处；按社区评审要求降为 draft，待补可复核来源后回升。
-# CAND-PP86 — [REGRESSION-RISK BLOCKED] Always-depth=4 TQue<VECIN> proposal — would override OL-63 thin-compute carve-out
+# CAND-PP86 — [REGRESSION-RISK BLOCKED] Always-depth=4 TQue\<VECIN> proposal — would override OL-63 thin-compute carve-out
 
 ## 适用场景
 

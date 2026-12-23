@@ -115,7 +115,7 @@ platforms:
 
 整行排序成本由排序网络/基选的固定 V-pipe 通行数决定，与每行少量附加向量指令近似无关；批量归约 intrinsic 的每迭代多次全管线同步在小行块下无法摊薄，反而慢于链式 per-chunk 归约。
 
-实现机制：证伪实验：fp32 域值排序 + deferred k-only normalize（移除 dtype 域复合键构造、归一化推迟到 k 端）完整实现后，目标 case 增量未达预注册阈值（两个头部 case 均 <1.15x，vec 时间仅 -0.8%）；两轮独立 probe（S3-P1 ReduceSum<AR>+Brcb、S5-P1 WholeReduceMax/Sum+fold）均 NO-GO（其一 0.91x 回归）。
+实现机制：证伪实验：fp32 域值排序 + deferred k-only normalize（移除 dtype 域复合键构造、归一化推迟到 k 端）完整实现后，目标 case 增量未达预注册阈值（两个头部 case 均 <1.15x，vec 时间仅 -0.8%）；两轮独立 probe（S3-P1 ReduceSum\<AR>+Brcb、S5-P1 WholeReduceMax/Sum+fold）均 NO-GO（其一 0.91x 回归）。
 
 ## 2. 性能问题模式
 
@@ -131,7 +131,7 @@ platforms:
 资源与硬件约束：
 
 - 机制级强假设已证伪：整行排序支配期（vec issue ≥90%）下，移除每行十余条向量指令/延迟归一化仅 -0.8% vec 时间，头部 case 增量 <1.15x（预注册证伪条款触发）；本卡只主张 cleanup 档净增益
-- 批量归约 intrinsic（WholeReduce*/ReduceSum<AR> 类）在本 dataflow 两次独立 probe 均 NO-GO（其一 0.91x 回归）：链路归约保持 per-chunk/per-row 链式，不换批量原语
+- 批量归约 intrinsic（WholeReduce*/ReduceSum\<AR> 类）在本 dataflow 两次独立 probe 均 NO-GO（其一 0.91x 回归）：链路归约保持 per-chunk/per-row 链式，不换批量原语
 - UB 预算按新数据通路逐项核算（host tiling 与 kernel Init 一致）
 
 ## 4. 泛化条件

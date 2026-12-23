@@ -492,7 +492,7 @@ A2 SDK910B按devType/multiFlag分支取数组或IbVerbsData的local/remote IN/OU
 | 同上 | scaleNumAlign | u32 | N/A | X元素 | roundUp(Q,32/2=16) | packetStride H+2Qa | 有效packetBytes和stride不同 |
 | 同上 | repeatNum | u32 | N/A | repeat | FP16 ceilH128，BF16 ceilH64 | BlockReduceMax/Brcb | 8 blocks/repeat |
 | 同上 | mask | u32 | N/A | 元素 | FP16 min(H,128)，BF16 min(H,64) | BlockReduceMax | padding未作为有效H |
-| 同上 | scaleMulVal | half/float | N/A | 比例 | OutputType<half>=half；BF16=float，赋1/127 | Muls maxima | dtype精度分支真实不同 |
+| 同上 | scaleMulVal | half/float | N/A | 比例 | OutputType\<half>=half；BF16=float，赋1/127 | Muls maxima | dtype精度分支真实不同 |
 
 ### Route 源码闭包
 
@@ -1222,7 +1222,7 @@ scaleX→F32 Q，int8→half H写mulBuf首2H，PIPE_V后Cast到rowTmpFloat的F32
 | sdk SDK内存机制 | [impl/basic_api/kernel_tpipe_impl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/impl/basic_api/kernel_tpipe_impl.h) | TPipe::InitBuffer/Reset | 32B对齐、pool与句柄递增、Reset生命周期 |
 | sdk SDK版本 | [version.cmake](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/version.cmake) | ASCENDC_VERSION | 固定9.1.0 |
 | sdk SDK公开地址契约 | [docs/api/SIMD-API/高阶API/HCCL通信类/HCCL-Kernel侧接口/GetWindowsInAddr.md](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/docs/api/SIMD-API/高阶API/HCCL通信类/HCCL-Kernel侧接口/GetWindowsInAddr.md) | GetWindowsInAddr | rank非法返回nullptr |
-| sdk SDK接口 | [include/adv_api/hccl/hccl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/include/adv_api/hccl/hccl.h) | Hccl<AICPU> | 默认config与Finalize |
+| sdk SDK接口 | [include/adv_api/hccl/hccl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/include/adv_api/hccl/hccl.h) | Hccl\<AICPU> | 默认config与Finalize |
 | sdk SDK实现选择 | [include/adv_api/hccl/internal/hccl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/include/adv_api/hccl/internal/hccl.h) | HcclImpl | 平台实例分发 |
 | sdk SDK AICPU client | [impl/adv_api/detail/hccl/impl/platform_v220/hccl_aicpu.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/impl/adv_api/detail/hccl/impl/platform_v220/hccl_aicpu.h) | InitV2/GetWindowsInAddr | devType/multiFlag地址映射 |
 | sdk SDK client | [impl/adv_api/detail/hccl/common/hccl_aicpu_impl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/impl/adv_api/detail/hccl/common/hccl_aicpu_impl.h) | InitInner/Finalize/SendMsgToServer | 消息区对齐、finalize控制与等待 |

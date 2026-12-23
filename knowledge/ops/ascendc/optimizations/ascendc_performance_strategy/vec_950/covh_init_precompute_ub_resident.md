@@ -161,7 +161,7 @@ covH 权重不变量外提：Init 期全 H 一次闭式生成常驻 UB 表（<=8
 
 1. op_kernel: 新增 TBuf covHAll_ + bool covHAllReady_ 成员
 2. Init: covHTableBytes=AlignUp256(H*4) <= 8KB 守卫置 covHAllReady_ 并计入 fixedBytes（R 预算推导）；InitBuffer(covHAll_)；Init 末尾 GenCovWChunkVF(covHAll, jBase=0, hPad, ..., hOut) 全 H 一次闭式生成
-3. ComputeMainRow/ComputeSplitPartial: i0 批内 covHAllReady_ 时 AccumRowCovHBatchVF(accVec, xUb, covHAll_.Get<float>()[i0], ...)（BRC 4B 对齐地址序列不变），否则走原逐批 GenCovWChunkVF(covHArr_, i0, rCnt,...) 回退路径（逐位等价）
+3. ComputeMainRow/ComputeSplitPartial: i0 批内 covHAllReady_ 时 AccumRowCovHBatchVF(accVec, xUb, covHAll_.Get\<float>()[i0], ...)（BRC 4B 对齐地址序列不变），否则走原逐批 GenCovWChunkVF(covHArr_, i0, rCnt,...) 回退路径（逐位等价）
 4. 常驻表计入 UB 固定预算，重新核对 R（批深）推导
 
 ## 6. LLM 前置问题

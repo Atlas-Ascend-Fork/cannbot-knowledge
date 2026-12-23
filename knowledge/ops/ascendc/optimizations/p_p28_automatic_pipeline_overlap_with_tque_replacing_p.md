@@ -99,7 +99,7 @@ yQueue_.FreeTensor(yOut);
 - SIMD kernel (has DataCopy + VEC compute loop)
 - Loop iterations >= 2
 - **Strongly prefer the TQue approach**; only fall back to PipeBarrier when TQue has a known bug
-- **accum must also be managed by TQue** — E14 empirically showed TBuf accum + TQue input precision FAIL (max_diff=0.76). Root cause: TBuf has **no automatic sync** (confirmed by official docs); between VEC writing accum(TBuf) and MTE2 writing input(TQue) there is no sync → UB bus contention. **Fix**: move accum into TQue<VECOUT> (Pattern B in ASCENDC_LANGUAGE_REFERENCE.md), consistent with the forward yQueue_ pattern
+- **accum must also be managed by TQue** — E14 empirically showed TBuf accum + TQue input precision FAIL (max_diff=0.76). Root cause: TBuf has **no automatic sync** (confirmed by official docs); between VEC writing accum(TBuf) and MTE2 writing input(TQue) there is no sync → UB bus contention. **Fix**: move accum into TQue\<VECOUT> (Pattern B in ASCENDC_LANGUAGE_REFERENCE.md), consistent with the forward yQueue_ pattern
 - Detailed sync semantics: `src/skills/references/target/ascendc/LANGUAGE_REFERENCE.md` §2-3
 
 **Combine with P-P22 (Persistent)**: TQue overlaps MTE2/VEC in the inner loop; Persistent reduces scheduling overhead in the outer loop. They are orthogonal and stackable.

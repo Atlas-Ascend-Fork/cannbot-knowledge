@@ -28,7 +28,7 @@ aliases:
 
 > 本 Playbook 为**强制流程**。采纳 P35 策略的子 agent 必须逐步执行，每步填写/验证后才能进入下一步。禁止跳步。
 >
-> P35 的核心是**使用 TBuf<VECCALC> 分配的 buffer 不参与队列管理，Init 中分配后整个 Process 生命周期内常驻，用于存储跨迭代的递推状态或梯度累加器**。
+> P35 的核心是**使用 TBuf\<VECCALC> 分配的 buffer 不参与队列管理，Init 中分配后整个 Process 生命周期内常驻，用于存储跨迭代的递推状态或梯度累加器**。
 
 ## Step 1: 定位关键结构
 
@@ -51,7 +51,7 @@ grep -n "PipeBarrier|SyncAll|SetFlag|WaitFlag" \
 
 | 元素 | 当前值 | 目标值 | 修改位置 |
 |---|---|---|---|
-| buffer 类型 | `?` (TQue) | TBuf<VECCALC> | `op_kernel/*.cpp:L?` |
+| buffer 类型 | `?` (TQue) | TBuf\<VECCALC> | `op_kernel/*.cpp:L?` |
 | 队列管理 | `?` (EnQue/DeQue) | 无（手动同步） | `op_kernel/*.cpp:L?` |
 | 生命周期 | `?` (单次迭代) | 整个 Process | `op_kernel/*.cpp:L?` |
 | 同步 | `?` (队列隐式) | PipeBarrier 显式 | `op_kernel/*.cpp:L?` |

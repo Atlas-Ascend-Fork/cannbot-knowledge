@@ -23,7 +23,7 @@ platforms:
 
 
 ## 核心思想
-一块大的 TBuf<VECCALC> 被划分为多个逻辑区域，供 RmsNorm 和 RoPE 交替使用。RmsNorm 使用 zone0/1/2，RoPE 复用 zone1/2 做 cos/sin 和中间变量。
+一块大的 TBuf\<VECCALC> 被划分为多个逻辑区域，供 RmsNorm 和 RoPE 交替使用。RmsNorm 使用 zone0/1/2，RoPE 复用 zone1/2 做 cos/sin 和中间变量。
 
 ## 代码骨架
 

@@ -87,7 +87,7 @@ bash run.sh --real 2>&1 | grep -E '^\[Real\] <Op>_L0_' | wc -l                  
 ## 系统信息
 
 - 硬件/软件：Ascend950PR（DAV_3510，arch35），CANN 9.1.0，cmake 3.20.5，g++ 13.3.0。
-- 审计对象目录结构：`op_host/`（def/infershape/arch35 tiling）、`op_kernel/`（arch35 入口 + 类头）、`op_api/`（L0/L2 aclnn）、`op_graph/`（proto）、`tests/ut/`（run.sh）、`tests/st/`（run.sh --real、test_<op>.cpp、testcases/*.csv、torch/）、`tests/perf/`、`build/custom_opp_ubuntu_x86_64.run`。
+- 审计对象目录结构：`op_host/`（def/infershape/arch35 tiling）、`op_kernel/`（arch35 入口 + 类头）、`op_api/`（L0/L2 aclnn）、`op_graph/`（proto）、`tests/ut/`（run.sh）、`tests/st/`（run.sh --real、test_\<op>.cpp、testcases/*.csv、torch/）、`tests/perf/`、`build/custom_opp_ubuntu_x86_64.run`。
 - 相关文件：`tests/st/test_aclnn_bench_no_harness_swi_glu.cpp`（用例注册与 CSV 加载逻辑所在）、`tests/st/testcases/aclnnBenchNoHarnessSwiGlu_{l0,l1,l2}_test_cases.csv`、`op_api/bench_no_harness_swi_glu.cpp`（ADD_TO_LAUNCHER_LIST_AICORE）、`MANUAL_CHECK.md`（审计结论落盘）。
 
 ## 验证信号

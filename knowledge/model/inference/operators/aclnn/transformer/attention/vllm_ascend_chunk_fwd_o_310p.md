@@ -480,7 +480,7 @@ BF16 gate并未在这里转成half；active模板按half解释输入，不能把
 
 ##### 函数级调用链
 
-entry→Init→scheduler→ProcessUnifiedCore→QK→QKmask<half gate>→前一stage QH/AV→内联half gate转换/输出。默认任务、循环排空和两个mask分块与R-001相同。
+entry→Init→scheduler→ProcessUnifiedCore→QK→QKmask\<half gate>→前一stage QH/AV→内联half gate转换/输出。默认任务、循环排空和两个mask分块与R-001相同。
 
 ##### 源码等价伪码
 

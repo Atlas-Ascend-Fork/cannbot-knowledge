@@ -21,8 +21,8 @@ platforms:
 
 > **来源：A5 自由探索实测（gru_sigmoid_tanh_lerp，2026-09-14；stack_addmm，2026-09-14，107 裸机）**
 > direction_key: `aic-scalar-kp-loop-overhead::tque-staging-elimination::kp-mma-inner-loop`（实例一）；`scalar-control-plane::vectorized-tiling-copy-and-batched-flag-polling::kernel-init-and-split-k-handshake`（实例二）
-> 证据：<AOA_ROOT>/campaigns/gru-sigmoid-tanh-lerp-a5-107-20260912-opencode/framework/aoa_out/gru_sigmoid_tanh_lerp_custom/loop_<run-id>/explore/direction_003/
->       <AOA_ROOT>/campaigns/stack-addmm-a5-107-20260912-opencode/framework/aoa_out/stack_addmm_custom/loop_<run-id>/explore/direction_002/
+> 证据：<AOA_ROOT>/campaigns/gru-sigmoid-tanh-lerp-a5-107-20260912-opencode/framework/aoa_out/gru_sigmoid_tanh_lerp_custom/loop_\<run-id>/explore/direction_003/
+>       <AOA_ROOT>/campaigns/stack-addmm-a5-107-20260912-opencode/framework/aoa_out/stack_addmm_custom/loop_\<run-id>/explore/direction_002/
 > 实测：实例一 1.1436 x（geomean 34.182→29.889us，27 case 零回退；`aic_scalar` 绝对占用 -59%/-62%，`mte2` ratio 不变 → 归因孤立）24/24；实例二 1.0340 x（geomean 19.564→18.921us；AIV 侧 `aiv_scalar` ratio 逐 case 下降 g20 0.55→0.38、g2 0.76→0.61、g17 0.73→0.63）22/22。
 
 ## 原理

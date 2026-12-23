@@ -51,7 +51,7 @@ python3 -m ttk e2e -i ttk_cases.csv --plugin build/torch_golden.py \
 
 - **属性映射**：reduce=None 或 "update" 传 nullptr（tiling 中 `MapReduceMode(nullptr)` 与 `"update"` 同为覆盖模式 0），add/multiply/amin/amax 传字符串——先 grep tiling 源码确认等价性后才合并传参。
 - **golden 复用算子仓 numpy 参考实现**而非重写 torch 版：与 aclnn 黑盒基线同口径（fp16/bf16 add/multiply 的 fp32 累加单次舍入模型）；golden 插件由 run.sh 生成到 build/ 保证可复现。
-- **adapter 用 load_inline 现场编译**而非预编译提交：adapter 是测试脚手架，绑定"当前安装包"的 aclnn 头文件与库（extra_include_paths/ldpaths 指向 install/vendors/<VENDOR>），保证每次评测命中刚安装的版本。
+- **adapter 用 load_inline 现场编译**而非预编译提交：adapter 是测试脚手架，绑定"当前安装包"的 aclnn 头文件与库（extra_include_paths/ldpaths 指向 install/vendors/\<VENDOR>），保证每次评测命中刚安装的版本。
 - **Meta 实现与 Npu 同校验**：图捕获期（FakeTensor）即可拒绝非法输入，eager 与 aclgraph 校验语义一致。
 - **L2 负向用例按"预期拒绝"判读**：TTK 无负向标记机制，以 FAIL+错误文案核对（dtype/rank/indices-dtype 三类拒绝各一例）。
 - **TORCH_DEVICE_BACKEND_AUTOLOAD=0**：执行环境 env.sh 的既定约定（注释称避免 GE-init 抢占 vendor tiling 注册导致 561002，机制见 [561002：torch_npu GE 初始化干扰 aclnn tiling](../compilation/561002_torch_npu_ge_init_tiling_interference.md)）；本配方全程携带执行成功，该变量的独立作用未在本轨迹做对照验证（agent_reported，承自环境文件）。

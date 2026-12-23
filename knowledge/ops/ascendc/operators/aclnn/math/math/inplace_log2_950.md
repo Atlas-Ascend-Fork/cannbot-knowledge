@@ -651,7 +651,7 @@ else:
 |---|---|---|---|---|---|---|---|
 | AICPU GM input | `input+start*sizeof(T)` | `(end-start)*sizeof(T)` | COMPLEX64(8 B)或COMPLEX128(16 B) | Contiguous | CPU shard | executor/节点期 | shard不重叠 |
 | AICPU GM output | 同元素offset | 同上 | 同输入复数dtype | CPU shard | ViewCopy | executor至提交 | 无atomic |
-| CPU local | 当前复数与`denom` | 字节/库内部固定仓不可见 | complex<T> | std::log/division | output store | worker调用期 | denom每次shard lambda调用路径内可复用 |
+| CPU local | 当前复数与`denom` | 字节/库内部固定仓不可见 | complex\<T> | std::log/division | output store | worker调用期 | denom每次shard lambda调用路径内可复用 |
 | AICPU workspace | 节点slice | 默认100 B | opaque | OpDef | body未读 | executor | 非算法数组 |
 
 ##### 分层内存布局
@@ -677,7 +677,7 @@ worker_extent_bytes=(end-start)*sizeof(T), sizeof(T)=8 or 16
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 复数Log2 | `std::log` + complex division | GM input | GM output | worker私有元素 | C64用complex<float>，C128用complex<double>；denom由float常量2计算自然对数后转T |
+| 复数Log2 | `std::log` + complex division | GM input | GM output | worker私有元素 | C64用complex\<float>，C128用complex\<double>；denom由float常量2计算自然对数后转T |
 | 分片 | `ParallelFor`或串行 | shard | 函数返回 | 全输出 | 18K阈值；ceil分片覆盖最后余数 |
 | 跨节点 | executor/stream | AICPU Log | ViewCopy | GM结果Tensor | 错误阻断提交 |
 

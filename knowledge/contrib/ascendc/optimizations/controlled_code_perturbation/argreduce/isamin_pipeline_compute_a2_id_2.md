@@ -121,7 +121,7 @@ Removing unnecessary memory barrier -> aiv_vec_wait_ratio_mean decreases from 0.
 
 ### 改动符号
 
-- Isamin<T>::SingleProcess
+- Isamin\<T>::SingleProcess
 
 ### 代码签名
 

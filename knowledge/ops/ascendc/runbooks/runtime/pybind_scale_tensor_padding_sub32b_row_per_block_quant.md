@@ -80,7 +80,7 @@ launch_kernel(..., scales_eff.data_ptr<uint8_t>(), /*n_blocks_active=*/n_blocks,
 - P-P98 (DataCopyPad — the alternative for output-side non-aligned writes; mentioned here only to contrast: not applicable to small input scales)
 - PB-26 / OL-144 (MX-format / fp8_e8m0_t scale convention — where the sub-32B-per-row constraint comes from)
 
-## CAND-DEPLOY-STAGE-LOCAL_TASK: Standalone-mode kernel-worker spawns must stage workspace/<op>/ → LOCAL_TASK before invoking deploy_to_npu.sh
+## CAND-DEPLOY-STAGE-LOCAL_TASK: Standalone-mode kernel-worker spawns must stage workspace/\<op>/ → LOCAL_TASK before invoking deploy_to_npu.sh
 
 `applies_to: soc=all; cann=all; bisheng=n/a; op_class=all; mode=standalone_worker_spawn (NOT orchestrator-driven)`
 `verified_on: soc=Ascend950PR_957c; cann=9.1.0.B010 (MxFp8LayerNorm kw-1 — single op evidence)`

@@ -41,7 +41,7 @@ L0_008 是纯连续用例（stride=1），与本次新增的非连续分支无�
 
 把 `Get<T>()` 调用移回各分支内、`DeQue` 之后，恢复原始顺序；同时为非连续分支补上标量读写前缺失的 `MTE2_S`/`V_S` 同步。
 
-修复前（Get<T>() 在 DataCopyPad/EnQue/DeQue 之前，两分支共用）：
+修复前（Get\<T>() 在 DataCopyPad/EnQue/DeQue 之前，两分支共用）：
 
 ```cpp
                 // CopyIn: GM -> UB
@@ -73,7 +73,7 @@ L0_008 是纯连续用例（stride=1），与本次新增的非连续分支无�
                 }
 ```
 
-修复后（Get<T>() 移入各分支 DeQue 之后；非连续分支补 MTE2_S/V_S 同步；连续路径恢复原始代码顺序）：
+修复后（Get\<T>() 移入各分支 DeQue 之后；非连续分支补 MTE2_S/V_S 同步；连续路径恢复原始代码顺序）：
 
 ```cpp
                 // CopyIn: GM -> UB

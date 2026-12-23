@@ -136,7 +136,7 @@ platforms:
 资源与硬件约束：
 
 - 微核级控制 case（亚微秒-数微秒）同码摆动可达 ±8%，guard 低于阈值须按噪声地板记录而非判回归
-- 批量归约 intrinsic（WholeReduce*/ReduceSum<AR> 类）在本 dataflow 实测更慢（两次独立 NO-GO），链路归约应保留 per-chunk/per-row 链式
+- 批量归约 intrinsic（WholeReduce*/ReduceSum\<AR> 类）在本 dataflow 实测更慢（两次独立 NO-GO），链路归约应保留 per-chunk/per-row 链式
 
 ## 4. 泛化条件
 

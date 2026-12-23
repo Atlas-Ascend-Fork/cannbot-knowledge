@@ -116,7 +116,7 @@ CANN 9.1.0 的 `gert::TilingContext` 没有 `GetAttrsPointer()` 成员，属性�
 
 无。
 
-## 后续增量（2026-09-17，并行策展批：GetAttrPointer<T> 直调变体与编译器误导告警）
+## 后续增量（2026-09-17，并行策展批：GetAttrPointer\<T> 直调变体与编译器误导告警）
 
 另一 trace（BenchNoHarnessCummin，Ascend950PR + CANN 9.1.0）以第二种写法踩中同一 API 契约：按旧样例直觉直接在 context 上调用模板方法 `context->GetAttrPointer<int64_t>(0)`，`bash build.sh --soc=ascend950 -j8` 的 `compile ascend_all_ops` 阶段报错：
 
@@ -169,7 +169,7 @@ grep -rn "class TilingContext" "$ASCEND_HOME_PATH/x86_64-linux/include/exe_graph
 - `GetAttrPointer<T>` 与 `GetInt/GetBool` 均在 `RuntimeAttrs` 上可用（原卡实测后者、本增量实测前者）；按索引取标量属性时两者等价，模板路径须保证模板类型与属性声明宽度一致。
 - 仅验证 CANN 9.1.0 头文件布局；其他版本接口归属可能调整（未验证，推断可迁移）。
 
-## 增量（GQA 算子独立复现：GetAttr<T>(idx) 模板形态与 GetFloat/GetBool 指针解引用）
+## 增量（GQA 算子独立复现：GetAttr\<T>(idx) 模板形态与 GetFloat/GetBool 指针解引用）
 
 另一独立轨迹并入第二条独立 trace（GQA 分组查询注意力算子，Ascend950PR + CANN 9.1.0），补齐同根因的另一误写形态与 GetFloat/GetBool 取值式：
 
@@ -228,7 +228,7 @@ error: expected primary-expression before 'bool'
 - 凭记忆写 `GetAttr<float>(0)` 这类"看起来自然"的模板接口：gert 体系没有该成员，报错还叠加 `expected primary-expression before 'float'` 语法噪声，容易误判为宏或头文件问题。
 - 只改报错行不查返回类型：`GetFloat(i)` 返回指针，若不解引用直接当 float 用（如 `tiling->scaleValue = attrs->GetFloat(0);`）会把指针隐式转整数/报新错。
 
-## 增量（RuntimeAttrs 无按名访问：GetAttrPointer<T>("name") 与猜名 GetAttrInt64/GetAttrBool 全被拒）
+## 增量（RuntimeAttrs 无按名访问：GetAttrPointer\<T>("name") 与猜名 GetAttrInt64/GetAttrBool 全被拒）
 
 另一独立轨迹并入第三条独立 trace（GRU 类基准算子，Ascend950 + CANN 9.2.0），补齐 RuntimeAttrs 取值签名的另一面：**只提供索引访问，没有按名访问**。InferShape（`gert::InferShapeContext::GetAttrs()`）与 TilingFunc（`gert::TilingContext::GetAttrs()`）两侧同契约。
 

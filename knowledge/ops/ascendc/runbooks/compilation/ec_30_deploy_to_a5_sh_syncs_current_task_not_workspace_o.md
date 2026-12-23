@@ -18,7 +18,7 @@ aliases: ["EC-30", "deploy_to_a5.sh"]
 > 原 OKF v1 卡号：**EC-30**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - Worker edits workspace/<op>/kernel/topktopp_kernel.h, runs bash src/scripts/deploy_to_a5.sh --build, build succeeds, precision result is unchanged from previous
+> - Worker edits workspace/\<op>/kernel/topktopp_kernel.h, runs bash src/scripts/deploy_to_a5.sh --build, build succeeds, precision result is unchanged from previous
 
 ## 适用场景
 

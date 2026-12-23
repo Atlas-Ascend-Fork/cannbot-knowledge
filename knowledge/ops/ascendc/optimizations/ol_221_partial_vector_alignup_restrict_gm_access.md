@@ -41,4 +41,4 @@ DataCopy(gmOut + spatialOffset, bufAccum, td.cDim);  // restricted write
 
 **Other instances (predicted)**: any reduction/pooling/normalization op whose inner dimension can be smaller than vector width (group_norm with small groups, layer_norm with small hidden_dim, small-channel convolutions); gather/scatter with per-element counts below numPerBlock; any VEC op on a dimension whose size is not compile-time-guaranteed to be a multiple of numPerBlock.
 
-**Cross-ref**: OL-124 (TQue<VECOUT> constraint — related output-queue alignment); PB-22 (DataCopy 32B alignment restriction — the GM-side complement of this UB-side rule).
+**Cross-ref**: OL-124 (TQue\<VECOUT> constraint — related output-queue alignment); PB-22 (DataCopy 32B alignment restriction — the GM-side complement of this UB-side rule).

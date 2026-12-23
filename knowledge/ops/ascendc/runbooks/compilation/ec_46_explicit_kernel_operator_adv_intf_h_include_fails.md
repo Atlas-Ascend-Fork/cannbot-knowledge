@@ -18,7 +18,7 @@ aliases: ["EC-46", "kernel_operator_<adv>_intf.h", "kernel_operator.h"]
 > 原 OKF v1 卡号：**EC-46**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - kernel explicitly adds #include "kernel_operator_<adv>_intf.h" (e.g. kernel_operator_sigmoid_intf.h) following ASCENDC_API_CATALOG.md's "Header: adv_api/<adv>/k
+> - kernel explicitly adds #include "kernel_operator_\<adv>_intf.h" (e.g. kernel_operator_sigmoid_intf.h) following ASCENDC_API_CATALOG.md's "Header: adv_api/\<adv>/k
 
 ## 适用场景
 

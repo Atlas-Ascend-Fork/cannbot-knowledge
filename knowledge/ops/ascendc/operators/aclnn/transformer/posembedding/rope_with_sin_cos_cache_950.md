@@ -717,7 +717,7 @@ DMA 的 padding 会把有效数据相对目标起点平移；helper 用 `padding
 | 对比维度 | R-001 lowp token | R-002 lowp head | R-003 FP32 token | R-004 FP32 head | 设计选择依据 |
 |---|---|---|---|---|---|
 | 命中条件/优先级 | key20/21，N<=M | key20/21，N>M | key22，N<=M | key22，N>M | dtype key 后按 UB 容量分支 |
-| 模板与 dtype | FP16<T>，FP32 中间 | 同左 | F32<float> | 同左 | lowp 需 cast；FP32 原精度 |
+| 模板与 dtype | FP16\<T>，FP32 中间 | 同左 | F32\<float> | 同左 | lowp 需 cast；FP32 原精度 |
 | 循环与分核 | core→token tile | core→token→head tile | core→token tile | core→token→head tile | 全 head 是否可入 UB |
 | Queue/TBuf/寄存器/dynamic UB/通信 window | lowp Queue+FP32 TBuf | 容量 M | 全 FP32 Queue/TBuf | 容量 M | 无 dynamic UB/通信 |
 | 内存总占用与复用 | 以 L*N | 以 M | 以 L*N | 以 M | Q/K 顺序复用 |

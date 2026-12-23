@@ -183,7 +183,7 @@ platforms:
 - Generality：`op_class`
 - Related anti-patterns：无
 
-- ksearch-foreach-addcdiv-scalar-<run-id>（status=accepted, case=1, speedup=5.06）
+- ksearch-foreach-addcdiv-scalar-\<run-id>（status=accepted, case=1, speedup=5.06）
 
 ## 检索卡（短卡）
 

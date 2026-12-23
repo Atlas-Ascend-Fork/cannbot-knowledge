@@ -155,7 +155,7 @@ Host申请`16MiB系统+1MiB kernel+1MiB A2参数=18MiB`；entry传入workspace�
 
 | 顺序 | Route | Key/模板 | 精确选择条件与优先级 | 不适用去向 |
 |---:|---|---|---|---|
-| 1 | R-001 | 223 / NotifyDispatchA5<int> | ops Short_SoC_version==Ascend950、OpDef __DAV_C310__950 config | 其它平台不进本卡，unknown key无输出 |
+| 1 | R-001 | 223 / NotifyDispatchA5\<int> | ops Short_SoC_version==Ascend950、OpDef __DAV_C310__950 config | 其它平台不进本卡，unknown key无输出 |
 
 ```text
 950 ops→key223→A5 body
@@ -166,7 +166,7 @@ b=(Q==1?1:E>512?8:L>=128?16:E<=256?32:16)
 
 | Route | key/selector | dtype/shape/platform 完整命中条件 | 执行拓扑与 Kernel 节点 | 实际模板/body | 内存与同步特征 | tail/fallback |
 |---|---|---|---|---|---|---|
-| R-001 | 223/950 | 前述INT32有效域 | 单AIV_VECTOR/MTE节点 | NotifyDispatchA5<int>及八Build | runtime窗口/1000KiB magic、b批次、raw双buffer | actual b'，无资源fallback |
+| R-001 | 223/950 | 前述INT32有效域 | 单AIV_VECTOR/MTE节点 | NotifyDispatchA5\<int>及八Build | runtime窗口/1000KiB magic、b批次、raw双buffer | actual b'，无资源fallback |
 
 ### 隐藏性能 Guard
 
@@ -225,7 +225,7 @@ entry读POD，只进INT32 body。core0先由counts组装sendData，并按目的r
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | ops/op_host/notify_dispatch_tiling.cc | NotifyDispatchTilingFuncImpl | 950活动build、OpDef INT32 ND | key223、AIV blockDim |
-| router | ops/op_kernel/notify_dispatch.cpp | notify_dispatch | TILING_KEY_IS(223) | NotifyDispatchA5<int>::Init/Process |
+| router | ops/op_kernel/notify_dispatch.cpp | notify_dispatch | TILING_KEY_IS(223) | NotifyDispatchA5\<int>::Init/Process |
 | batch | ops/op_kernel/notify_dispatch_a5.h | Init | Q==1→1；否则E>512→8；否则L>=128→16；否则E<=256→32；其余16 | b决定所有主要TBuf，非另一个kernel |
 
 #### Device 数据流
@@ -339,7 +339,7 @@ Host未逐项比较所有TBuf/实际触达与UB上界；上式不是已通过的
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
 | Assemble | S_MTE2/MTE2_S与S_MTE3/MTE3_S 0 | DMA/Scalar | 下批/copy | counts/triple/offset | padding轮置零，N0但Q/P须有效 |
-| 阶段交接 | 两次SyncAll<true> | 组装/通信cores | 通信/Build | send/recvData | 闲核仍参加，A>=8 |
+| 阶段交接 | 两次SyncAll\<true> | 组装/通信cores | 通信/Build | send/recvData | 闲核仍参加，A>=8 |
 | 远端ready | magic*2+1，32B间隔内写8B，轮询MTE2_S | source payload完成 | 目的WaitSyncFlag | 对应发送片 | 高32匹配且>=，无通用超时 |
 | raw copy尾 | CpGM2UB/CpUB2GM，DataCopyExtParams(1,size,0,0,0) | GM↔UB | 对向DMA | 97280B双片 | size单位byte，INT32无cast/atomic |
 | total | Cast INT32→FP32 CAST_NONE，ReduceSum，标量转INT32 | raw counts | total输出 | float scratch | FP32精确整数与INT32溢出边界 |
@@ -357,7 +357,7 @@ core0 float临时片已按bE扩大，这只消除A3/A2的该命名片不匹配�
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | ops/op_host/notify_dispatch_tiling.cc | GetAttrAndSetTilingData/CheckTensorDataType/TilingFuncImpl | 属性、窗口、key/AIV/18MiB |
-| entry/router | ops/op_kernel/notify_dispatch.cpp | notify_dispatch | key223→NotifyDispatchA5<int> |
+| entry/router | ops/op_kernel/notify_dispatch.cpp | notify_dispatch | key223→NotifyDispatchA5\<int> |
 | Device body/helper | ops/op_kernel/notify_dispatch_a5.h | Init/Assemble/Process、八Build | 批次、输入改写、rawMTE交换、全部前缀 |
 | 搬运/flag | ops/op_kernel/notify_dispatch_a5.h与ops/op_kernel/data_copy.h | CpGM2GMPingPong/CpGM2UB/CpUB2GM/WaitOneRankPartFlag | byte容量、双buffer事件与magic |
 

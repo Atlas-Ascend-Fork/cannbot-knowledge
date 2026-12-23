@@ -41,6 +41,6 @@ TND→NTD若actualSeqLengths是累计终点，T=最后前缀，当前tBase=前�
 
 正常、注入、修复三版的进程退出码依次为 137、0、137。正常和修复进程均在三组输入完成同步、全部数组及完成记录落盘后退出。三版有效行输出与 FP64 参考的最大绝对误差均为 0.001826464，预定上限为 0.003。
 
-TransDataTo5HD的16×8/16×16是特定类型布局，source模板T却硬调<float>，只有匹配32位表示及地址列表时可行；repeat和stride字段未完整初始化、整除row/col省尾，不是任意T通用转置。按位转换应覆盖全部元素与原始bitpattern。
+TransDataTo5HD的16×8/16×16是特定类型布局，source模板T却硬调\<float>，只有匹配32位表示及地址列表时可行；repeat和stride字段未完整初始化、整除row/col省尾，不是任意T通用转置。按位转换应覆盖全部元素与原始bitpattern。
 
 Sinkhorn等迭代状态驻留可避免每轮GM往返，但colNorm/rowNorm必须都能在该固定布局正确取数，不能仅删除TransposeX/Back就维持语义。若同时保存两布局，每次更新需保持一致，或显式重排；预算tAlign*n*n*4是该float状态实例。迭代≥3、占UB≤50%和4–8倍等为经验，不是必要条件。Transpose→Gather→ReTranspose还需正确indices映射和实际producer/consumer同步，MTE3_MTE2不自动覆盖纯UB Vector依赖。

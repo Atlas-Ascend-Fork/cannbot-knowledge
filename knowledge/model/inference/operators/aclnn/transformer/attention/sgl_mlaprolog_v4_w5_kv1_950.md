@@ -195,7 +195,7 @@ RMS为FP32逐64lane平方加、Reduce SUM、乘FP32倒数、加epsilon、Sqrt、
 
 RoPE输入相邻even/odd经DeInterleave变为前后半：j∈[0,32)，低半`x[2j]*cos[j]−x[2j+1]*sin[j]`，高半`x[2j+1]*cos[32+j]+x[2j]*sin[32+j]`。Gather将sin前半取负；调用者提供普通sin，不能预先重复取负。e0为compile-time分支，不读sin/cos，保留原投影通道顺序；有关UB仍分配。KV1的c是调用方提供的量化乘数，不是自动amax反量化scale：QuantPerTensorVF<float,HIF8>将FP32 CkvF乘c后HIF8 ROUND/SAT，未先转BF16。Query后量化实际T=BF16：先读MM4已经Fixpipe舍入的Qbf，再Reg cast FP32、amax/32768、HIF8 ROUND，不能改成MM4 FP32累加直接量化。Qr先完成RoPE及第一次BF16舍入，再MulQrVF将BF16升FP32、乘(c/sQ)、RINT回BF16，即使e0也二次缩放。
 
-Query动态量化每head逐token512元素，scale输出FP32[T,N,1]（BSND也展平T）；QNscale是FP32[T,1]。全零Qbf导致sQ0与c/sQ除0，未额外epsilon/fallback。源码maxInt8=127临时Duplicate仍存在，但DynamicQuantPerTokenVf<HIF8>实际采用32768；旧命名/无效临时值不改变HIF8公式。
+Query动态量化每head逐token512元素，scale输出FP32[T,N,1]（BSND也展平T）；QNscale是FP32[T,1]。全零Qbf导致sQ0与c/sQ除0，未额外epsilon/fallback。源码maxInt8=127临时Duplicate仍存在，但DynamicQuantPerTokenVf\<HIF8>实际采用32768；旧命名/无效临时值不改变HIF8公式。
 
 ### 输入、输出与属性
 

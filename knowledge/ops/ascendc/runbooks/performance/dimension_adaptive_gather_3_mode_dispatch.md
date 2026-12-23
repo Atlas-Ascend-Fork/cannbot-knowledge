@@ -45,6 +45,6 @@ else → mode = SCALAR;
 
 **Evidence**: cv-agent `gather_elements_v2/kernel/` has `gather_elements_v2_last_dim_kernel.h`, `gather_elements_v2_transpose_kernel.h`, `gather_elements_v2_scalar_kernel.h` — 3 modes with shared common kernel base class.
 
-**Cross-ref**: CAND-FA-CV-7 (multi-strategy shape dispatch — same dispatch-by-classification pattern, different classification axis: dimension vs shape), PB-22 (DataCopy 32B alignment — scalar mode bypasses this by using DataCopy<1,1>), OL-124 (TQue<VECOUT> constraint — gather output may need TBuf not TQue for scalar mode)
+**Cross-ref**: CAND-FA-CV-7 (multi-strategy shape dispatch — same dispatch-by-classification pattern, different classification axis: dimension vs shape), PB-22 (DataCopy 32B alignment — scalar mode bypasses this by using DataCopy<1,1>), OL-124 (TQue\<VECOUT> constraint — gather output may need TBuf not TQue for scalar mode)
 
 <!-- 迁移自 porter kb/target/ascendc/patterns/unverified/candidates.md（CAND-FA-CV-9，convert_cand_to_okf.py）。status=stub 未验证,待复现后 promote。 -->

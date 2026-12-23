@@ -22,7 +22,7 @@ platforms: []
 
 # 广播 Mask 极性、步长与暂存复用
 
-AdaGrad DAG Vec::Duplicate<U>把lr标量广播，再Cast<T,U>后Mul，是统一向量图的候选；源文字称Duplicate始终FP32，与U可能half/BF16矛盾。Muls本身已经是向量乘标量，不能无测量判低效；显式广播另耗UB/指令，不能假设总被访存隐藏。Scalar读取位置与类型、生命周期、lr广播合同均须一致。
+AdaGrad DAG Vec::Duplicate\<U>把lr标量广播，再Cast<T,U>后Mul，是统一向量图的候选；源文字称Duplicate始终FP32，与U可能half/BF16矛盾。Muls本身已经是向量乘标量，不能无测量判低效；显式广播另耗UB/指令，不能假设总被访存隐藏。Scalar读取位置与类型、生命周期、lr广播合同均须一致。
 
 MaskedScatter两类折叠以实际公式定义：BA令xInner=maskElems、xOuter=xElems/maskElems，maskIdx=i%xInner，即每outer重复一份inner mask；AB令xOuter=maskElems、xInner=xElems/maskElems，maskIdx=row，即每outer mask广播到该inner所有元素。来源文字“前/后维广播”容易与字母倒置，应以逐维shape合法性与以上寻址核验，不从总元素整除推定广播成立。maskElems0、xElems0、交错多轴广播和不可折叠模式须另处理。
 

@@ -239,7 +239,7 @@ register_bytes = 固定仓不可见
 |---|---|---|---|---|---|
 | block 分段 | arithmetic | POD | block | continuous output slice | 前 remainder blocks +1 |
 | thread 循环 | `idx+=blockDim.x` | thread | same thread | local slice | `idx<count` guard |
-| 计算/写回 | N/A：无 barrier/atomic | scalar GM loads | scalar GM store | one output | FP32 权重/累加，cast<T> |
+| 计算/写回 | N/A：无 barrier/atomic | scalar GM loads | scalar GM store | one output | FP32 权重/累加，cast\<T> |
 
 #### 关键实现
 

@@ -577,7 +577,7 @@ Host Rope only guards2688P<=platformUB；其它peak需用实际H/A/tile反查，
 | Quant0 | DataCopy block H/16→Cast FP32→Muls reciprocal/offset→CastFrom32To16→CastFromF16ToI8 | hidden | I8 s1 | UB分区、GM s1 | helper half CAST_NONE；I8 clamp及220 RINT；不足32B scalar逻辑值不等于已证明padding安全 |
 | INT8复制 | gm_to_l1<ND,NZ> Nd2NzParams；NZ,NZ按blockcopy | QI8/weightNZ | L1 | rows/cols物理16×32 | ND stride<65536一条ND2NZ，否则逐行；NZ gap<65536合并，否则逐dblock |
 | MM1/MM2 | l1_to_l0_a<ZN,ZZ,false>；B<ZN,NZ,true>；mmad<I8,I8,I32,false> | L1→AB | I32 C | 双L0AB | M/N align16，K align32；VECTOR M==1分支repeat ceil(Kround/512) |
-| Fixpipe deq | Mmad biasBT，SetFpc<uint64>/VDEQF16 | I32 C | FP16 intermediate | BT/FB/L1 scalar | packed descale为uint64载体；bias在scale前，Fixpipe CFG_ROW_MAJOR |
+| Fixpipe deq | Mmad biasBT，SetFpc\<uint64>/VDEQF16 | I32 C | FP16 intermediate | BT/FB/L1 scalar | packed descale为uint64载体；bias在scale前，Fixpipe CFG_ROW_MAJOR |
 | query RMSQuant | FP32 squares→sum(avg1/1536)+eps1e−6→sqrt/reciprocal→gamma1/beta1→static quant | s3 query1536 | Q2 I8 | FP32 work/half alias | ReduceSumCustom先64lanes累加再RepeatReduceSum；actual query1536，不是2112 norm |
 | latent norm | FP32512 squares/mean+1e−6，gamma2 | s3前512 | KNoPE FP16 | K UB区 | FP16 CAST_NONE；slot-1整token cache跳过 |
 | K RoPE | FP32 split32、[-后,前]*sin+original*cos | s3 latent后64 | Krope FP16 | tmp/rms cal alias | FP16 CAST_NONE，文档half-rotation而非交错pair |
@@ -780,7 +780,7 @@ Host Rope only guards2688P<=platformUB；其它peak需用实际H/A/tile反查，
 | Quant0 | DataCopy block H/16→Cast FP32→Muls reciprocal/offset→CastFrom32To16→CastFromF16ToI8 | hidden | I8 s1 | UB分区、GM s1 | helper half CAST_NONE；I8 clamp及220 RINT；不足32B scalar逻辑值不等于已证明padding安全 |
 | INT8复制 | gm_to_l1<ND,NZ> Nd2NzParams；NZ,NZ按blockcopy | QI8/weightNZ | L1 | rows/cols物理16×32 | ND stride<65536一条ND2NZ，否则逐行；NZ gap<65536合并，否则逐dblock |
 | MM1/MM2 | l1_to_l0_a<ZN,ZZ,false>；B<ZN,NZ,true>；mmad<I8,I8,I32,false> | L1→AB | I32 C | 双L0AB | M/N align16，K align32；VECTOR M==1分支repeat ceil(Kround/512) |
-| Fixpipe deq | Mmad biasBT，SetFpc<uint64>/VDEQF16 | I32 C | FP16 intermediate | BT/FB/L1 scalar | packed descale为uint64载体；bias在scale前，Fixpipe CFG_ROW_MAJOR |
+| Fixpipe deq | Mmad biasBT，SetFpc\<uint64>/VDEQF16 | I32 C | FP16 intermediate | BT/FB/L1 scalar | packed descale为uint64载体；bias在scale前，Fixpipe CFG_ROW_MAJOR |
 | query RMSQuant | FP32 squares→sum(avg1/1536)+eps1e−6→sqrt/reciprocal→gamma1/beta1→static quant | s3 query1536 | Q2 I8 | FP32 work/half alias | ReduceSumCustom先64lanes累加再RepeatReduceSum；actual query1536，不是2112 norm |
 | latent norm | FP32512 squares/mean+1e−6，gamma2 | s3前512 | KNoPE FP16 | K UB区 | FP16 CAST_NONE；slot-1整token cache跳过 |
 | K RoPE | FP32 split32、[-后,前]*sin+original*cos | s3 latent后64 | Krope FP16 | tmp/rms cal alias | FP16 CAST_NONE，文档half-rotation而非交错pair |

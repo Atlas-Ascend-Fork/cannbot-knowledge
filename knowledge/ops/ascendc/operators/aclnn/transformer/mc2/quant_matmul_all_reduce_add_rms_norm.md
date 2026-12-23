@@ -378,7 +378,7 @@ MultiN UB = 16*ubFactor + 2*align16(N) + 64*rowFactor + 256，另保留1024
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| QBMM→Commit | SyncAll<false> | AIC | block0 Commit | qmm片 | INT32→FP16；TCube tail |
+| QBMM→Commit | SyncAll\<false> | AIC | block0 Commit | qmm片 | INT32→FP16；TCube tail |
 | HCCL→ARN | Query+DCCI+SyncAll | HCCL | AIV ARN | 完成计数/GM片 | 逐完成片 |
 | ARN | queue events/PipeBarrier/V_S/S_V | MTE/Vector | 后继阶段 | UB/rstd | FP16 add，FP32 reduce |
 | tail | tile/tail独立POD、row/col tail、DataCopyPad | Host/body | GM | 有效域 | 不写无效尾部 |

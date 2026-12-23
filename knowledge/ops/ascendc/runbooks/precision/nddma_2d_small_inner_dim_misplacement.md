@@ -51,7 +51,7 @@ platforms: ["950"]
     }
 ```
 
-cos/sin 的广播加载（`srcStride[1]=0` 重读同 H 个元素）同样是 2D NDDMA。计算链（Muls/Mul/asc_vf_call<MulAddVF>）与 CopyOut 均已在前两轮验证为对齐正确。
+cos/sin 的广播加载（`srcStride[1]=0` 重读同 H 个元素）同样是 2D NDDMA。计算链（Muls/Mul/asc_vf_call\<MulAddVF>）与 CopyOut 均已在前两轮验证为对齐正确。
 
 ## 适用场景
 

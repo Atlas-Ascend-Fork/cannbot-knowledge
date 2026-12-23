@@ -117,7 +117,7 @@ Step 4: 计算是否可用 SIMD 向量指令表达?
 
 | 特征 | 值 |
 |------|---|
-| 计算 | DataCopy + Muls + Add (累加到 TQue<VECOUT>) |
+| 计算 | DataCopy + Muls + Add (累加到 TQue\<VECOUT>) |
 | Group 依赖 | per-expert 累加，但 expert run 够长 |
 | 数据访问 | 连续 |
 | **结果** | SIMD TQue **1-10%** faster, 7 PipeBarrier→0 |

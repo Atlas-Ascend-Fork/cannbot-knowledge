@@ -20,7 +20,7 @@ platforms: ["950"]
 - `op_impl/ai_core/tbe/kernel/ascend950/<snake_case算子名>/` 下有 3 个旧内容哈希的 `.o`/`.json`（与本轮骨架将产出的新哈希完全不同）；
 - 旧 `op_api/lib/libcust_opapi.so`、旧 `op_api/include/aclnn_*.h`、旧 tiling 库 `op_tiling/.../libcust_opmaster_rt2.0.so` 等全套。
 
-本轮要安装的是接口桩骨架（arch35 下只有 `kernel.h/struct.h/tiling_struct.h` 三个头、3 个新哈希 `.o`）。安装日志显示安装器对每个子目录执行的是 "create …/vendors/<OpType>/<subdir>" + "copy new ops …" 的**合并升级**语义——新包里不存在的旧文件没有证据会被删除。若不清理直接安装，"已安装 `.o` 数 == OpDef `DataType({...})` 列表长度"的核验、安装树新旧文件核对、`ldd` 是否指向本轮产物等检查都会被旧产物干扰（按合并语义推演：旧 3 个 `.o` + 新 3 个 `.o` = 计数 6 ≠ 3，验收直接失真）。
+本轮要安装的是接口桩骨架（arch35 下只有 `kernel.h/struct.h/tiling_struct.h` 三个头、3 个新哈希 `.o`）。安装日志显示安装器对每个子目录执行的是 "create …/vendors/\<OpType>/\<subdir>" + "copy new ops …" 的**合并升级**语义——新包里不存在的旧文件没有证据会被删除。若不清理直接安装，"已安装 `.o` 数 == OpDef `DataType({...})` 列表长度"的核验、安装树新旧文件核对、`ldd` 是否指向本轮产物等检查都会被旧产物干扰（按合并语义推演：旧 3 个 `.o` + 新 3 个 `.o` = 计数 6 ≠ 3，验收直接失真）。
 
 ## 适用场景
 

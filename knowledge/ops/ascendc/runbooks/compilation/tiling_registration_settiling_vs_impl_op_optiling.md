@@ -195,7 +195,7 @@ ge::graphStatus TilingFunc(gert::TilingContext* context);
 - ~~优先项：实测双通道并存的失败形态（构建期报错还是运行期冲突），把"双重注册风险"从推断变成结论。~~（复现增量已闭合：并存构建无冲突告警、smoke 9/9，见下。）
 - ~~IMPL 宏通道与 SetTiling 通道在 aclnn 运行期的等价性可做一次对照实验（同算子两种通道各构建一次）。~~（复现增量已闭合：删除 SetTiling 仅留 IMPL_OP_OPTILING 后两阶段路径完整走通，见下。）
 
-## 增量（两级实验闭合未决事项 + TilingParse<CompileInfo> 编译期缓存模式）
+## 增量（两级实验闭合未决事项 + TilingParse\<CompileInfo> 编译期缓存模式）
 
 另一独立轨迹并入 softplus_v2_grad（Ascend950PR，CANN 9.1.0，标准 ops_custom 构建管线：`npu_op_code_gen` + `npu_op_library(cust_optiling TILING ...)`）的实例。该工程模板用 OpDef `SetTiling` 链式注册，而设计要求 regbase 参考模式注册并带 `TilingParse<CompileInfo>`；`grep -rln "IMPL_OP_OPTILING"` 扫整个 CANN 安装的 `opp/built-in/op_impl/ai_core/tbe/impl/` **没有任何内置算子使用 IMPL_OP_OPTILING**（机制先例缺失，靠实验补）。
 
@@ -292,7 +292,7 @@ this->AICore()
 
 - 共存实验：OpDef SetTiling + IMPL_OP_OPTILING 并存 → `build_exit=0`、无 duplicate/conflict 类警告、`==== Smoke summary: 9/9 dtype combinations PASSED ====`（来源平台：950；证据等级：tool_observed）。
 - 单独实验：删除 OpDef `.SetTiling(...)` 仅留 IMPL_OP_OPTILING → `build_exit=0`、smoke 9/9 PASSED（aclnn 两阶段调用完整走通）（来源平台：950；证据等级：tool_observed）。
-- 最终实现（真实 TilingFunc + TilingParse<CompileInfo> + GET_TPL_TILING_KEY）：`build_exit=0`、TilingUT `Summary: 27 / 27 PASSED`、smoke 9/9 PASSED（来源平台：950；证据等级：tool_observed）。
+- 最终实现（真实 TilingFunc + TilingParse\<CompileInfo> + GET_TPL_TILING_KEY）：`build_exit=0`、TilingUT `Summary: 27 / 27 PASSED`、smoke 9/9 PASSED（来源平台：950；证据等级：tool_observed）。
 - 注册器落库：`objdump -t liboptiling.so` 可见 `op_impl_register_optiling_SoftplusV2Grad`、`TilingFuncSoftplusV2Grad`、`TilingPrepareForSoftplusV2Grad`（来源平台：950；证据等级：tool_observed）。
 
 **先前增量 边界与坏实践**：结论绑定 CANN 9.1.0 标准 ops_custom 构建管线（built-in 在该版本均不用 IMPL_OP_OPTILING，机制归属可能随版本演进，跨版本前重跑两级实验）；"运行时执行的是 IMPL_OP_OPTILING 注册的 TilingFunc"为强间接证据（去掉 SetTiling 后两阶段路径完整工作 + 注册器/函数符号在库 + 真实 TilingFunc 下 UT/smoke 全流程执行），未用日志直接打印证明函数体执行，采用此模式时建议保留 GetPlatformInfo 兜底链以兼容注册路径差异；TilingData 结构超过 2048 字节时必须显式传 `max_tiling_data_size`（未验证）。坏实践补充：因"样例都用 SetTiling、built-in 都不用 IMPL_OP_OPTILING"就断定该宏不可用而绕开设计要求——先做最小实验再下结论；用 `nm -D` 查不到符号就断定"实现没编进去"（局部符号需 `objdump -t`，且 tiling 库路径在 `op_impl/ai_core/tbe/op_tiling/liboptiling.so`）。

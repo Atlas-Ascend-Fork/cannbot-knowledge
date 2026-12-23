@@ -30,7 +30,7 @@
 
 实际执行的探针链（45bbc5c8 会话，远程容器 + cProfile/torch profiler/trace_view 解析）：
 
-1. 打桩容器可行性探针：P0-1 用 8 进程共享单卡验证 set_device+算子全部成功（9475）；TP=2 单卡打桩最小 vLLM init 跑 4 steps（per_token ~15ms），并以 `metadata build: calls>0`（worker 落盘 build-<pid>.txt）作为测量有效判据（18163/18164）。
+1. 打桩容器可行性探针：P0-1 用 8 进程共享单卡验证 set_device+算子全部成功（9475）；TP=2 单卡打桩最小 vLLM init 跑 4 steps（per_token ~15ms），并以 `metadata build: calls>0`（worker 落盘 build-\<pid>.txt）作为测量有效判据（18163/18164）。
 2. 打桩 prof 归因：cProfile 拆 _prepare_inputs/_build_attention_metadata/triton jit run（27870/27871）。
 3. 1104 对照：解析 8 卡真实 profiling trace_view.json 中 private_circle_pool/build_c2_decode_metadata/_apply_dsv4_rope/_store_standard_swa_kv/combine_hidden_states 等函数的调用数与总时长（35140/35141）。
 4. 打桩增强版（SIM_DSL）tottime 分布读取（51310/51311）。
@@ -72,11 +72,11 @@
 
 来源结论（方法论结论与打桩环境可用性前置）：
 
-方法论结论（已录入优化 log 并 git commit）：优化优先级必须以 1104 真实分布为准——P0 submit() DSL launch 链 2.35ms（打桩不可测、需 8P 真机）、P1 6×group build 2.3ms（纯 host 记账可测、DSL 调用不可）、P2 _prepare_inputs 1.58ms（打桩相对可测）、P3 update_states/preprocess/compute_logits/release <1ms。打桩环境的正确用法：不能测 build 绝对耗时；可测 build 内纯 host 记账的相对 A/B 与重构等价性（digest 三道门禁）；可测 prepare_inputs 的 numpy/triton 部分相对 A/B。打桩环境可用性前置：TP=2 单卡打桩 4 steps 全过（per_token ~15ms）、8 进程共享单卡全部 set_device+算子成功（P0-1 通过）；主进程 build 统计 calls=0 是因为 build 在 worker 子进程执行、统计落盘在 build-<pid>.txt（主进程打屏口径无效，需以 worker 落盘为准）。
+方法论结论（已录入优化 log 并 git commit）：优化优先级必须以 1104 真实分布为准——P0 submit() DSL launch 链 2.35ms（打桩不可测、需 8P 真机）、P1 6×group build 2.3ms（纯 host 记账可测、DSL 调用不可）、P2 _prepare_inputs 1.58ms（打桩相对可测）、P3 update_states/preprocess/compute_logits/release <1ms。打桩环境的正确用法：不能测 build 绝对耗时；可测 build 内纯 host 记账的相对 A/B 与重构等价性（digest 三道门禁）；可测 prepare_inputs 的 numpy/triton 部分相对 A/B。打桩环境可用性前置：TP=2 单卡打桩 4 steps 全过（per_token ~15ms）、8 进程共享单卡全部 set_device+算子成功（P0-1 通过）；主进程 build 统计 calls=0 是因为 build 在 worker 子进程执行、统计落盘在 build-\<pid>.txt（主进程打屏口径无效，需以 worker 落盘为准）。
 
 
 客观信号清单：优化 log 落盘 + git commit（48538/48539）。
 
 ## 适用与失效边界
 
-适用：host bound 优化的优先级制定、打桩环境的能力边界声明、DSL launch 开销的归因口径。失效/不适用：打桩不能测 build 内 DSL 算子下发的绝对 host 耗时（stub 成零张量快速返回）——P0 级优化收益必须 8P 真机定值；打桩主进程打屏的 build 统计恒为 0（build 在 worker 子进程），必须以 worker 落盘 build-<pid>.txt 为准；本卡数字为该次 DSV4.1 单 batch 负载的实测分布，跨负载不可直接搬用，应重走对账流程。
+适用：host bound 优化的优先级制定、打桩环境的能力边界声明、DSL launch 开销的归因口径。失效/不适用：打桩不能测 build 内 DSL 算子下发的绝对 host 耗时（stub 成零张量快速返回）——P0 级优化收益必须 8P 真机定值；打桩主进程打屏的 build 统计恒为 0（build 在 worker 子进程），必须以 worker 落盘 build-\<pid>.txt 为准；本卡数字为该次 DSV4.1 单 batch 负载的实测分布，跨负载不可直接搬用，应重走对账流程。

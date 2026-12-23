@@ -331,7 +331,7 @@ SGL selected CANN9.2/A3 → dtype/shape/候选检查 → vendor Host
 
 两方向ConstInfo.syncC1V1/syncV1C1默认均0，Init不赋值，Vector.InitParams仅复制const引用；class常量4/5未用。SDK CrossCoreSetFlag(mode2,PIPE_FIX/PIPE_MTE2)编码(1+((2&3)<<4)+((0&15)<<8))并调用ffts_cross_core_sync，Wait转wait_flag_dev(0)。本文据实际0记录协议，既不擅改成4/5，也不无硬件计数/通路契约证据断言相同ID必然死锁。
 
-全图只有一个Kernel，无跨Kernel数值中间边。主路线的ProcessMain返回后，AIV `pipe->Reset()` 回收已有free事件、重置pool，重建147456B LD缓冲；随后所有已启动AIV（含无主计算任务的AIV）执行ICachePreLoad(2)/SyncAll<true>()；整段由ASCEND_IS_AIV保护，AIC不参与。noS2Split令isLD恒false，故无ProcessLD归并数学、无LDres结果搬入搬出；这不等于这段Reset/InitLD/全局同步不可达。另R-009从ProcessInvalid后直接return，无该收尾。
+全图只有一个Kernel，无跨Kernel数值中间边。主路线的ProcessMain返回后，AIV `pipe->Reset()` 回收已有free事件、重置pool，重建147456B LD缓冲；随后所有已启动AIV（含无主计算任务的AIV）执行ICachePreLoad(2)/SyncAll\<true>()；整段由ASCEND_IS_AIV保护，AIC不参与。noS2Split令isLD恒false，故无ProcessLD归并数学、无LDres结果搬入搬出；这不等于这段Reset/InitLD/全局同步不可达。另R-009从ProcessInvalid后直接return，无该收尾。
 
 ### Route R-001：FP16 BSND/BSND
 

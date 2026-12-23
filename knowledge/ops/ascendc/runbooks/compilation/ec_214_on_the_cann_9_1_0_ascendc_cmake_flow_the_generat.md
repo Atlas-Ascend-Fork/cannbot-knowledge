@@ -11,7 +11,7 @@ platforms: ["310p"]
 aliases: ["EC-214"]
 ---
 
-# on the CANN 9.1.0 ascendc cmake flow the generated host launch stub is aclrtlaunch_<kernel> returning uint32_t
+# on the CANN 9.1.0 ascendc cmake flow the generated host launch stub is aclrtlaunch_\<kernel> returning uint32_t
 
 **EC-214** — **on the CANN 9.1.0 ascendc cmake flow the generated host launch stub is `aclrtlaunch_<kernel>` returning `uint32_t` — no `<kernel>_do` symbol exists.** Symptom is a LINK failure on the launch symbol, not compile; prototype lives at `build/include/kernels/aclrtlaunch_<kernel>.h`; rc is TORCH_CHECK-able. sort 310p 2026-08-18 (build iter 3). Cross-ref [`EC-10`](ec_10_aclrtlaunch_undefined_reference_linker.md), [`PB-112`](pb_112_select_with_selmode_vsel_cmpmask_spr_applies_the.md),. backend=ascendc.
 

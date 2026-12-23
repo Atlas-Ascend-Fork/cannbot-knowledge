@@ -30,7 +30,7 @@ platforms: []
 
 Host绑定负责真实输入校验、输出/workspace分配、Tiling与launch；设备阶段负责对应计算。来源规定只收输入、每个prim_func独立类/入口/extern、Scope拆文件及禁止ATen计算属于该Skill结构选择，不能解释为Ascend C只允许此组织。分支可以共用或分开，只要完整保留数学、ABI、编译变体和实际执行范围，不能留下空Device入口却把Host其他算子计作本Kernel。
 
-PYBIND11_MODULE的模块名需与Python扩展入口匹配，任务同名目录可能遮蔽扩展。它与仅用TORCH_LIBRARY静态注册再load_library的包是两条有效加载路径，不能把其中一条当普遍唯一。来源推荐_<op>_ext与另一文档<op>包名不是同一层命名；需绑定实际导出与加载文件。
+PYBIND11_MODULE的模块名需与Python扩展入口匹配，任务同名目录可能遮蔽扩展。它与仅用TORCH_LIBRARY静态注册再load_library的包是两条有效加载路径，不能把其中一条当普遍唯一。来源推荐_\<op>_ext与另一文档\<op>包名不是同一层命名；需绑定实际导出与加载文件。
 
 Host、Cube、Vector对baseM/N/K、物理stride、workspace slot及dtype必须一致，但Vector chunk宽度可小于或大于Cube块，只要有显式正确拼接/分段，vecBlockN不一定数值等于baseN。subBlockM=baseM/vecNum需要尾行分配；不能整数截断遗漏。Tiling字段int32 M/N/H_K、baseM/N/K/K_L1、nTiles/nTilesPerH等需检查范围与ABI。
 

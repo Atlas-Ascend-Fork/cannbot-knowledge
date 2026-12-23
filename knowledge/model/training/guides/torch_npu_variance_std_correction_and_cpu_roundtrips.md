@@ -78,7 +78,7 @@ platforms: []
 1. correction缺省直接true。
 2. s.isIntegral(true)直接true，没有在这一分支逐个再比较上下界。
 3. 其他非浮点Scalar返回false。
-4. 浮点先toDouble，非有限值返回false；v与trunc(v)不相等返回false；再与static_cast<double>(int64_t最大值/最小值)比较，越界则false，否则true。
+4. 浮点先toDouble，非有限值返回false；v与trunc(v)不相等返回false；再与static_cast\<double>(int64_t最大值/最小值)比较，越界则false，否则true。
 
 因此普通分数如0.5会请求CPU路线，而2.0这样的有限整数值不因其原Scalar为浮点就自动改CPU。不能把条件简化为“correction不是整型dtype就CPU”，也不能把头文件注释扩大成对任意Scalar数学意义的完整int64转换安全证明：浮点边界比较本身使用double表示的上下限，整型分支直接true，返回true后外层仍执行Scalar.toLong()。本卡没有测试极值舍入、无符号宽整数或复杂Scalar的最终行为，也不替源码补造额外验证。
 

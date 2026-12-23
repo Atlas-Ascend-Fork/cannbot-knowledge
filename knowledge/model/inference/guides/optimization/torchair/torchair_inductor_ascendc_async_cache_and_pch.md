@@ -38,7 +38,7 @@ platforms: []
 
 | 固定实现 | 缓存与提交行为 |
 | --- | --- |
-| 发布 | 路径为cwd/.npu_kernels_<user>/<name>/<MD5>，MD5按artifacts插入顺序拼接除name外的值。async_compile将原生compile_threads设为max(32,原值)；executor存在且非_debugging_host_only才交进程池，否则同步。不能把该发布入口的compile_threads=1当作必然保持单线程。 |
+| 发布 | 路径为cwd/.npu_kernels_\<user>/\<name>/\<MD5>，MD5按artifacts插入顺序拼接除name外的值。async_compile将原生compile_threads设为max(32,原值)；executor存在且非_debugging_host_only才交进程池，否则同步。不能把该发布入口的compile_threads=1当作必然保持单线程。 |
 | 主线 | 路径以config.asc_cache_dir、净化hostname、name及MD5组成。按排序后的字段值拼接，纯空白行置空；排除name/is_static/has_matmul_template，动态核另排除两个控核字段，静态核保留。compile_threads改为min(32,原值)，大于1、executor存在且非debugging_on_cpu时采用异步；TopN整体一任务，JIT分阶段。 |
 
 hash只描述这个实现选择的生成内容和目录身份，没有在此覆盖所有环境、依赖及头文件内容。FusedKernelSpec/TilingInfo自定义构造只逐key setattr，类型注解不构成严格字段、缺键或数值检查。cache_command在target已存在时只validate_lib并返回，不因脚本变化自动重编；单独的is_file_content_equal采用strip后文本相等，实际用于adapter头文件变化判断。
@@ -47,7 +47,7 @@ hash只描述这个实现选择的生成内容和目录身份，没有在此覆�
 
 async_compile在lib_dir/compile.lock下观察optimize_tiling和所需文件；命中后检查库、注入限制并返回运行对象。miss释放这次锁后，JIT协调器在进程内以lib_dir共享一个Future，完成callback只在仍指向同Future时移除登记；后台daemon线程再次取得同kernel文件锁，复查缓存后构建。不同lib_dir有不同锁，不是所有kernel共用一个host锁。
 
-每次JIT请求使用.build/<pid>_<uuid>私有目录。wrapper、tiling host object、device object及可选adapter交同一进程池；CV融合根据has_matmul_template的True/字符串True/1判断，先等tiling结果再将tiling_obj_paths交device任务，其他路径保持host/device可并行。原子阶段要求host_obj/device_obj字典，链接前要求tiling对象、kernel对象及source路径，按rt_launch选择build_kernel_so或v2。
+每次JIT请求使用.build/\<pid>_\<uuid>私有目录。wrapper、tiling host object、device object及可选adapter交同一进程池；CV融合根据has_matmul_template的True/字符串True/1判断，先等tiling结果再将tiling_obj_paths交device任务，其他路径保持host/device可并行。原子阶段要求host_obj/device_obj字典，链接前要求tiling对象、kernel对象及source路径，按rt_launch选择build_kernel_so或v2。
 
 _AscendcParallelFeature用锁累计三个前置任务及可选adapter的完成/首个异常。全部成功后，callback只把feature放入SimpleQueue，由常驻daemon线程向同一pool提交最终链接，避免直接在SubprocPool callback内再submit。失败则唤醒等待者并保留异常；result缓存最终kernel、失败状态，并按cleanup开关清理私有目录。其result(timeout)局部等待与子Future调用未使用timeout参数，不能仅凭签名推定该层有超时取消。
 

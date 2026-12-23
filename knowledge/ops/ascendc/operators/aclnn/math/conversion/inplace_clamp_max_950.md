@@ -155,9 +155,9 @@ else:  # 公开 dtype 组合中即 integer Tensor + floating scalar -> F32
 | R-001 | empty | 950，N=0 | 0 Kernel | Host shortcut | workspace 0 | 成功，无写入 |
 | R-002 | 2001100 | 950，N>0，同 dtype且 AICore 列表 | 单 Clip AIV | `ClipByValueV2Ass<T>` | 双 VECIN/双 VECOUT；queue 同步 | last core + last UB tail |
 | R-003 | AICPU selector | 950，N>0，同 dtype且不在 AICore 列表 | 单 AICPU task | `DoCompute<T>` | 直接读 GM；小任务串行，大任务 ParallelFor | `[beg,end)` 自然保护 |
-| R-004 | 5/2001100/7 | S8 + 浮点 scalar | CastTwo -> ASS -> CastMicro | `CastTwo<int8,half,float>`；ASS<float>；MicroCast<float,int8> | 三个 GM 中间边；每节点独立 queue | 各节点独立 former/tail |
-| R-005 | 5/2001100/9 | U8 + 浮点 scalar | CastTwo -> ASS -> CastMicro | `CastTwo<uint8,half,float>`；ASS<float>；MicroCastDeinter<float,uint8> | 同上，输出 Cast 每 reg loop 双路处理 | mask + tail reg loop |
-| R-006 | 1/2001100/7 | S16 + 浮点 scalar | CastDirect -> ASS -> CastMicro | `CastDirect<int16,float>`；ASS<float>；MicroCast<float,int16> | GM 中间边 + queues | tail elements + mask |
+| R-004 | 5/2001100/7 | S8 + 浮点 scalar | CastTwo -> ASS -> CastMicro | `CastTwo<int8,half,float>`；ASS\<float>；MicroCast<float,int8> | 三个 GM 中间边；每节点独立 queue | 各节点独立 former/tail |
+| R-005 | 5/2001100/9 | U8 + 浮点 scalar | CastTwo -> ASS -> CastMicro | `CastTwo<uint8,half,float>`；ASS\<float>；MicroCastDeinter<float,uint8> | 同上，输出 Cast 每 reg loop 双路处理 | mask + tail reg loop |
+| R-006 | 1/2001100/7 | S16 + 浮点 scalar | CastDirect -> ASS -> CastMicro | `CastDirect<int16,float>`；ASS\<float>；MicroCast<float,int16> | GM 中间边 + queues | tail elements + mask |
 | R-007 | 1/2001100/1 | S32 + 浮点 scalar | CastDirect -> ASS -> CastDirect | int32↔float direct，回转 `CAST_TRUNC` | 双 queues/节点 | tail elements |
 | R-008 | 1/2001100/1 | S64 + 浮点 scalar | CastDirect -> ASS -> CastDirect | int64↔float direct，回转 `CAST_TRUNC` | 双 queues/节点 | tail elements |
 
@@ -939,7 +939,7 @@ scalar 先复制到局部值，循环不再反复解引用边界 Tensor；小于
 | 对比维度 | R-001 空 | R-002 ASS-AIV | R-003 AICPU | R-004～R-008 多 AIV | 设计选择依据 |
 |---|---|---|---|---|---|
 | 命中条件/优先级 | N=0最高 | 同 dtype且 AICore dtype | 同 dtype非 AICore dtype | integer + floating scalar | API shortcut与 L0 dtype selector |
-| 模板与 dtype | 无 | ASS<T> | DoCompute<T> | Cast policy + ASS<float> | promoteType |
+| 模板与 dtype | 无 | ASS\<T> | DoCompute\<T> | Cast policy + ASS\<float> | promoteType |
 | 循环与分核 | 无 | AIV core/UB tile | CPU serial/shard | 每 Kernel 独立 AIV tiling | 各节点资源不同 |
 | Queue/TBuf/寄存器/dynamic UB/通信 window | 无 | 双 in/out queue | CPU locals | Direct/Micro queues；TwoCast mid TBuf | policy identity |
 | 内存总占用与复用 | 0 | 4US | 无 AIV UB | 节点级公式见各 Route | Host selector保守容量 |

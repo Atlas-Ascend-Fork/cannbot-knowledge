@@ -54,6 +54,6 @@ ReduceSumP47(fp32Buf, count);  // or AscendC::ReduceSum<float, Pattern::Reduce::
 
 ## 更新 (2026-09-19)
 
-私有沉淀仓 PATTERN_INDEX.md（pinned commit cb9c78c85ead3088398f3455051355349298b3cb）同号模式行复核：与 v1 卡同源同题，正文无新增技术内容；补录索引行元数据——domain: `precision`；trigger: all CANN reduce ops follow a fixed DAG: CopyIn→Cast<fp32,T>→ReduceOp<fp32>→Cast<T,fp32>→CopyOut; use CAST_RINT. [CPU-truth audit 2026-04-29: ✅ VALIDATED — co-occurs with CANN-pass op 17_EmbeddingWithInitialLayernormBackward. Note: aligns with CPU's fp32 promotion convention for reductions, so this IS CPU-truth-aligned. Do not downgrade.]；优先级: CRITICAL。
+私有沉淀仓 PATTERN_INDEX.md（pinned commit cb9c78c85ead3088398f3455051355349298b3cb）同号模式行复核：与 v1 卡同源同题，正文无新增技术内容；补录索引行元数据——domain: `precision`；trigger: all CANN reduce ops follow a fixed DAG: CopyIn→Cast<fp32,T>→ReduceOp\<fp32>→Cast<T,fp32>→CopyOut; use CAST_RINT. [CPU-truth audit 2026-04-29: ✅ VALIDATED — co-occurs with CANN-pass op 17_EmbeddingWithInitialLayernormBackward. Note: aligns with CPU's fp32 promotion convention for reductions, so this IS CPU-truth-aligned. Do not downgrade.]；优先级: CRITICAL。
 
 > 索引行原文：`| P-P52 | CANN reduction precision contract — bf16/fp16 must use fp32 promotion | precision | all CANN reduce ops follow a fixed DAG: CopyIn→Cast<fp32,T>→ReduceOp<fp32>→Cast<T,fp32>→CopyOut; use CAST_RINT. **[CPU-truth audit 2026-04-29: ✅ VALIDATED — co-occurs with CANN-pass op 17_EmbeddingWithInitialLayernormBackward. Note: aligns with CPU's fp32 promotion convention for reductions, so this IS CPU-truth-aligned. Do not downgrade.]** | **CRITICAL** |`

@@ -29,4 +29,4 @@ Pooling overlap的FP32 workspace须先清零并确保所有更新之后再Proces
 
 CoordinatesFrameRange/ClipCoordinates以Mins上界upBound再Maxs0，正文却说[0,upBound-1]；须明确调用者传的是size还是size-1，空维度不能减1。范围mask应由原采样坐标生成，clip后的合法地址只用于安全加载，不应把越界贡献变成边缘值。X/Y掩码应完整组合，数据移动安全与数学零填充分别验证。
 
-SetAtomicAdd<float>→GM写回→SetAtomicNone定义一段原子写模式，仍需输出零初始化完成、正确参与者和边界，未证明的原子支持不能从平台名字推出。无baseline的专用路径只提供实现设计，不具备自动性能对照证据。
+SetAtomicAdd\<float>→GM写回→SetAtomicNone定义一段原子写模式，仍需输出零初始化完成、正确参与者和边界，未证明的原子支持不能从平台名字推出。无baseline的专用路径只提供实现设计，不具备自动性能对照证据。

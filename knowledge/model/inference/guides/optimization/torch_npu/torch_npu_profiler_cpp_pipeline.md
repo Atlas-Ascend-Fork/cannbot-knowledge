@@ -146,7 +146,7 @@ platforms: []
   - 对本卡结论的影响：本卡 mstx 节（mark/rangeStart/rangeEnd 头部 19-60）只描述主线形态；发布 pin 域过滤/深度管理为另一实现，两版互推无效。
 - **`torch_npu/csrc/profiler/mstx_mgr.h`**：mstx 管理器头文件发布版重写。
   - 主线声明 `rangePush/rangePop(const char*, const aclrtStream, const char* domain)` 重载与 DOMAIN_RECORD_FUNCTION 常量；发布版删除。
-  - 发布版 isTorchNpuProfTxEnable→isProfTxEnable、isMsprofTxEnable→isMsptiTxEnableImpl，include 由 <stack>/<string> 改为 torch_npu Stream.h。
+  - 发布版 isTorchNpuProfTxEnable→isProfTxEnable、isMsprofTxEnable→isMsptiTxEnableImpl，include 由 \<stack>/\<string> 改为 torch_npu Stream.h。
   - 对本卡结论的影响：同上。
 - **`torch_npu/csrc/profiler/npu_profiler.cpp`**：状态类型与 include 链发布版不同。
   - 主线使用 ActiveProfilerType（配合 ProfilerStateBase）与成员 `mstx_range_pushed_`，include mstx_range.h/profiler_api.h/profiler_callbacks.h。
@@ -178,10 +178,10 @@ platforms: []
   - include 面：主线 record_function.h/NPUException.h，发布版 object_ptr.h/python_compat.h/NPUException.h。
   - 对本卡结论的影响：发布 pin 的 RecordFunction 包装面比主线多一层；本卡优化判断节提到的标记观测不受影响。
 - **`torch_npu/csrc/toolkit/profiler/common/utils.cpp`**：发布版删除 SplitString 工具。
-  - 发布版删除 `Utils::SplitString` 定义（连同 .h 声明与 <vector>/time.h include）；其余为注释差异。
+  - 发布版删除 `Utils::SplitString` 定义（连同 .h 声明与 \<vector>/time.h include）；其余为注释差异。
   - 对本卡结论的影响：本卡数据接收器/落盘链结论不直接依赖 SplitString；发布 pin 无此工具。
 - **`torch_npu/csrc/toolkit/profiler/common/utils.h`**：发布版删除 SplitString 声明。
-  - 删除 `static std::vector<std::string> SplitString(...)` 声明与 <vector> include；其余为注释差异。
+  - 删除 `static std::vector<std::string> SplitString(...)` 声明与 \<vector> include；其余为注释差异。
   - 对本卡结论的影响：同上。
 
 （本节静态比对，未运行/未编译；结论按文件分列，未列出的文件未比对。）

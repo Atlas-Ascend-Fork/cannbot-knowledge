@@ -29,7 +29,7 @@ aliases: ["OL-25"]
 - **Loaded by**: Builder, Optimizer
 - **Trigger**: mixing TBuf with TQue in the same kernel, or using TBuf for accumulators alongside DMA operations
 - **Lesson**: E14 TQue refactoring of backward sorted kernel FAILED (max_diff=0.76) because accum was in TBuf while input was in TQue. Root cause: TBuf.Get() has **no EnQue/DeQue → no hardware set/wait signals**. When VEC writes to TBuf accum and MTE2 writes to TQue input concurrently, there's no sync → UB bus contention → data corruption.
-  Fix: move accum to TQue<VECOUT> (same pattern as working forward PingPong). Official docs confirm: "TBuf申请的内存空间只能参与计算，无法执行队列的入队出队操作" and "EnQue调用会发射同步指令set" — TBuf simply has no sync mechanism.
+  Fix: move accum to TQue\<VECOUT> (same pattern as working forward PingPong). Official docs confirm: "TBuf申请的内存空间只能参与计算，无法执行队列的入队出队操作" and "EnQue调用会发射同步指令set" — TBuf simply has no sync mechanism.
 - **Rule**: When using TQue for DMA, ALL VEC-accessed buffers must EITHER be TQue-managed OR have explicit SyncFunc/SetFlag/WaitFlag. TBuf + TQue without explicit sync = data corruption.
 - **Evidence**: E14 revert (2026-04-06), CANN 9.0.0-beta.2 official docs "编程模型设计原理", ASCENDC_LANGUAGE_REFERENCE.md
 

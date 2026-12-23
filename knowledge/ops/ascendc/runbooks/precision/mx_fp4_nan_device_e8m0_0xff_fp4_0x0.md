@@ -28,7 +28,7 @@ Ascend950（`Ascend950PR_957b`）环境对 `indexer_quant_cache` 做 NaN 专项�
 - **验证过的平台与 CANN 版本**：Ascend950（`Ascend950PR_957b`）；CANN 版本未在 trace 显式记录。
 - **适用粒度**：`operator_family`——任何 MX-FP4（block-32 共享 e8m0 指数、fp4 packed）量化算子的 golden 都适用。
 - **路线优先级**：`recommended_fastpath`（golden 须显式镜像 device 的三段 NaN 特例，是字节对齐的正解）。
-- **不适用或未验证场景**：MX-FP8（block-32 共享 e8m0 但 cache=fp8）的 NaN 行为见 mode 0（本 trace PASS，未深挖硬件 ReduceDataBlock<MAX> 对 NaN 的语义）；a2/a3 未验证（推断可迁移，见 `## 失效边界`）。
+- **不适用或未验证场景**：MX-FP8（block-32 共享 e8m0 但 cache=fp8）的 NaN 行为见 mode 0（本 trace PASS，未深挖硬件 ReduceDataBlock\<MAX> 对 NaN 的语义）；a2/a3 未验证（推断可迁移，见 `## 失效边界`）。
 
 ## 判别方法
 

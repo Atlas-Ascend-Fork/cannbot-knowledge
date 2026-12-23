@@ -31,7 +31,7 @@ platforms: [a2, a3]
 | `base` | AnyMemRef | 是 | 源缓冲区基地址，GM |
 | `indices` | tensor<I32/I64> | 是 | 偏移索引张量 |
 | `burst_len` | I32/I64 | 是 | 每次访问的突发传输长度，越大带宽利用率越高但缓冲需求越大 |
-| `mask` | tensor<I1> | 否 | 掩码，控制哪些位置加载 |
+| `mask` | tensor\<I1> | 否 | 掩码，控制哪些位置加载 |
 | `other` | 整/浮点 | 否 | 掩码位置的回退值，类型与结果元素一致 |
 
 属性：`boundaryCheck`（DenseI32ArrayAttr，边界检查维度）、`padding`（`PAD_ZERO`(1)/`PAD_NAN`(2)，越界填充）、`cache`（CacheModifier：`none/ca/cg/wb/cs/wt/cv`）、`evict`（EvictFirst/EvictLast）、`isVolatile`。
@@ -49,7 +49,7 @@ hivm.hir.scatter_store ins(%base : memref<?xf32>, %indices : tensor<16xi32>,
 | `indices` | tensor<I32/I64> | 是 | 偏移索引张量 |
 | `data` | AnyRankedTensor | 是 | 源数据（UB 中） |
 | `burst_len` | I32/I64 | 是 | 突发传输长度 |
-| `mask` | tensor<I1> | 否 | 掩码，控制哪些位置写出 |
+| `mask` | tensor\<I1> | 否 | 掩码，控制哪些位置写出 |
 
 属性：`boundaryCheck` / `cache` / `evict`（无 padding、无 other）。
 

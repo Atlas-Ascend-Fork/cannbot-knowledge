@@ -223,7 +223,7 @@ C、E在Host以int64读取，确认1..UINT32_MAX后写u32。A=GetCoreNumAiv()；
 
 隐藏算术边界：R+P−1、b*n、begin+n均为uint32；Host只限C<=UINT32_MAX，未保证这些表达式不环绕。保证R<=UINT32_MAX−(P−1)可同时覆盖正常分配的向上取整与最后candidate_end上界；超界时仅能按源表达式分析，不能承诺完整覆盖。GetValidRows对正int64先窄化u32再minC，0有效行仅在Init之后早退，因此空前缀也先构造TPipe/分配8buffer/计算beta逆数。
 
-每核8个TBuf共58848B，精确图/子区见各Route。SDK3510 TPipe的UB pool起点 B0=GetDynamicMemStartPos<UB>()，其实现取外部 `dynamicStartUB` 链接符号地址；未编译不可填成0。InitBuffer按32B对齐，各buffer本身已对齐，queueEnd=B0+58848。无显式tmp的Sigmoid经PopStackBuffer建立 `[queueEnd,248*1024)` UB视图，要求queueEnd<253952且32B对齐；实际3510 Sigmoid body只使用Reg和源/目的UB，不消耗该view数据，不能将view容量另加一遍到InitBuffer账。Host未做这些UB guard，不存在失败后缩小tile路线。
+每核8个TBuf共58848B，精确图/子区见各Route。SDK3510 TPipe的UB pool起点 B0=GetDynamicMemStartPos\<UB>()，其实现取外部 `dynamicStartUB` 链接符号地址；未编译不可填成0。InitBuffer按32B对齐，各buffer本身已对齐，queueEnd=B0+58848。无显式tmp的Sigmoid经PopStackBuffer建立 `[queueEnd,248*1024)` UB视图，要求queueEnd<253952且32B对齐；实际3510 Sigmoid body只使用Reg和源/目的UB，不消耗该view数据，不能将view容量另加一遍到InitBuffer账。Host未做这些UB guard，不存在失败后缩小tile路线。
 
 ### Route 选择
 
@@ -391,7 +391,7 @@ destroy op; restore_saved_bit60()
 | UB tanh_buf_ | B0+[46560,58848) | 12288B | FP32 | gate Muls(1)、StableTanh | gate的第一Mul | 同上 | 保留未sigmoid的gate副本 |
 | SDK tmp view | [B0+58848,253952) | 253952−B0−58848 B，非新增allocation | uint8 LocalTensor view | PopStackBuffer | 3510 Sigmoid仅检查position，不读写其数据 | TPipe剩余区，单次调用视图 | 必须长度>0且32B对齐；不可与独立allocation重复计数 |
 | workspace/L1/L0/TQue | N/A | 自有0B | 无这些自有资源 | 无 | K1忽略workspace GM | query总W由adapter/framework保活 | 用VECCALC TBuf与Reg代替，没有双缓冲 |
-| Reg/Sigmoid | 256B/Reg、float64 lanes | 源码srcReg/castReg/tmpReg/dstReg，float实例srcReg分支未使用 | RegTensor<float>、MaskReg | LoadAlign→Muls/Exp/Add/Div | StoreAlign到同UB | 单VF调用，48次repeat | 不从源码命名数推定物理寄存器峰值 |
+| Reg/Sigmoid | 256B/Reg、float64 lanes | 源码srcReg/castReg/tmpReg/dstReg，float实例srcReg分支未使用 | RegTensor\<float>、MaskReg | LoadAlign→Muls/Exp/Add/Div | StoreAlign到同UB | 单VF调用，48次repeat | 不从源码命名数推定物理寄存器峰值 |
 | Reg/量化 | 256B/Reg、u16/BF16=128 lanes，FP32=64 | 两BF16源Reg、exp提取/最大值/u16常量、scale/halfScale、4个FP32扩宽和4个FP8结果等具名Reg | BF16/u16/FP32/E4M3+MaskReg/UnalignReg | dual-load、reduce、cast | pack-store到三个UB区域 | 各helper的__VEC_SCOPE__ | 无显式spill容量；compiler/native intrinsic是框架边界 |
 
 ##### 分层内存布局
@@ -468,7 +468,7 @@ metadata读取 = P*dg B；包括无输出的空核仍会GetValidRows
 | Kernel entry/router | csrc/activation/situ_mxfp8_quant/op_kernel/situ_mxfp8_quant.cpp | sgl_situ_mxfp8_quant | 两GroupType实例，CTRL保存/清0/构造/析构/恢复 |
 | Device body/helper | 同一文件 | KernelSituMxfp8Quant<int32_t/int64_t>::GetValidRows/Process/ProcessRow/StableTanh | 每核仅读group[E−1]共dg B；固定整行，8buffer，事件id0和PIPE_V |
 | 量化helper | csrc/activation/common/kernel/mx_quant_kernel.h | BF16/E4M3三个实际实例 | 12轮指数/12轮payload，96scale mask；BF16乘法、显式±448、固定RINT/SAT |
-| SDK helper | impl/adv_api/detail/activation/sigmoid/sigmoid_3510_impl.h | SigmoidImpl<float,false>/SigmoidImplVF<float> | 每3072元素48轮，Load/Muls/Exp/Add/Div/Store，临时view无数据读写 |
+| SDK helper | impl/adv_api/detail/activation/sigmoid/sigmoid_3510_impl.h | SigmoidImpl<float,false>/SigmoidImplVF\<float> | 每3072元素48轮，Load/Muls/Exp/Add/Div/Store，临时view无数据读写 |
 | SDK资源 | impl/basic_api/dav_3510/kernel_tpipe_impl_c310.h | TPipe/InitBuffer/ResetPool/Destroy | B0动态起点、8对齐TBuf、析构fence，不能用其它arch实现替代 |
 
 ### Route R-002：逐 expert 计数
@@ -564,7 +564,7 @@ destroy op; restore_saved_bit60()
 | UB tanh_buf_ | B0+[46560,58848) | 12288B | FP32 | gate Muls(1)、StableTanh | gate的第一Mul | 同上 | 保留未sigmoid的gate副本 |
 | SDK tmp view | [B0+58848,253952) | 253952−B0−58848 B，非新增allocation | uint8 LocalTensor view | PopStackBuffer | 3510 Sigmoid仅检查position，不读写其数据 | TPipe剩余区，单次调用视图 | 必须长度>0且32B对齐；不可与独立allocation重复计数 |
 | workspace/L1/L0/TQue | N/A | 自有0B | 无这些自有资源 | 无 | K1忽略workspace GM | query总W由adapter/framework保活 | 用VECCALC TBuf与Reg代替，没有双缓冲 |
-| Reg/Sigmoid | 256B/Reg、float64 lanes | 源码srcReg/castReg/tmpReg/dstReg，float实例srcReg分支未使用 | RegTensor<float>、MaskReg | LoadAlign→Muls/Exp/Add/Div | StoreAlign到同UB | 单VF调用，48次repeat | 不从源码命名数推定物理寄存器峰值 |
+| Reg/Sigmoid | 256B/Reg、float64 lanes | 源码srcReg/castReg/tmpReg/dstReg，float实例srcReg分支未使用 | RegTensor\<float>、MaskReg | LoadAlign→Muls/Exp/Add/Div | StoreAlign到同UB | 单VF调用，48次repeat | 不从源码命名数推定物理寄存器峰值 |
 | Reg/量化 | 256B/Reg、u16/BF16=128 lanes，FP32=64 | 两BF16源Reg、exp提取/最大值/u16常量、scale/halfScale、4个FP32扩宽和4个FP8结果等具名Reg | BF16/u16/FP32/E4M3+MaskReg/UnalignReg | dual-load、reduce、cast | pack-store到三个UB区域 | 各helper的__VEC_SCOPE__ | 无显式spill容量；compiler/native intrinsic是框架边界 |
 
 ##### 分层内存布局
@@ -641,7 +641,7 @@ metadata读取 = P*E*dg B；包括无输出的空核仍会GetValidRows
 | Kernel entry/router | csrc/activation/situ_mxfp8_quant/op_kernel/situ_mxfp8_quant.cpp | sgl_situ_mxfp8_quant | 两GroupType实例，CTRL保存/清0/构造/析构/恢复 |
 | Device body/helper | 同一文件 | KernelSituMxfp8Quant<int32_t/int64_t>::GetValidRows/Process/ProcessRow/StableTanh | 每核读取group[0:E]共dg*E B，E次scalar GetValue；固定整行，8buffer，事件id0和PIPE_V |
 | 量化helper | csrc/activation/common/kernel/mx_quant_kernel.h | BF16/E4M3三个实际实例 | 12轮指数/12轮payload，96scale mask；BF16乘法、显式±448、固定RINT/SAT |
-| SDK helper | impl/adv_api/detail/activation/sigmoid/sigmoid_3510_impl.h | SigmoidImpl<float,false>/SigmoidImplVF<float> | 每3072元素48轮，Load/Muls/Exp/Add/Div/Store，临时view无数据读写 |
+| SDK helper | impl/adv_api/detail/activation/sigmoid/sigmoid_3510_impl.h | SigmoidImpl<float,false>/SigmoidImplVF\<float> | 每3072元素48轮，Load/Muls/Exp/Add/Div/Store，临时view无数据读写 |
 | SDK资源 | impl/basic_api/dav_3510/kernel_tpipe_impl_c310.h | TPipe/InitBuffer/ResetPool/Destroy | B0动态起点、8对齐TBuf、析构fence，不能用其它arch实现替代 |
 
 ## 算子特定优化
@@ -857,11 +857,11 @@ release workflow的a3/950共用矩阵不扩张单算子公开平台范围；lega
 | 旧Direct构建 | [cmake/legacy_kernels.cmake](https://github.com/sgl-project/sgl-kernel-npu/blob/dda6d36b0cdb4081e102d14c0a2fb276fc416e69/cmake/legacy_kernels.cmake) | SUPPORT_A5_KERNEL/no_workspace | 950选择、旧Host/Device及公共include |
 | SDK接口 | [include/adv_api/activation/sigmoid.h](https://gitcode.com/cann/asc-devkit/blob/a63d5261c7c8077a0081e867f43a0e884fec066b/include/adv_api/activation/sigmoid.h) | Sigmoid<float,false> | 选中无显式tmp的LocalTensor重载 |
 | SDK派发 | [impl/adv_api/detail/activation/sigmoid/sigmoid_common_impl.h](https://gitcode.com/cann/asc-devkit/blob/a63d5261c7c8077a0081e867f43a0e884fec066b/impl/adv_api/detail/activation/sigmoid/sigmoid_common_impl.h) | SigmoidImpl | 3510实现及PopStackBuffer |
-| SDK向量body | [impl/adv_api/detail/activation/sigmoid/sigmoid_3510_impl.h](https://gitcode.com/cann/asc-devkit/blob/a63d5261c7c8077a0081e867f43a0e884fec066b/impl/adv_api/detail/activation/sigmoid/sigmoid_3510_impl.h) | SigmoidImplVF<float> | Muls/Exp/Add/Div，3072/64=48轮 |
+| SDK向量body | [impl/adv_api/detail/activation/sigmoid/sigmoid_3510_impl.h](https://gitcode.com/cann/asc-devkit/blob/a63d5261c7c8077a0081e867f43a0e884fec066b/impl/adv_api/detail/activation/sigmoid/sigmoid_3510_impl.h) | SigmoidImplVF\<float> | Muls/Exp/Add/Div，3072/64=48轮 |
 | SDK临时视图 | [impl/basic_api/kernel_pop_stack_buffer.h](https://gitcode.com/cann/asc-devkit/blob/a63d5261c7c8077a0081e867f43a0e884fec066b/impl/basic_api/kernel_pop_stack_buffer.h) | PopStackBuffer | queueEnd到248KiB的视图，无新增InitBuffer |
 | SDK派发 | [impl/basic_api/kernel_tpipe_impl.h](https://gitcode.com/cann/asc-devkit/blob/a63d5261c7c8077a0081e867f43a0e884fec066b/impl/basic_api/kernel_tpipe_impl.h) | 3510 include | 选择dav_3510/c310与vec实现 |
 | SDK资源/生命周期 | [impl/basic_api/dav_3510/kernel_tpipe_impl_c310.h](https://gitcode.com/cann/asc-devkit/blob/a63d5261c7c8077a0081e867f43a0e884fec066b/impl/basic_api/dav_3510/kernel_tpipe_impl_c310.h) | TPipe/InitBuffer/ResetPool/Destroy | 动态UB基点、对齐分配和结束fence |
-| SDK UB基点 | [impl/basic_api/kernel_tensor_impl.h](https://gitcode.com/cann/asc-devkit/blob/a63d5261c7c8077a0081e867f43a0e884fec066b/impl/basic_api/kernel_tensor_impl.h) | GetDynamicMemStartPos<Hardware::UB> | dynamicStartUB外部链接器符号 |
+| SDK UB基点 | [impl/basic_api/kernel_tensor_impl.h](https://gitcode.com/cann/asc-devkit/blob/a63d5261c7c8077a0081e867f43a0e884fec066b/impl/basic_api/kernel_tensor_impl.h) | GetDynamicMemStartPos\<Hardware::UB> | dynamicStartUB外部链接器符号 |
 | SDK控制寄存器 | [impl/basic_api/kernel_utils_base.h](https://gitcode.com/cann/asc-devkit/blob/a63d5261c7c8077a0081e867f43a0e884fec066b/impl/basic_api/kernel_utils_base.h) | InitSocStateImpl | 3510 TPipe初始化重写CTRL60 |
 | SDK资源常量 | [impl/basic_api/utils/kernel_utils_constants.h](https://gitcode.com/cann/asc-devkit/blob/a63d5261c7c8077a0081e867f43a0e884fec066b/impl/basic_api/utils/kernel_utils_constants.h) | TMP_UB_OFFSET/VECTOR_REG_WIDTH | 3510 248KiB临时端点、256B向量宽度 |
 | SDK MicroAPI派发 | [impl/basic_api/reg_compute/kernel_reg_compute_datacopy_intf_impl.h](https://gitcode.com/cann/asc-devkit/blob/a63d5261c7c8077a0081e867f43a0e884fec066b/impl/basic_api/reg_compute/kernel_reg_compute_datacopy_intf_impl.h) | DataCopy/DataCopyUnAlign | 双搬、postupdate和打包搬运 |

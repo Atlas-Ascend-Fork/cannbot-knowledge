@@ -199,7 +199,7 @@
 - [欠并行索引轴的逻辑行扩展切分](underfilled_axis_row_parallel_tiling.md)：将索引前缀行并入逻辑任务空间，修复短 outer 轴导致的多核欠利用。
 - [统一互补尾部有理式以消除双套近似链](uniform_complementary_tail_rational.md)：扩大一套互补函数有理近似的合法区间，删除另一套近似及其除法、比较和选择。
 - [8-bit narrow dtype LSD radix single-round reduction (roundNum 4->1)](unique_narrow_roundnum_reduction.md)：把 8-bit value domain 的 LSD radix keyBits 由 32 改为 8，使 roundNum 由 4 降到 1。
-- [UpdateMask 计数器作用域与 POST_DECREMENT 跨块语义](update_mask_counter_scope.md)：UpdateMask<T>(sreg) 为 POST_DECREMENT 语义：返回 min(sreg, VL) 的逐块有效 lane 掩码后原地递减。
+- [UpdateMask 计数器作用域与 POST_DECREMENT 跨块语义](update_mask_counter_scope.md)：UpdateMask\<T>(sreg) 为 POST_DECREMENT 语义：返回 min(sreg, VL) 的逐块有效 lane 掩码后原地递减。
 - [累加器与 filter 寄存器驻留的 tap 折叠](vec_acc_register_resident_tap_fold.md)：把 max(acc, span+f) 的 classic 两步折进一次 VF 调用：acc 与 filter 具名寄存器常驻，每 tap 只 LoadAlign 一次
 - [VEC 计算链代数强度削减：用单条指令复用代数恒等相关结果](vec_algebraic_strength_reduction.md)：在 VEC-bound 的 elementwise 计算链中，若某个子表达式与其前序结果满足代数恒等（如 den = 2+2u+u^2 ≡ num+2，其中 num = u*(u+2) 已由前序指令算出），则用单条 VEC 指令（Adds）复用已有结果替代独立构建该子表达式的多指令链，削减每 repeat 的 VEC 指令数与活寄存器数。
 - [向量前端指令节食：对齐分派 B 半 load + SiLU 直接除 + 每行倒数 hoist + amax 融合进生产 pass](vec_frontend_instruction_diet.md)：在 VEC-paced 逐 repeat 链里删除四类语义形式指令：对齐分派 B 半 load、SiLU 直接除、每行倒数 hoist、amax 融合进产出 pass。

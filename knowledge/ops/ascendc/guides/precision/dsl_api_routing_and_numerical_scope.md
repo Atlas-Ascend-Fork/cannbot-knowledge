@@ -28,7 +28,7 @@ platforms: []
 
 归约count表示有效输入域，workspace及src/dst别名按具体重载约束；来源把三者都可共享任意同址说成节省地址空间过宽。ReduceSum缺workspace的报错可从真实签名修正，但版本也可能有其他重载，不能据样例一概排除。Gather的offset数值单位依API，ReinterpretCast<uint32_t>只保留位模式，不能把元素序号自动转字节偏移或把float数值变整数索引。
 
-减标量可在合法加法重载中使用负数，除标量可用乘倒数作为候选，但二者浮点舍入、0/Inf/NaN、整数溢出或有符号范围不总等价。1.0f/n避免整数除法，仍涉及n到浮点的转换；把static_cast<float>(unsigned)删掉不保证设备不再执行受限转换，需目标编译和数值范围检查。禁止显式float cast的源建议不能推广到全部Ascend C语言模式。
+减标量可在合法加法重载中使用负数，除标量可用乘倒数作为候选，但二者浮点舍入、0/Inf/NaN、整数溢出或有符号范围不总等价。1.0f/n避免整数除法，仍涉及n到浮点的转换；把static_cast\<float>(unsigned)删掉不保证设备不再执行受限转换，需目标编译和数值范围检查。禁止显式float cast的源建议不能推广到全部Ascend C语言模式。
 
 Scalar sqrt/log与Tensor Sqrt/Log不是相同签名，未声明名字可因头文件、命名空间、编译模式或根本不支持。count1 Vector加GetValue是可选实现，需合法地址、有效count和V→Scalar完成；另一个修复例又把AscendC::Sqrt(scalar)换成sqrt，说明需按实际编译环境，不能统一“所有标量数学都用Vector”。count≥8并非所有FP32运算的有效元素数下限，存储对齐与计算mask分开。
 

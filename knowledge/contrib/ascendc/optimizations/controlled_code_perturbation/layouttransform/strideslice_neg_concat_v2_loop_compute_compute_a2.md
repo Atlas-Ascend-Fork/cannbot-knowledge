@@ -233,7 +233,7 @@ Moving Duplicate() calls with constant scalars (1.0, -1.0) from Compute() to Ini
 - Check if the scalar values are compile-time constants (e.g., 1.0, -1.0)
 - Verify tile dimensions (tileLength) are available in Init() method
 - Move the initialization code from Compute() to Init() method
-- Use LocalTensor<T> mulVecBufLocal = mulVecBuf.Get<T>() in Init() to access the buffer
+- Use LocalTensor\<T> mulVecBufLocal = mulVecBuf.Get\<T>() in Init() to access the buffer
 - Perform Duplicate() operations once during initialization
 - Keep the buffer allocation in InitBuffer() calls as before
 

@@ -13,7 +13,7 @@ platforms: ["950"]
 aliases: [hw/2026-04-21_Q_l1_scratch_op11_kind2]
 ---
 
-# Q1 Probe Report: TBuf<TPosition::A1> in pure AIV kernel
+# Q1 Probe Report: TBuf\<TPosition::A1> in pure AIV kernel
 
 > 原 OKF v1 卡号：**hw/2026-04-21_Q_l1_scratch_op11_kind2**（原 OKF v1 kind: guide；confidence: single_run）。
 

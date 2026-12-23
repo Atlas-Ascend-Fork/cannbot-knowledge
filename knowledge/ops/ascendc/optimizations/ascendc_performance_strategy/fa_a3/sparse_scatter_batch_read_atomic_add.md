@@ -252,7 +252,7 @@ pytest <op>/test/test_<op>_*.py
 
 动作：把稀疏scatter的逐块GM读取改为批量读取，同时保留按稀疏索引的逐块AtomicAdd写。
 适用：scatter循环逐块从GM读入片上，并逐块AtomicAdd到稀疏目的地址。
-限制：保持AtomicAdd<float>语义：入口启用、出口恢复非原子状态；稀疏写不能合并为单条dstStride传输。
+限制：保持AtomicAdd\<float>语义：入口启用、出口恢复非原子状态；稀疏写不能合并为单条dstStride传输。
 范围：Kernel scatter函数中写向workspace稀疏位置的路径。
 检索词：稀疏scatter、批量读、MTE2、AtomicAdd、DataCopyPad、dstStride。
 机会：scatter阶段仍逐块执行GM→UB→GM累加。

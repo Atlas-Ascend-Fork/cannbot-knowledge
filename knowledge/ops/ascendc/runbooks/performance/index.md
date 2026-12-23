@@ -1,6 +1,6 @@
 # performance
 
-- [逐 block 串行启动退化多核并行](block.md)：Ascend950 上按行切分多核的算子，若 launch 函数用 host 侧 for 循环逐 block 调 <<<1, nullptr, stream>>>，多核并行会退化为'启动开销 × block 数'的串行链；改单次 <<<numBlocks>>> + kernel 内 GetBlockIdx/GetBlockNum 自算行区间后，case1 耗时 42866µs→705µs（约 60× 相对）、20/20 精度不变。
+- [逐 block 串行启动退化多核并行](block.md)：Ascend950 上按行切分多核的算子，若 launch 函数用 host 侧 for 循环逐 block 调 <<<1, nullptr, stream>>>，多核并行会退化为'启动开销 × block 数'的串行链；改单次 <<\<numBlocks>>> + kernel 内 GetBlockIdx/GetBlockNum 自算行区间后，case1 耗时 42866µs→705µs（约 60× 相对）、20/20 精度不变。
 - [block 数应覆盖可用 Vector 核](block_count_uses_all_available_vector_cores.md)：Host 的固定 block 上限低于目标设备实测 Vector Core 数；把上限绑定到同设备探针结果后，配对端到端性能改善且正确性未退化。
 - [blockLength 对齐 slice 致 numBlocks 塌缩单核](blocklength_slice_numblocks.md)：SwiGlu host tiling 把 blockLength 对齐到 slice 边界后，当 totalSlices < coreNum（极端 totalSlices=1）时 numBlocks=min(coreNum,totalSlices/minSlicesPerCore) 塌缩为 1，整 block 串行单核，大 shape case 退化约一个数量级；判别方法：对齐版大 slice case 成对耗时远高于不对齐版即命中。
 - [301 非连续多核启用：preferMultiCore 守护](broadcast_301_nlast_transpose_multicore_reverse_search.md)：brc 301 NLastTranspose 非连续 case 多核未触发因 preferMultiCore 对连续/非连续混用；须 `preferMultiCore && !inputAllContiguous` + DoTiling(0,0,true) 强制。
@@ -9,7 +9,7 @@
 - [cube_l1_reuse_setting 32 非单调反退](cube_l1_reuse_setting_32.md)：Ascend950 上 cube_l1_reuse_setting={-1:32} 相对甜点 {-1:16} 略差，L1 占用上升挤压其他 cube 数据；banned，不得盲目增大 L1 复用次数。
 - [cummin 非末维 batch-inner 跨步扫描 banned](cummin_batch_inner_banned.md)：cummin 非末维用 batch-inner（按 dim 步逐次搬入 innerSize 元素并标量比较）替代 transpose，在大 dimSize case 上相对 transpose 路线慢 37-78×，整体评分下降；该路线 banned，应保留 transpose。
 - [Duplicate 掩码向量化未修复 triu 大 shape 失败](duplicate_triu_shape.md)：triu 大 shape Case9 失败初判为标量 SetValue 掩码瓶颈，改 Duplicate 0 填充向量化后仍失败；后续 timing 定位实为 per-tile event flag 耗尽的正确性问题（非超时），Duplicate 向量化路线 banned。
-- [UB 预填充 Duplicate 引入 Vector 开销拖慢纯写带宽](duplicate_ub_prefill_hurts_pure_write_bandwidth.md)：在纯写 HBM 带宽探针的 DataCopy(UB→GM) 前加 Duplicate<half> 预填充 UB，相对原版纯写带宽反而下降约 5%，因 Duplicate 占用 Vector 流水线与 MTE3 串行，不应作为写带宽优化手段。
+- [UB 预填充 Duplicate 引入 Vector 开销拖慢纯写带宽](duplicate_ub_prefill_hurts_pure_write_bandwidth.md)：在纯写 HBM 带宽探针的 DataCopy(UB→GM) 前加 Duplicate\<half> 预填充 UB，相对原版纯写带宽反而下降约 5%，因 Duplicate 占用 Vector 流水线与 MTE3 串行，不应作为写带宽优化手段。
 - [flat 多核切分 elementwise scalar 主导诊断](flat_elementwise_scalar.md)：flat 多核切分的 elementwise 算子在 msprof PipeUtilization 上呈现 scalar_ratio 主导、核间严重不均衡、MTE2 带宽远未饱和的诊断方法与机制解释。
 - [Gather 非 last-dim 转置+索引换算预处理占比高](gather_last_dim.md)：Ascend950 上 Gather 算子当 dim != last 时，plugin 端 permute+contiguous 转置与 Cast/Mul/Cast 三段索引 byte-offset 换算合计占 case 总耗时的 58-83%，kernel 本身仅占 17-41%。
 - [L2 读写端口独立并行 HBM 总线串行共享](l2_hbm.md)：Ascend950 L2 的 MTE2 读端口与 MTE3 写端口独立并行（吞吐可相加），HBM 总线被读写共享串行仲裁；并发读写带宽应按总数据量与实际并发时间算，不能把单路带宽相加当并发带宽。

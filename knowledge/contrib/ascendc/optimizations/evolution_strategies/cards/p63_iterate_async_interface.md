@@ -20,7 +20,7 @@ platforms:
 # P63: Iterate 异步接口避免 AIC/AIV 同步依赖 (Iterate Async Interface)
 
 ## 核心思想
-在 MIX（AIC+AIV 混合编程）场景中，使用 Matmul Iterate<false> 或 IterateAll<false> 异步接口替代同步 Iterate<true>，仅第一次调用需发送 AIV→AIC 消息，后续调用无需消息发送，减少 Cube 与 Vector 核间通信开销。需配合 SetWorkspace 使用。
+在 MIX（AIC+AIV 混合编程）场景中，使用 Matmul Iterate\<false> 或 IterateAll\<false> 异步接口替代同步 Iterate\<true>，仅第一次调用需发送 AIV→AIC 消息，后续调用无需消息发送，减少 Cube 与 Vector 核间通信开销。需配合 SetWorkspace 使用。
 
 ## 代码骨架
 

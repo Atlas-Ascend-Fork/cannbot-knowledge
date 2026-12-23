@@ -18,7 +18,7 @@ aliases: ["PB-26", "Tanh<fp32>"]
 > 原 OKF v1 卡号：**PB-26**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - AscendC::Tanh<float> exhibits a bimodal floor, not the uniform ~1-ULP ceiling previously inferred from end-to-end op#1 GELU measurement.
+> - AscendC::Tanh\<float> exhibits a bimodal floor, not the uniform ~1-ULP ceiling previously inferred from end-to-end op#1 GELU measurement.
 
 ## 适用场景
 

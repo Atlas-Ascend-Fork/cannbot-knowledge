@@ -90,7 +90,7 @@ UB占用 = 队列数 × PIPELINE_DEPTH × FIXED_TILE_ELEMS × sizeof(元素)
 
 ## 误诊
 
-agent 第一次命中 507035 时（kernel 含 `TBuf<VECCALC> tmpMaskFloat_` 用于 b16→float Cast），从 common-failure-modes 文档套用为「TBuf::Get<T>() 未在与 InitBuffer 相同的 `if constexpr` guard 内」，于是**移除整个 TBuf、把 b16→float 转换移到 plugin 侧 `x.to(torch::kFloat32)`**，重编后 507035 原样复现（80 failed/1 passed）。误判点：把 507035 等同于 TBuf 生命周期问题，忽略了 UB 预算这个更上游的约束。真正排障拐点是本卡判别方法的三步探针：同环境 `cann_bench.exp` 正常 → 问题在自家 kernel → 缩小 tile 立即通过，证明根因是 UB 容量而非 TBuf。
+agent 第一次命中 507035 时（kernel 含 `TBuf<VECCALC> tmpMaskFloat_` 用于 b16→float Cast），从 common-failure-modes 文档套用为「TBuf::Get\<T>() 未在与 InitBuffer 相同的 `if constexpr` guard 内」，于是**移除整个 TBuf、把 b16→float 转换移到 plugin 侧 `x.to(torch::kFloat32)`**，重编后 507035 原样复现（80 failed/1 passed）。误判点：把 507035 等同于 TBuf 生命周期问题，忽略了 UB 预算这个更上游的约束。真正排障拐点是本卡判别方法的三步探针：同环境 `cann_bench.exp` 正常 → 问题在自家 kernel → 缩小 tile 立即通过，证明根因是 UB 容量而非 TBuf。
 
 ## 坏实践
 

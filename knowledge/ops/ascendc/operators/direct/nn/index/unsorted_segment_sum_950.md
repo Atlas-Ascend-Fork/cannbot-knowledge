@@ -343,7 +343,7 @@ peak UB=128 KiB; workspace=0
 
 | 阶段 | 机制 | 保护对象 | 精度/尾块 |
 |---|---|---|---|
-| vector atomic | SetAtomicAdd<T> | repeated ids | native dtype；exact bytes |
+| vector atomic | SetAtomicAdd\<T> | repeated ids | native dtype；exact bytes |
 
 #### 关键实现
 ##### 符号证据表
@@ -1160,7 +1160,7 @@ peak UB=32 KiB; workspace=0
 
 | 阶段 | 机制 | 保护对象 | 精度/尾块 |
 |---|---|---|---|
-| update | AtomicAdd<int32> | y | Device INT32 overflow semantics |
+| update | AtomicAdd\<int32> | y | Device INT32 overflow semantics |
 
 #### 关键实现
 ##### 符号证据表
@@ -1215,7 +1215,7 @@ explicit UB=0; workspace=0
 
 | 阶段 | 机制 | 保护对象 | 精度/尾块 |
 |---|---|---|---|
-| nodes/update | stream+AtomicAdd<int64> | y | count clamp；INT64 semantics |
+| nodes/update | stream+AtomicAdd\<int64> | y | count clamp；INT64 semantics |
 
 #### 关键实现
 ##### 符号证据表

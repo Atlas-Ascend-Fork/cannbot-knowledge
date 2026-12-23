@@ -55,4 +55,4 @@
 
 ## 附：断言存档
 
-- quant_meta.json 写入 checkpointer.folder（<dump>/checkpoint）在 checkpoint 目录留下非 DCP 杂散文件、干扰初始权重加载；读取侧 find_quant_meta 的 docstring 与 ≤5 层回溯逻辑早已约定 meta 位于 <dump> 根目录——写入/读取约定不一致为根因。
+- quant_meta.json 写入 checkpointer.folder（\<dump>/checkpoint）在 checkpoint 目录留下非 DCP 杂散文件、干扰初始权重加载；读取侧 find_quant_meta 的 docstring 与 ≤5 层回溯逻辑早已约定 meta 位于 \<dump> 根目录——写入/读取约定不一致为根因。

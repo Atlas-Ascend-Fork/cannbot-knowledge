@@ -92,7 +92,7 @@ apply compute.redundant.scalar in motion_compensation/op_kernel/motion_compensat
 
 - AIV utilization shows scalar_ratio_mean > 0.9 and vec_ratio_mean < 0.1
 - Vector compute kernels contain per-element scalar loops with GetValue()/SetValue() calls
-- Code patterns show branching logic inside loops operating on LocalTensor<float> data
+- Code patterns show branching logic inside loops operating on LocalTensor\<float> data
 - UB scalar bandwidth metrics (ub_read_bw_scalar_gbps, ub_write_bw_scalar_gbps) are unexpectedly high (>0.2 Gbps)
 - Critical path time (aiv_vector0_time_us_mean) dominates task duration
 
@@ -250,7 +250,7 @@ apply compute.redundant.scalar in motion_compensation/op_kernel/motion_compensat
 ## 复用提示
 
 - 1. Search for GetValue()/SetValue() patterns in vector compute kernels, particularly in motion_compensation/op_kernel/motion_compensation.cpp::KernelMotionCompensation::Compute
-- 2. Identify scalar loops that operate on LocalTensor<float> data already in vector registers
+- 2. Identify scalar loops that operate on LocalTensor\<float> data already in vector registers
 - 3. Remove redundant validation logic (absolute value checks, range normalization, dependency chains like temp = temp + 1.0f; temp = temp - 1.0f)
 - 4. Convert scalar operations to vector operations using Ascend C vector intrinsics where possible
 - 5. Profile with AIV metrics to verify vec_ratio_mean increases and scalar_ratio_mean decreases

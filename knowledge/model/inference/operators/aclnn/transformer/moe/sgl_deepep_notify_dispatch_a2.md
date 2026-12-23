@@ -333,7 +333,7 @@ Context为SDK/runtime所有，不由算子Host序列化。body额外将context�
 |---|---|---|---|---|
 | ACLNN | P/op_host/op_api/aclnn_notify_dispatch_a2.cpp | 两段wrapper | weak server type存在→AICPU | inner launch |
 | Host | P/op_host/notify_dispatch_tiling_a2.cc | NotifyDispatchA2TilingImpl | INT32→23；910B→+100；所有检查通过 | key123,A=平台AIV |
-| Router | P/op_kernel/notify_dispatch_a2.cpp | notify_dispatch_a2 | TILING_KEY_IS(123) | NotifyDispatchA2<int> |
+| Router | P/op_kernel/notify_dispatch_a2.cpp | notify_dispatch_a2 | TILING_KEY_IS(123) | NotifyDispatchA2\<int> |
 | Body | P/op_kernel/notify_dispatch_a2.h | Process | ASCEND_IS_AIV && serverNum>1 | Between→Within→Split；意图S=2 |
 
 #### Device 数据流
@@ -492,7 +492,7 @@ SDK `PostSend/Getkey` 将单个本地/远端区间转换为 lkey/rkey。`Transpo
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | P/op_host/notify_dispatch_tiling_a2.cc | SetHcommCfg/SetWorkSpace/NotifyDispatchA2TilingImpl | op18、33MiB、key123和AIV数 |
-| Kernel entry/router | P/op_kernel/notify_dispatch_a2.cpp | notify_dispatch_a2/NotifyDispatchA2<int> | 仅123实际实例 |
+| Kernel entry/router | P/op_kernel/notify_dispatch_a2.cpp | notify_dispatch_a2/NotifyDispatchA2\<int> | 仅123实际实例 |
 | Device body/helper | P/op_kernel/notify_dispatch_a2.h | InputToWindowOut/ConstructBatchWriteInfo/WaitRdma/ShareToShareSlice | 双机配对、前后flag、机内复制 |
 | Device body/helper | P/op_kernel/notify_dispatch_a2.h | SplitAndCalcData/BuildOffsetInnerForRank/BuildSrcDstOffsetData | 全部12输出的写域/未写域、Vector与FP32reduce |
 | raw DMA helper | P/op_kernel/data_copy.h | CpGM2GMPingPong相关底层copy | raw UB ping/pong、COPYONLY、MTE事件 |
@@ -597,7 +597,7 @@ GM scratch=A32(4RE)+A32(4REB); dynamic_ub=N/A
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | P/op_host/notify_dispatch_tiling_a2.cc | GetAttrAndSetTilingData | 无跨server下限检查 |
-| Kernel entry/router | P/op_kernel/notify_dispatch_a2.cpp | key123/NotifyDispatchA2<int> | 共用模板 |
+| Kernel entry/router | P/op_kernel/notify_dispatch_a2.cpp | key123/NotifyDispatchA2\<int> | 共用模板 |
 | Device body/helper | P/op_kernel/notify_dispatch_a2.h | Process/ProcessWithinServer/BuildOffsetInnerData | 跳RDMA但仍生成双源offsetInner，静态限制可定位 |
 
 ## 算子特定优化
@@ -686,7 +686,7 @@ tmpLt从零向量按K个expert填一基occurrence；因此`min(occ,1)`精确生�
 | 对比维度 | R-001 双层交换 | R-002 机内分支 | 设计选择依据 |
 |---|---|---|---|
 | 命中条件/优先级 | S>1 | S<=1 | body单个if |
-| 模板与 dtype | NotifyDispatchA2<int>/123 | 相同 | 非INT32 key无body |
+| 模板与 dtype | NotifyDispatchA2\<int>/123 | 相同 | 非INT32 key无body |
 | 循环与分核 | RDMAcore0/1；机内Hr*S；拆包各类分工 | 机内/拆包相同，无RDMA | AIV核数和R/Hr/S |
 | Queue/TBuf/寄存器/dynamic UB/通信 window | item32与前后flag；两200MiB半区 | 同Init分配，item不提交 | 没有动态UB/Queue |
 | 内存总占用与复用 | raw末194688；Reset后61216+3A32(4E) | 相同请求 | phase alias必须保持顺序 |

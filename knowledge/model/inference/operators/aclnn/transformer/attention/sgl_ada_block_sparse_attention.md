@@ -199,7 +199,7 @@ flowchart LR
 
 Tiling入口先GetGMMCompileInfoPtr再判context空，故context空可能先解引用；compileInfo static init先设true，无重试/并发保护保证，defaultSysWorkspaceSize未赋显式值但static对象零初始化。Convert按context构建，RunBigKernel通过显式if失败时返回；外层仍先key+=10^18、SetTilingKey/SetBlockDim并调用POD复制才return ret，blockDimToBeSet在提前失败时可能未赋值，copyTiling失败返回值也被外层忽略。因此不编造稳定错误码/输出状态。
 
-普通非空路径blockDim=PlatformAscendC::CalcTschBlockDim(aivNum,aicNum,aivNum)，entry显式KERNEL_TYPE_MIX_AIC_1_2。REGIST_MATMUL_OBJ将两个当前Matmul及POD注册给同launch内AIC服务；AIV调用IterateAll<false>，WaitIterateAll等待SDK inst/devEvtID再读GM。AIC不会重复执行AIV调度/Vector body：SDK注册宏的server loop后return。unknown key没有构造/注册/body，函数末return；空KV头虽include但没调用。
+普通非空路径blockDim=PlatformAscendC::CalcTschBlockDim(aivNum,aicNum,aivNum)，entry显式KERNEL_TYPE_MIX_AIC_1_2。REGIST_MATMUL_OBJ将两个当前Matmul及POD注册给同launch内AIC服务；AIV调用IterateAll\<false>，WaitIterateAll等待SDK inst/devEvtID再读GM。AIC不会重复执行AIV调度/Vector body：SDK注册宏的server loop后return。unknown key没有构造/注册/body，函数末return；空KV头虽include但没调用。
 
 ## Route 与参数设计
 
@@ -245,14 +245,14 @@ arch22 + nonquant实际参数路径（以下都以未先失败/越界/UB为条�
 
 | Route | key/selector | dtype/shape/platform 完整命中条件 | 执行族与 kernel 节点 | 实际模板/body | 内存与同步特征 | tail/fallback |
 |---|---|---|---|---|---|---|
-| R-001 | 1000000000000101012 | arch22；FP16，CVDIFF，BSH族，Cube selector不成立；声明guard ORIG_DTYPE_KEY!=DT_INT4，FP16归一性能或保留innerPrecise=4的源码可达子域 | 单MIX_AIC_1_2；AIC2Matmul服务，AIV Sort/SM/merge | AdaBlockSparseAttentionS1s2Bns1X910<BSAType<BSALayout::BSH,half,bool>>；MM_SP/HighPerformance/MSD_OFF | F=2B，MM2 GetTiling；KFC+本地events；P复用QK GM | M尾/压缩KV尾；无fallback；BSH类非公开域 |
-| R-002 | 1000000000000001012 | arch22；FP16，CVDIFF，BNSD族，Cube selector不成立；声明guard ORIG_DTYPE_KEY!=DT_INT4，FP16归一性能或保留innerPrecise=4的源码可达子域 | 单MIX_AIC_1_2；AIC2Matmul服务，AIV Sort/SM/merge | AdaBlockSparseAttentionS1s2Bns1X910<BSAType<BSALayout::BNSD,half,uint8_t>>；MM_SP/HighPerformance/MSD_OFF | F=2B，MM2 GetTiling；KFC+本地events；P复用QK GM | M尾/压缩KV尾；无fallback；BSH类非公开域 |
-| R-003 | 1000000000002101012 | arch22；FP16，CVDIFF，BSH族，Cube selector成立；声明guard ORIG_DTYPE_KEY!=DT_INT4，FP16归一性能或保留innerPrecise=4的源码可达子域 | 单MIX_AIC_1_2；AIC2Matmul服务，AIV Sort/SM/merge | AdaBlockSparseAttentionS1s2Bns1X910<BSAType<BSALayout::BSH,half,bool>>；MM_SP/HighPerformance/MSD_OFF | F=2B，MM2固定baseM/N/K；KFC+本地events；P复用QK GM | M尾/压缩KV尾；无fallback；BSH类非公开域 |
-| R-004 | 1000000000002001012 | arch22；FP16，CVDIFF，BNSD族，Cube selector成立；声明guard ORIG_DTYPE_KEY!=DT_INT4，FP16归一性能或保留innerPrecise=4的源码可达子域 | 单MIX_AIC_1_2；AIC2Matmul服务，AIV Sort/SM/merge | AdaBlockSparseAttentionS1s2Bns1X910<BSAType<BSALayout::BNSD,half,uint8_t>>；MM_SP/HighPerformance/MSD_OFF | F=2B，MM2固定baseM/N/K；KFC+本地events；P复用QK GM | M尾/压缩KV尾；无fallback；BSH类非公开域 |
-| R-005 | 1000000000000111112 | arch22；BF16，CVDIFF，BSH族，Cube selector不成立；声明guard ORIG_DTYPE_KEY!=DT_INT4，outBF16 | 单MIX_AIC_1_2；AIC2Matmul服务，AIV Sort/SM/merge | AdaBlockSparseAttentionS1s2Bns1X910<BSAType<BSALayout::BSH,bfloat16_t,bool,bfloat16_t>>；MM_SP/HighPerformance/MSD_OFF | F=4B，MM2 GetTiling；KFC+本地events；P复用QK GM | M尾/压缩KV尾；无fallback；BSH类非公开域 |
-| R-006 | 1000000000000011112 | arch22；BF16，CVDIFF，BNSD族，Cube selector不成立；声明guard ORIG_DTYPE_KEY!=DT_INT4，outBF16 | 单MIX_AIC_1_2；AIC2Matmul服务，AIV Sort/SM/merge | AdaBlockSparseAttentionS1s2Bns1X910<BSAType<BSALayout::BNSD,bfloat16_t,bool,bfloat16_t>>；MM_SP/HighPerformance/MSD_OFF | F=4B，MM2 GetTiling；KFC+本地events；P复用QK GM | M尾/压缩KV尾；无fallback；BSH类非公开域 |
-| R-007 | 1000000000002111112 | arch22；BF16，CVDIFF，BSH族，Cube selector成立；声明guard ORIG_DTYPE_KEY!=DT_INT4，outBF16 | 单MIX_AIC_1_2；AIC2Matmul服务，AIV Sort/SM/merge | AdaBlockSparseAttentionS1s2Bns1X910<BSAType<BSALayout::BSH,bfloat16_t,bool,bfloat16_t>>；MM_SP/HighPerformance/MSD_OFF | F=4B，MM2固定baseM/N/K；KFC+本地events；P复用QK GM | M尾/压缩KV尾；无fallback；BSH类非公开域 |
-| R-008 | 1000000000002011112 | arch22；BF16，CVDIFF，BNSD族，Cube selector成立；声明guard ORIG_DTYPE_KEY!=DT_INT4，outBF16 | 单MIX_AIC_1_2；AIC2Matmul服务，AIV Sort/SM/merge | AdaBlockSparseAttentionS1s2Bns1X910<BSAType<BSALayout::BNSD,bfloat16_t,bool,bfloat16_t>>；MM_SP/HighPerformance/MSD_OFF | F=4B，MM2固定baseM/N/K；KFC+本地events；P复用QK GM | M尾/压缩KV尾；无fallback；BSH类非公开域 |
+| R-001 | 1000000000000101012 | arch22；FP16，CVDIFF，BSH族，Cube selector不成立；声明guard ORIG_DTYPE_KEY!=DT_INT4，FP16归一性能或保留innerPrecise=4的源码可达子域 | 单MIX_AIC_1_2；AIC2Matmul服务，AIV Sort/SM/merge | AdaBlockSparseAttentionS1s2Bns1X910<BSAType\<BSALayout::BSH,half,bool>>；MM_SP/HighPerformance/MSD_OFF | F=2B，MM2 GetTiling；KFC+本地events；P复用QK GM | M尾/压缩KV尾；无fallback；BSH类非公开域 |
+| R-002 | 1000000000000001012 | arch22；FP16，CVDIFF，BNSD族，Cube selector不成立；声明guard ORIG_DTYPE_KEY!=DT_INT4，FP16归一性能或保留innerPrecise=4的源码可达子域 | 单MIX_AIC_1_2；AIC2Matmul服务，AIV Sort/SM/merge | AdaBlockSparseAttentionS1s2Bns1X910<BSAType\<BSALayout::BNSD,half,uint8_t>>；MM_SP/HighPerformance/MSD_OFF | F=2B，MM2 GetTiling；KFC+本地events；P复用QK GM | M尾/压缩KV尾；无fallback；BSH类非公开域 |
+| R-003 | 1000000000002101012 | arch22；FP16，CVDIFF，BSH族，Cube selector成立；声明guard ORIG_DTYPE_KEY!=DT_INT4，FP16归一性能或保留innerPrecise=4的源码可达子域 | 单MIX_AIC_1_2；AIC2Matmul服务，AIV Sort/SM/merge | AdaBlockSparseAttentionS1s2Bns1X910<BSAType\<BSALayout::BSH,half,bool>>；MM_SP/HighPerformance/MSD_OFF | F=2B，MM2固定baseM/N/K；KFC+本地events；P复用QK GM | M尾/压缩KV尾；无fallback；BSH类非公开域 |
+| R-004 | 1000000000002001012 | arch22；FP16，CVDIFF，BNSD族，Cube selector成立；声明guard ORIG_DTYPE_KEY!=DT_INT4，FP16归一性能或保留innerPrecise=4的源码可达子域 | 单MIX_AIC_1_2；AIC2Matmul服务，AIV Sort/SM/merge | AdaBlockSparseAttentionS1s2Bns1X910<BSAType\<BSALayout::BNSD,half,uint8_t>>；MM_SP/HighPerformance/MSD_OFF | F=2B，MM2固定baseM/N/K；KFC+本地events；P复用QK GM | M尾/压缩KV尾；无fallback；BSH类非公开域 |
+| R-005 | 1000000000000111112 | arch22；BF16，CVDIFF，BSH族，Cube selector不成立；声明guard ORIG_DTYPE_KEY!=DT_INT4，outBF16 | 单MIX_AIC_1_2；AIC2Matmul服务，AIV Sort/SM/merge | AdaBlockSparseAttentionS1s2Bns1X910<BSAType\<BSALayout::BSH,bfloat16_t,bool,bfloat16_t>>；MM_SP/HighPerformance/MSD_OFF | F=4B，MM2 GetTiling；KFC+本地events；P复用QK GM | M尾/压缩KV尾；无fallback；BSH类非公开域 |
+| R-006 | 1000000000000011112 | arch22；BF16，CVDIFF，BNSD族，Cube selector不成立；声明guard ORIG_DTYPE_KEY!=DT_INT4，outBF16 | 单MIX_AIC_1_2；AIC2Matmul服务，AIV Sort/SM/merge | AdaBlockSparseAttentionS1s2Bns1X910<BSAType\<BSALayout::BNSD,bfloat16_t,bool,bfloat16_t>>；MM_SP/HighPerformance/MSD_OFF | F=4B，MM2 GetTiling；KFC+本地events；P复用QK GM | M尾/压缩KV尾；无fallback；BSH类非公开域 |
+| R-007 | 1000000000002111112 | arch22；BF16，CVDIFF，BSH族，Cube selector成立；声明guard ORIG_DTYPE_KEY!=DT_INT4，outBF16 | 单MIX_AIC_1_2；AIC2Matmul服务，AIV Sort/SM/merge | AdaBlockSparseAttentionS1s2Bns1X910<BSAType\<BSALayout::BSH,bfloat16_t,bool,bfloat16_t>>；MM_SP/HighPerformance/MSD_OFF | F=4B，MM2固定baseM/N/K；KFC+本地events；P复用QK GM | M尾/压缩KV尾；无fallback；BSH类非公开域 |
+| R-008 | 1000000000002011112 | arch22；BF16，CVDIFF，BNSD族，Cube selector成立；声明guard ORIG_DTYPE_KEY!=DT_INT4，outBF16 | 单MIX_AIC_1_2；AIC2Matmul服务，AIV Sort/SM/merge | AdaBlockSparseAttentionS1s2Bns1X910<BSAType\<BSALayout::BNSD,bfloat16_t,bool,bfloat16_t>>；MM_SP/HighPerformance/MSD_OFF | F=4B，MM2固定baseM/N/K；KFC+本地events；P复用QK GM | M尾/压缩KV尾；无fallback；BSH类非公开域 |
 | R-009 | 8key补集/前置终点 | 同平台源可见终点 | 无有效计算节点或提前失败 | 无匹配实例；EmptyTensor类未接 | 无计算交接 | 不补数值结果 |
 | R-010 | rawTND类B0且基key匹配 | 非公开原始布局；CVDIFF/nonquant/性能half或BF16，前置流程到达 | SDK注册/UB Init，零batch无QK/PV请求 | BNSD模板body空任务循环 | 有分配/清理，无数值交接 | 无输出writer |
 
@@ -616,7 +616,7 @@ arch22/A2/A3、nonquant FP16 Q/K/V/output，Host条件到达key10000000000001010
 |---|---|---|---|---|
 | 公开/adapter | docs/API、torch_adapter.cpp | auto/ascendc、pair | ARCH22；BSH族非公开、adapter只拒TND | queryWorkspace→Host |
 | Host | op_host/ada_block_sparse_attention_tiling.cpp | InferTilingMod/SetSplitCoreMode/TilingGetKey | FP16性能、CVDIFF、BSH族、非Cube selector；相应数值偏移+10^18 | 1000000000000101012 |
-| router | op_kernel/ada_block_sparse_attention.cpp | TILING_KEY_VAR | ORIG_DTYPE_QUERY DT_FLOAT16，KEY!=DT_INT4，精确key | BSAType<BSALayout::BSH,half,bool> |
+| router | op_kernel/ada_block_sparse_attention.cpp | TILING_KEY_VAR | ORIG_DTYPE_QUERY DT_FLOAT16，KEY!=DT_INT4，精确key | BSAType\<BSALayout::BSH,half,bool> |
 | 当前实例 | x910_base.h | GetMatmulConfig<MM_SP> | GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)，ibSharefalse | normal/inner-product，无vecND2NZ、无消息复用，双Matmul及callback |
 
 #### Device 数据流
@@ -793,11 +793,11 @@ L1/L0资源按当前TCube base/depth/step/db和platform容量逐项核对；不�
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | op_host/ada_block_sparse_attention_tiling.cpp/ops_error.h | RunBigKernelTilingWithParams/AdjustCVTilingCVDiff/SetSplitCoreMode | 实际普通if与被擦宏区分；普通MM2 GetTiling |
-| Kernel entry/router | op_kernel/ada_block_sparse_attention.cpp | key1000000000000101012→BSAType<BSALayout::BSH,half,bool> | 精确dtype/layout/config；querynullptr提前return |
+| Kernel entry/router | op_kernel/ada_block_sparse_attention.cpp | key1000000000000101012→BSAType\<BSALayout::BSH,half,bool> | 精确dtype/layout/config；querynullptr提前return |
 | Device body/helper | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910.h | Process/TaskAlloc/GetTaskCost/ComputeEachCoreSInnerLoop/Res1VecCompute | 确定性负载分配、ring4/GM2、在线softmax及最终flush |
-| sparse Matmul | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910_base.h | PACBmm1/PACBmm2、bmm1CopyB1Sparse<true>/bmm2CopyB1Sparse、CopyND2NZ | 真实GM ND traits、callback受selectedblock改变Bcopy，L1→L0→Cube→GM |
-| 精度/输出 | op_kernel/ada_block_sparse_attention_base.h；kernel_data_copy_transpose.h | TypeTraits<half>、Bmm2UpdateDivNoTail、DataCopyTranspose2 | 当前half中间；BSH逐row aligncopy |
-| SDK实例/同步 | SDK matmul_intf/tiling.h/matmul_client.h/kfc_register_obj.h | current GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)、IterateAll<false>/WaitIterateAll | 正常模板、no ibShare/no mixDualMaster；实际KFC done等待 |
+| sparse Matmul | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910_base.h | PACBmm1/PACBmm2、bmm1CopyB1Sparse\<true>/bmm2CopyB1Sparse、CopyND2NZ | 真实GM ND traits、callback受selectedblock改变Bcopy，L1→L0→Cube→GM |
+| 精度/输出 | op_kernel/ada_block_sparse_attention_base.h；kernel_data_copy_transpose.h | TypeTraits\<half>、Bmm2UpdateDivNoTail、DataCopyTranspose2 | 当前half中间；BSH逐row aligncopy |
+| SDK实例/同步 | SDK matmul_intf/tiling.h/matmul_client.h/kfc_register_obj.h | current GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)、IterateAll\<false>/WaitIterateAll | 正常模板、no ibShare/no mixDualMaster；实际KFC done等待 |
 
 
 ### Route R-002：FP16 BNSD 基础key
@@ -812,7 +812,7 @@ arch22/A2/A3、nonquant FP16 Q/K/V/output，Host条件到达key10000000000000010
 |---|---|---|---|---|
 | 公开/adapter | docs/API、torch_adapter.cpp | auto/ascendc、pair | ARCH22；BNSD公开 | queryWorkspace→Host |
 | Host | op_host/ada_block_sparse_attention_tiling.cpp | InferTilingMod/SetSplitCoreMode/TilingGetKey | FP16性能、CVDIFF、BNSD族、非Cube selector；相应数值偏移+10^18 | 1000000000000001012 |
-| router | op_kernel/ada_block_sparse_attention.cpp | TILING_KEY_VAR | ORIG_DTYPE_QUERY DT_FLOAT16，KEY!=DT_INT4，精确key | BSAType<BSALayout::BNSD,half,uint8_t> |
+| router | op_kernel/ada_block_sparse_attention.cpp | TILING_KEY_VAR | ORIG_DTYPE_QUERY DT_FLOAT16，KEY!=DT_INT4，精确key | BSAType\<BSALayout::BNSD,half,uint8_t> |
 | 当前实例 | x910_base.h | GetMatmulConfig<MM_SP> | GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)，ibSharefalse | normal/inner-product，无vecND2NZ、无消息复用，双Matmul及callback |
 
 #### Device 数据流
@@ -989,11 +989,11 @@ L1/L0资源按当前TCube base/depth/step/db和platform容量逐项核对；不�
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | op_host/ada_block_sparse_attention_tiling.cpp/ops_error.h | RunBigKernelTilingWithParams/AdjustCVTilingCVDiff/SetSplitCoreMode | 实际普通if与被擦宏区分；普通MM2 GetTiling |
-| Kernel entry/router | op_kernel/ada_block_sparse_attention.cpp | key1000000000000001012→BSAType<BSALayout::BNSD,half,uint8_t> | 精确dtype/layout/config；querynullptr提前return |
+| Kernel entry/router | op_kernel/ada_block_sparse_attention.cpp | key1000000000000001012→BSAType\<BSALayout::BNSD,half,uint8_t> | 精确dtype/layout/config；querynullptr提前return |
 | Device body/helper | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910.h | Process/TaskAlloc/GetTaskCost/ComputeEachCoreSInnerLoop/Res1VecCompute | 确定性负载分配、ring4/GM2、在线softmax及最终flush |
-| sparse Matmul | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910_base.h | PACBmm1/PACBmm2、bmm1CopyB1Sparse<false>/bmm2CopyB1Sparse、CopyND2NZ | 真实GM ND traits、callback受selectedblock改变Bcopy，L1→L0→Cube→GM |
-| 精度/输出 | op_kernel/ada_block_sparse_attention_base.h；kernel_data_copy_transpose.h | TypeTraits<half>、Bmm2UpdateDivNoTail、DataCopyTranspose2 | 当前half中间；BNSD contiguous有效域copy |
-| SDK实例/同步 | SDK matmul_intf/tiling.h/matmul_client.h/kfc_register_obj.h | current GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)、IterateAll<false>/WaitIterateAll | 正常模板、no ibShare/no mixDualMaster；实际KFC done等待 |
+| sparse Matmul | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910_base.h | PACBmm1/PACBmm2、bmm1CopyB1Sparse\<false>/bmm2CopyB1Sparse、CopyND2NZ | 真实GM ND traits、callback受selectedblock改变Bcopy，L1→L0→Cube→GM |
+| 精度/输出 | op_kernel/ada_block_sparse_attention_base.h；kernel_data_copy_transpose.h | TypeTraits\<half>、Bmm2UpdateDivNoTail、DataCopyTranspose2 | 当前half中间；BNSD contiguous有效域copy |
+| SDK实例/同步 | SDK matmul_intf/tiling.h/matmul_client.h/kfc_register_obj.h | current GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)、IterateAll\<false>/WaitIterateAll | 正常模板、no ibShare/no mixDualMaster；实际KFC done等待 |
 
 
 ### Route R-003：FP16 BSH Cube-key
@@ -1008,7 +1008,7 @@ arch22/A2/A3、nonquant FP16 Q/K/V/output，Host条件到达key10000000000021010
 |---|---|---|---|---|
 | 公开/adapter | docs/API、torch_adapter.cpp | auto/ascendc、pair | ARCH22；BSH族非公开、adapter只拒TND | queryWorkspace→Host |
 | Host | op_host/ada_block_sparse_attention_tiling.cpp | InferTilingMod/SetSplitCoreMode/TilingGetKey | FP16性能、CVDIFF、BSH族、Cube selector；相应数值偏移+10^18 | 1000000000002101012 |
-| router | op_kernel/ada_block_sparse_attention.cpp | TILING_KEY_VAR | ORIG_DTYPE_QUERY DT_FLOAT16，KEY!=DT_INT4，精确key | BSAType<BSALayout::BSH,half,bool> |
+| router | op_kernel/ada_block_sparse_attention.cpp | TILING_KEY_VAR | ORIG_DTYPE_QUERY DT_FLOAT16，KEY!=DT_INT4，精确key | BSAType\<BSALayout::BSH,half,bool> |
 | 当前实例 | x910_base.h | GetMatmulConfig<MM_SP> | GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)，ibSharefalse | normal/inner-product，无vecND2NZ、无消息复用，双Matmul及callback |
 
 #### Device 数据流
@@ -1185,11 +1185,11 @@ L1/L0资源按当前TCube base/depth/step/db和platform容量逐项核对；不�
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | op_host/ada_block_sparse_attention_tiling.cpp/ops_error.h | RunBigKernelTilingWithParams/AdjustCVTilingCVDiff/SetSplitCoreMode | 实际普通if与被擦宏区分；Cube selector及MM2 fixedsplit |
-| Kernel entry/router | op_kernel/ada_block_sparse_attention.cpp | key1000000000002101012→BSAType<BSALayout::BSH,half,bool> | 精确dtype/layout/config；querynullptr提前return |
+| Kernel entry/router | op_kernel/ada_block_sparse_attention.cpp | key1000000000002101012→BSAType\<BSALayout::BSH,half,bool> | 精确dtype/layout/config；querynullptr提前return |
 | Device body/helper | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910.h | Process/TaskAlloc/GetTaskCost/ComputeEachCoreSInnerLoop/Res1VecCompute | 确定性负载分配、ring4/GM2、在线softmax及最终flush |
-| sparse Matmul | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910_base.h | PACBmm1/PACBmm2、bmm1CopyB1Sparse<true>/bmm2CopyB1Sparse、CopyND2NZ | 真实GM ND traits、callback受selectedblock改变Bcopy，L1→L0→Cube→GM |
-| 精度/输出 | op_kernel/ada_block_sparse_attention_base.h；kernel_data_copy_transpose.h | TypeTraits<half>、Bmm2UpdateDivNoTail、DataCopyTranspose2 | 当前half中间；BSH逐row aligncopy |
-| SDK实例/同步 | SDK matmul_intf/tiling.h/matmul_client.h/kfc_register_obj.h | current GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)、IterateAll<false>/WaitIterateAll | 正常模板、no ibShare/no mixDualMaster；实际KFC done等待 |
+| sparse Matmul | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910_base.h | PACBmm1/PACBmm2、bmm1CopyB1Sparse\<true>/bmm2CopyB1Sparse、CopyND2NZ | 真实GM ND traits、callback受selectedblock改变Bcopy，L1→L0→Cube→GM |
+| 精度/输出 | op_kernel/ada_block_sparse_attention_base.h；kernel_data_copy_transpose.h | TypeTraits\<half>、Bmm2UpdateDivNoTail、DataCopyTranspose2 | 当前half中间；BSH逐row aligncopy |
+| SDK实例/同步 | SDK matmul_intf/tiling.h/matmul_client.h/kfc_register_obj.h | current GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)、IterateAll\<false>/WaitIterateAll | 正常模板、no ibShare/no mixDualMaster；实际KFC done等待 |
 
 
 ### Route R-004：FP16 BNSD Cube-key
@@ -1204,7 +1204,7 @@ arch22/A2/A3、nonquant FP16 Q/K/V/output，Host条件到达key10000000000020010
 |---|---|---|---|---|
 | 公开/adapter | docs/API、torch_adapter.cpp | auto/ascendc、pair | ARCH22；BNSD公开 | queryWorkspace→Host |
 | Host | op_host/ada_block_sparse_attention_tiling.cpp | InferTilingMod/SetSplitCoreMode/TilingGetKey | FP16性能、CVDIFF、BNSD族、Cube selector；相应数值偏移+10^18 | 1000000000002001012 |
-| router | op_kernel/ada_block_sparse_attention.cpp | TILING_KEY_VAR | ORIG_DTYPE_QUERY DT_FLOAT16，KEY!=DT_INT4，精确key | BSAType<BSALayout::BNSD,half,uint8_t> |
+| router | op_kernel/ada_block_sparse_attention.cpp | TILING_KEY_VAR | ORIG_DTYPE_QUERY DT_FLOAT16，KEY!=DT_INT4，精确key | BSAType\<BSALayout::BNSD,half,uint8_t> |
 | 当前实例 | x910_base.h | GetMatmulConfig<MM_SP> | GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)，ibSharefalse | normal/inner-product，无vecND2NZ、无消息复用，双Matmul及callback |
 
 #### Device 数据流
@@ -1381,11 +1381,11 @@ L1/L0资源按当前TCube base/depth/step/db和platform容量逐项核对；不�
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | op_host/ada_block_sparse_attention_tiling.cpp/ops_error.h | RunBigKernelTilingWithParams/AdjustCVTilingCVDiff/SetSplitCoreMode | 实际普通if与被擦宏区分；Cube selector及MM2 fixedsplit |
-| Kernel entry/router | op_kernel/ada_block_sparse_attention.cpp | key1000000000002001012→BSAType<BSALayout::BNSD,half,uint8_t> | 精确dtype/layout/config；querynullptr提前return |
+| Kernel entry/router | op_kernel/ada_block_sparse_attention.cpp | key1000000000002001012→BSAType\<BSALayout::BNSD,half,uint8_t> | 精确dtype/layout/config；querynullptr提前return |
 | Device body/helper | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910.h | Process/TaskAlloc/GetTaskCost/ComputeEachCoreSInnerLoop/Res1VecCompute | 确定性负载分配、ring4/GM2、在线softmax及最终flush |
-| sparse Matmul | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910_base.h | PACBmm1/PACBmm2、bmm1CopyB1Sparse<false>/bmm2CopyB1Sparse、CopyND2NZ | 真实GM ND traits、callback受selectedblock改变Bcopy，L1→L0→Cube→GM |
-| 精度/输出 | op_kernel/ada_block_sparse_attention_base.h；kernel_data_copy_transpose.h | TypeTraits<half>、Bmm2UpdateDivNoTail、DataCopyTranspose2 | 当前half中间；BNSD contiguous有效域copy |
-| SDK实例/同步 | SDK matmul_intf/tiling.h/matmul_client.h/kfc_register_obj.h | current GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)、IterateAll<false>/WaitIterateAll | 正常模板、no ibShare/no mixDualMaster；实际KFC done等待 |
+| sparse Matmul | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910_base.h | PACBmm1/PACBmm2、bmm1CopyB1Sparse\<false>/bmm2CopyB1Sparse、CopyND2NZ | 真实GM ND traits、callback受selectedblock改变Bcopy，L1→L0→Cube→GM |
+| 精度/输出 | op_kernel/ada_block_sparse_attention_base.h；kernel_data_copy_transpose.h | TypeTraits\<half>、Bmm2UpdateDivNoTail、DataCopyTranspose2 | 当前half中间；BNSD contiguous有效域copy |
+| SDK实例/同步 | SDK matmul_intf/tiling.h/matmul_client.h/kfc_register_obj.h | current GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)、IterateAll\<false>/WaitIterateAll | 正常模板、no ibShare/no mixDualMaster；实际KFC done等待 |
 
 
 ### Route R-005：BF16 BSH 基础key
@@ -1400,7 +1400,7 @@ arch22/A2/A3、nonquant BF16 Q/K/V/output，Host条件到达key10000000000001111
 |---|---|---|---|---|
 | 公开/adapter | docs/API、torch_adapter.cpp | auto/ascendc、pair | ARCH22；BSH族非公开、adapter只拒TND | queryWorkspace→Host |
 | Host | op_host/ada_block_sparse_attention_tiling.cpp | InferTilingMod/SetSplitCoreMode/TilingGetKey | BF16→BF16、CVDIFF、BSH族、非Cube selector；相应数值偏移+10^18 | 1000000000000111112 |
-| router | op_kernel/ada_block_sparse_attention.cpp | TILING_KEY_VAR | ORIG_DTYPE_QUERY DT_BF16且OUT BF16，KEY!=DT_INT4，精确key | BSAType<BSALayout::BSH,bfloat16_t,bool,bfloat16_t> |
+| router | op_kernel/ada_block_sparse_attention.cpp | TILING_KEY_VAR | ORIG_DTYPE_QUERY DT_BF16且OUT BF16，KEY!=DT_INT4，精确key | BSAType\<BSALayout::BSH,bfloat16_t,bool,bfloat16_t> |
 | 当前实例 | x910_base.h | GetMatmulConfig<MM_SP> | GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)，ibSharefalse | normal/inner-product，无vecND2NZ、无消息复用，双Matmul及callback |
 
 #### Device 数据流
@@ -1577,11 +1577,11 @@ L1/L0资源按当前TCube base/depth/step/db和platform容量逐项核对；不�
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | op_host/ada_block_sparse_attention_tiling.cpp/ops_error.h | RunBigKernelTilingWithParams/AdjustCVTilingCVDiff/SetSplitCoreMode | 实际普通if与被擦宏区分；普通MM2 GetTiling |
-| Kernel entry/router | op_kernel/ada_block_sparse_attention.cpp | key1000000000000111112→BSAType<BSALayout::BSH,bfloat16_t,bool,bfloat16_t> | 精确dtype/layout/config；querynullptr提前return |
+| Kernel entry/router | op_kernel/ada_block_sparse_attention.cpp | key1000000000000111112→BSAType\<BSALayout::BSH,bfloat16_t,bool,bfloat16_t> | 精确dtype/layout/config；querynullptr提前return |
 | Device body/helper | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910.h | Process/TaskAlloc/GetTaskCost/ComputeEachCoreSInnerLoop/Res1VecCompute | 确定性负载分配、ring4/GM2、在线softmax及最终flush |
-| sparse Matmul | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910_base.h | PACBmm1/PACBmm2、bmm1CopyB1Sparse<true>/bmm2CopyB1Sparse、CopyND2NZ | 真实GM ND traits、callback受selectedblock改变Bcopy，L1→L0→Cube→GM |
+| sparse Matmul | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910_base.h | PACBmm1/PACBmm2、bmm1CopyB1Sparse\<true>/bmm2CopyB1Sparse、CopyND2NZ | 真实GM ND traits、callback受selectedblock改变Bcopy，L1→L0→Cube→GM |
 | 精度/输出 | op_kernel/ada_block_sparse_attention_base.h；kernel_data_copy_transpose.h | TypeTraits<bfloat16_t>、Bmm2UpdateDivNoTail、DataCopyTranspose2 | 当前float中间；BSH逐row aligncopy |
-| SDK实例/同步 | SDK matmul_intf/tiling.h/matmul_client.h/kfc_register_obj.h | current GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)、IterateAll<false>/WaitIterateAll | 正常模板、no ibShare/no mixDualMaster；实际KFC done等待 |
+| SDK实例/同步 | SDK matmul_intf/tiling.h/matmul_client.h/kfc_register_obj.h | current GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)、IterateAll\<false>/WaitIterateAll | 正常模板、no ibShare/no mixDualMaster；实际KFC done等待 |
 
 
 ### Route R-006：BF16 BNSD 基础key
@@ -1596,7 +1596,7 @@ arch22/A2/A3、nonquant BF16 Q/K/V/output，Host条件到达key10000000000000111
 |---|---|---|---|---|
 | 公开/adapter | docs/API、torch_adapter.cpp | auto/ascendc、pair | ARCH22；BNSD公开 | queryWorkspace→Host |
 | Host | op_host/ada_block_sparse_attention_tiling.cpp | InferTilingMod/SetSplitCoreMode/TilingGetKey | BF16→BF16、CVDIFF、BNSD族、非Cube selector；相应数值偏移+10^18 | 1000000000000011112 |
-| router | op_kernel/ada_block_sparse_attention.cpp | TILING_KEY_VAR | ORIG_DTYPE_QUERY DT_BF16且OUT BF16，KEY!=DT_INT4，精确key | BSAType<BSALayout::BNSD,bfloat16_t,bool,bfloat16_t> |
+| router | op_kernel/ada_block_sparse_attention.cpp | TILING_KEY_VAR | ORIG_DTYPE_QUERY DT_BF16且OUT BF16，KEY!=DT_INT4，精确key | BSAType\<BSALayout::BNSD,bfloat16_t,bool,bfloat16_t> |
 | 当前实例 | x910_base.h | GetMatmulConfig<MM_SP> | GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)，ibSharefalse | normal/inner-product，无vecND2NZ、无消息复用，双Matmul及callback |
 
 #### Device 数据流
@@ -1773,11 +1773,11 @@ L1/L0资源按当前TCube base/depth/step/db和platform容量逐项核对；不�
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | op_host/ada_block_sparse_attention_tiling.cpp/ops_error.h | RunBigKernelTilingWithParams/AdjustCVTilingCVDiff/SetSplitCoreMode | 实际普通if与被擦宏区分；普通MM2 GetTiling |
-| Kernel entry/router | op_kernel/ada_block_sparse_attention.cpp | key1000000000000011112→BSAType<BSALayout::BNSD,bfloat16_t,bool,bfloat16_t> | 精确dtype/layout/config；querynullptr提前return |
+| Kernel entry/router | op_kernel/ada_block_sparse_attention.cpp | key1000000000000011112→BSAType\<BSALayout::BNSD,bfloat16_t,bool,bfloat16_t> | 精确dtype/layout/config；querynullptr提前return |
 | Device body/helper | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910.h | Process/TaskAlloc/GetTaskCost/ComputeEachCoreSInnerLoop/Res1VecCompute | 确定性负载分配、ring4/GM2、在线softmax及最终flush |
-| sparse Matmul | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910_base.h | PACBmm1/PACBmm2、bmm1CopyB1Sparse<false>/bmm2CopyB1Sparse、CopyND2NZ | 真实GM ND traits、callback受selectedblock改变Bcopy，L1→L0→Cube→GM |
+| sparse Matmul | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910_base.h | PACBmm1/PACBmm2、bmm1CopyB1Sparse\<false>/bmm2CopyB1Sparse、CopyND2NZ | 真实GM ND traits、callback受selectedblock改变Bcopy，L1→L0→Cube→GM |
 | 精度/输出 | op_kernel/ada_block_sparse_attention_base.h；kernel_data_copy_transpose.h | TypeTraits<bfloat16_t>、Bmm2UpdateDivNoTail、DataCopyTranspose2 | 当前float中间；BNSD contiguous有效域copy |
-| SDK实例/同步 | SDK matmul_intf/tiling.h/matmul_client.h/kfc_register_obj.h | current GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)、IterateAll<false>/WaitIterateAll | 正常模板、no ibShare/no mixDualMaster；实际KFC done等待 |
+| SDK实例/同步 | SDK matmul_intf/tiling.h/matmul_client.h/kfc_register_obj.h | current GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)、IterateAll\<false>/WaitIterateAll | 正常模板、no ibShare/no mixDualMaster；实际KFC done等待 |
 
 
 ### Route R-007：BF16 BSH Cube-key
@@ -1792,7 +1792,7 @@ arch22/A2/A3、nonquant BF16 Q/K/V/output，Host条件到达key10000000000021111
 |---|---|---|---|---|
 | 公开/adapter | docs/API、torch_adapter.cpp | auto/ascendc、pair | ARCH22；BSH族非公开、adapter只拒TND | queryWorkspace→Host |
 | Host | op_host/ada_block_sparse_attention_tiling.cpp | InferTilingMod/SetSplitCoreMode/TilingGetKey | BF16→BF16、CVDIFF、BSH族、Cube selector；相应数值偏移+10^18 | 1000000000002111112 |
-| router | op_kernel/ada_block_sparse_attention.cpp | TILING_KEY_VAR | ORIG_DTYPE_QUERY DT_BF16且OUT BF16，KEY!=DT_INT4，精确key | BSAType<BSALayout::BSH,bfloat16_t,bool,bfloat16_t> |
+| router | op_kernel/ada_block_sparse_attention.cpp | TILING_KEY_VAR | ORIG_DTYPE_QUERY DT_BF16且OUT BF16，KEY!=DT_INT4，精确key | BSAType\<BSALayout::BSH,bfloat16_t,bool,bfloat16_t> |
 | 当前实例 | x910_base.h | GetMatmulConfig<MM_SP> | GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)，ibSharefalse | normal/inner-product，无vecND2NZ、无消息复用，双Matmul及callback |
 
 #### Device 数据流
@@ -1969,11 +1969,11 @@ L1/L0资源按当前TCube base/depth/step/db和platform容量逐项核对；不�
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | op_host/ada_block_sparse_attention_tiling.cpp/ops_error.h | RunBigKernelTilingWithParams/AdjustCVTilingCVDiff/SetSplitCoreMode | 实际普通if与被擦宏区分；Cube selector及MM2 fixedsplit |
-| Kernel entry/router | op_kernel/ada_block_sparse_attention.cpp | key1000000000002111112→BSAType<BSALayout::BSH,bfloat16_t,bool,bfloat16_t> | 精确dtype/layout/config；querynullptr提前return |
+| Kernel entry/router | op_kernel/ada_block_sparse_attention.cpp | key1000000000002111112→BSAType\<BSALayout::BSH,bfloat16_t,bool,bfloat16_t> | 精确dtype/layout/config；querynullptr提前return |
 | Device body/helper | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910.h | Process/TaskAlloc/GetTaskCost/ComputeEachCoreSInnerLoop/Res1VecCompute | 确定性负载分配、ring4/GM2、在线softmax及最终flush |
-| sparse Matmul | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910_base.h | PACBmm1/PACBmm2、bmm1CopyB1Sparse<true>/bmm2CopyB1Sparse、CopyND2NZ | 真实GM ND traits、callback受selectedblock改变Bcopy，L1→L0→Cube→GM |
+| sparse Matmul | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910_base.h | PACBmm1/PACBmm2、bmm1CopyB1Sparse\<true>/bmm2CopyB1Sparse、CopyND2NZ | 真实GM ND traits、callback受selectedblock改变Bcopy，L1→L0→Cube→GM |
 | 精度/输出 | op_kernel/ada_block_sparse_attention_base.h；kernel_data_copy_transpose.h | TypeTraits<bfloat16_t>、Bmm2UpdateDivNoTail、DataCopyTranspose2 | 当前float中间；BSH逐row aligncopy |
-| SDK实例/同步 | SDK matmul_intf/tiling.h/matmul_client.h/kfc_register_obj.h | current GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)、IterateAll<false>/WaitIterateAll | 正常模板、no ibShare/no mixDualMaster；实际KFC done等待 |
+| SDK实例/同步 | SDK matmul_intf/tiling.h/matmul_client.h/kfc_register_obj.h | current GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)、IterateAll\<false>/WaitIterateAll | 正常模板、no ibShare/no mixDualMaster；实际KFC done等待 |
 
 
 ### Route R-008：BF16 BNSD Cube-key
@@ -1988,7 +1988,7 @@ arch22/A2/A3、nonquant BF16 Q/K/V/output，Host条件到达key10000000000020111
 |---|---|---|---|---|
 | 公开/adapter | docs/API、torch_adapter.cpp | auto/ascendc、pair | ARCH22；BNSD公开 | queryWorkspace→Host |
 | Host | op_host/ada_block_sparse_attention_tiling.cpp | InferTilingMod/SetSplitCoreMode/TilingGetKey | BF16→BF16、CVDIFF、BNSD族、Cube selector；相应数值偏移+10^18 | 1000000000002011112 |
-| router | op_kernel/ada_block_sparse_attention.cpp | TILING_KEY_VAR | ORIG_DTYPE_QUERY DT_BF16且OUT BF16，KEY!=DT_INT4，精确key | BSAType<BSALayout::BNSD,bfloat16_t,bool,bfloat16_t> |
+| router | op_kernel/ada_block_sparse_attention.cpp | TILING_KEY_VAR | ORIG_DTYPE_QUERY DT_BF16且OUT BF16，KEY!=DT_INT4，精确key | BSAType\<BSALayout::BNSD,bfloat16_t,bool,bfloat16_t> |
 | 当前实例 | x910_base.h | GetMatmulConfig<MM_SP> | GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)，ibSharefalse | normal/inner-product，无vecND2NZ、无消息复用，双Matmul及callback |
 
 #### Device 数据流
@@ -2165,11 +2165,11 @@ L1/L0资源按当前TCube base/depth/step/db和platform容量逐项核对；不�
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | op_host/ada_block_sparse_attention_tiling.cpp/ops_error.h | RunBigKernelTilingWithParams/AdjustCVTilingCVDiff/SetSplitCoreMode | 实际普通if与被擦宏区分；Cube selector及MM2 fixedsplit |
-| Kernel entry/router | op_kernel/ada_block_sparse_attention.cpp | key1000000000002011112→BSAType<BSALayout::BNSD,bfloat16_t,bool,bfloat16_t> | 精确dtype/layout/config；querynullptr提前return |
+| Kernel entry/router | op_kernel/ada_block_sparse_attention.cpp | key1000000000002011112→BSAType\<BSALayout::BNSD,bfloat16_t,bool,bfloat16_t> | 精确dtype/layout/config；querynullptr提前return |
 | Device body/helper | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910.h | Process/TaskAlloc/GetTaskCost/ComputeEachCoreSInnerLoop/Res1VecCompute | 确定性负载分配、ring4/GM2、在线softmax及最终flush |
-| sparse Matmul | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910_base.h | PACBmm1/PACBmm2、bmm1CopyB1Sparse<false>/bmm2CopyB1Sparse、CopyND2NZ | 真实GM ND traits、callback受selectedblock改变Bcopy，L1→L0→Cube→GM |
+| sparse Matmul | op_kernel/ada_block_sparse_attention_s1s2_bns1_x910_base.h | PACBmm1/PACBmm2、bmm1CopyB1Sparse\<false>/bmm2CopyB1Sparse、CopyND2NZ | 真实GM ND traits、callback受selectedblock改变Bcopy，L1→L0→Cube→GM |
 | 精度/输出 | op_kernel/ada_block_sparse_attention_base.h；kernel_data_copy_transpose.h | TypeTraits<bfloat16_t>、Bmm2UpdateDivNoTail、DataCopyTranspose2 | 当前float中间；BNSD contiguous有效域copy |
-| SDK实例/同步 | SDK matmul_intf/tiling.h/matmul_client.h/kfc_register_obj.h | current GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)、IterateAll<false>/WaitIterateAll | 正常模板、no ibShare/no mixDualMaster；实际KFC done等待 |
+| SDK实例/同步 | SDK matmul_intf/tiling.h/matmul_client.h/kfc_register_obj.h | current GetNormalConfig(false,false,false,BATCH_LESS_THAN_L1,false)、IterateAll\<false>/WaitIterateAll | 正常模板、no ibShare/no mixDualMaster；实际KFC done等待 |
 
 ### Route R-009：无匹配key与前置失败终点
 

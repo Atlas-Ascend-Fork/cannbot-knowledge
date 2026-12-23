@@ -65,11 +65,11 @@ TORCHINDUCTOR_ASCENDC_DEBUG接受逗号分隔的裸选项或+前缀。cpu打桩�
 
 ## 日志、缓存与产物身份
 
-主线调试日志在当前debug run的torchinductor/inductor_ascendc_rank_<rank>.log，rank优先已初始化分布式组，其次RANK，最后0。Generating kernel展示融合Loop；Road展示轴/索引重排；Sync/Async compile展示编译路线；Cache hint/Reuse表明缓存路径。退出时Lowered统计只说明允许Lowering，仍需有实现和最终融合产物，不能当已融合证据。
+主线调试日志在当前debug run的torchinductor/inductor_ascendc_rank_\<rank>.log，rank优先已初始化分布式组，其次RANK，最后0。Generating kernel展示融合Loop；Road展示轴/索引重排；Sync/Async compile展示编译路线；Cache hint/Reuse表明缓存路径。退出时Lowered统计只说明允许Lowering，仍需有实现和最终融合产物，不能当已融合证据。
 
-asc_graph.py是AscIR/Codegen入口，asc_kernel.py包含生成编译流程，inductor_wrapper.cpp是参数、workspace、tiling和下发包装；TopN另有asc_tiling.py、inductor_tiling_wrapper.cpp和逐候选asc_kernel_<hash>.py。graph.svg依赖Graphviz/pydot。output_code.py、前后FX/IR及节点映射用于核对实际路径；kernel_args_dump.log和layout_check.log分别用于下发参数与布局定位。benchmark.py的检查/采集区别见[数值与性能复现](torchair_inductor_ascendc_benchmark_contract.md)。
+asc_graph.py是AscIR/Codegen入口，asc_kernel.py包含生成编译流程，inductor_wrapper.cpp是参数、workspace、tiling和下发包装；TopN另有asc_tiling.py、inductor_tiling_wrapper.cpp和逐候选asc_kernel_\<hash>.py。graph.svg依赖Graphviz/pydot。output_code.py、前后FX/IR及节点映射用于核对实际路径；kernel_args_dump.log和layout_check.log分别用于下发参数与布局定位。benchmark.py的检查/采集区别见[数值与性能复现](torchair_inductor_ascendc_benchmark_contract.md)。
 
-发布缓存在执行目录.npu_kernels_<user>，主线改为绝对TORCHINDUCTOR_CACHE_DIR（默认/tmp/torchinductor_<user>）下ascendc/host_<hostname>/autofused_<topologyhash>/<codegenhash>，同机rank共享namespace。匹配拓扑及生成代码hash，文件锁协调本扩展并发；不等于任意环境的二进制兼容保证。手册提示跨OS共享文件系统可能失去锁保护，旧torch相对缓存路径可引发CppCompileError，2.13修复说法只作为该手册断言，不扩为本README所列2.9..2.12已修复。
+发布缓存在执行目录.npu_kernels_\<user>，主线改为绝对TORCHINDUCTOR_CACHE_DIR（默认/tmp/torchinductor_\<user>）下ascendc/host_\<hostname>/autofused_\<topologyhash>/\<codegenhash>，同机rank共享namespace。匹配拓扑及生成代码hash，文件锁协调本扩展并发；不等于任意环境的二进制兼容保证。手册提示跨OS共享文件系统可能失去锁保护，旧torch相对缓存路径可引发CppCompileError，2.13修复说法只作为该手册断言，不扩为本README所列2.9..2.12已修复。
 
 调试时优先换新的独立扩展缓存目录；修改asc_kernel.py或重编wrapper会直接影响对应本地缓存及后续模型运行。记录代码、软件身份和配置再比较，不用原生禁缓存开关的名字推定扩展冷编译已发生。重复固定输入还可能提高L2命中；首次/稳态、编译/运行及设备/端到端时间分别记录。
 

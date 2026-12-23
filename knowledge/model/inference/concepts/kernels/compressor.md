@@ -37,7 +37,7 @@ platforms:
 - **C4A**（`compress_ratio=4`，对应 [deepseek-v4](../models/deepseek_v4.md) 的 **CSA** 层）：每 4 个 token 压缩成 1 个，且需用**相邻两组 token**语义（`coff=2`，引入数据重排 / 错位写入）。
 - **C128A**（`compress_ratio=128`，对应 V4 的 **HCA** 层）：每 128 个 token 压缩成 1 个，仅依赖单一 KV 序列（`coff=1`）。
 
-代码侧实现为 `Compressor(nn.Module)`（`models/deepseek-v4/models/modules/compressor.py`），其 `compressor_prolog` 调用融合算子 `compressor(**cmpr_input_kwargs)` 产出压缩 KV，当前 wrapper 在 compressor 后独立执行 RMSNorm 与 Partial RoPE，再由 `compressor_epilog` 把压缩 KV 量化 / 拼接 Scale / 刷新到对应 Cache（见 [#CompressEpilog](#compressepilog-kvcompressepilog--indexercompressepilog)）。LI 路径与 KV 路径共用同一 `Compressor` 类（`"index" in self.prefix` 区分），算子内部结构相同（inference guide 明示"LI 部分 Compressor 结构与 KV 的 Compressor 结构相同"）。
+代码侧实现为 `Compressor(nn.Module)`（`models/deepseek-v4/models/modules/compressor.py`），其 `compressor_prolog` 调用融合算子 `compressor(**cmpr_input_kwargs)` 产出压缩 KV，当前 wrapper 在 compressor 后独立执行 RMSNorm 与 Partial RoPE，再由 `compressor_epilog` 把压缩 KV 量化 / 拼接 Scale / 刷新到对应 Cache（见 [#CompressEpilog](#compressor-epilog)）。LI 路径与 KV 路径共用同一 `Compressor` 类（`"index" in self.prefix` 区分），算子内部结构相同（inference guide 明示"LI 部分 Compressor 结构与 KV 的 Compressor 结构相同"）。
 
 cann-recipes-infer 同时提供 **AscendC**（Atlas-A3 / 950PR/DT）与 **PyPTO** 两路实现。
 
@@ -126,7 +126,7 @@ PyPTO 侧两类关键优化（以 `compress_ratio=4, rotate=false` 场景为例�
 
 PyPTO 后端跨代际兼容（PTO-ISA），框架语义见 [pypto](../frameworks/pypto.md)。
 
-## CompressEpilog（KvCompressEpilog / IndexerCompressEpilog）
+## CompressEpilog（KvCompressEpilog / IndexerCompressEpilog） <a id="compressor-epilog"></a>
 
 当前 wrapper 的压缩投影/聚合后，独立执行 RMSNorm 与 cann_ops_transformer.inplace_partial_rotary_mul；HiF8 分支调用 quant_compressor，并传 x/wkv/wgate descale。Kernel 技术报告的融合范围与实际 wrapper 边界要分别核对。
 

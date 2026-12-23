@@ -18,7 +18,7 @@ aliases: ["PB-24", "GetValue", "CopyTile"]
 > 原 OKF v1 卡号：**PB-24**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - When scalar values are read from a TBuf<VECCALC> via GetValue() AND the same kernel also uses TQue EnQue/DeQue (CopyTile) in interleaved fashion, the TBuf GetVa
+> - When scalar values are read from a TBuf\<VECCALC> via GetValue() AND the same kernel also uses TQue EnQue/DeQue (CopyTile) in interleaved fashion, the TBuf GetVa
 
 ## 适用场景
 

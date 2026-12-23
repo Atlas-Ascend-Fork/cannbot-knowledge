@@ -24,7 +24,7 @@ platforms: []
 
 printf 风格调用需要解析完整宏展开后的格式串和变参，包括相邻字符串拼接、%%、* 宽度/精度及多行参数。类型/数量/顺序不匹配可能造成未定义行为；不是所有 ABI 都表现为“后续参数全部错位”。额外未消费参数通常不会被格式化，但可能漏掉关键诊断数据；不足或错型仍需修正。
 
-int64_t/uint64_t 可能是 long 或 long long，不能一律要求 %lld/%llu，也不能一律要求 %ld/%lu。使用 <cinttypes> 的 PRId64/PRIu64，或显式转换为与说明符匹配的类型。size_t 用 %zu；bool 在可变参数中提升为 int，可配 %d；对象指针配 %p 时转换为 void*。Device PRINTF 的支持格式需另核对，不能宣称没有此类风险。
+int64_t/uint64_t 可能是 long 或 long long，不能一律要求 %lld/%llu，也不能一律要求 %ld/%lu。使用 \<cinttypes> 的 PRId64/PRIu64，或显式转换为与说明符匹配的类型。size_t 用 %zu；bool 在可变参数中提升为 int，可配 %d；对象指针配 %p 时转换为 void*。Device PRINTF 的支持格式需另核对，不能宣称没有此类风险。
 
 %s 需要有效且满足接口要求的字符串指针，nullptr 或释放后地址不可依赖库的容错显示。std::string 不能由空 C 字符串直接构造。c_str()/data() 返回借用视图，可在所有者存活且无使其失效的修改期间使用；临时 string 的 c_str() 在同步调用的完整表达式内一般仍有效，跨表达式保存或异步日志稍后消费则需拥有副本。
 

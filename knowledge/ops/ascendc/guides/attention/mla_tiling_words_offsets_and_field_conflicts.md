@@ -20,7 +20,7 @@ platforms: []
 
 # MLA Tiling Word 偏移与字段冲突
 
-MLA来源使用32位word表，通用分配400+17*batch个uint32，TP1按token重组时需其实际条目数。不是把所有字段数值转为FP32；整数长度/偏移按uint32读，tor仅将float位模式写同一word再用float视图读。gTilingFp64变量实际GlobalTensor<float>，名字不代表double。
+MLA来源使用32位word表，通用分配400+17*batch个uint32，TP1按token重组时需其实际条目数。不是把所有字段数值转为FP32；整数长度/偏移按uint32读，tor仅将float位模式写同一word再用float视图读。gTilingFp64变量实际GlobalTensor\<float>，名字不代表double。
 
 recipe头区为0batch、1H、2Dc、3numBlocks、4blockSize、5maxBlocks、6tor、7KVheads、8headSize、9paraSize、10headSplitSize、11headSplitNum、12mask、13Dr、14maxKV、15split、16maxSplit、17maxQ、18totalTokens、19formerTasks、20tailTasks、21processNum。旧paged说明把processNum放19，与recipe21冲突，必须由真实Host writer和Device reader同一版本决定，不能混抄。
 

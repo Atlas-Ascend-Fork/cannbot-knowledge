@@ -86,7 +86,7 @@ Replacing loop-based push_back with brace-initialized vector construction in FOR
 
 - Host-side macros prepare parameter lists for Ascend C kernel invocation
 - Parameter lists have known size at compile time
-- Using std::vector<ge::DataType> or std::vector<ge::Format> for parameter storage
+- Using std::vector\<ge::DataType> or std::vector\<ge::Format> for parameter storage
 - Macros defined in op_host/*.h files for operator parameter setup
 
 ## 失效边界
@@ -219,8 +219,8 @@ Replacing loop-based push_back with brace-initialized vector construction in FOR
 
 ## 复用提示
 
-- In FOREACH_TENSOR_DTYPE_AND_FORMAT_PREPARE macro, replace loop-based push_back with brace initialization: std::vector<ge::DataType> tensor_dtype_list = {__VA_ARGS__};
-- For format lists with default values, use constructor with size and value: std::vector<ge::Format> format_list(tensor_dtype_list.size(), ge::FORMAT_ND);
+- In FOREACH_TENSOR_DTYPE_AND_FORMAT_PREPARE macro, replace loop-based push_back with brace initialization: std::vector\<ge::DataType> tensor_dtype_list = {__VA_ARGS__};
+- For format lists with default values, use constructor with size and value: std::vector\<ge::Format> format_list(tensor_dtype_list.size(), ge::FORMAT_ND);
 - In FOREACH_SCALAR_DTYPE_PREPARE and FOREACH_SCALAR_TENSOR_DTYPE_PREPARE macros, use std::for_each with lambda instead of explicit loops for clarity
 - Apply to all host-side parameter preparation macros in op_host/*.h files
 

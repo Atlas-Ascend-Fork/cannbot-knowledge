@@ -736,7 +736,7 @@ updated_at: '2026-11-04T02:53:33Z'
 
 指南本地CPU流程用CANN容器、VLLM_TARGET_DEVICE=empty和SOC_VERSION等安装，UT需mock设备函数并设置TORCH_DEVICE_BACKEND_AUTOLOAD=0等目标环境。这样的安装与导入不初始化目标NPU来证明数值或通信；本卡未执行其中apt/pip、卸载Triton或全局镜像配置。
 
-主指南同时讨论CPU UT与tests/ut/<module>/a2等设备目录，不能只凭名称断言实际设备运行。所读当前selector将UT放CPU，是否mock/依赖设备仍按fixture和断言核验；这不构成真实NPU质量证据。普通UT路径与source模块对齐，以test_前缀，通过pytest运行unittest风格定义。
+主指南同时讨论CPU UT与tests/ut/\<module>/a2等设备目录，不能只凭名称断言实际设备运行。所读当前selector将UT放CPU，是否mock/依赖设备仍按fixture和断言核验；这不构成真实NPU质量证据。普通UT路径与source模块对齐，以test_前缀，通过pytest运行unittest风格定义。
 
 PR one_card/two_card与nightly singlecard_ops/multicard_ops_a3是不同集合。单节点nightly模型用CONFIG_BASE_PATH、CONFIG_YAML_PATH和common/single_node/test_single_node.py入口；多节点另按对应指南。存在目录或pytest退出不单独证明预期case全部被收集、未跳过、完成业务判据或通过真实精度/性能验收，继续保留结果合同。
 
@@ -773,7 +773,7 @@ e2e_ci_test.po 的48条及contribution/index.po的28条均匹配当前英文，�
 
 执行层允许PR作者，或GitHub API返回role_name恰好为triage/write/maintain/admin；当前指南只概述write/admin，不能漏掉实际枚举或把自定义角色名自动等同这些值。指南说synchronize会复用评论，但这两个已读工作流只有issue_comment created和repository_dispatch，完整自动重跑链未闭合；不保证只推提交就会触发，更不把该描述当本次推送授权。
 
-执行层还要求非空参数及tests/e2e/pull_request/<subdir>/前缀；这比“任意仓库相对pytest路径”窄。前缀通过不证明文件/nodeid有效，selector会核文件/目录和映射，最终pytest收集、skip与业务断言仍独立。UT不能靠/e2e任意传入，即使通用selector的其他模式处理UT。
+执行层还要求非空参数及tests/e2e/pull_request/\<subdir>/前缀；这比“任意仓库相对pytest路径”窄。前缀通过不证明文件/nodeid有效，selector会核文件/目录和映射，最终pytest收集、skip与业务断言仍独立。UT不能靠/e2e任意传入，即使通用selector的其他模式处理UT。
 
 所读当前selector明确把所有UT放cpu-0，cpu-ut别名映射tests/ut；--skip-cpu-ut对各选择模式移除UT。不存在的目录在_scan_ut_test_dir中仍可作为目标交给后续阶段，不等于已收集成功。主指南的UT a2目录概述不能覆盖这条实际CPU选路；CPU mock检查不因此变成真实设备测试。
 
@@ -817,11 +817,11 @@ accuracy_tests有23个文件，其中3个同时在skip_tests；被过滤的文�
 
 上游贡献规则要求DCO Signed-off-by，git commit -s只是生成该header的方式，不作本次创建提交或身份签署授权。PR分类为Attention、Communicator、ModelRunner、Platform、Worker、Core、Kernel、BugFix、Doc、Test、CI、Misc，跨分类保留相关前缀，不能用分类替代测试范围。
 
-用户可感知的新模型/硬件/算子、功能/API/参数/默认行为、依赖/工具链、性能和重要bugfix应随同PR放release_notes/fragments/<PR number>.yaml。纯内部重构/测试/CI/工具、文档小修一般不要求，但完整新场景指南是文档例外；名为refactor但修复用户crash的PR仍按可感知行为判断，不能只看标题或改动量。
+用户可感知的新模型/硬件/算子、功能/API/参数/默认行为、依赖/工具链、性能和重要bugfix应随同PR放release_notes/fragments/\<PR number>.yaml。纯内部重构/测试/CI/工具、文档小修一般不要求，但完整新场景指南是文档例外；名为refactor但修复用户crash的PR仍按可感知行为判断，不能只看标题或改动量。
 
-已读release_notes/README给一PR一YAML、多entries；确需第二文件用<PR>-<slug>。pr需与文件名匹配，entries非空，每项category/text必填；category为feature、hardware、performance、dependency、breaking、config、documentation、bugfix、other之一，text用用户视角一两句英文且不另加PR链接。highlight只是Highlights候选；model/hardware为矩阵元数据，不证明硬件测试通过。破坏现有用法用breaking，新增能力用feature，release manager可合并/改写原材料。
+已读release_notes/README给一PR一YAML、多entries；确需第二文件用\<PR>-\<slug>。pr需与文件名匹配，entries非空，每项category/text必填；category为feature、hardware、performance、dependency、breaking、config、documentation、bugfix、other之一，text用用户视角一两句英文且不另加PR链接。highlight只是Highlights候选；model/hardware为矩阵元数据，不证明硬件测试通过。破坏现有用法用breaking，新增能力用feature，release manager可合并/改写原材料。
 
-该规则由review落实，来源说明没有fragment CI gate，不从CI绿色推断已符合。归档到release_notes/archive/<version>，不删除历史原材料；文档所列聚合脚本默认fragments、其相邻archive目录和vllm-project/vllm-ascend仓库。忘记归档的审计提醒不是数据已自动清理。聚合器与TEMPLATE.yaml实现仍未闭合，本次没有调用--archive或生成release。这些是来源项目规则，不自动要求本知识仓提交/发布，也不扩大当前会话授权。
+该规则由review落实，来源说明没有fragment CI gate，不从CI绿色推断已符合。归档到release_notes/archive/\<version>，不删除历史原材料；文档所列聚合脚本默认fragments、其相邻archive目录和vllm-project/vllm-ascend仓库。忘记归档的审计提醒不是数据已自动清理。聚合器与TEMPLATE.yaml实现仍未闭合，本次没有调用--archive或生成release。这些是来源项目规则，不自动要求本知识仓提交/发布，也不扩大当前会话授权。
 
 ## CI截图只作结果入口索引
 

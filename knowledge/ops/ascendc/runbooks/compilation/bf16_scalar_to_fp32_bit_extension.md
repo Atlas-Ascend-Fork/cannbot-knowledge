@@ -709,7 +709,7 @@ host 侧按 IEEE 754 binary16 解码（如 `0x32a8` ≈ 0.208）。要点：floa
 3. **bf16 标量运算全景（CANN 9.1.0 独立复现，与 R4 的 9.2.0 实例呼应）**：标量聚合函数直接在 `D_T_DATA` 上用 C++ 运算符，bf16 实例相继报三种后端错误——`Cannot select: i64 = setcc`（`<`/`>` 比较）、`not support bf16 type cast`（`static_cast<float>`）、`Cannot select: bf16 = fmul`（乘法，推测 fadd 同类）；`AscendC::DataCopy` 是 Tensor 搬运 API，不能当 2 字节标量 memcpy 用。解法=`if constexpr` 对 `bfloat16_t` 特化 + `__builtin_memcpy` 位级转换（即 R4 三件套）+ 全部运算在 float 域完成。
 4. **bfloat16_t 无标量 operator float() 的接口面事实（CANN 9.0.0-beta.2，数学函数类算子 BF16 分支）**：`half` 有隐式 `operator float()` 可直接 `(float)hx`，`bfloat16_t` 反复 grep 安装目录（kernel_operator.h、basic_api/、内置算子源码）只看到模板参数用法与 `Cast<float, bfloat16_t, ...>` 向量模式。union 位级转换实现标量往返（bf16→fp32 左移 16 位**精确**；fp32→bf16 右移 16 位**截断**——注意截断非 RNE，参考实现用 RNE 舍入时直接套用会差 1 ulp）+ 计算链全程 FP32 上溯（VF 流水满足 `__simd_vf__`+`asc_vf_call` 后标量循环覆写正确结果），`TILING_KEY_IS(n)` 多分支入口按 dtype 泛化复用。
 
-### 增量（模板 Cast<T>(float) 解析到向量重载：编译过、运行期 507035）
+### 增量（模板 Cast\<T>(float) 解析到向量重载：编译过、运行期 507035）
 
 SwiGlu 类算子混合路径的标量提取/写回（`T=bfloat16_t`）：
 

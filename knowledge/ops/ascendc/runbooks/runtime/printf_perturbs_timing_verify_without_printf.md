@@ -126,7 +126,7 @@ asc_vf_call<RmsNormRowVF>((__ubuf__ float*)bufB2_.Get<float>().GetPhyAddr(),
 ## 系统信息
 
 - 硬件/软件：Ascend950PR 单卡，CANN 9.2.0。
-- 相关文件：operators/<pkg>/op_kernel/arch35/bench_harness_engram_gate_fusion_kernel.h（Phase A 循环内 PRINTF 的插入与移除处）（路径按语料脱敏策略泛化）。
+- 相关文件：operators/\<pkg>/op_kernel/arch35/bench_harness_engram_gate_fusion_kernel.h（Phase A 循环内 PRINTF 的插入与移除处）（路径按语料脱敏策略泛化）。
 
 ## 验证信号
 

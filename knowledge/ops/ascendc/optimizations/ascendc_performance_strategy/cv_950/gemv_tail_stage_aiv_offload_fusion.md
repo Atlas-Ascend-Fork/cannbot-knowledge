@@ -21,7 +21,7 @@ platforms:
 
 > **来源：A5 自由探索实测（lrlrls-sigmoid，2026-09-15，107 裸机）**
 > direction_key: `cv-serial-chain-latency::c2-gemv-aiv-offload-v2v3-fusion::tail-projection-stage`
-> 证据：<AOA_ROOT>/campaigns/lrlrls-sigmoid-a5-107-20260915-opencode/framework/aoa_out/linear_relu_linear_relu_linear_sigmoid_custom/loop_<run-id>/explore/direction_001/
+> 证据：<AOA_ROOT>/campaigns/lrlrls-sigmoid-a5-107-20260915-opencode/framework/aoa_out/linear_relu_linear_relu_linear_sigmoid_custom/loop_\<run-id>/explore/direction_001/
 > 实测：1.0897 x（geomean 19.1883→17.6088us，23 个 case 全部改善，worst 0.881 / best 0.957，46 对逐 case 全部 A<B）；精度 22/22。
 
 ## 原理

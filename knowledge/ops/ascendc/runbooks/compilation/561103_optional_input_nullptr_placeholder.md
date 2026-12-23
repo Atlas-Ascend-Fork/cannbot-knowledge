@@ -75,7 +75,7 @@ info.hasScales = IsOptionalPresent(context, 5);
 info.hasEfsr = IsOptionalPresent(context, 6);
 ```
 
-修复前（L0 API，op_api/<op>.cpp，nullptr 直传宏）：
+修复前（L0 API，op_api/\<op>.cpp，nullptr 直传宏）：
 
 ```cpp
 static const aclTensor* BenchNoHarnessMoeFinalizeRoutingAiCore(

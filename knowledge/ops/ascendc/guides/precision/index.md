@@ -1,6 +1,6 @@
 # 精度验证
 
-- [aclnn 接口调用指南](aclnn_interface_guide.md)：aclnn 接口调用指南：精度验证必须经 torch_aclnn_helper.h 的 EXEC_NPU_CMD 宏构建 PyTorch C++ Extension，Python 侧用 torch.ops.npu.<op> 调用；不存在 torch.ops.aclnn 命名空间。
+- [aclnn 接口调用指南](aclnn_interface_guide.md)：aclnn 接口调用指南：精度验证必须经 torch_aclnn_helper.h 的 EXEC_NPU_CMD 宏构建 PyTorch C++ Extension，Python 侧用 torch.ops.npu.\<op> 调用；不存在 torch.ops.aclnn 命名空间。
 - [生态算子开源精度标准](ops_precision_standards.md)：生态算子开源精度标准：用平均相对误差 MERE 与最大相对误差 MARE（分母加 1e-7 防除零）判定达标；含迁移场景特殊考虑——950 新增数据类型、量化算子先 round 后 clamp 的测试设计、随机数建议 CPU 生成再传 NPU、跨架构精度对比及 MicroAPI 重写与 SIMT 优化后的验证要求。
 - [{{OP_NAME}} 算子精度验证报告（ascend950）](precision_report_template.md)：ascend950 算子精度验证报告的填空模板：抬头记录算子公式、torch.ops.npu 调用式、PyTorch CPU 参考基线与支持 dtype，正文含总览通过率、精度阈值标准、常规 shape 与边界值结果、按 dtype 汇总、950 与 910b 对比及关键发现各节。
 - [AscendC 算子精度标准（CPU 真值口径）](precision_standard_v2_1.md)：跨代际移植与反向生成的精度标准（CPU 真值口径）：真值优先 CPU FP64 完整复现公式与边界语义，禁用外部加速器结果当真值；要求覆盖小值域/零值/极值/非对齐/空维/动态 shape，逐输出记录误差指标，不得删失败样本或放宽阈值，正反向级联须验全部梯度。

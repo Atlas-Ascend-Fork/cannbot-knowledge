@@ -16,7 +16,7 @@ platforms: ["950"]
 
 两个独立算子工程在同一 API 契约上以两种形态撞到同一根因。
 
-形态一（默认值链式追加，CANN 9.2.0）：给 GRU 类算子写 OpDef（op_host/<op>_def.cpp）时，按"先设类型再设默认值"的直觉给属性写默认值：
+形态一（默认值链式追加，CANN 9.2.0）：给 GRU 类算子写 OpDef（op_host/\<op>_def.cpp）时，按"先设类型再设默认值"的直觉给属性写默认值：
 
 ```cpp
 this->Attr("numLayers").Int().SetDefault(1);

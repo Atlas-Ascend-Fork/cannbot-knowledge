@@ -23,7 +23,7 @@ vLLM 容器内用 TTK 跑 bytenn_ops 自定义算子 rms_norm_cast 的 e2e 用�
 
 ## 适用场景
 
-TTK（ops-test-kit）在 vLLM 容器内对自定义算子跑 e2e 用例（`python3 -m ttk e2e -i ci/ttk_e2e_rms_norm_cast.csv --plugin .../golden.py --ti=1`），出现 API_PARSE_FAIL 时。适用条件：CSV 的 api_name 是 torch.ops.<namespace>.<op> 形式（框架 API 解析路径）而非 aclnn 前缀。
+TTK（ops-test-kit）在 vLLM 容器内对自定义算子跑 e2e 用例（`python3 -m ttk e2e -i ci/ttk_e2e_rms_norm_cast.csv --plugin .../golden.py --ti=1`），出现 API_PARSE_FAIL 时。适用条件：CSV 的 api_name 是 torch.ops.\<namespace>.\<op> 形式（框架 API 解析路径）而非 aclnn 前缀。
 
 ## 触发与观测
 
@@ -42,7 +42,7 @@ TTK（ops-test-kit）在 vLLM 容器内对自定义算子跑 e2e 用例（`pytho
 
 ## 适用与失效边界
 
-适用：TTK e2e 对 torch.ops.<namespace>.<op> 形式 API 的解析失败排查。失效边界：本卡止于 API_PARSE_FAIL 的根因定位；后续 golden 阶段问题与修复验证不在本卡覆盖范围。
+适用：TTK e2e 对 torch.ops.\<namespace>.\<op> 形式 API 的解析失败排查。失效边界：本卡止于 API_PARSE_FAIL 的根因定位；后续 golden 阶段问题与修复验证不在本卡覆盖范围。
 
 ## 验证信号
 

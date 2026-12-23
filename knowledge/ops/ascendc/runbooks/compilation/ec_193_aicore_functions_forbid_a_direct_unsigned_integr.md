@@ -141,6 +141,6 @@ public:
 
 > - **Correct pattern** (anchor, `target/ascendc/examples/deep_norm_grad/snippets.md` — `D_` is `uint32_t`, the inverse-count needs `float`):
 
-> // D_ is uint32_t (loop/dim bound). Direct static_cast<float>(D_) is rejected.
+> // D_ is uint32_t (loop/dim bound). Direct static_cast\<float>(D_) is rejected.
 
 > - **3rd-op confirmation (rms_norm_grad 310p, 2026-08-09, Ascend310P3/dav-m200, CANN 9.0.0, port_a3_to_a5)**: hit the identical unsigned→float rejection computing the RMSNorm mean-scaling `avg_factor` — `1.0f / static_cast<float>(static_cast<int32_t>(N_))` where `N_` is `uint32_t` (`target/ascendc/examples/rms_norm_grad/snippets.md`). This is the same int32-widen mitigation as deep_norm_grad (the **decision-rule** choice above — value is a plain dim bound, so in-kernel int32-widen is preferred over layer_norm_quant's host-precompute). Confirms the rule on a 3rd dav-m200 op. Anchor: `target/ascendc/examples/rms_norm_grad/snippets.md` (`N_ = static_cast<uint32_t>(N)` then the int32-intermediate reciprocal). **Compile-fact** (build-host), confirmed by the produced `.o`; not a device-runtime claim — holds regardless of the branch's `device.runtime: NOT_RUN` flag.

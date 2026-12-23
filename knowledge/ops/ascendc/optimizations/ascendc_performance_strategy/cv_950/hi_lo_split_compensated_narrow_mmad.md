@@ -21,8 +21,8 @@ platforms:
 
 > **来源：A5 自由探索实测（linear，2026-09-16；glu_linear，2026-09-15，107 裸机）**
 > direction_key: `fp32-native-mmad-throughput::bf16-hi-lo-split-3-term-compensated-mmad::fp32-dtype-cases-c0-k-loop`（实例一）；`aic-mac-fp32-operand-rate::mmad-operand-dtype-narrow::fp16-bf16-cases-c0`（实例二）
-> 证据：<AOA_ROOT>/campaigns/task-0195-linear-v2-a5-107-20260916-opencode/framework/aoa_out/linear/loop_<run-id>/explore/direction_004/
->       <AOA_ROOT>/campaigns/glu-linear-a5-107-20260915-opencode/framework/aoa_out/glu_linear_custom/loop_<run-id>/explore/direction_001/
+> 证据：<AOA_ROOT>/campaigns/task-0195-linear-v2-a5-107-20260916-opencode/framework/aoa_out/linear/loop_\<run-id>/explore/direction_004/
+>       <AOA_ROOT>/campaigns/glu-linear-a5-107-20260915-opencode/framework/aoa_out/glu_linear_custom/loop_\<run-id>/explore/direction_001/
 > 实测：实例一 1.1656 x（geomean 24.642→21.142us，5 个 fp32 case 1.92~3.77x，24 个 fp16/bf16 case 逐字节不变）；实例二 1.1071 x（geomean 24.883→22.476us，多 bid fp16 重 case 1.36~1.40x）。两者精度分别 28/28、23/23 通过。
 
 ## 原理

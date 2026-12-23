@@ -293,7 +293,7 @@ UB_total=N/A; dynamic_ub=N/A; workspace_total=0 B
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 表达式 | C++ static_cast链 | half load | half store | 当前idx | x/scalar升FP32相减，再static_cast<half>；源码未指定独立RoundMode；idx<count |
+| 表达式 | C++ static_cast链 | half load | half store | 当前idx | x/scalar升FP32相减，再static_cast\<half>；源码未指定独立RoundMode；idx<count |
 
 #### 关键实现
 

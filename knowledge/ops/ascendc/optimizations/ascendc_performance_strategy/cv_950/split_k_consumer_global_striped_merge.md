@@ -21,7 +21,7 @@ platforms:
 
 > **来源：A5 自由探索实测（stack_addmm，2026-09-14，107 裸机）**
 > direction_key: `v1-merge-lane-serialization::global-row-striped-merge::split-k-consumer-merge`
-> 证据：<AOA_ROOT>/campaigns/stack-addmm-a5-107-20260912-opencode/framework/aoa_out/stack_addmm_custom/loop_<run-id>/explore/direction_004/
+> 证据：<AOA_ROOT>/campaigns/stack-addmm-a5-107-20260912-opencode/framework/aoa_out/stack_addmm_custom/loop_\<run-id>/explore/direction_004/
 > 实测：1.1357 x（gate geomean 18.462→16.256us，本 loop 单方向最大增益）；g17 1.332x（P=32，2→32 lane）、g2 1.363x（P=16，4→64 lane）、g20 1.287x，小 P 家族 +1.13~1.29x；g11/g12/g18 仅 1.06~1.09x（其残余是生产/握手而非归并字节，1.25x 证伪阈值命中）；dim=-1 小 case g3 持平、g15 -4.8%（被 stack 带串行链挡住，与本条无关）。输出位等价，精度 22/22 首过、零修复轮。
 
 ## 原理

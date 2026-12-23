@@ -34,7 +34,7 @@ platforms:
 
 确认 Type=SuperKernel 且成员符合预期后，比较相同输入与范围的 Device 区间。未融合基线使用所有相关流中 max(Start Time+Duration)-min(Start Time)，不要累加彼此重叠的单算子时长。首次编译、Host 下发和同步等待分别度量。
 
-npugraph_ex 可用 ASCEND_PROF_SK_ON=N 观察内部子算子。N 表示每个 core 的 buffer KB，合法 1..5120；0 或未设关闭；实际申请按 64KB 向上对齐，N=1 也会每核申请 64KB。产物为 sk_meta/<pid>/sk_prof_device_{deviceId}.json，子算子区间按最早启动核至最晚结束核统计。它有观测成本，不用开启状态下的耗时冒充正常性能。
+npugraph_ex 可用 ASCEND_PROF_SK_ON=N 观察内部子算子。N 表示每个 core 的 buffer KB，合法 1..5120；0 或未设关闭；实际申请按 64KB 向上对齐，N=1 也会每核申请 64KB。产物为 sk_meta/\<pid>/sk_prof_device_{deviceId}.json，子算子区间按最早启动核至最晚结束核统计。它有观测成本，不用开启状态下的耗时冒充正常性能。
 
 ## DCCI 需要分别理解两个后端
 

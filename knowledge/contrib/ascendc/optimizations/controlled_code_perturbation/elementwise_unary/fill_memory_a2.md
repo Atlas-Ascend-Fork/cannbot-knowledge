@@ -108,7 +108,7 @@ Applying sequential memory access -> reduces cache thrashing -> improves memory 
 
 - Implementing scalar loops in Ascend C operators using SetValue API
 - Processing large arrays with sequential memory access patterns
-- Using LocalTensor<T> with contiguous memory access in fill operations
+- Using LocalTensor\<T> with contiguous memory access in fill operations
 - When memory bandwidth utilization is below expected levels
 - When aiv_vec_wait_ratio_mean indicates pipeline stalls from memory access patterns
 

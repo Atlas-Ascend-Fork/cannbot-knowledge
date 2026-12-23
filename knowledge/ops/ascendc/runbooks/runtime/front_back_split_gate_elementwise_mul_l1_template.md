@@ -63,7 +63,7 @@ The dispatch-loop structure (`for row in my_rows: DataCopyPad x1 / x2 → EnQue 
 - **Interleaved-stride-2 layout** (gpt-oss SwiGLU mode=1, per P-P71) breaks the front-back assumption → template's dual `DataCopyPad x1/x2` would compute wrong slices; needs stride-2 extraction per P-P71 instead
 - **Heavy gate primitives** (e.g. `Erf`, `Sqrt` chains for exotic activation variants) may push per-tile compute above OL-63's "heavy compute" threshold AND need a smaller `TILE_PAIRS` — re-derive tile size from UB budget rather than copying clipped_swiglu's 512
 - **Variable d per row** (jagged GLU variants) breaks the constant-`d` per-row partition — fall back to standard non-GLU L1 path
-- **Tri-input or higher arity** (e.g. clipped_silu_mul with extra clip params) extends, but the third TQue<VECIN> would push depth=4 dispatch beyond the dual-queue template — investigate before declaring template-fit
+- **Tri-input or higher arity** (e.g. clipped_silu_mul with extra clip params) extends, but the third TQue\<VECIN> would push depth=4 dispatch beyond the dual-queue template — investigate before declaring template-fit
 
 **Cross-ref**:
 - OL-141 (L1 mechanical port — this is the per-family L1 template specialization)

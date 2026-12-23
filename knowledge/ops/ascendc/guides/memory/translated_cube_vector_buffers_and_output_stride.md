@@ -28,7 +28,7 @@ Cube侧A1/B1为L1输入，A2/B2为L0A/L0B，CO1为L0C累加；典型流水为GM�
 
 Mmad需首K初始化、中间累加及尾K mask/padding，L1复用也须等待L0搬运消费者。Fixpipe写大矩阵的目的行距对应真实输出leading dimension，而不是所写tile的baseN；行主序紧密[N]时可为N元素，但不同重载单位、NZ/padded输出/transpose不能统一写N。调用传K_total/dstStride或保存在Init均可，要求每次与实际任务一致。
 
-Vector的VECIN/VECOUT/VECCALC都位于UB但生命周期职责不同。TQue适合表达输入/输出阶段，TBuf适合临时区或跨循环只读缓存，二者并非因代码是否位于T.serial而硬性决定。直接TBuf搬入后需建立MTE2→V依赖，来源只加PipeBarrier<MTE2>不够；使用对应HardEvent或目标API支持的全pipe等待。复用前的V→MTE2以及写出前V→MTE3也不能遗漏。
+Vector的VECIN/VECOUT/VECCALC都位于UB但生命周期职责不同。TQue适合表达输入/输出阶段，TBuf适合临时区或跨循环只读缓存，二者并非因代码是否位于T.serial而硬性决定。直接TBuf搬入后需建立MTE2→V依赖，来源只加PipeBarrier\<MTE2>不够；使用对应HardEvent或目标API支持的全pipe等待。复用前的V→MTE2以及写出前V→MTE3也不能遗漏。
 
 Queue depth0引用式API是特定重载合同，不等于“队列为空”或buffer数量0；InitBuffer的buffer份数与模板depth应分开。TBuf/Get或ReinterpretCast仅创建视图，不增加存储、不建立同步。count简写支持与否也需对应API及dtype，不能把所有Cast都当相同重载。
 

@@ -238,7 +238,7 @@ Removed explicit V_S event synchronization in Isamin::SingleProcess -> MTE2 util
 ## 复用提示
 
 - 1. Identify vector processing loops in isamin.cpp Isamin::SingleProcess function
-- 2. Check for SetFlag<HardEvent::V_S>() and WaitFlag<HardEvent::V_S>() calls
+- 2. Check for SetFlag\<HardEvent::V_S>() and WaitFlag\<HardEvent::V_S>() calls
 - 3. Verify no actual data dependencies exist between vector and scalar operations
 - 4. Remove explicit V_S event synchronization using GetTPipePtr()->FetchEventID(HardEvent::V_S)
 - 5. Monitor MTE2 utilization and vector wait ratio metrics after removal

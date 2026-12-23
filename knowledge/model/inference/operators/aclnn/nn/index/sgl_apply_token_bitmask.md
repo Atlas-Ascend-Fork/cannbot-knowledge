@@ -129,8 +129,8 @@ K=min(N,C)，零改1；q=floor(N/K)，r=N%K。核c<r负责[q+1]行，start=c(q+1
 
 | 顺序 | Route | Key/模板 | 精确选择条件与优先级 | 不适用去向 |
 |---:|---|---|---|---|
-| 1 | R-001 FP32 | key0 / KernelApplyTokenBitmask<float> | 所有Host公共guard且logits DT_FLOAT | 类型不符检查R-002；其它guard失败即GRAPH_FAILED |
-| 2 | R-002 两字节浮点 | key0 / KernelApplyTokenBitmask<half>或<bfloat16_t> | 公共guard且DT_FLOAT16或DT_BF16；对应同名Ref dtype | 其它dtype失败，无fallback |
+| 1 | R-001 FP32 | key0 / KernelApplyTokenBitmask\<float> | 所有Host公共guard且logits DT_FLOAT | 类型不符检查R-002；其它guard失败即GRAPH_FAILED |
+| 2 | R-002 两字节浮点 | key0 / KernelApplyTokenBitmask\<half>或<bfloat16_t> | 公共guard且DT_FLOAT16或DT_BF16；对应同名Ref dtype | 其它dtype失败，无fallback |
 
 ```text
 pointer/2D/row/V%256/mask checks -> dtype switch
@@ -145,8 +145,8 @@ C/U/index/tiling-capacity guard -> SetTilingKey(0), launch K blocks
 
 | Route | key/selector | dtype/shape/platform 完整命中条件 | 执行拓扑与 Kernel 节点 | 实际模板/body | 内存与同步特征 | tail/fallback |
 |---|---|---|---|---|---|---|
-| R-001 | key0，DT_FLOAT | 公共guard，2201或3510 | 单N1 AIV DMA/Scalar | KernelApplyTokenBitmask<float>::Init/Process/CopyIn/Compute/CopyOut/AlignUp | UB=16T+T/4；queue深度2；无手动event | c为256倍数；不补读word，无fallback |
-| R-002 | key0，DT_FLOAT16 | 同公共guard/平台 | 同N1 | KernelApplyTokenBitmask<half>相同全部方法 | UB=8T+T/4；负无穷转half | 同左 |
+| R-001 | key0，DT_FLOAT | 公共guard，2201或3510 | 单N1 AIV DMA/Scalar | KernelApplyTokenBitmask\<float>::Init/Process/CopyIn/Compute/CopyOut/AlignUp | UB=16T+T/4；queue深度2；无手动event | c为256倍数；不补读word，无fallback |
+| R-002 | key0，DT_FLOAT16 | 同公共guard/平台 | 同N1 | KernelApplyTokenBitmask\<half>相同全部方法 | UB=8T+T/4；负无穷转half | 同左 |
 | R-002 | key0，DT_BF16 | 同公共guard/平台 | 同N1 | KernelApplyTokenBitmask<bfloat16_t>相同全部方法 | UB=8T+T/4；负无穷转BF16 | 同左 |
 
 ### 隐藏性能 Guard
@@ -178,7 +178,7 @@ SglApplyTokenBitMaskTilingData为九个连续uint32，普通标准布局推导al
 
 | Route | Key/selector | Host/Tiling producer | POD/参数 | Kernel entry/router 节点 | Kernel body/直接依赖 | 构建接线 |
 |---|---|---|---|---|---|---|
-| R-001 | 0 / FLOAT | op_host/apply_token_bitmask.cpp::TilingApplyTokenBitMask | 36B,d4 | sgl_apply_token_bit_mask→KernelApplyTokenBitmask<float> | op_kernel/apply_token_bitmask.cpp全部方法/类内AlignUp；外部AscendC primitive | 单算子CMake AICORE，root/domain/operators/cann_ops |
+| R-001 | 0 / FLOAT | op_host/apply_token_bitmask.cpp::TilingApplyTokenBitMask | 36B,d4 | sgl_apply_token_bit_mask→KernelApplyTokenBitmask\<float> | op_kernel/apply_token_bitmask.cpp全部方法/类内AlignUp；外部AscendC primitive | 单算子CMake AICORE，root/domain/operators/cann_ops |
 | R-002 | 0 / FLOAT16、BF16 | 同Host，两dtype显式注册 | 36B,d2 | 同entry→half / bfloat16_t实例 | 同文件全部方法，无另一个dtype特化文件 | 同2201/3510注册 |
 
 ## Kernel 实现
@@ -199,7 +199,7 @@ R-001命中完整公共guard及FP32，d=4；在本卡A2/A3构建族使用相同�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | OpDef/Host | csrc/sampler/apply_token_bitmask/op_host/apply_token_bitmask.cpp | SglApplyTokenBitMask/TilingApplyTokenBitMask | FP32，dtypeSize=4，公共shape/index/UB guard | key0,P=4160,36B |
-| entry | csrc/sampler/apply_token_bitmask/op_kernel/apply_token_bitmask.cpp | sgl_apply_token_bit_mask | DTYPE_LOGITS=float | KernelApplyTokenBitmask<float>，无额外router |
+| entry | csrc/sampler/apply_token_bitmask/op_kernel/apply_token_bitmask.cpp | sgl_apply_token_bit_mask | DTYPE_LOGITS=float | KernelApplyTokenBitmask\<float>，无额外router |
 
 #### Device 数据流
 
@@ -297,7 +297,7 @@ dynamic_ub = N/A; workspace_total(自有)=0
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/sampler/apply_token_bitmask/op_host/apply_token_bitmask.cpp | TilingApplyTokenBitMask | d4/P4160预算、q/r与36B key0 |
-| Kernel entry/router | csrc/sampler/apply_token_bitmask/op_kernel/apply_token_bitmask.cpp | sgl_apply_token_bit_mask/KernelApplyTokenBitmask<float> | 单entry、无额外selector |
+| Kernel entry/router | csrc/sampler/apply_token_bitmask/op_kernel/apply_token_bitmask.cpp | sgl_apply_token_bit_mask/KernelApplyTokenBitmask\<float> | 单entry、无额外selector |
 | Device body/helper | 同kernel文件 | Init/Process/CopyIn/Compute/CopyOut/AlignUp | 三depth2队列、GM/UB复制、packed==-1跳过、tail c |
 
 ### Route R-002：FP16/BF16词元掩码
@@ -537,7 +537,7 @@ dynamic_ub = N/A; workspace_total(自有)=0
 | 公开入口 | docs/api/zh/operators/sampler/apply_token_bitmask.md | apply_token_bitmask | 语义、arch22/35、待NPU验收 |
 | Host/OpDef | csrc/sampler/apply_token_bitmask/op_host/apply_token_bitmask.cpp | TilingApplyTokenBitMask/InferShape/InferDataType/SglApplyTokenBitMask | 工作张量校验、POD与分核 |
 | POD | csrc/sampler/apply_token_bitmask/op_kernel/apply_token_bitmask_tiling.h | SglApplyTokenBitMaskTilingData | 九uint32、36B |
-| Device | csrc/sampler/apply_token_bitmask/op_kernel/apply_token_bitmask.cpp | sgl_apply_token_bit_mask/KernelApplyTokenBitmask<T> | 三dtype完整DMA/Scalar body |
+| Device | csrc/sampler/apply_token_bitmask/op_kernel/apply_token_bitmask.cpp | sgl_apply_token_bit_mask/KernelApplyTokenBitmask\<T> | 三dtype完整DMA/Scalar body |
 | 公开调用实例 | csrc/sampler/apply_token_bitmask/torch_adapter.cpp | apply_token_bitmask | 精确ACLNN pair、padding/indices外部边界、stream/lifetime |
 | 共享适配 | csrc/aclnn_torch_adapter/aclnn_runtime.h | op_api_symbol/tensor_descriptor | vendor动态库与描述符生命周期 |
 | Python门面 | python/sgl_kernel_npu/sgl_kernel_npu/operators/sampler/apply_token_bitmask.py | apply_token_bitmask/_ascendc_impl | auto/ascendc分发，无自动fallback |

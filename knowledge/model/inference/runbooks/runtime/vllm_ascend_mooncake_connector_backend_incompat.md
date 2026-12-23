@@ -108,5 +108,5 @@ kv.view(kv_shape[0], kv_shape[1], num_kv_head, head_dim)
 
 - 信号 1（issue，维护者确认）：诊断（`mem type:1` 缺失 = device 内存未注册）与修法（`register_buffer=true`）由维护者（gh association=collaborator）在评论中给出，reporter 确认加 `register_buffer=true` 后修复有效。环境：vllm-ascend 0.11.0rc3（vLLM 0.11.0，镜像 `quay.io/ascend/vllm-ascend:v0.11.0rc3`，`VLLM_USE_V1=1`），Atlas 910B4，CANN 8.3.RC2 / torch_npu 2.7.1 / npu-smi 25.2.0，1P1D 同机，模型 Qwen3-8B（TP1/DP1，`block-size 128`、`enforce-eager`、`no_enable_prefix_caching`）。source 未给传输吞吐/时延数字。溯源下探：[vllm-ascend-issue-5044-bug-decode-fail-to-get-kv-cache-from-mooncake-store-when-directly-use-v1](https://github.com/vllm-project/vllm-ascend/issues/5044)。
 - 信号 2（合并态 diff）：`register_kv_caches` 中 `block_rank` 由常量 3 改为 `len(first_kv_cache.shape) - 1`、注释同步补充 torchair 3 维布局，`_cat_kv_cache` 对 3 维 KV 先 view 再处理，均核到合并 diff（`vllm-project/vllm-ascend@0563106/vllm_ascend/distributed/mooncake_connector.py`）。source 未给 torchair 下修复前的具体报错文本。溯源下探：[vllm-ascend-pr-2947-feature-mooncake-connector-support-gqa-transport](https://github.com/vllm-project/vllm-ascend/pull/2947)。
-</content>
-</invoke>
+\</content>
+\</invoke>

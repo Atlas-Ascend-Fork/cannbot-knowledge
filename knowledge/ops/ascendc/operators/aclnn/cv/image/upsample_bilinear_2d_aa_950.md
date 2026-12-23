@@ -614,7 +614,7 @@ for (T3 idx = static_cast<T3>(threadIdx.x); idx < blkProcessNum;
 | 对比维度 | R-001 AIV copy | R-002 SIMT32 | R-003 SIMT64 | 设计选择依据 |
 |---|---|---|---|---|
 | 命中条件/优先级 | same shape且scale全1，最高 | 非copy且总量<=INT32_MAX | 非copy且任一总量更大 | 数学恒等与index范围 |
-| 模板与 dtype | DataCopy<T1>，三dtype | Simt<T1,uint32,int32>，三dtype | Simt<T1,uint64,int64>，三dtype | dtype行为一致，index位宽分流 |
+| 模板与 dtype | DataCopy\<T1>，三dtype | Simt<T1,uint32,int32>，三dtype | Simt<T1,uint64,int64>，三dtype | dtype行为一致，index位宽分流 |
 | 循环与分核 | 连续core区间，UB tile循环 | 连续core区间，512-thread grid-stride | 同左 | copy受UB，SIMT受输出量 |
 | Queue/TBuf/寄存器/dynamic UB/通信 window | bind TQue depth2；无通信 | thread-private标量；dynamic UB N/A | 64位标量更多；dynamic UB N/A | 实际执行族资源 |
 | 内存总占用与复用 | `2*ubFactor*S`；slot Free后复用 | 显式UB 0；线程标量按idx复用 | 同左 | copy局部搬运 vs GM直访 |

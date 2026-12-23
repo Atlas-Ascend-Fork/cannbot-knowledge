@@ -782,7 +782,7 @@ workspace=16MiB+512A²；dynamic_ub=N/A
 - M=0直接不进入while、不写输出；N=0但其他rank M>0仍要参加空count状态通信；P=0的除法、负M/Q/P窄化、globalBs/offset溢出、Qreal超过metadata Q没有独立ACLNN保护。
 - 元数据指针shape/dtype等主要由OpDef和外层提供；Host未核各offset/count域、输出T/3T容量，非法count或prefix会进入未guard寻址。
 - UB按每phase实际InitBuffer累计；发送status追加、接收expert/source/round追加和core0广播追加均不能忽略。totalUbSize字段没有对应capability selector。
-- 可选诊断输出需预清零；padded atomic DMA长度可能超过逻辑R的最后元素，GetWithOffset<float>(Dstat)以byte数作元素view长度，不能只凭view长度推测物理写越界，仍须检查实际BlockReduce/atomic范围。
+- 可选诊断输出需预清零；padded atomic DMA长度可能超过逻辑R的最后元素，GetWithOffset\<float>(Dstat)以byte数作元素view长度，不能只凭view长度推测物理写越界，仍须检查实际BlockReduce/atomic范围。
 - A2 body在auto-sync关闭时SetRoundStatus缺少A3/950的显式V_MTE3，保留排序风险；ops2 Host412MiB保留估算与Device210MiB实际偏移不同，不能把两个公式强行统一。
 - 950固定context数组只有32项而Host允许R384，未检查context容量；不得把其它commit的64-rank数组ABI当作兼容证明。950 legacy Host容量公式未单独加4MiB前缀，Device数据半区实际扣除它；hybrid通过每半多2MiB计一次window级前缀。
 - Hybrid只隔离Normal/LL状态布局，payload仍共享数据区，不能据“hybrid”名称推导任意并发跨stream调用安全。所有rank需一致window大小、调用parity、Qreal和hybrid模式。

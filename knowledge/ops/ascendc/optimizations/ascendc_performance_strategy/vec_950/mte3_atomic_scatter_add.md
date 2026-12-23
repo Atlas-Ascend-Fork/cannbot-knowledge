@@ -149,7 +149,7 @@ platforms:
 
 普通 read-modify-write 需要读取旧值、片上计算再写回；若写回引擎能够执行原子加，可将旧值读取和对应同步从热循环中移除，并由硬件串行化同址更新。
 
-实现机制：MTE3 原子散射累加：SetAtomicAdd<T>() 逐 tile 包裹逐行 DataCopyPad → DisableDmaAtomic()。消除 y 读（流量减半）与逐行事件；同步降为每 tile 一次 MTE3_MTE2 排空。前置契约：y 预置 0。硬约束：SetAtomicAdd 白名单无 int64，模板类必须 if constexpr 消隐。
+实现机制：MTE3 原子散射累加：SetAtomicAdd\<T>() 逐 tile 包裹逐行 DataCopyPad → DisableDmaAtomic()。消除 y 读（流量减半）与逐行事件；同步降为每 tile 一次 MTE3_MTE2 排空。前置契约：y 预置 0。硬约束：SetAtomicAdd 白名单无 int64，模板类必须 if constexpr 消隐。
 
 ## 2. 性能问题模式
 
@@ -220,7 +220,7 @@ platforms:
 
 - strategy-unsorted-segment-sum-20260820-uss-002（status=accepted, case=2, speedup=13.6）
 - ksearch-scatter-20260814-fp32-add（status=accepted, case=9, speedup=58.4）
-- scatter-<run-id>（round=1, status=accepted）
+- scatter-\<run-id>（round=1, status=accepted）
 
 ## 检索卡（短卡）
 

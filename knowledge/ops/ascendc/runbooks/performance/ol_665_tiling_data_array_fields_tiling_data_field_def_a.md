@@ -19,11 +19,11 @@ aliases: ["OL-665", "TILING_DATA_FIELD_DEF_ARR", get_field, set_field]
 `verified_on: soc=Ascend310P3; cann=9.0.0 (fp32_sinusoidal_embedding_1d 310p, 2026-08-27)`
 - **Principle**: `TILING_DATA_FIELD_DEF_ARR(T, N, name)` in an `optiling` struct is codegen'd by the opc compiler into a kernel-side C++ array member `T name[N] = {}` — NOT the `get_name()`/`set_name()` scalar accessors that `TILING_DATA_FIELD_DEF` emits. The kernel therefore reads it as `tiling->name[i]` (direct array subscript), while the host tiling func writes it via the generated `tilingData.set_name(arr)` setter. Two consequences: (1) the scalar-field `get_name()` pattern does NOT exist for ARR fields — a kernel written as `tiling->get_freq()` will not compile; (2) `set_name(arr)` copies the FULL declared `N` entries (256 for a 256-slot array), so if only a prefix is meaningful the host array must be zero-initialized before the partial fill, or the kernel reads garbage in `[prefix, N)`.
 - **Concrete anchor**:
-  // host tiling func (op_host/<op>_tiling.cpp)
+  // host tiling func (op_host/\<op>_tiling.cpp)
   float freqArr[256] = {0};                                  // zero-init: only [0..half) are valid
-  for (uint64_t k = 0; k < half; ++k) freqArr[k] = static_cast<float>(std::pow(10000.0, -double(k)/half));
+  for (uint64_t k = 0; k < half; ++k) freqArr[k] = static_cast\<float>(std::pow(10000.0, -double(k)/half));
   tilingData.set_freq(freqArr);                              // copies all 256 entries
-  // kernel (op_kernel/<op>.h)
+  // kernel (op_kernel/\<op>.h)
   for (int64_t k = 0; k < half; ++k) freq.SetValue(k, tiling->freq[k]);   // plain array read, NOT get_freq()
   Anchor: `target/ascendc/examples/fp32_sinusoidal_embedding_1d__opsmath/snippets.md` (declaration) + `target/ascendc/examples/fp32_sinusoidal_embedding_1d__opsmath/snippets.md` (fill + `set_freq`), `target/ascendc/examples/fp32_sinusoidal_embedding_1d__opsmath/snippets.md` (kernel read). The codegen that emits the C++ array field is the opc compiler's 内部路径（不公开）get_op_tiling.py:445.
 - **Evidence**: fp32_sinusoidal_embedding_1d 310p (2026-08-27): first instance — the kernel-side read as `tiling->freq[k]` (array) rather than a `get_freq()` accessor was the load-bearing detail for carrying the host-precomputed fp64→fp32 freq table into the kernel.

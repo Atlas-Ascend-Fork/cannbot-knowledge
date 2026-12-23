@@ -160,15 +160,15 @@ Unsupported nonzero rank: no safety fallback; caller violates contract
 
 | Route | key/selector | dtype/shape/platform 完整命中条件 | 执行拓扑与 Kernel 节点 | 实际模板/body | 内存与同步特征 | tail/fallback |
 |---|---|---|---|---|---|---|
-| R-001 | 0 / rank==8 && maxRank==8 | half,xFLOAT,2201/3510；合法元数据/公共guard | 单N1 AIV | KernelSgemmvExpand<half>::全部方法；BlockReduceSum直写yTmp[progress] | 固定131584B；internal8；1024块×32B=32768B，超过单W槽16384B；PipeBarrier V | 4096-Y tail重复参数；无非法rank fallback |
+| R-001 | 0 / rank==8 && maxRank==8 | half,xFLOAT,2201/3510；合法元数据/公共guard | 单N1 AIV | KernelSgemmvExpand\<half>::全部方法；BlockReduceSum直写yTmp[progress] | 固定131584B；internal8；1024块×32B=32768B，超过单W槽16384B；PipeBarrier V | 4096-Y tail重复参数；无非法rank fallback |
 | R-001 | 0 / rank==8 && maxRank==8 | bfloat16_t,xFLOAT,2201/3510；合法元数据/公共guard | 单N1 AIV | KernelSgemmvExpand<bfloat16_t>::全部方法；BlockReduceSum直写yTmp[progress] | 固定131584B；internal8；1024块×32B=32768B，超过单W槽16384B；PipeBarrier V | 4096-Y tail重复参数；无非法rank fallback |
-| R-002 | 0 / rank==8 && maxRank!=8 | half,xFLOAT,2201/3510；合法元数据/公共guard | 单N1 AIV | KernelSgemmvExpand<half>::全部方法；BlockReduceSum原位→PairReduceSum写yTmp | 固定131584B；internal16；512块×32B=16384B；PipeBarrier V | 4096-Y tail重复参数；无非法rank fallback |
+| R-002 | 0 / rank==8 && maxRank!=8 | half,xFLOAT,2201/3510；合法元数据/公共guard | 单N1 AIV | KernelSgemmvExpand\<half>::全部方法；BlockReduceSum原位→PairReduceSum写yTmp | 固定131584B；internal16；512块×32B=16384B；PipeBarrier V | 4096-Y tail重复参数；无非法rank fallback |
 | R-002 | 0 / rank==8 && maxRank!=8 | bfloat16_t,xFLOAT,2201/3510；合法元数据/公共guard | 单N1 AIV | KernelSgemmvExpand<bfloat16_t>::全部方法；BlockReduceSum原位→PairReduceSum写yTmp | 固定131584B；internal16；512块×32B=16384B；PipeBarrier V | 4096-Y tail重复参数；无非法rank fallback |
-| R-003 | 0 / rank==16 | half,xFLOAT,2201/3510；合法元数据/公共guard | 单N1 AIV | KernelSgemmvExpand<half>::全部方法；BlockReduceSum原位→PairReduceSum写yTmp | 固定131584B；internal16；512块×32B=16384B；PipeBarrier V | 4096-Y tail重复参数；无非法rank fallback |
+| R-003 | 0 / rank==16 | half,xFLOAT,2201/3510；合法元数据/公共guard | 单N1 AIV | KernelSgemmvExpand\<half>::全部方法；BlockReduceSum原位→PairReduceSum写yTmp | 固定131584B；internal16；512块×32B=16384B；PipeBarrier V | 4096-Y tail重复参数；无非法rank fallback |
 | R-003 | 0 / rank==16 | bfloat16_t,xFLOAT,2201/3510；合法元数据/公共guard | 单N1 AIV | KernelSgemmvExpand<bfloat16_t>::全部方法；BlockReduceSum原位→PairReduceSum写yTmp | 固定131584B；internal16；512块×32B=16384B；PipeBarrier V | 4096-Y tail重复参数；无非法rank fallback |
-| R-004 | 0 / rank==32 | half,xFLOAT,2201/3510；合法元数据/公共guard | 单N1 AIV | KernelSgemmvExpand<half>::全部方法；BlockReduceSum原位→PairReduceSum原位→PairReduceSum写yTmp | 固定131584B；internal32；256块×64B=16384B；PipeBarrier V | 4096-Y tail重复参数；无非法rank fallback |
+| R-004 | 0 / rank==32 | half,xFLOAT,2201/3510；合法元数据/公共guard | 单N1 AIV | KernelSgemmvExpand\<half>::全部方法；BlockReduceSum原位→PairReduceSum原位→PairReduceSum写yTmp | 固定131584B；internal32；256块×64B=16384B；PipeBarrier V | 4096-Y tail重复参数；无非法rank fallback |
 | R-004 | 0 / rank==32 | bfloat16_t,xFLOAT,2201/3510；合法元数据/公共guard | 单N1 AIV | KernelSgemmvExpand<bfloat16_t>::全部方法；BlockReduceSum原位→PairReduceSum原位→PairReduceSum写yTmp | 固定131584B；internal32；256块×64B=16384B；PipeBarrier V | 4096-Y tail重复参数；无非法rank fallback |
-| R-005 | 0 / rank==64 | half,xFLOAT,2201/3510；合法元数据/公共guard | 单N1 AIV | KernelSgemmvExpand<half>::全部方法；BlockReduceSum原位→BlockReduceSum写yTmp | 固定131584B；internal64；128块×128B=16384B；PipeBarrier V | 4096-Y tail重复参数；无非法rank fallback |
+| R-005 | 0 / rank==64 | half,xFLOAT,2201/3510；合法元数据/公共guard | 单N1 AIV | KernelSgemmvExpand\<half>::全部方法；BlockReduceSum原位→BlockReduceSum写yTmp | 固定131584B；internal64；128块×128B=16384B；PipeBarrier V | 4096-Y tail重复参数；无非法rank fallback |
 | R-005 | 0 / rank==64 | bfloat16_t,xFLOAT,2201/3510；合法元数据/公共guard | 单N1 AIV | KernelSgemmvExpand<bfloat16_t>::全部方法；BlockReduceSum原位→BlockReduceSum写yTmp | 固定131584B；internal64；128块×128B=16384B；PipeBarrier V | 4096-Y tail重复参数；无非法rank fallback |
 
 ### 隐藏性能 Guard

@@ -332,8 +332,8 @@ F=(C64 && K128 && V128)，dense=(!isVarLen && T%C==0)，Gfuse=(gFP32 && hasALog 
 | ChunkKdaFwdTilingData | chunkSize | int64/64 | offsetof=56 | C | chunkSize | chunk/tile/solve | 合法域见接口/selector；非活跃可选值不得当成有效指针 |
 | ChunkKdaFwdTilingData | totalChunks | int64/64 | offsetof=64 | NC | totalChunks | dense每batch或packed全局块数 | 合法域见接口/selector；非活跃可选值不得当成有效指针 |
 | ChunkKdaFwdTilingData | inputRank | int64/64 | offsetof=72 | 3/4 | inputRank | Gate布局 | 合法域见接口/selector；非活跃可选值不得当成有效指针 |
-| ChunkKdaFwdTilingData | scale | float/32 | offsetof=80 | 标量 | static_cast<float>(scale) | aqk和最终跨块项 | 合法域见接口/selector；非活跃可选值不得当成有效指针 |
-| ChunkKdaFwdTilingData | lowerBound | float/32 | offsetof=84 | 标量 | static_cast<float>(lowerBound) | raw safe Gate | 合法域见接口/selector；非活跃可选值不得当成有效指针 |
+| ChunkKdaFwdTilingData | scale | float/32 | offsetof=80 | 标量 | static_cast\<float>(scale) | aqk和最终跨块项 | 合法域见接口/selector；非活跃可选值不得当成有效指针 |
+| ChunkKdaFwdTilingData | lowerBound | float/32 | offsetof=84 | 标量 | static_cast\<float>(lowerBound) | raw safe Gate | 合法域见接口/selector；非活跃可选值不得当成有效指针 |
 | ChunkKdaFwdTilingData | hasInitialState | bool/8 | offsetof=88 | bool | hasInitialState | FwdH初始状态 | 合法域见接口/selector；非活跃可选值不得当成有效指针 |
 | ChunkKdaFwdTilingData | isVarLen | bool/8 | offsetof=89 | bool | isVarLen | 所有range/scheduler | 合法域见接口/selector；非活跃可选值不得当成有效指针 |
 | ChunkKdaFwdTilingData | safeGate | bool/8 | offsetof=90 | bool | safeGate | entry SAFE_GATE模板、Gate | 合法域见接口/selector；非活跃可选值不得当成有效指针 |
@@ -549,7 +549,7 @@ F && safeGate；并遵守接口有效域。该管线的输入layout、G0/G1/G2�
 |---|---|---|---|---|
 | API/Host | torch_adapter.cpp | chunk_kda_fwd | QKV BF16、C64/128、K/V16..256、HV%H=0 | 生成业务属性，错误TORCH_CHECK终点 |
 | Tiling | op_host/chunk_kda_fwd_tiling.cpp | TilingChunkKdaFwd/ConfigureChunkKdaFwdArch35 | F && safeGate | key0与328B POD；D按平台定义 |
-| Router | op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric | <true,bfloat16_t,ChunkKdaFwdTilingData,64,128,128> | RunGateCumsum→DispatchKdaGateCumsum<float或bfloat16_t>→Prepare→RunChunkKdaPostWu→RunFwdH<KdaFwdHTileShapes128>→KdaFwdHKernel::Process→RunChunkKdaOutput |
+| Router | op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric | <true,bfloat16_t,ChunkKdaFwdTilingData,64,128,128> | RunGateCumsum→DispatchKdaGateCumsum<float或bfloat16_t>→Prepare→RunChunkKdaPostWu→RunFwdH\<KdaFwdHTileShapes128>→KdaFwdHKernel::Process→RunChunkKdaOutput |
 | Device子选择 | chunk_kda_fwd_prepare.h / arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | ProcessPreAic/ProcessPreAiv / KdaFwdHKernel | m、V、pair、direct/bounded/multi保留原顺序 | 各自实际body；空range跳过；不补安全fallback |
 
 #### Device 数据流
@@ -645,7 +645,7 @@ Post/Finalize的131072B arena按内部alias计一次；tail W snapshot≤65024B
 
 | 边/复用子区 | producer | offset/extent | dtype/layout | consumer | ordering/sync | owner/lifetime | 安全条件 |
 |---|---|---|---|---|---|---|---|
-| Gate→Prepare | Gate Process | gkStorage，4XK | float head-major | score factors/FwdH | SyncAll<false> | storage owner到FwdH结束 | chunk-local累计；raw Gate参数已建立 |
+| Gate→Prepare | Gate Process | gkStorage，4XK | float head-major | score factors/FwdH | SyncAll\<false> | storage owner到FwdH结束 | chunk-local累计；raw Gate参数已建立 |
 | score因子→score | PrepareGateProducts | 每slot3*C*K*2 | BF16因素 | ComputeRawAqkAkkCubeBlock | mode2 ready4/reverse5 depth2；done2/reverse3 depth2 | percore slot | padded pipeline也须通知/drain |
 | solve→akk/W/U | AIV对角解+Cube merge | solve five float planes→akk BF16 C列 | FP32→BF16 | PostWU或fast Post | ready7/done6；unsafe另复用4/5与2/3 depth1；SyncAll/Reset | 到消费完成 | 完整merge完成才提交；16阶前代＋层次FP32 Cube合并；solve depth4 |
 | seed与PostWU结果 | Prepare/PostWU | Wseed wStorage；Useed outputScratch | BF16 | PostWU | tail snapshot后mode1 flag10；full done2/reverse3 | seed消费后可复用 | 尾块不得先覆盖Wseed |
@@ -676,7 +676,7 @@ Post/Finalize的131072B arena按内部alias计一次；tail W snapshot≤65024B
 | Kernel entry/router | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric <true,bfloat16_t,ChunkKdaFwdTilingData,64,128,128> | shape字段分发，不读取所谓key2 |
 | Device body/helper | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_prepare.h | RunChunkKdaPrepare/ProcessPreAiv/ProcessPreAic | 16阶前代＋层次FP32 Cube合并；solve depth4，score resident与gate/cast |
 | Post/seed | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_post_wu.h | RunChunkKdaPostWu/ProcessChunkPostAicTyped/ComputeTailWuVector | RunChunkKdaPostWu的实际full/tail与输入output别名 |
-| State | csrc/attention/chunk_kda_fwd/op_kernel/arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | KdaFwdHKernel | RunFwdH<KdaFwdHTileShapes128>→KdaFwdHKernel::Process→RunChunkKdaOutput；当前模板逐层字节与flag协议见上 |
+| State | csrc/attention/chunk_kda_fwd/op_kernel/arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | KdaFwdHKernel | RunFwdH\<KdaFwdHTileShapes128>→KdaFwdHKernel::Process→RunChunkKdaOutput；当前模板逐层字节与flag协议见上 |
 | 输出 | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_finalize.h | RunChunkKdaOutput/ProcessOutputAiv | 双FP32平面→scale/add/RINT |
 
 
@@ -692,7 +692,7 @@ F && !safeGate；并遵守接口有效域。该管线的输入layout、G0/G1/G2�
 |---|---|---|---|---|
 | API/Host | torch_adapter.cpp | chunk_kda_fwd | QKV BF16、C64/128、K/V16..256、HV%H=0 | 生成业务属性，错误TORCH_CHECK终点 |
 | Tiling | op_host/chunk_kda_fwd_tiling.cpp | TilingChunkKdaFwd/ConfigureChunkKdaFwdArch35 | F && !safeGate | key0与328B POD；D按平台定义 |
-| Router | op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric | <false,bfloat16_t,ChunkKdaFwdTilingData,64,128,128> | RunGateCumsum→DispatchKdaGateCumsum<float或bfloat16_t>→Prepare→RunChunkKdaPostWu→RunFwdH<KdaFwdHTileShapes128>→KdaFwdHKernel::Process→RunChunkKdaOutput |
+| Router | op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric | <false,bfloat16_t,ChunkKdaFwdTilingData,64,128,128> | RunGateCumsum→DispatchKdaGateCumsum<float或bfloat16_t>→Prepare→RunChunkKdaPostWu→RunFwdH\<KdaFwdHTileShapes128>→KdaFwdHKernel::Process→RunChunkKdaOutput |
 | Device子选择 | chunk_kda_fwd_prepare.h / arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | ProcessPreAic/ProcessPreAiv / KdaFwdHKernel | m、V、pair、direct/bounded/multi保留原顺序 | 各自实际body；空range跳过；不补安全fallback |
 
 #### Device 数据流
@@ -788,7 +788,7 @@ Post/Finalize的131072B arena按内部alias计一次；tail W snapshot≤65024B
 
 | 边/复用子区 | producer | offset/extent | dtype/layout | consumer | ordering/sync | owner/lifetime | 安全条件 |
 |---|---|---|---|---|---|---|---|
-| Gate→Prepare | Gate Process | gkStorage，4XK | float head-major | score factors/FwdH | SyncAll<false> | storage owner到FwdH结束 | chunk-local累计；raw Gate参数已建立 |
+| Gate→Prepare | Gate Process | gkStorage，4XK | float head-major | score factors/FwdH | SyncAll\<false> | storage owner到FwdH结束 | chunk-local累计；raw Gate参数已建立 |
 | score因子→score | PrepareGateProducts | 每slot3*C*K*2 | BF16因素 | ComputeRawAqkAkkCubeBlock | mode2 ready4/reverse5 depth2；done2/reverse3 depth2 | percore slot | padded pipeline也须通知/drain |
 | solve→akk/W/U | AIV对角解+Cube merge | solve five float planes→akk BF16 C列 | FP32→BF16 | PostWU或fast Post | ready7/done6；unsafe另复用4/5与2/3 depth1；SyncAll/Reset | 到消费完成 | 完整merge完成才提交；16阶3轮有限多项式＋层次FP32 Cube合并；solve depth1 |
 | seed与PostWU结果 | Prepare/PostWU | Wseed wStorage；Useed outputScratch | BF16 | PostWU | tail snapshot后mode1 flag10；full done2/reverse3 | seed消费后可复用 | 尾块不得先覆盖Wseed |
@@ -819,7 +819,7 @@ Post/Finalize的131072B arena按内部alias计一次；tail W snapshot≤65024B
 | Kernel entry/router | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric <false,bfloat16_t,ChunkKdaFwdTilingData,64,128,128> | shape字段分发，不读取所谓key2 |
 | Device body/helper | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_prepare.h | RunChunkKdaPrepare/ProcessPreAiv/ProcessPreAic | 16阶3轮有限多项式＋层次FP32 Cube合并；solve depth1，score resident与gate/cast |
 | Post/seed | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_post_wu.h | RunChunkKdaPostWu/ProcessChunkPostAicTyped/ComputeTailWuVector | RunChunkKdaPostWu的实际full/tail与输入output别名 |
-| State | csrc/attention/chunk_kda_fwd/op_kernel/arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | KdaFwdHKernel | RunFwdH<KdaFwdHTileShapes128>→KdaFwdHKernel::Process→RunChunkKdaOutput；当前模板逐层字节与flag协议见上 |
+| State | csrc/attention/chunk_kda_fwd/op_kernel/arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | KdaFwdHKernel | RunFwdH\<KdaFwdHTileShapes128>→KdaFwdHKernel::Process→RunChunkKdaOutput；当前模板逐层字节与flag协议见上 |
 | 输出 | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_finalize.h | RunChunkKdaOutput/ProcessOutputAiv | 双FP32平面→scale/add/RINT |
 
 
@@ -835,7 +835,7 @@ Post/Finalize的131072B arena按内部alias计一次；tail W snapshot≤65024B
 |---|---|---|---|---|
 | API/Host | torch_adapter.cpp | chunk_kda_fwd | QKV BF16、C64/128、K/V16..256、HV%H=0 | 生成业务属性，错误TORCH_CHECK终点 |
 | Tiling | op_host/chunk_kda_fwd_tiling.cpp | TilingChunkKdaFwd/ConfigureChunkKdaFwdArch35 | !F && safeGate && V<=128 | key0与328B POD；D按平台定义 |
-| Router | op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric | <true,bfloat16_t,ChunkKdaFwdTilingData,0,0,0> | RunGateCumsum→DispatchKdaGateCumsum<float或bfloat16_t>→Prepare→RunChunkKdaPostWu→RunFwdH<KdaFwdHTileShapes128>→KdaFwdHKernel::Process→RunChunkKdaOutput |
+| Router | op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric | <true,bfloat16_t,ChunkKdaFwdTilingData,0,0,0> | RunGateCumsum→DispatchKdaGateCumsum<float或bfloat16_t>→Prepare→RunChunkKdaPostWu→RunFwdH\<KdaFwdHTileShapes128>→KdaFwdHKernel::Process→RunChunkKdaOutput |
 | Device子选择 | chunk_kda_fwd_prepare.h / arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | ProcessPreAic/ProcessPreAiv / KdaFwdHKernel | m、V、pair、direct/bounded/multi保留原顺序 | 各自实际body；空range跳过；不补安全fallback |
 
 #### Device 数据流
@@ -931,7 +931,7 @@ Post/Finalize的131072B arena按内部alias计一次；tail W snapshot≤65024B
 
 | 边/复用子区 | producer | offset/extent | dtype/layout | consumer | ordering/sync | owner/lifetime | 安全条件 |
 |---|---|---|---|---|---|---|---|
-| Gate→Prepare | Gate Process | gkStorage，4XK | float head-major | score factors/FwdH | SyncAll<false> | storage owner到FwdH结束 | chunk-local累计；raw Gate参数已建立 |
+| Gate→Prepare | Gate Process | gkStorage，4XK | float head-major | score factors/FwdH | SyncAll\<false> | storage owner到FwdH结束 | chunk-local累计；raw Gate参数已建立 |
 | score因子→score | PrepareGateProducts | 每slot3*C*K*2 | BF16因素 | ComputeRawAqkAkkCubeBlock | mode2 ready4/reverse5 depth2；done2/reverse3 depth2 | percore slot | padded pipeline也须通知/drain |
 | solve→akk/W/U | AIV对角解+Cube merge | solve five float planes→akk BF16 C列 | FP32→BF16 | PostWU或fast Post | ready7/done6；unsafe另复用4/5与2/3 depth1；SyncAll/Reset | 到消费完成 | 完整merge完成才提交；16阶前代＋层次FP32 Cube合并；solve depth4 |
 | seed与PostWU结果 | Prepare/PostWU | Wseed wStorage；Useed outputScratch | BF16 | PostWU | tail snapshot后mode1 flag10；full done2/reverse3 | seed消费后可复用 | 尾块不得先覆盖Wseed |
@@ -962,7 +962,7 @@ Post/Finalize的131072B arena按内部alias计一次；tail W snapshot≤65024B
 | Kernel entry/router | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric <true,bfloat16_t,ChunkKdaFwdTilingData,0,0,0> | shape字段分发，不读取所谓key2 |
 | Device body/helper | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_prepare.h | RunChunkKdaPrepare/ProcessPreAiv/ProcessPreAic | 16阶前代＋层次FP32 Cube合并；solve depth4，score resident与gate/cast |
 | Post/seed | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_post_wu.h | RunChunkKdaPostWu/ProcessChunkPostAicTyped/ComputeTailWuVector | RunChunkKdaPostWu的实际full/tail与输入output别名 |
-| State | csrc/attention/chunk_kda_fwd/op_kernel/arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | KdaFwdHKernel | RunFwdH<KdaFwdHTileShapes128>→KdaFwdHKernel::Process→RunChunkKdaOutput；当前模板逐层字节与flag协议见上 |
+| State | csrc/attention/chunk_kda_fwd/op_kernel/arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | KdaFwdHKernel | RunFwdH\<KdaFwdHTileShapes128>→KdaFwdHKernel::Process→RunChunkKdaOutput；当前模板逐层字节与flag协议见上 |
 | 输出 | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_finalize.h | RunChunkKdaOutput/ProcessOutputAiv | 双FP32平面→scale/add/RINT |
 
 
@@ -978,7 +978,7 @@ Post/Finalize的131072B arena按内部alias计一次；tail W snapshot≤65024B
 |---|---|---|---|---|
 | API/Host | torch_adapter.cpp | chunk_kda_fwd | QKV BF16、C64/128、K/V16..256、HV%H=0 | 生成业务属性，错误TORCH_CHECK终点 |
 | Tiling | op_host/chunk_kda_fwd_tiling.cpp | TilingChunkKdaFwd/ConfigureChunkKdaFwdArch35 | !F && !safeGate && V<=128 | key0与328B POD；D按平台定义 |
-| Router | op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric | <false,bfloat16_t,ChunkKdaFwdTilingData,0,0,0> | RunGateCumsum→DispatchKdaGateCumsum<float或bfloat16_t>→Prepare→RunChunkKdaPostWu→RunFwdH<KdaFwdHTileShapes128>→KdaFwdHKernel::Process→RunChunkKdaOutput |
+| Router | op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric | <false,bfloat16_t,ChunkKdaFwdTilingData,0,0,0> | RunGateCumsum→DispatchKdaGateCumsum<float或bfloat16_t>→Prepare→RunChunkKdaPostWu→RunFwdH\<KdaFwdHTileShapes128>→KdaFwdHKernel::Process→RunChunkKdaOutput |
 | Device子选择 | chunk_kda_fwd_prepare.h / arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | ProcessPreAic/ProcessPreAiv / KdaFwdHKernel | m、V、pair、direct/bounded/multi保留原顺序 | 各自实际body；空range跳过；不补安全fallback |
 
 #### Device 数据流
@@ -1074,7 +1074,7 @@ Post/Finalize的131072B arena按内部alias计一次；tail W snapshot≤65024B
 
 | 边/复用子区 | producer | offset/extent | dtype/layout | consumer | ordering/sync | owner/lifetime | 安全条件 |
 |---|---|---|---|---|---|---|---|
-| Gate→Prepare | Gate Process | gkStorage，4XK | float head-major | score factors/FwdH | SyncAll<false> | storage owner到FwdH结束 | chunk-local累计；raw Gate参数已建立 |
+| Gate→Prepare | Gate Process | gkStorage，4XK | float head-major | score factors/FwdH | SyncAll\<false> | storage owner到FwdH结束 | chunk-local累计；raw Gate参数已建立 |
 | score因子→score | PrepareGateProducts | 每slot3*C*K*2 | BF16因素 | ComputeRawAqkAkkCubeBlock | mode2 ready4/reverse5 depth2；done2/reverse3 depth2 | percore slot | padded pipeline也须通知/drain |
 | solve→akk/W/U | AIV对角解+Cube merge | solve five float planes→akk BF16 C列 | FP32→BF16 | PostWU或fast Post | ready7/done6；unsafe另复用4/5与2/3 depth1；SyncAll/Reset | 到消费完成 | 完整merge完成才提交；16阶3轮有限多项式＋层次FP32 Cube合并；solve depth1 |
 | seed与PostWU结果 | Prepare/PostWU | Wseed wStorage；Useed outputScratch | BF16 | PostWU | tail snapshot后mode1 flag10；full done2/reverse3 | seed消费后可复用 | 尾块不得先覆盖Wseed |
@@ -1105,7 +1105,7 @@ Post/Finalize的131072B arena按内部alias计一次；tail W snapshot≤65024B
 | Kernel entry/router | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric <false,bfloat16_t,ChunkKdaFwdTilingData,0,0,0> | shape字段分发，不读取所谓key2 |
 | Device body/helper | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_prepare.h | RunChunkKdaPrepare/ProcessPreAiv/ProcessPreAic | 16阶3轮有限多项式＋层次FP32 Cube合并；solve depth1，score resident与gate/cast |
 | Post/seed | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_post_wu.h | RunChunkKdaPostWu/ProcessChunkPostAicTyped/ComputeTailWuVector | RunChunkKdaPostWu的实际full/tail与输入output别名 |
-| State | csrc/attention/chunk_kda_fwd/op_kernel/arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | KdaFwdHKernel | RunFwdH<KdaFwdHTileShapes128>→KdaFwdHKernel::Process→RunChunkKdaOutput；当前模板逐层字节与flag协议见上 |
+| State | csrc/attention/chunk_kda_fwd/op_kernel/arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | KdaFwdHKernel | RunFwdH\<KdaFwdHTileShapes128>→KdaFwdHKernel::Process→RunChunkKdaOutput；当前模板逐层字节与flag协议见上 |
 | 输出 | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_finalize.h | RunChunkKdaOutput/ProcessOutputAiv | 双FP32平面→scale/add/RINT |
 
 
@@ -1121,7 +1121,7 @@ Post/Finalize的131072B arena按内部alias计一次；tail W snapshot≤65024B
 |---|---|---|---|---|
 | API/Host | torch_adapter.cpp | chunk_kda_fwd | QKV BF16、C64/128、K/V16..256、HV%H=0 | 生成业务属性，错误TORCH_CHECK终点 |
 | Tiling | op_host/chunk_kda_fwd_tiling.cpp | TilingChunkKdaFwd/ConfigureChunkKdaFwdArch35 | !F && safeGate && V>128 | key0与328B POD；D按平台定义 |
-| Router | op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric | <true,bfloat16_t,ChunkKdaFwdTilingData,0,0,0> | RunGateCumsum→DispatchKdaGateCumsum<float或bfloat16_t>→Prepare→RunChunkKdaPostWu→RunFwdH<KdaFwdHTileShapes256>→KdaFwdHKernel::Process→RunChunkKdaOutput |
+| Router | op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric | <true,bfloat16_t,ChunkKdaFwdTilingData,0,0,0> | RunGateCumsum→DispatchKdaGateCumsum<float或bfloat16_t>→Prepare→RunChunkKdaPostWu→RunFwdH\<KdaFwdHTileShapes256>→KdaFwdHKernel::Process→RunChunkKdaOutput |
 | Device子选择 | chunk_kda_fwd_prepare.h / arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | ProcessPreAic/ProcessPreAiv / KdaFwdHKernel | m、V、pair、direct/bounded/multi保留原顺序 | 各自实际body；空range跳过；不补安全fallback |
 
 #### Device 数据流
@@ -1217,7 +1217,7 @@ Post/Finalize的131072B arena按内部alias计一次；tail W snapshot≤65024B
 
 | 边/复用子区 | producer | offset/extent | dtype/layout | consumer | ordering/sync | owner/lifetime | 安全条件 |
 |---|---|---|---|---|---|---|---|
-| Gate→Prepare | Gate Process | gkStorage，4XK | float head-major | score factors/FwdH | SyncAll<false> | storage owner到FwdH结束 | chunk-local累计；raw Gate参数已建立 |
+| Gate→Prepare | Gate Process | gkStorage，4XK | float head-major | score factors/FwdH | SyncAll\<false> | storage owner到FwdH结束 | chunk-local累计；raw Gate参数已建立 |
 | score因子→score | PrepareGateProducts | 每slot3*C*K*2 | BF16因素 | ComputeRawAqkAkkCubeBlock | mode2 ready4/reverse5 depth2；done2/reverse3 depth2 | percore slot | padded pipeline也须通知/drain |
 | solve→akk/W/U | AIV对角解+Cube merge | solve five float planes→akk BF16 C列 | FP32→BF16 | PostWU或fast Post | ready7/done6；unsafe另复用4/5与2/3 depth1；SyncAll/Reset | 到消费完成 | 完整merge完成才提交；16阶前代＋层次FP32 Cube合并；solve depth4 |
 | seed与PostWU结果 | Prepare/PostWU | Wseed wStorage；Useed outputScratch | BF16 | PostWU | tail snapshot后mode1 flag10；full done2/reverse3 | seed消费后可复用 | 尾块不得先覆盖Wseed |
@@ -1248,7 +1248,7 @@ Post/Finalize的131072B arena按内部alias计一次；tail W snapshot≤65024B
 | Kernel entry/router | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric <true,bfloat16_t,ChunkKdaFwdTilingData,0,0,0> | shape字段分发，不读取所谓key2 |
 | Device body/helper | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_prepare.h | RunChunkKdaPrepare/ProcessPreAiv/ProcessPreAic | 16阶前代＋层次FP32 Cube合并；solve depth4，score resident与gate/cast |
 | Post/seed | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_post_wu.h | RunChunkKdaPostWu/ProcessChunkPostAicTyped/ComputeTailWuVector | RunChunkKdaPostWu的实际full/tail与输入output别名 |
-| State | csrc/attention/chunk_kda_fwd/op_kernel/arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | KdaFwdHKernel | RunFwdH<KdaFwdHTileShapes256>→KdaFwdHKernel::Process→RunChunkKdaOutput；当前模板逐层字节与flag协议见上 |
+| State | csrc/attention/chunk_kda_fwd/op_kernel/arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | KdaFwdHKernel | RunFwdH\<KdaFwdHTileShapes256>→KdaFwdHKernel::Process→RunChunkKdaOutput；当前模板逐层字节与flag协议见上 |
 | 输出 | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_finalize.h | RunChunkKdaOutput/ProcessOutputAiv | 双FP32平面→scale/add/RINT |
 
 
@@ -1264,7 +1264,7 @@ Post/Finalize的131072B arena按内部alias计一次；tail W snapshot≤65024B
 |---|---|---|---|---|
 | API/Host | torch_adapter.cpp | chunk_kda_fwd | QKV BF16、C64/128、K/V16..256、HV%H=0 | 生成业务属性，错误TORCH_CHECK终点 |
 | Tiling | op_host/chunk_kda_fwd_tiling.cpp | TilingChunkKdaFwd/ConfigureChunkKdaFwdArch35 | !F && !safeGate && V>128 | key0与328B POD；D按平台定义 |
-| Router | op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric | <false,bfloat16_t,ChunkKdaFwdTilingData,0,0,0> | RunGateCumsum→DispatchKdaGateCumsum<float或bfloat16_t>→Prepare→RunChunkKdaPostWu→RunFwdH<KdaFwdHTileShapes256>→KdaFwdHKernel::Process→RunChunkKdaOutput |
+| Router | op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric | <false,bfloat16_t,ChunkKdaFwdTilingData,0,0,0> | RunGateCumsum→DispatchKdaGateCumsum<float或bfloat16_t>→Prepare→RunChunkKdaPostWu→RunFwdH\<KdaFwdHTileShapes256>→KdaFwdHKernel::Process→RunChunkKdaOutput |
 | Device子选择 | chunk_kda_fwd_prepare.h / arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | ProcessPreAic/ProcessPreAiv / KdaFwdHKernel | m、V、pair、direct/bounded/multi保留原顺序 | 各自实际body；空range跳过；不补安全fallback |
 
 #### Device 数据流
@@ -1360,7 +1360,7 @@ Post/Finalize的131072B arena按内部alias计一次；tail W snapshot≤65024B
 
 | 边/复用子区 | producer | offset/extent | dtype/layout | consumer | ordering/sync | owner/lifetime | 安全条件 |
 |---|---|---|---|---|---|---|---|
-| Gate→Prepare | Gate Process | gkStorage，4XK | float head-major | score factors/FwdH | SyncAll<false> | storage owner到FwdH结束 | chunk-local累计；raw Gate参数已建立 |
+| Gate→Prepare | Gate Process | gkStorage，4XK | float head-major | score factors/FwdH | SyncAll\<false> | storage owner到FwdH结束 | chunk-local累计；raw Gate参数已建立 |
 | score因子→score | PrepareGateProducts | 每slot3*C*K*2 | BF16因素 | ComputeRawAqkAkkCubeBlock | mode2 ready4/reverse5 depth2；done2/reverse3 depth2 | percore slot | padded pipeline也须通知/drain |
 | solve→akk/W/U | AIV对角解+Cube merge | solve five float planes→akk BF16 C列 | FP32→BF16 | PostWU或fast Post | ready7/done6；unsafe另复用4/5与2/3 depth1；SyncAll/Reset | 到消费完成 | 完整merge完成才提交；16阶3轮有限多项式＋层次FP32 Cube合并；solve depth1 |
 | seed与PostWU结果 | Prepare/PostWU | Wseed wStorage；Useed outputScratch | BF16 | PostWU | tail snapshot后mode1 flag10；full done2/reverse3 | seed消费后可复用 | 尾块不得先覆盖Wseed |
@@ -1391,7 +1391,7 @@ Post/Finalize的131072B arena按内部alias计一次；tail W snapshot≤65024B
 | Kernel entry/router | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd.cpp | DispatchGenericSafeGate→RunGeneric <false,bfloat16_t,ChunkKdaFwdTilingData,0,0,0> | shape字段分发，不读取所谓key2 |
 | Device body/helper | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_prepare.h | RunChunkKdaPrepare/ProcessPreAiv/ProcessPreAic | 16阶3轮有限多项式＋层次FP32 Cube合并；solve depth1，score resident与gate/cast |
 | Post/seed | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_post_wu.h | RunChunkKdaPostWu/ProcessChunkPostAicTyped/ComputeTailWuVector | RunChunkKdaPostWu的实际full/tail与输入output别名 |
-| State | csrc/attention/chunk_kda_fwd/op_kernel/arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | KdaFwdHKernel | RunFwdH<KdaFwdHTileShapes256>→KdaFwdHKernel::Process→RunChunkKdaOutput；当前模板逐层字节与flag协议见上 |
+| State | csrc/attention/chunk_kda_fwd/op_kernel/arch22/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch22.hpp | KdaFwdHKernel | RunFwdH\<KdaFwdHTileShapes256>→KdaFwdHKernel::Process→RunChunkKdaOutput；当前模板逐层字节与flag协议见上 |
 | 输出 | csrc/attention/chunk_kda_fwd/op_kernel/chunk_kda_fwd_finalize.h | RunChunkKdaOutput/ProcessOutputAiv | 双FP32平面→scale/add/RINT |
 
 ## 算子特定优化

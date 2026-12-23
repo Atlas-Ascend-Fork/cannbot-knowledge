@@ -184,7 +184,7 @@ sum不支持dtype参数；unique带dim时不支持FP16，包含0的输入可能�
 | Bincount非空输出类型 | 无weights为self options的Long；weights为Float时按weights options申请Float，否则申请Double。这里没有实际cast weights的语句，不能把“weight convert dtype”注释改写为已做输入转换 |
 | Histc functional/out | 两者都先做相同范围helper，**然后**才执行普通兼容宏；functional按{bins}申请self dtype，out用self dtype及{bins}检查，不采用out自身dtype推导 |
 
-Histc要求bins>0，先将min/max Scalar转double；二者相等且self非空时，分别self.min().item<double>()和self.max().item<double>()；仍相等就左右各扩1，再拒绝Inf/NaN并要求左<右。因此默认min=max=0并非固定零范围；空输入相等范围同样会扩展，但不先读Tensor min/max。有效且不相等的显式范围可避开这段Tensor读数，不代表SDK内部没有额外成本。
+Histc要求bins>0，先将min/max Scalar转double；二者相等且self非空时，分别self.min().item\<double>()和self.max().item\<double>()；仍相等就左右各扩1，再拒绝Inf/NaN并要求左<右。因此默认min=max=0并非固定零范围；空输入相等范围同样会扩展，但不先读Tensor min/max。有效且不相等的显式范围可避开这段Tensor读数，不代表SDK内部没有额外成本。
 
 Bincount的非空分支错误文案含“一维非负整数”，但包装自身的这一步只检查提取出的最小值非负，没有因此完成所有rank/dtype/minlength合法性校验；溢出和完整权重要求仍由外部验证。Histc的范围推导发生在兼容选择之前，不能说回到旧ACL时已跳过Host读数。兼容分支缺符号还受普通DO_COMPATIBILITY的AclnnOnly限制，见[兼容门控](../../inference/guides/optimization/torch_npu/torch_npu_cpu_fallback_and_compatible_impl.md)。
 

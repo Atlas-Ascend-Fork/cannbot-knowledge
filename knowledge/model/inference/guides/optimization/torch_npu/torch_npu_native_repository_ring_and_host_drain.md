@@ -27,7 +27,7 @@ platforms: []
 
 ## 缓冲、回调和初始化
 
-Repository实现NPUQueueBase的状态、入队、出队、排空、初始化和诊断虚接口；FactoryBase只声明create入口，本地头没有为所有外部queue backend提供实现。sring_idx保存working和volatile unsigned idx，状态为atomic<RepoStatus>。不要把volatile索引当作已验证的任意多生产者并发保证。
+Repository实现NPUQueueBase的状态、入队、出队、排空、初始化和诊断虚接口；FactoryBase只声明create入口，本地头没有为所有外部queue backend提供实现。sring_idx保存working和volatile unsigned idx，状态为atomic\<RepoStatus>。不要把volatile索引当作已验证的任意多生产者并发保证。
 
 普通环形缓冲固定4096槽，full判断为(write+1)&4095==read，保留一个槽区分空/满，最多4095个待读位置。WriteQueue持mu_enqueue，检查状态和是否满，通过注册Copy回调复制参数，在内存屏障后推进write索引。容量注释说明设备资源占用和并发之间的设计取舍，没有实测收益或固定最优深度。
 

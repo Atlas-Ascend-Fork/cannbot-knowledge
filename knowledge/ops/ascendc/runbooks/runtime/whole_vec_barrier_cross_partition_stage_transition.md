@@ -90,7 +90,7 @@ AscendC::WaitAllCore<SYNC_MODE_ALL_VEC, PIPE_MTE3>(allVecBarrierId);
 
 **Cross-reference**:
 - CAND-FA1 (cross-core flag handoff) — orthogonal layer (this is intra-vec, CAND-FA1 is cross-engine); both compose in one kernel
-- P-P75 (intra-core SetFlag/WaitFlag<HardEvent> for SIMD pipe sync) — the intra-core layer; this candidate is the engine-scoped layer that sits between intra-core and SyncAll
+- P-P75 (intra-core SetFlag/WaitFlag\<HardEvent> for SIMD pipe sync) — the intra-core layer; this candidate is the engine-scoped layer that sits between intra-core and SyncAll
 - CAND-MLA-1 (latent-prolog skeleton) — the multi-stage ladder where this barrier appears at the vec-side re-partitioning seams
 - OL- entries on `SyncAll` overuse — this is the "more-targeted-than-SyncAll" replacement
 

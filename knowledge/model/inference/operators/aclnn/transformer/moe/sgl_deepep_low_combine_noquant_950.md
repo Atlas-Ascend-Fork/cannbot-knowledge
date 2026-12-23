@@ -199,7 +199,7 @@ P3=`csrc/deepep/ops/`，P2=`csrc/deepep/ops2/`；SDK=asc-devkit e5451c7feba11f9e
 
 ### 计算语义
 
-公开目标xOut[n,h]=Σ有效k weight[n,k]*expertResult[expertIds[n,k],n,h]，追加Se个无权共享expert结果和sharedExpertX。q0不通信量化。MTE没有共享项时IsAsyncCombinePath=true：逐token×top-k任务独立等32B flag，FP32乘权重后先RINT X，再SetAtomicAdd<X>写输出；输出预先全N行清零。不同top-k按到达/调度在X精度累加，不是固定k序FP32总和。MTE有Se/sharedX时按token就绪轮询，k序FP32 Muls/Add再加共享项，最后一次RINT X。CCU按ordinal收齐后FP32 k序求和并一次RINT X。这些是同一noquant逻辑的真实数值Route，不机械拆成量化算子。
+公开目标xOut[n,h]=Σ有效k weight[n,k]*expertResult[expertIds[n,k],n,h]，追加Se个无权共享expert结果和sharedExpertX。q0不通信量化。MTE没有共享项时IsAsyncCombinePath=true：逐token×top-k任务独立等32B flag，FP32乘权重后先RINT X，再SetAtomicAdd\<X>写输出；输出预先全N行清零。不同top-k按到达/调度在X精度累加，不是固定k序FP32总和。MTE有Se/sharedX时按token就绪轮询，k序FP32 Muls/Add再加共享项，最后一次RINT X。CCU按ordinal收齐后FP32 k序求和并一次RINT X。这些是同一noquant逻辑的真实数值Route，不机械拆成量化算子。
 
 MTE assist为每expert结果12B triple(sourceRank,sourceToken,sourceTopk)。CCU assist为原token/top-k扁平ordinal，recv按source rank分P字节，不能互换handle。MTE 2Dmask能跳false；CCU任何mask只当1D读首N BOOL求active前缀，2D通过部分Host并不实现slot mask。CCU无invalid-ID skip，必须保持实际配对metadata。
 
@@ -283,7 +283,7 @@ flowchart LR
 
 Host→K0为POD1192，blockDim=CalcTschBlockDim(A,0,A)，MTE schedule1，CCU最终SetPlatformInfo不设同样schedule1。MTE raw payload2H到目标G slot，PIPE_MTE3后32B flag；async全部N输出先清零/SyncAll，sync第二次权重InitBuffer仍追加资源。CCU send RP+32R由AIV先SyncAll；core0提交，与CalculateInit并行，Wait→SyncAll后才gather；caller/HCCL owner与extent逐Route展开。Unknown key结束无匹配，不能补造具体Runtime错误；库错误/handle返回未被SGL逐项传播。
 
-固定SDK9.1 AlltoAllvWrite<true>(usrIn,sendOffsets,sendSizes,remoteWinOffset,localDataSize)生成HALF_ALLTOALLV=20，输入/输出类型INT8表示“按字节数传输”，不是将X值转INT8。CommonPrepare保存三个wParamExt u64；CcuPrepareForAllToAllVWrite构造9个u64：opId、sendBuf、sendSizes、sendOffsets、goSize的4项、remoteWinOffset。localDataSize按8×4096B=32768B分m/n/p：xn4=32768m、xn5=m；xn6/xn7由CalcLoopGroupParam按n/p编码（无余量0/0，只有n为Parallel(n-1,0,1)/4096，只有p为Parallel(0,0,1)/p，两者都有为Parallel(n-1,1,2)/p）。九项写xnOffset+resource*64*8并DCCI，再将对应commit地址写1；这里HCOMM AllocV2把xnAddr/ckeAddr映射为HBM参数与start/end队列，不声称都是物理寄存器。Wait轮询完成信号、更新finish计数/复位；SGL不检查handle/Wait返回。Finalize发送退出opCode并等待，不取代payload Wait。
+固定SDK9.1 AlltoAllvWrite\<true>(usrIn,sendOffsets,sendSizes,remoteWinOffset,localDataSize)生成HALF_ALLTOALLV=20，输入/输出类型INT8表示“按字节数传输”，不是将X值转INT8。CommonPrepare保存三个wParamExt u64；CcuPrepareForAllToAllVWrite构造9个u64：opId、sendBuf、sendSizes、sendOffsets、goSize的4项、remoteWinOffset。localDataSize按8×4096B=32768B分m/n/p：xn4=32768m、xn5=m；xn6/xn7由CalcLoopGroupParam按n/p编码（无余量0/0，只有n为Parallel(n-1,0,1)/4096，只有p为Parallel(0,0,1)/p，两者都有为Parallel(n-1,1,2)/p）。九项写xnOffset+resource*64*8并DCCI，再将对应commit地址写1；这里HCOMM AllocV2把xnAddr/ckeAddr映射为HBM参数与start/end队列，不声称都是物理寄存器。Wait轮询完成信号、更新finish计数/复位；SGL不检查handle/Wait返回。Finalize发送退出opCode并等待，不取代payload Wait。
 SDK与HCOMM的enum20→OpType::HALFALLTOALLV、engine5→CCU_MS与selector默认CcuHalfAll2AllVMesh1D(enum13)相合；ins_all_to_all_sole_executor注册→TopoMatchMesh→CcuTempHalfAllToAllVMesh1D::CalcRes/Run。两个固定版本的ccu_instruction_half_alltoallv_mesh1d.h实际签名/字段/instType一致：Init(missionId,rank,scratchAddr,CollAlgOperator&,vTopo&)，CtxArg保存dimSize/rank/op/mission/cclBuffer/topology；不是仅同名映射。source mapping不声称安装二进制ABI通过实测。
 Run要求1D非空topology、scratch非null，每peer取第一条link，两mission各Append同一insGroup/一条queue；CalcRes queNum=streamNum=1、mesh R-1 links，每transport CKE=max(3,ceil(R/16))。Context分配每rank token/sizeA/B/offsetA/B、ceil(R/16)个writeDone、两mission同步信号、8个loop×4096B本地搬运资源。mission0加载9参数（MC2第三输入插token），向mission1同步sendBuf/sizeAddr/offsetAddr/recvOffset；LoadArgsFromMem从sendSizes连续读4R u64（sizeA/R、sizeB/R、offsetA/R、offsetB/R），所以SGL把offset紧接sizes是实际ABI要求。
 每mission逐peer选其size/offset：src=sendBuf+offsetMission[peer]，dst=该peer CCL+remoteWinOffset；mission1再加sizeA[peer]。remote count非0→Write，零count→LocalPost完成位；self不做网络，mission0以goSize LocalCopyByLoopGroup（两loop经MS buffer/LocalWait分片）复制完整selfDataSize。每16rank一组LocalWait(writeDone)→MissionSync→mission0对remote PostSync并GroupWait→MC2 MissionPostSync→HBM end=1→SDK Wait→SGL SyncAll→gather。止于CcuRep IR→CCU微码/硬件传输与driver primitive；实际Run/Algorithm已闭合，不能止于一个通信调用名。
@@ -326,9 +326,9 @@ q2 50020无router；q3 50030另一数学分支且Host拒绝CCU，不并入q0
 
 | Route | key/selector | dtype/shape/platform 完整命中条件 | 执行拓扑与 Kernel 节点 | 实际模板/body | 内存与同步特征 | tail/fallback |
 |---|---|---|---|---|---|---|
-| R-001 | 50000 | 950/__DAV_C310__、q0、commAlg非null且!=ccu、TP≠2、Se=0且sharedExpertX=null、DEEPEP_HYBRID_DEPLOYMENT不为"1"；普通MTE attrs/shape通过；X=BF16/FP16 | InitWinState→先清所有N输出/SyncAll→rank-major分核/batch128 metadata→MTE payload/flag→逐top-k Wait/AtomicAdd<X> | MoeDistributeCombineV2A5<X,X,int32_t,false,false,false> | U_init=32+32[probe]+2Xi | TP2 Host50100无router；q2 Host50020也无router，但不属于本q0。MTE context本地windowsIn[32]与HostR≤768不等价；无完整R数组guard。legacy预算没显式4MiB prefix。 |
+| R-001 | 50000 | 950/__DAV_C310__、q0、commAlg非null且!=ccu、TP≠2、Se=0且sharedExpertX=null、DEEPEP_HYBRID_DEPLOYMENT不为"1"；普通MTE attrs/shape通过；X=BF16/FP16 | InitWinState→先清所有N输出/SyncAll→rank-major分核/batch128 metadata→MTE payload/flag→逐top-k Wait/AtomicAdd\<X> | MoeDistributeCombineV2A5<X,X,int32_t,false,false,false> | U_init=32+32[probe]+2Xi | TP2 Host50100无router；q2 Host50020也无router，但不属于本q0。MTE context本地windowsIn[32]与HostR≤768不等价；无完整R数组guard。legacy预算没显式4MiB prefix。 |
 | R-002 | 50000 | 950/__DAV_C310__、q0、commAlg非null且!=ccu、TP≠2、Se>0或sharedExpertX非null、DEEPEP_HYBRID_DEPLOYMENT不为"1"；普通MTE attrs/shape通过；X=BF16/FP16 | InitWinState→rank-major分核/batch128 metadata→MTE payload/flag→就绪token轮询/FP32 gather/RINT | MoeDistributeCombineV2A5<X,X,int32_t,false,false,false> | U_init=32+32[probe]+2Xi | TP2 Host50100无router；q2 Host50020也无router，但不属于本q0。MTE context本地windowsIn[32]与HostR≤768不等价；无完整R数组guard。legacy预算没显式4MiB prefix。 |
-| R-003 | 50000 | 950/__DAV_C310__、q0、commAlg非null且!=ccu、TP≠2、Se=0且sharedExpertX=null、DEEPEP_HYBRID_DEPLOYMENT恰为"1"；普通MTE attrs/shape通过；X=BF16/FP16 | InitWinState→先清所有N输出/SyncAll→rank-major分核/batch128 metadata→MTE payload/flag→逐top-k Wait/AtomicAdd<X> | MoeDistributeCombineV2A5<X,X,int32_t,false,false,false> | U_init=32+32[probe]+2Xi | TP2 Host50100无router；q2 Host50020也无router，但不属于本q0。MTE context本地windowsIn[32]与HostR≤768不等价；无完整R数组guard。legacy预算没显式4MiB prefix。 |
+| R-003 | 50000 | 950/__DAV_C310__、q0、commAlg非null且!=ccu、TP≠2、Se=0且sharedExpertX=null、DEEPEP_HYBRID_DEPLOYMENT恰为"1"；普通MTE attrs/shape通过；X=BF16/FP16 | InitWinState→先清所有N输出/SyncAll→rank-major分核/batch128 metadata→MTE payload/flag→逐top-k Wait/AtomicAdd\<X> | MoeDistributeCombineV2A5<X,X,int32_t,false,false,false> | U_init=32+32[probe]+2Xi | TP2 Host50100无router；q2 Host50020也无router，但不属于本q0。MTE context本地windowsIn[32]与HostR≤768不等价；无完整R数组guard。legacy预算没显式4MiB prefix。 |
 | R-004 | 50000 | 950/__DAV_C310__、q0、commAlg非null且!=ccu、TP≠2、Se>0或sharedExpertX非null、DEEPEP_HYBRID_DEPLOYMENT恰为"1"；普通MTE attrs/shape通过；X=BF16/FP16 | InitWinState→rank-major分核/batch128 metadata→MTE payload/flag→就绪token轮询/FP32 gather/RINT | MoeDistributeCombineV2A5<X,X,int32_t,false,false,false> | U_init=32+32[probe]+2Xi | TP2 Host50100无router；q2 Host50020也无router，但不属于本q0。MTE context本地windowsIn[32]与HostR≤768不等价；无完整R数组guard。legacy预算没显式4MiB prefix。 |
 | R-005 | 60000 | 950/__DAV_C310__、q0、commAlg=ccu、TP必须1、N1..512、R2..768/E1..1024、K1..16；r≥Sr；独立CCU Host局部检查与SDK/HCOMM 1D Mesh资源准备通过；X=BF16/FP16 | AIV pack/dual sizes→SyncAll→core0 AlltoAllvWrite→CalculateInit重叠→Wait/SyncAll→ordinal gather→Finalize | MoeDistributeCombineA5<X,int32_t> | U_total=2Xi+a32(4LR)+[cRanks>0]*(a32(2a+4cRanks)+2a)+3a32(4MK)+4Xi+2Xi[Sr>0]+2Xi[sharedX]+3F+3a32(4MK)[mask]。没有Reset，必须求总和 | 独立CCU Host绕过普通tensor/dtype/format/null-check，E/(R-Sr)无整除guard、K无≤E；mask仅dim0且存在即isTokenMask。窗口预算在A字段初始化前读取；GetTiling未逐项检查。R>64超SDK context，R>32超SGL MTE，但CCU不能用MTE数组容量代替自己的约束。 |
 | R-006 | 60000 | 950/__DAV_C310__、q0、commAlg=ccu、TP必须1、N1..512、R2..768/E1..1024、K1..16；r<Sr；独立CCU Host局部检查与SDK/HCOMM 1D Mesh资源准备通过；X=BF16/FP16 | AIV pack/dual sizes→SyncAll→core0 AlltoAllvWrite→CalculateInit重叠→Wait/SyncAll→ordinal gather→Finalize | MoeDistributeCombineA5<X,int32_t> | U_total=2Xi+a32(4LR)+[cRanks>0]*(a32(2a+4cRanks)+2a)+3a32(4MK)+4Xi+2Xi[Sr>0]+2Xi[sharedX]+3F+3a32(4MK)[mask]。没有Reset，必须求总和 | 独立CCU Host绕过普通tensor/dtype/format/null-check，E/(R-Sr)无整除guard、K无≤E；mask仅dim0且存在即isTokenMask。窗口预算在A字段初始化前读取；GetTiling未逐项检查。R>64超SDK context，R>32超SGL MTE，但CCU不能用MTE数组容量代替自己的约束。 |
@@ -457,7 +457,7 @@ SGL HcclCombinOpParam（注意少一个e）自然size576，MTE实际只消费共
 | SDK九参数消息 | xn[7] | u64 | wire slot xn[7] | 对应字段单位 | CcuPrepareForAllToAllVWrite: 0/4096/p按n,p | goSize.residual | 9*8=72B；MC2插入token成为算法参数 |
 | SDK九参数消息 | xn[8] | u64 | wire slot xn[8] | 对应字段单位 | CcuPrepareForAllToAllVWrite: 512A+zhalf+rP | remoteWinOffset | 9*8=72B；MC2插入token成为算法参数 |
 
-HCOMM instruction/context为C++对象而非SGL扁平POD：CtxArg逐成员dimSize(vector<u64>)、rankId(u32)、op(CollAlgOperator)、missionId(u32)、cclBufferAddr(u64)、tempVTopo(vector<vector<RankId>>)；Instruction私有instType、dimSize_、rankId_、missionId_、cclBufferAddr_、op_、tempVTopo_经Init/GetCtxArg传入。固定SDK/HCOMM签名及字段顺序逐项映射，含vector的sizeof/offset由编译ABI决定，未实测不造固定字节。实际跨设备协议为上表9u64、插token与4R u64表，已经闭合。
+HCOMM instruction/context为C++对象而非SGL扁平POD：CtxArg逐成员dimSize(vector\<u64>)、rankId(u32)、op(CollAlgOperator)、missionId(u32)、cclBufferAddr(u64)、tempVTopo(vector<vector\<RankId>>)；Instruction私有instType、dimSize_、rankId_、missionId_、cclBufferAddr_、op_、tempVTopo_经Init/GetCtxArg传入。固定SDK/HCOMM签名及字段顺序逐项映射，含vector的sizeof/offset由编译ABI决定，未实测不造固定字节。实际跨设备协议为上表9u64、插token与4R u64表，已经闭合。
 
 ### Route 源码闭包
 
@@ -617,7 +617,7 @@ dynamic_ub=N/A（未发SIMT/NDDMA）；无L0/L1 Cube buffer。SDK InitBuffer逐�
 |---|---|---|---|
 | Host/Tiling producer | csrc/deepep/ops/op_host/moe_distribute_combine_v2_tiling.cpp | MoeDistributeCombineV2TilingFuncImpl/CalTilingKey | 950/__DAV_C310__、q0、commAlg非null且!=ccu、TP≠2、Se=0且sharedExpertX=null、DEEPEP_HYBRID_DEPLOYMENT不为"1"；普通MTE attrs/shape通过；X=BF16/FP16 |
 | Kernel entry/router | csrc/deepep/ops/op_kernel/moe_low_latency_combine_v2.cpp | moe_low_latency_combine_v2 | 50000 → MoeDistributeCombineV2A5<X,X,int32_t,false,false,false> |
-| Device body/helper | csrc/deepep/ops/op_kernel/moe_distribute_combine_v2_a5.h | Init/InitTilingAttrs/InitAttrs/InitWinState → BuffInit → InitAsyncOutputEarly/SyncAll → SetWaitTpStatusAndDisPatch → ExpertAlltoAllDispatchCopyAdd/InitRankMajorSendRange/ProcessSendRange/InnerCopyAdd → AlltoAllBuffInitAndMaskCal → LocalWindowCopy/LocalWindowCopyAsync/ProcessAsyncTopK/WaitOneTopK | InitWinState→先清所有N输出/SyncAll→rank-major分核/batch128 metadata→MTE payload/flag→逐top-k Wait/AtomicAdd<X>；字节与时序逐项见本Route |
+| Device body/helper | csrc/deepep/ops/op_kernel/moe_distribute_combine_v2_a5.h | Init/InitTilingAttrs/InitAttrs/InitWinState → BuffInit → InitAsyncOutputEarly/SyncAll → SetWaitTpStatusAndDisPatch → ExpertAlltoAllDispatchCopyAdd/InitRankMajorSendRange/ProcessSendRange/InnerCopyAdd → AlltoAllBuffInitAndMaskCal → LocalWindowCopy/LocalWindowCopyAsync/ProcessAsyncTopK/WaitOneTopK | InitWinState→先清所有N输出/SyncAll→rank-major分核/batch128 metadata→MTE payload/flag→逐top-k Wait/AtomicAdd\<X>；字节与时序逐项见本Route |
 
 
 
@@ -905,7 +905,7 @@ dynamic_ub=N/A（未发SIMT/NDDMA）；无L0/L1 Cube buffer。SDK InitBuffer逐�
 |---|---|---|---|
 | Host/Tiling producer | csrc/deepep/ops/op_host/moe_distribute_combine_v2_tiling.cpp | MoeDistributeCombineV2TilingFuncImpl/CalTilingKey | 950/__DAV_C310__、q0、commAlg非null且!=ccu、TP≠2、Se=0且sharedExpertX=null、DEEPEP_HYBRID_DEPLOYMENT恰为"1"；普通MTE attrs/shape通过；X=BF16/FP16 |
 | Kernel entry/router | csrc/deepep/ops/op_kernel/moe_low_latency_combine_v2.cpp | moe_low_latency_combine_v2 | 50000 → MoeDistributeCombineV2A5<X,X,int32_t,false,false,false> |
-| Device body/helper | csrc/deepep/ops/op_kernel/moe_distribute_combine_v2_a5.h | Init/InitTilingAttrs/InitAttrs/InitWinState → BuffInit → InitAsyncOutputEarly/SyncAll → SetWaitTpStatusAndDisPatch → ExpertAlltoAllDispatchCopyAdd/InitRankMajorSendRange/ProcessSendRange/InnerCopyAdd → AlltoAllBuffInitAndMaskCal → LocalWindowCopy/LocalWindowCopyAsync/ProcessAsyncTopK/WaitOneTopK | InitWinState→先清所有N输出/SyncAll→rank-major分核/batch128 metadata→MTE payload/flag→逐top-k Wait/AtomicAdd<X>；字节与时序逐项见本Route |
+| Device body/helper | csrc/deepep/ops/op_kernel/moe_distribute_combine_v2_a5.h | Init/InitTilingAttrs/InitAttrs/InitWinState → BuffInit → InitAsyncOutputEarly/SyncAll → SetWaitTpStatusAndDisPatch → ExpertAlltoAllDispatchCopyAdd/InitRankMajorSendRange/ProcessSendRange/InnerCopyAdd → AlltoAllBuffInitAndMaskCal → LocalWindowCopy/LocalWindowCopyAsync/ProcessAsyncTopK/WaitOneTopK | InitWinState→先清所有N输出/SyncAll→rank-major分核/batch128 metadata→MTE payload/flag→逐top-k Wait/AtomicAdd\<X>；字节与时序逐项见本Route |
 
 
 
@@ -1396,7 +1396,7 @@ countBlkAlignLen=a32(4eBlocksR)，indexBatchBytes=128*3*4=1536；async还需Xi�
 
 #### 机制与设计原因
 
-每task的FP32乘权重结果先CAST_RINT到X，V_MTE3事件后开启SetAtomicAdd<X>、以2H DMA累加同token目的行；PIPE_MTE3完成后恢复AtomicNone。输出必须在发送前清所有N行并SyncAll，多个top-k由不同AIV独立推进。这个算法改变等待粒度和精度，不声称比同步路径快多少，也不能把X原子称FP32求和。
+每task的FP32乘权重结果先CAST_RINT到X，V_MTE3事件后开启SetAtomicAdd\<X>、以2H DMA累加同token目的行；PIPE_MTE3完成后恢复AtomicNone。输出必须在发送前清所有N行并SyncAll，多个top-k由不同AIV独立推进。这个算法改变等待粒度和精度，不声称比同步路径快多少，也不能把X原子称FP32求和。
 
 #### 迁移边界
 

@@ -18,7 +18,7 @@ aliases: ["EC-52"]
 > 原 OKF v1 卡号：**EC-52**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - opc compile of A5 port's op_kernel/<op>_apt.cpp fails with fatal error: '<op>_tiling.h' file not found even though op_host/<op>_tiling.h exists in the source tr
+> - opc compile of A5 port's op_kernel/\<op>_apt.cpp fails with fatal error: '\<op>_tiling.h' file not found even though op_host/\<op>_tiling.h exists in the source tr
 
 ## 适用场景
 

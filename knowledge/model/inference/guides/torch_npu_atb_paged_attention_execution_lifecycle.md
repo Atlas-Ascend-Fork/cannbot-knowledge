@@ -112,7 +112,7 @@ Tensor Input重载收到undefined Tensor时，会先压入空atb::Tensor并返�
 
 ## Operation缓存不等于结果或工作区缓存
 
-OpParamCache<PagedAttentionParam>实例为thread_local。所读getOperation在捕获状态整数为非零时直接CreateOperation，不进入普通参数缓存；否则computeHash后用uint64键查op_map，命中返回Operation指针，未命中创建并保存。普通缓存析构遍历DestroyOperation；不能把捕获新建对象误写成每次都会命中原对象。
+OpParamCache\<PagedAttentionParam>实例为thread_local。所读getOperation在捕获状态整数为非零时直接CreateOperation，不进入普通参数缓存；否则computeHash后用uint64键查op_map，命中返回Operation指针，未命中创建并保存。普通缓存析构遍历DestroyOperation；不能把捕获新建对象误写成每次都会命中原对象。
 
 所选PagedAttention参数hash纳入kvHeadNum、headNum、qkScale、quantType、outDataType、mlaVHeadSize、maskType、calcType，没有把当前Tensor内容、全部shape或workspace对象放入这个特化。查表处也没有第二次完整参数相等比较。这里只记录固定键和复用范围，不声称存在已复现碰撞，也不认证任意跨设备、跨线程或动态shape的复用正确性。
 
@@ -151,7 +151,7 @@ CreateAtbOperation调用CreateOperation后只检查op指针非空，未把该调
 
 getOperation(param,name)在捕获非零时绕过map新建，普通路径才computeHash后按单个uint64键命中/创建。另一重载getOperation(hash_id)只是查询，缺失返回nullptr，不创建也不按捕获状态分派；saveOperation直接赋op_map_[hash_id]=op，即便nullptr也没有单独拒绝。覆盖旧值没有在这个方法里先Destroy旧指针。两接口不能因同名被描述为相同创建/生命周期合同；map命中没有二次完整参数相等比较。
 
-OperationCacheCompute.h的默认HashOpParam<T>不写字段，下面六种特化才按所列顺序写“字段标签字符串+字段值”。模板computeHash(obj)每次先将TLS偏移清0，再调用对应特化；未特化类型不是自动序列化全部结构体。
+OperationCacheCompute.h的默认HashOpParam\<T>不写字段，下面六种特化才按所列顺序写“字段标签字符串+字段值”。模板computeHash(obj)每次先将TLS偏移清0，再调用对应特化；未特化类型不是自动序列化全部结构体。
 
 | 特化 | 顺序字段（标签可与成员名不同） |
 | --- | --- |

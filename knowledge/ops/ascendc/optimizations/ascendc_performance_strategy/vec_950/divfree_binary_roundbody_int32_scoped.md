@@ -131,7 +131,7 @@ platforms:
 
 VEC-bound 且轮体含单指令 dominant 除法（int32 vdiv）时，用无除法轮体替换可按每轮把 dominant 除法成本替换为廉价 ALU 序列；Stein 轮数（≈bitlen）与 Euclid 轮数（≈商位数）在 int32 全值域相近，而 vdiv 是单指令，替换净收益为正。该收益依赖计算域：同一替换在 int64/B64 域（软件除法与软件移位单价相当）净回归（见 NEG-ELEM-DIVFREE-BINARY-ROUNDBODY-INT64）。因此必须按 dtype 域限定编辑面，用 if constexpr 把替换限制在已验证的 TW=int32 实例，其余实例保持父版文本逐字不变，以消除共享模板改动的泄漏向量。
 
-实现机制：KernelGcd<T> 以 TW=(T==int16 ? int32 : T) 推导，分流用 if constexpr (sizeof(TW)==4)：int32 臂（T1 提升域 + T2 原生域）在 ComputeGcdAbsInit 调 GcdSteinNormalize（a==0 修正 -> 公共尾零剥离计 P=2^g -> 奇偶 swap）、ComputeGcdChunkVF 调 GcdSteinRounds（strip-B 条带阶梯 {16,8,4,2,1} + D=|A-B|/M=min(A,B)/B!=0 守卫 Select）、ComputeGcdFinalVF 以 Mul(A,A,P) 折回；int64 臂（T3）逐字调父版 GcdEuclidRounds/abs-init/final，MAX_ROUNDS 恢复 47/64/93，gBuf_ 仅 sizeof(TW)==4 注册，host simdWorkB 的 g 项对 DT_INT64 累加恰为 0（T3 ubFactor 回 parent 4352 clamp）。分块早退（EUCLID_CHUNK=8、TQueSync<PIPE_V,PIPE_S>+GetValue、not-done Reduce SUM、PipeBarrier<PIPE_V>）两臂共用逐字保留；条带阶梯掩码在块循环外 Duplicate 一次按名传参（不数组化，NEG-4）。
+实现机制：KernelGcd\<T> 以 TW=(T==int16 ? int32 : T) 推导，分流用 if constexpr (sizeof(TW)==4)：int32 臂（T1 提升域 + T2 原生域）在 ComputeGcdAbsInit 调 GcdSteinNormalize（a==0 修正 -> 公共尾零剥离计 P=2^g -> 奇偶 swap）、ComputeGcdChunkVF 调 GcdSteinRounds（strip-B 条带阶梯 {16,8,4,2,1} + D=|A-B|/M=min(A,B)/B!=0 守卫 Select）、ComputeGcdFinalVF 以 Mul(A,A,P) 折回；int64 臂（T3）逐字调父版 GcdEuclidRounds/abs-init/final，MAX_ROUNDS 恢复 47/64/93，gBuf_ 仅 sizeof(TW)==4 注册，host simdWorkB 的 g 项对 DT_INT64 累加恰为 0（T3 ubFactor 回 parent 4352 clamp）。分块早退（EUCLID_CHUNK=8、TQueSync<PIPE_V,PIPE_S>+GetValue、not-done Reduce SUM、PipeBarrier<PIPE_V>）两臂共用逐字保留；条带阶梯掩码在块循环外 Duplicate 一次按名传参（不数组化，NEG-4）。
 
 ## 2. 性能问题模式
 

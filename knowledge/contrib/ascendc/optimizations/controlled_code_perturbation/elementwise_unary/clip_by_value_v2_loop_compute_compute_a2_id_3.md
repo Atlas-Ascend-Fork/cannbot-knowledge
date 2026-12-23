@@ -103,7 +103,7 @@ Combining min and max initialization loops -> reduces pipeline stalls (aiv_vec_b
 - When initializing multiple LocalTensor buffers with constant values using SetValue operations
 - When separate loops perform identical operations on buffers with the same size and data dependencies
 - When loop bounds are identical across multiple initialization loops
-- When using AscendC::LocalTensor<T> and SetValue() for buffer initialization
+- When using AscendC::LocalTensor\<T> and SetValue() for buffer initialization
 
 ## 失效边界
 

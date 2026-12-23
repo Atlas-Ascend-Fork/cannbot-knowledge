@@ -18,7 +18,7 @@ aliases: ["OL-91"]
 > 原 OKF v1 卡号：**OL-91**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - about to call <Accelerator>Impl<…, MM_CFG>::Init(...) or analogous typed-init signature on a hardware-accelerator API
+> - about to call \<Accelerator>Impl<…, MM_CFG>::Init(...) or analogous typed-init signature on a hardware-accelerator API
 
 ## 适用场景
 
@@ -32,7 +32,7 @@ aliases: ["OL-91"]
   - A generic *policy* type (a config struct describing the operation regime; e.g. `MatmulConfig CFG_NORM`)
   - A typed *static-config* struct that **wraps** the policy and adds shape/sizing fields (e.g. `MatmulApiStaticTiling`)
 
-  The `<Op>Impl<MM_CFG>` template instantiates against the **typed-config struct, not the policy**. Passing the policy directly (`MatmulImpl<…, CFG_NORM>` style) fails with "no member named '<field>' in '<PolicyType>'" because the impl's static_asserts and `if constexpr (MM_CFG.<field> == −1)` checks reach for fields the policy doesn't have.
+  The `<Op>Impl<MM_CFG>` template instantiates against the **typed-config struct, not the policy**. Passing the policy directly (`MatmulImpl<…, CFG_NORM>` style) fails with "no member named '<field>' in '\<PolicyType>'" because the impl's static_asserts and `if constexpr (MM_CFG.<field> == −1)` checks reach for fields the policy doesn't have.
 
   **The fix is structural**: instantiate against the typed-config struct, set `.cfg = <policy>` for the operation regime, and leave shape-runtime fields as a sentinel value (typically `-1`) so the impl reads them from runtime tiling instead. The sentinel-vs-constant split lets the compiler eliminate GM reads for any field set to a constant at compile time — a per-field perf unlock independent of the typed-config issue.
 - **Three-step pattern**:

@@ -465,7 +465,7 @@ business_workspace=0；framework workspace query=W，Tiling库请求=L
 ## 限制与失败边界
 
 - 本卡为`draft`：源码链路可闭合，但唯一body的元数据UB视图按已知元素下标契约超出声明allocation，不能作为稳定安全实现推荐。没有为解释算法而修正固定源码。
-- 该结论是固定业务代码与[LocalTensor operator[]](../../../../apis/simd_api/basic_api/data_structures/local_tensor/operator.md)、[InitBuffer字节容量契约](../../../../../../ops/ascendc/apis/simd_api/basic_api/resource_management/t_pipe/init_buffer.md)相结合的静态推导；没有读取所选本机CANN9.1.0头文件或真机观测，具体破坏对象、报错或结果不作推测。
+- 该结论是固定业务代码与[LocalTensor operator[]](/ops/ascendc/apis/simd_api/basic_api/data_structures/local_tensor/operator.md)、[InitBuffer字节容量契约](../../../../../../ops/ascendc/apis/simd_api/basic_api/resource_management/t_pipe/init_buffer.md)相结合的静态推导；没有读取所选本机CANN9.1.0头文件或真机观测，具体破坏对象、报错或结果不作推测。
 - 单任务名义UB预算不等于真实安全峰值；Compute重复InitBuffer的物理回收/累计行为及零字节分配/DMA仍处于SDK primitive边界，Host没有保护或fallback。
 - `ceil_div`返回uint32；A再保存int32；B/p从int64窄化int32；DataCopyPad字节长度截成uint32；Scalar循环计数还使用int。调用者必须约束相关中间量，没有源码检查保证所有运算可表示。
 - page_size=0/负数、长度回退、非法页ID/短页池、精确输出跨度不符、非稠密缓冲区、错设备或values dtype不符没有完整显式自有校验，不能把API文档要求写成Host已拒绝。

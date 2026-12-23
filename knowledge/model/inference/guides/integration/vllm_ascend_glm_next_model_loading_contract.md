@@ -293,7 +293,7 @@ arch35 Post代码中的四个明确lane不能由参数名hcParam推成任意hc�
 
 ### 资源、事件与图重放
 
-普通KSplit stage1由AIV cast/平方和与AIC matmul交接，CrossCore flags在本地MTE/FIX事件间配对，stage末显式SyncAll<false>后销毁第一TPipe，再进入第二TPipe规约。不能把Destroy当作外部stream同步，也不能删掉stage末同步而假定新pipe自动等数据。arch35也有独立flags、MTE3/Vector事件和多级buffer轮换，具体key不可直接互换事件表。
+普通KSplit stage1由AIV cast/平方和与AIC matmul交接，CrossCore flags在本地MTE/FIX事件间配对，stage末显式SyncAll\<false>后销毁第一TPipe，再进入第二TPipe规约。不能把Destroy当作外部stream同步，也不能删掉stage末同步而假定新pipe自动等数据。arch35也有独立flags、MTE3/Vector事件和多级buffer轮换，具体key不可直接互换事件表。
 
 源码确实把cast、matmul部分和及square-sum写入GM/workspace，部分MSplit又从共享L1与UB池推进；不能把另一仓mHC概念的“中间数据留UB”概述搬成本Main所有分支零HBM暂存。workspace分配、峰值、全局/局部同步和图捕获地址均需按所选template和实际core数跟踪。
 

@@ -103,7 +103,7 @@ MS_SERVICE_METRIC_CONFIG_PATH可以指向一个YAML文件或目录。文档规�
 
 ## 新增Ascend指标的接线
 
-按文档选择真实module:Class.method与稳定通用handler；Ascend专用处理置于handlers/<feature>.py并在handlers/__init__.py重新导出，YAML使用vllm_ascend.observability.ms_metrics.handlers:function_name。通用MetricSpec、register_metrics与safe_recording从handlers/common.py复用，避免每个特性重复引入Core注册逻辑。
+按文档选择真实module:Class.method与稳定通用handler；Ascend专用处理置于handlers/\<feature>.py并在handlers/__init__.py重新导出，YAML使用vllm_ascend.observability.ms_metrics.handlers:function_name。通用MetricSpec、register_metrics与safe_recording从handlers/common.py复用，避免每个特性重复引入Core注册逻辑。
 
 common.py集中导入MetricType/get_metric_recorder供特性handler使用，provider工厂另有自己的惰性MetricProvider导入。公共helper的录制异常保护不覆盖所有导入/原函数异常，注册与旧值边界见[缺指标或旧值排障](../../runbooks/runtime/vllm_ascend_ms_metric_missing_or_stale.md)。新增点要同时检查metadata、label names、进程身份、原函数返回与失败语义，不能只在YAML写一个名字。
 

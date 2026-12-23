@@ -494,28 +494,28 @@ platforms:
 - Generality：`op_class`
 - Related anti-patterns：per-row-pipebarrier-sync, per-element-mte-descriptor-spray
 
-- task_rms_norm_<run-id>（case=1, speedup=2.57）
-- task_rms_norm_<run-id>（case=2, speedup=2.46）
-- task_rms_norm_<run-id>（case=5, speedup=0.95）
-- task_rms_norm_<run-id>（case=7, speedup=2.55）
-- task_rms_norm_<run-id>（case=8, speedup=2.3）
-- task_rms_norm_<run-id>（case=10, speedup=2.64）
-- task_rms_norm_<run-id>（case=13, speedup=2.77）
-- task_rms_norm_<run-id>（case=14, speedup=3.19）
-- task_rms_norm_<run-id>（case=15, speedup=5.67）
-- task_rms_norm_<run-id>（case=16, speedup=2.91）
-- task_rms_norm_<run-id>（case=20, speedup=8.82）
-- task_rms_norm_<run-id>（case=3, speedup=1.93）
-- task_rms_norm_<run-id>（case=4, speedup=1.41）
-- task_rms_norm_<run-id>（case=6, speedup=1.47）
-- task_rms_norm_<run-id>（case=9, speedup=2.25）
-- task_rms_norm_<run-id>（case=11, speedup=1.9）
-- task_rms_norm_<run-id>（case=12, speedup=1.49）
-- task_rms_norm_<run-id>（case=17, speedup=1.32）
-- task_rms_norm_<run-id>（case=18, speedup=1.17）
-- task_rms_norm_<run-id>（case=19, speedup=1.15）
-- ksearch-rms-norm-<run-id>（status=accepted, case=baseline-anchor, speedup=2.62）
-- rms_norm-<run-id>（round=1, status=accepted）
+- task_rms_norm_\<run-id>（case=1, speedup=2.57）
+- task_rms_norm_\<run-id>（case=2, speedup=2.46）
+- task_rms_norm_\<run-id>（case=5, speedup=0.95）
+- task_rms_norm_\<run-id>（case=7, speedup=2.55）
+- task_rms_norm_\<run-id>（case=8, speedup=2.3）
+- task_rms_norm_\<run-id>（case=10, speedup=2.64）
+- task_rms_norm_\<run-id>（case=13, speedup=2.77）
+- task_rms_norm_\<run-id>（case=14, speedup=3.19）
+- task_rms_norm_\<run-id>（case=15, speedup=5.67）
+- task_rms_norm_\<run-id>（case=16, speedup=2.91）
+- task_rms_norm_\<run-id>（case=20, speedup=8.82）
+- task_rms_norm_\<run-id>（case=3, speedup=1.93）
+- task_rms_norm_\<run-id>（case=4, speedup=1.41）
+- task_rms_norm_\<run-id>（case=6, speedup=1.47）
+- task_rms_norm_\<run-id>（case=9, speedup=2.25）
+- task_rms_norm_\<run-id>（case=11, speedup=1.9）
+- task_rms_norm_\<run-id>（case=12, speedup=1.49）
+- task_rms_norm_\<run-id>（case=17, speedup=1.32）
+- task_rms_norm_\<run-id>（case=18, speedup=1.17）
+- task_rms_norm_\<run-id>（case=19, speedup=1.15）
+- ksearch-rms-norm-\<run-id>（status=accepted, case=baseline-anchor, speedup=2.62）
+- rms_norm-\<run-id>（round=1, status=accepted）
 
 ## 检索卡（短卡）
 

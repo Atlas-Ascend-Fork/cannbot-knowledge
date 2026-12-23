@@ -18,7 +18,7 @@ aliases: ["EC-50"]
 > 原 OKF v1 卡号：**EC-50**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - While mirroring upstream op_host/config/ascend950/<op>_binary.json into a port_a3_to_a5 workspace, the file contains a JSON object with TWO bin_filename entries
+> - While mirroring upstream op_host/config/ascend950/\<op>_binary.json into a port_a3_to_a5 workspace, the file contains a JSON object with TWO bin_filename entries
 
 ## 适用场景
 

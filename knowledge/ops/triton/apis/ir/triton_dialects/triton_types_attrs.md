@@ -102,5 +102,5 @@ Triton 方言（`::mlir::triton`）的类型与枚举属性定义，配合 [trit
 
 官方源码参考（链接已锁定 2026-08-17 上游 HEAD；行号锚点继承自源文档，上游演进后可能漂移）：
 
-- [TritonTypes.td](https://gitcode.com/Ascend/AscendNPU-IR/tree/d2a6661365ef65ca738cb66299449b2740c857eb/triton/include/triton/Dialect/Triton/IR/TritonTypes.td)
-- [TritonAttrDefs.td](https://gitcode.com/Ascend/AscendNPU-IR/tree/d2a6661365ef65ca738cb66299449b2740c857eb/triton/include/triton/Dialect/Triton/IR/TritonAttrDefs.td)
+- [TritonTypes.td](https://gitcode.com/Ascend/AscendNPU-IR/blob/d2a6661365ef65ca738cb66299449b2740c857eb/bishengir/triton/include/triton/Dialect/Triton/IR/TritonTypes.td)
+- [TritonAttrDefs.td](https://gitcode.com/Ascend/AscendNPU-IR/blob/d2a6661365ef65ca738cb66299449b2740c857eb/bishengir/triton/include/triton/Dialect/Triton/IR/TritonAttrDefs.td)

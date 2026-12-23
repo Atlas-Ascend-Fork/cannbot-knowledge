@@ -242,7 +242,7 @@ NOT predicted:
 - OL-159 (forward FA softmax tile-scheduling — algorithmic scope companion).
 - OL-186 (V351 forward FA cube-MatmulImpl P_at_V precision requirement — the cube halves this candidate orchestrates).
 - P-P62 (Brcb broadcast precondition for the per-row state).
-- P-P75 (intra-core SetFlag/WaitFlag<HardEvent> pipe sync primitive).
+- P-P75 (intra-core SetFlag/WaitFlag\<HardEvent> pipe sync primitive).
 
 **Anti-overlap-with-NSA-1 statement** (explicit for C35 self-review): NSA-1 documents the 2-stage primitive (Matmul library IterateAll + local SetFlag<MTE3_MTE2>) and a per-iter ping-pong on `iter & 1`. This candidate is structurally deeper:
 - 3 task descriptors instead of 2 (carousel vs ping-pong)

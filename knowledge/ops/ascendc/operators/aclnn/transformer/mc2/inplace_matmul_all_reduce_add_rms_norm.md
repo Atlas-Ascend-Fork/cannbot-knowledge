@@ -622,7 +622,7 @@ UB_total = 4*U*sizeof(T)+2*U*4+36*rowFactor+256
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | common ARN tiling | `SetAddRmsNormTilingData` | key 11/31 与 U 重算 |
-| Kernel entry/router | ARN router | `AddRmsNorm` | key→SplitD<T> |
+| Kernel entry/router | ARN router | `AddRmsNorm` | key→SplitD\<T> |
 | Device body/helper | `add_rms_norm_split_d.h` | `ComputeFormer/ComputeLatter` | GM y 两遍 D 切分 |
 
 ### Route R-005：MergeN AddRmsNorm

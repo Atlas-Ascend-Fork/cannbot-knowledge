@@ -48,7 +48,7 @@ bmm显式取[B,M,K]与[B2,K2,N]，要求B==B2且K==K2，返回2BMNK；baddbmm直
 
 conv_flop_count取batch=x_shape[0]、Cout=w_shape[0]、Cin=w_shape[1]、filter=prod(w_shape[2:])，再乘2。非转置时conv_shape为out_shape[2:]；转置分支实际用**整个out_shape**，并非注释提到的输入空间维。这里只记录该固定实现，不将其替换成通用卷积理论公式。
 
-filter和conv_shape的accumulate初值为1、运算器为std::multiplies<int>，不能用最终int64_t变量宣传全程64位保护。bias未独立计入；注释称只算multiplication而代码又乘2，比较统计时应保留实际函数版本和约定，不凭注释任意改单位。
+filter和conv_shape的accumulate初值为1、运算器为std::multiplies\<int>，不能用最终int64_t变量宣传全程64位保护。bias未独立计入；注释称只算multiplication而代码又乘2，比较统计时应保留实际函数版本和约定，不凭注释任意改单位。
 
 conv_backward仅按output_mask[0]/[1]分别加输入梯度和权重梯度项，不计算第3项bias梯度。转置与否控制传给conv_flop_count的布尔和交换顺序；辅助t只构造{shape[1],shape[0],shape[2],shape[3]}，没有把任意rank都自动泛化为同一交换方案。公共支持和完整shape检查仍属于调用者/底层算子。
 

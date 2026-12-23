@@ -41,7 +41,7 @@ platforms: []
 
 ## 固定Matmul累加配置
 
-LinearAtb.cpp的准确入口为`atb::_npu_matmul_add_fp32`，注册PrivateUse1，schema接收x、weight和可写Tensor(a!) C，返回()。它以x建立OptionalDeviceGuard，从OpParamCache<LinearParam>取LinearOperation，参数固定transposeA=True、transposeB=False、hasBias=False、enAccum=True，outDataType保留头默认ACL_DT_UNDEFINED。
+LinearAtb.cpp的准确入口为`atb::_npu_matmul_add_fp32`，注册PrivateUse1，schema接收x、weight和可写Tensor(a!) C，返回()。它以x建立OptionalDeviceGuard，从OpParamCache\<LinearParam>取LinearOperation，参数固定transposeA=True、transposeB=False、hasBias=False、enAccum=True，outDataType保留头默认ACL_DT_UNDEFINED。
 
 固定LinearParam头说明ACL_DT_UNDEFINED为浮点场景，enAccum只在Atlas 800I A2推理产品支持True，不能与hasBias=True或量化场景同时启用。入口实际选择无bias浮点累加；头里其它量化输出dtype、transpose限制有各自量化前提，不自动应用为本入口的额外dtype承诺。整卡仍未确认完整配套平台。
 

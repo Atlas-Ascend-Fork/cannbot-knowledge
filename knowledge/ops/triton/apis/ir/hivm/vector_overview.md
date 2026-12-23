@@ -38,11 +38,11 @@ HIVM_Op（前缀 hir.）
 | 参数 | 类型 | 说明 |
 |------|------|------|
 | `$src` | Variadic<AnyShaped/AnyType> | N 个输入；支持向量-向量或向量-标量（取决于是否带 ImplByScalarOpInterface） |
-| `$dst` | Variadic<AnyShaped> | 输出（DestinationStyle） |
-| `$temp_buffer` | Optional<AnyMemRef> | 临时缓冲区（ExtraBufferOpInterface，见 [extra_buffer](../memory_management/extra_buffer.md)） |
+| `$dst` | Variadic\<AnyShaped> | 输出（DestinationStyle） |
+| `$temp_buffer` | Optional\<AnyMemRef> | 临时缓冲区（ExtraBufferOpInterface，见 [extra_buffer](../memory_management/extra_buffer.md)） |
 | `$transpose` | DenseI64ArrayAttr（默认 {}） | OTF 转置排列 |
 | `$broadcast` | DenseI64ArrayAttr（默认 {}） | OTF 广播维度 |
-| `$result` | Variadic<AnyRankedTensor> | tensor 语义结果 |
+| `$result` | Variadic\<AnyRankedTensor> | tensor 语义结果 |
 
 通用格式：`hir.<op> attr-dict ins(...) outs(...) [temp_buffer(...)] [broadcast = ...] [transpose = ...] [-> type]`
 

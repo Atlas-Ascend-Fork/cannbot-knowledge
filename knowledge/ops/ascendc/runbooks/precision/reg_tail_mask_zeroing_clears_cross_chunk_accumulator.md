@@ -238,7 +238,7 @@ __simd_vf__ inline void rmsNormTileVf(__ubuf__ T *yAddr, __ubuf__ T *xAddr,
 
 - 独立复现 R1：尾块 mask 用于 Add(accReg, accReg, sqReg, mask) 时，默认 ZEROING 会清零 accumulator 的未激活 lane；改成 masked Mul 生成零填充 sqReg，再用 fullMask 做 Add 后，22 个 NPU pytest 全部通过。（950，tool_observed）。
 - 独立复现 R2：Reg::Add 默认 MaskMergeMode::ZEROING；跨 chunk 累加时对 Add 使用部分尾掩码会清零 accReg 掩码外通道，导致非 VL 整除输入出错。保留 Mul 的 tail 掩码并把 Add 改用 maskFull 后，跨 dtype 对齐/非对齐诊断全部通过。（950，tool_observed）。
-- 独立复现 R3：LAST 求和从跨 chunk lane-wise Add+末次 Reduce 改为每 chunk masked Reduce<SUM>+lane0 标量累加；重编译成功，随后 pytest 为 91 passed、18 skipped。（950，tool_observed）。
+- 独立复现 R3：LAST 求和从跨 chunk lane-wise Add+末次 Reduce 改为每 chunk masked Reduce\<SUM>+lane0 标量累加；重编译成功，随后 pytest 为 91 passed、18 skipped。（950，tool_observed）。
 
 ## 失效边界
 

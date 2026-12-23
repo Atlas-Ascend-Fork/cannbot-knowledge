@@ -2038,7 +2038,7 @@ dynamic_ub=N/A；寄存器/编译器私有栈占用未在固定源码中测量�
 | Host/Tiling producer | P/op_host/moe_distribute_dispatch_v2_tiling.cpp | SetHcommCfg/SetWorkSpace/CalTilingKey | 50004、4MiB/hybrid预算、grid+metadata保留 |
 | Kernel entry/router | P/op_kernel/moe_low_latency_dispatch_v2.cpp | MoeDistributeDispatchV2A5<half,fp4x2_e2m1_t,fp8_e8m0_t,false,true,true,false,false> | 无TP q4实例 |
 | Device body/helper | P/op_kernel/moe_distribute_dispatch_v2_a5.h | QuantVariableInit/QuantDynamicMx/CopyScalesToOut/UpdateTokenNumsOut | C4/P/Qm/D packed布局、完整MTE/count |
-| MicroAPI核心 | P/op_kernel/quantize_functions.h | ComputeMaxExp<half>/ComputeScale<fp4x2_e2m1_t>/ComputeFp4Data/FP16Convert | target0x0100、packedFP4、类型转换次序、E8M0/特殊值/tail |
+| MicroAPI核心 | P/op_kernel/quantize_functions.h | ComputeMaxExp\<half>/ComputeScale<fp4x2_e2m1_t>/ComputeFp4Data/FP16Convert | target0x0100、packedFP4、类型转换次序、E8M0/特殊值/tail |
 | 窗口/selector | P/op_kernel/window_layout.h；P/op_kernel/moe_distribute_v2_base.h | A5WindowLayout/InitWinState | legacy1050KiB selector/500KiB状态片 |
 | 地址/flush | P/op_kernel/moe_distribute_base.h | GetBaseWindAddr/State/cacheWriteThrough | 数组32、4MiB prefix、flush length0保护 |
 
@@ -2233,7 +2233,7 @@ dynamic_ub=N/A；寄存器/编译器私有栈占用未在固定源码中测量�
 | Host/Tiling producer | P/op_host/moe_distribute_dispatch_v2_tiling.cpp | SetHcommCfg/SetWorkSpace/CalTilingKey | 50004、4MiB/hybrid预算、grid+metadata保留 |
 | Kernel entry/router | P/op_kernel/moe_low_latency_dispatch_v2.cpp | MoeDistributeDispatchV2A5<half,fp4x2_e2m1_t,fp8_e8m0_t,false,true,true,false,false> | 无TP q4实例 |
 | Device body/helper | P/op_kernel/moe_distribute_dispatch_v2_a5.h | QuantVariableInit/QuantDynamicMx/CopyScalesToOut/UpdateTokenNumsOut | C4/P/Qm/D packed布局、完整MTE/count |
-| MicroAPI核心 | P/op_kernel/quantize_functions.h | ComputeMaxExp<half>/ComputeScale<fp4x2_e2m1_t>/ComputeFp4Data/FP16Convert | target0x0100、packedFP4、类型转换次序、E8M0/特殊值/tail |
+| MicroAPI核心 | P/op_kernel/quantize_functions.h | ComputeMaxExp\<half>/ComputeScale<fp4x2_e2m1_t>/ComputeFp4Data/FP16Convert | target0x0100、packedFP4、类型转换次序、E8M0/特殊值/tail |
 | 窗口/selector | P/op_kernel/window_layout.h；P/op_kernel/moe_distribute_v2_base.h | A5WindowLayout/InitWinState | legacy1050KiB selector/500KiB状态片 |
 | 地址/flush | P/op_kernel/moe_distribute_base.h | GetBaseWindAddr/State/cacheWriteThrough | 数组32、4MiB prefix、flush length0保护 |
 
@@ -2417,7 +2417,7 @@ dynamic_ub=N/A；寄存器/编译器私有栈占用未在固定源码中测量�
 | Host/Tiling producer | P/op_host/moe_distribute_dispatch_v2_tiling.cpp | SetHcommCfg/SetWorkSpace/CalTilingKey | 50004、4MiB/hybrid预算、grid+metadata保留 |
 | Kernel entry/router | P/op_kernel/moe_low_latency_dispatch_v2.cpp | MoeDistributeDispatchV2A5<half,fp4x2_e2m1_t,fp8_e8m0_t,false,true,true,false,false> | 无TP q4实例 |
 | Device body/helper | P/op_kernel/moe_distribute_dispatch_v2_a5.h | QuantVariableInit/QuantDynamicMx/CopyScalesToOut/UpdateTokenNumsOut | C4/P/Qm/D packed布局、完整MTE/count |
-| MicroAPI核心 | P/op_kernel/quantize_functions.h | ComputeMaxExp<half>/ComputeScale<fp4x2_e2m1_t>/ComputeFp4Data/FP16Convert | target0x0100、packedFP4、类型转换次序、E8M0/特殊值/tail |
+| MicroAPI核心 | P/op_kernel/quantize_functions.h | ComputeMaxExp\<half>/ComputeScale<fp4x2_e2m1_t>/ComputeFp4Data/FP16Convert | target0x0100、packedFP4、类型转换次序、E8M0/特殊值/tail |
 | 窗口/selector | P/op_kernel/window_layout.h；P/op_kernel/moe_distribute_v2_base.h | A5WindowLayout/InitWinState | hybrid106MiB选择区与107MiB+72KiB数据区 |
 | 地址/flush | P/op_kernel/moe_distribute_base.h | GetBaseWindAddr/State/cacheWriteThrough | 数组32、4MiB prefix、flush length0保护 |
 
@@ -2612,7 +2612,7 @@ dynamic_ub=N/A；寄存器/编译器私有栈占用未在固定源码中测量�
 | Host/Tiling producer | P/op_host/moe_distribute_dispatch_v2_tiling.cpp | SetHcommCfg/SetWorkSpace/CalTilingKey | 50004、4MiB/hybrid预算、grid+metadata保留 |
 | Kernel entry/router | P/op_kernel/moe_low_latency_dispatch_v2.cpp | MoeDistributeDispatchV2A5<half,fp4x2_e2m1_t,fp8_e8m0_t,false,true,true,false,false> | 无TP q4实例 |
 | Device body/helper | P/op_kernel/moe_distribute_dispatch_v2_a5.h | QuantVariableInit/QuantDynamicMx/CopyScalesToOut/UpdateTokenNumsOut | C4/P/Qm/D packed布局、完整MTE/count |
-| MicroAPI核心 | P/op_kernel/quantize_functions.h | ComputeMaxExp<half>/ComputeScale<fp4x2_e2m1_t>/ComputeFp4Data/FP16Convert | target0x0100、packedFP4、类型转换次序、E8M0/特殊值/tail |
+| MicroAPI核心 | P/op_kernel/quantize_functions.h | ComputeMaxExp\<half>/ComputeScale<fp4x2_e2m1_t>/ComputeFp4Data/FP16Convert | target0x0100、packedFP4、类型转换次序、E8M0/特殊值/tail |
 | 窗口/selector | P/op_kernel/window_layout.h；P/op_kernel/moe_distribute_v2_base.h | A5WindowLayout/InitWinState | hybrid106MiB选择区与107MiB+72KiB数据区 |
 | 地址/flush | P/op_kernel/moe_distribute_base.h | GetBaseWindAddr/State/cacheWriteThrough | 数组32、4MiB prefix、flush length0保护 |
 
@@ -2796,7 +2796,7 @@ dynamic_ub=N/A；寄存器/编译器私有栈占用未在固定源码中测量�
 | Host/Tiling producer | P/op_host/moe_distribute_dispatch_v2_tiling.cpp | SetHcommCfg/SetWorkSpace/CalTilingKey | 50004、4MiB/hybrid预算、grid+metadata保留 |
 | Kernel entry/router | P/op_kernel/moe_low_latency_dispatch_v2.cpp | MoeDistributeDispatchV2A5<half,fp4x2_e1m2_t,fp8_e8m0_t,false,true,true,false,false> | 无TP q4实例 |
 | Device body/helper | P/op_kernel/moe_distribute_dispatch_v2_a5.h | QuantVariableInit/QuantDynamicMx/CopyScalesToOut/UpdateTokenNumsOut | C4/P/Qm/D packed布局、完整MTE/count |
-| MicroAPI核心 | P/op_kernel/quantize_functions.h | ComputeMaxExp<half>/ComputeScale<fp4x2_e1m2_t>/ComputeFp4Data/FP16Convert | target0x0000、packedFP4、类型转换次序、E8M0/特殊值/tail |
+| MicroAPI核心 | P/op_kernel/quantize_functions.h | ComputeMaxExp\<half>/ComputeScale<fp4x2_e1m2_t>/ComputeFp4Data/FP16Convert | target0x0000、packedFP4、类型转换次序、E8M0/特殊值/tail |
 | 窗口/selector | P/op_kernel/window_layout.h；P/op_kernel/moe_distribute_v2_base.h | A5WindowLayout/InitWinState | legacy1050KiB selector/500KiB状态片 |
 | 地址/flush | P/op_kernel/moe_distribute_base.h | GetBaseWindAddr/State/cacheWriteThrough | 数组32、4MiB prefix、flush length0保护 |
 
@@ -2991,7 +2991,7 @@ dynamic_ub=N/A；寄存器/编译器私有栈占用未在固定源码中测量�
 | Host/Tiling producer | P/op_host/moe_distribute_dispatch_v2_tiling.cpp | SetHcommCfg/SetWorkSpace/CalTilingKey | 50004、4MiB/hybrid预算、grid+metadata保留 |
 | Kernel entry/router | P/op_kernel/moe_low_latency_dispatch_v2.cpp | MoeDistributeDispatchV2A5<half,fp4x2_e1m2_t,fp8_e8m0_t,false,true,true,false,false> | 无TP q4实例 |
 | Device body/helper | P/op_kernel/moe_distribute_dispatch_v2_a5.h | QuantVariableInit/QuantDynamicMx/CopyScalesToOut/UpdateTokenNumsOut | C4/P/Qm/D packed布局、完整MTE/count |
-| MicroAPI核心 | P/op_kernel/quantize_functions.h | ComputeMaxExp<half>/ComputeScale<fp4x2_e1m2_t>/ComputeFp4Data/FP16Convert | target0x0000、packedFP4、类型转换次序、E8M0/特殊值/tail |
+| MicroAPI核心 | P/op_kernel/quantize_functions.h | ComputeMaxExp\<half>/ComputeScale<fp4x2_e1m2_t>/ComputeFp4Data/FP16Convert | target0x0000、packedFP4、类型转换次序、E8M0/特殊值/tail |
 | 窗口/selector | P/op_kernel/window_layout.h；P/op_kernel/moe_distribute_v2_base.h | A5WindowLayout/InitWinState | legacy1050KiB selector/500KiB状态片 |
 | 地址/flush | P/op_kernel/moe_distribute_base.h | GetBaseWindAddr/State/cacheWriteThrough | 数组32、4MiB prefix、flush length0保护 |
 
@@ -3175,7 +3175,7 @@ dynamic_ub=N/A；寄存器/编译器私有栈占用未在固定源码中测量�
 | Host/Tiling producer | P/op_host/moe_distribute_dispatch_v2_tiling.cpp | SetHcommCfg/SetWorkSpace/CalTilingKey | 50004、4MiB/hybrid预算、grid+metadata保留 |
 | Kernel entry/router | P/op_kernel/moe_low_latency_dispatch_v2.cpp | MoeDistributeDispatchV2A5<half,fp4x2_e1m2_t,fp8_e8m0_t,false,true,true,false,false> | 无TP q4实例 |
 | Device body/helper | P/op_kernel/moe_distribute_dispatch_v2_a5.h | QuantVariableInit/QuantDynamicMx/CopyScalesToOut/UpdateTokenNumsOut | C4/P/Qm/D packed布局、完整MTE/count |
-| MicroAPI核心 | P/op_kernel/quantize_functions.h | ComputeMaxExp<half>/ComputeScale<fp4x2_e1m2_t>/ComputeFp4Data/FP16Convert | target0x0000、packedFP4、类型转换次序、E8M0/特殊值/tail |
+| MicroAPI核心 | P/op_kernel/quantize_functions.h | ComputeMaxExp\<half>/ComputeScale<fp4x2_e1m2_t>/ComputeFp4Data/FP16Convert | target0x0000、packedFP4、类型转换次序、E8M0/特殊值/tail |
 | 窗口/selector | P/op_kernel/window_layout.h；P/op_kernel/moe_distribute_v2_base.h | A5WindowLayout/InitWinState | hybrid106MiB选择区与107MiB+72KiB数据区 |
 | 地址/flush | P/op_kernel/moe_distribute_base.h | GetBaseWindAddr/State/cacheWriteThrough | 数组32、4MiB prefix、flush length0保护 |
 
@@ -3370,7 +3370,7 @@ dynamic_ub=N/A；寄存器/编译器私有栈占用未在固定源码中测量�
 | Host/Tiling producer | P/op_host/moe_distribute_dispatch_v2_tiling.cpp | SetHcommCfg/SetWorkSpace/CalTilingKey | 50004、4MiB/hybrid预算、grid+metadata保留 |
 | Kernel entry/router | P/op_kernel/moe_low_latency_dispatch_v2.cpp | MoeDistributeDispatchV2A5<half,fp4x2_e1m2_t,fp8_e8m0_t,false,true,true,false,false> | 无TP q4实例 |
 | Device body/helper | P/op_kernel/moe_distribute_dispatch_v2_a5.h | QuantVariableInit/QuantDynamicMx/CopyScalesToOut/UpdateTokenNumsOut | C4/P/Qm/D packed布局、完整MTE/count |
-| MicroAPI核心 | P/op_kernel/quantize_functions.h | ComputeMaxExp<half>/ComputeScale<fp4x2_e1m2_t>/ComputeFp4Data/FP16Convert | target0x0000、packedFP4、类型转换次序、E8M0/特殊值/tail |
+| MicroAPI核心 | P/op_kernel/quantize_functions.h | ComputeMaxExp\<half>/ComputeScale<fp4x2_e1m2_t>/ComputeFp4Data/FP16Convert | target0x0000、packedFP4、类型转换次序、E8M0/特殊值/tail |
 | 窗口/selector | P/op_kernel/window_layout.h；P/op_kernel/moe_distribute_v2_base.h | A5WindowLayout/InitWinState | hybrid106MiB选择区与107MiB+72KiB数据区 |
 | 地址/flush | P/op_kernel/moe_distribute_base.h | GetBaseWindAddr/State/cacheWriteThrough | 数组32、4MiB prefix、flush length0保护 |
 

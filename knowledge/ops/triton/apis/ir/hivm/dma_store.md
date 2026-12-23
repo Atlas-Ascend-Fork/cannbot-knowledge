@@ -36,7 +36,7 @@ hivm.hir.store ins(%src : memref<16x16xf32, #hivm.address_space<ub>>)
 | `src` | TensorOrMemref | 是 | 源缓冲区，memref 语义下必须为 UB 地址空间 |
 | `dst` | TensorOrMemref | 是 | 目标缓冲区，memref 语义下必须为 GM 地址空间 |
 | `atomic_kind` | HIVM_AtomicKindAttr | 否 | 原子操作类型（见下表） |
-| `result_tensor` | Optional<AnyRankedTensor> | 结果 | Tensor 语义下的结果 |
+| `result_tensor` | Optional\<AnyRankedTensor> | 结果 | Tensor 语义下的结果 |
 
 元素类型约束同 `hir.load`：`i8/ui8/i16/ui16/f16/bf16/i32/ui32/f32/ui64/i64/f8E4M3FN/f8E5M2`，最大 rank 3。
 

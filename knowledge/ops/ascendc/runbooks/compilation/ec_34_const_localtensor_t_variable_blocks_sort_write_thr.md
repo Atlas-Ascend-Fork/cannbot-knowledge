@@ -18,7 +18,7 @@ aliases: ["EC-34"]
 > 原 OKF v1 卡号：**EC-34**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - Compile error no matching function for call to 'Sort' ... 1st argument ('const LocalTensor<float>') would lose const qualifier when the caller declared destinat
+> - Compile error no matching function for call to 'Sort' ... 1st argument ('const LocalTensor\<float>') would lose const qualifier when the caller declared destinat
 
 ## 适用场景
 

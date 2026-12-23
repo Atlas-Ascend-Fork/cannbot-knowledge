@@ -41,7 +41,7 @@ UB 内的数据重排/复制操作族，对应 Triton 的 `tl.broadcast`、`tl.t
 
 ## vpad（填充）
 
-`pad_value` + `low`/`high`（Variadic<Index>）与 `static_low`/`static_high`（DenseI64ArrayAttr）指定各维两侧填充量；带 NoLibraryFunctionTrait（内联展开）。
+`pad_value` + `low`/`high`（Variadic\<Index>）与 `static_low`/`static_high`（DenseI64ArrayAttr）指定各维两侧填充量；带 NoLibraryFunctionTrait（内联展开）。
 
 ## vconcat（拼接）
 

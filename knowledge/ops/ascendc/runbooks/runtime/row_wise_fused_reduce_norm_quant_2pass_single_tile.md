@@ -62,7 +62,7 @@ DataCopy(gmY[row * D], out_int8, D);
 - Align32 D for kernel UB alignment
 - Broadcast scalar/short scale/offset to length D when reference uses per-tensor variant (single-code-path kernel)
 - Int8 offset → fp32 widen at pybind (OL-137) to avoid in-kernel Cast(fp32, int8)
-- Persistent TBuf<VECCALC> for `gamma`, `beta`, `scale`, `offset_f32` loaded once per kernel launch
+- Persistent TBuf\<VECCALC> for `gamma`, `beta`, `scale`, `offset_f32` loaded once per kernel launch
 - TQue<VECIN, depth=2> for `x` to pipeline Pass 1 / Pass 2 reloads (OL-63)
 
 **Evidence**:

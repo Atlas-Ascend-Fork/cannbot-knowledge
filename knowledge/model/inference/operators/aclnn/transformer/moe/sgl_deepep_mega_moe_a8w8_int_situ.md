@@ -781,7 +781,7 @@ SiTU sharedTmpBuffer从UB107616取得剩余88992B view，未截断顶部cache；
 | rank counter U | gm_store+DCCI、gm_signal_wait_eq、SyncAll | 分配到各SDKvec的peer | 同rank对端slot | WinD可见/尾区 | 每peer send后wait，count单调递增；无超时 |
 | rank counter M | 先全部send后wait，跳masked | 同上 | 同上 | 同上 | 与BF16 float翻转协议不同，无InitStatusTargetSum |
 | Unpermute | TQue、Vector barriers、MTE3 | 全V | Y | depth4 input/depth1out、F32acc | float gates、有效ERI按slot累加；q0tiling先除零 |
-| chunk复用 | 实际仅SyncAll<true> | 全AIV | next chunk | WinA/D/ERI | 注释SyncAll<false>未实际调用，不补造MIX屏障 |
+| chunk复用 | 实际仅SyncAll\<true> | 全AIV | next chunk | WinA/D/ERI | 注释SyncAll\<false>未实际调用，不补造MIX屏障 |
 
 #### 关键实现
 
@@ -793,12 +793,12 @@ SiTU sharedTmpBuffer从UB107616取得剩余88992B view，未截断顶部cache；
 | Kernel entry/router | arch22/mega_moe.cpp/mega_moe_arch22.h | MegaMoe<BF16,I8,BF16,false,false,true,false> | MIX1:2、L1K512/L0K128、C半精度、D1 I8 |
 | Device body/helper | arch22/mega_moe_kernel_a3.hpp | InitCombineMode/ProcessRecvRound/CombineV1/CombineV2 | MT阈值两body、轮表/flags/mask完整 |
 | 量化scatter | moe_permute_prologue.hpp | QuantizeToken/ScatterToken | BF16→I8，F32 scale尾、H+32写出 |
-| Cube specialization | block_mmad_preload_async_fixpipe_quant.hpp | FixpipeScaleHandler<true>/BlockMmadPreloadAsyncFixpipeImpl | scale2048B、I32acc→FP16 VDEQF16 |
+| Cube specialization | block_mmad_preload_async_fixpipe_quant.hpp | FixpipeScaleHandler\<true>/BlockMmadPreloadAsyncFixpipeImpl | scale2048B、I32acc→FP16 VDEQF16 |
 | activation | block_epilogue_pertoken_swiglu.hpp | quant operator/QuantizeAndCopyTile | rowabsmax、singleTile快路、二遍与scale双缓冲 |
 | CombineV1 | block_epilogue_pertoken_row.hpp | BlockEpilogue<PerTokenDequant<2>>::operator | 逐row FP16→F32*S2→BF16 |
 | CombineV2 | block_epilogue_pertoken_v2.hpp | PerTokenV2Impl<…,false,true> | scale cache、I64 GM offset、tile路由写回 |
 | 最终归并 | unpermute/mc2_mega_moe_moe_token_unpermute.h | KernelMoeTokenUnpermute<BF16,I32,float,true> | useAllVectorCore=true，FP32 weighted reduce |
-| 非数学资源/诊断 | hccl_shmem.hpp/mega_moe_exception_dump_policy.h | HcclShmem<false>/ExceptionDump<true> | KFC资源、INT64 barrier、WinIn前缀诊断，无额外kernel |
+| 非数学资源/诊断 | hccl_shmem.hpp/mega_moe_exception_dump_policy.h | HcclShmem\<false>/ExceptionDump\<true> | KFC资源、INT64 barrier、WinIn前缀诊断，无额外kernel |
 
 
 ## 算子特定优化

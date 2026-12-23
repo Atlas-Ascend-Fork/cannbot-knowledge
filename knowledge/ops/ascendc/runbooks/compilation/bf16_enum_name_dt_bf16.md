@@ -261,7 +261,7 @@ grep -rn "DT_BFLOAT16" op_api/ op_host/ op_graph/   # 应为空
 - 修复后（Transpose 算子 op_api 白名单，CANN 9.1.0）：全量编译 `[100%] Built target binary`，CPack 生成 custom_opp .run 包（来源平台：950 编译链；证据等级：tool_observed）。
 - 修复后（MlaProlog 算子 op_api，CANN 9.2.0 目录）：`[87%] Built target cust_opapi`，最终全量构建成功并打包（来源平台：950 编译链；证据等级：tool_observed）。
 - 修复后（去重算子迭代三，CANN 9.1.0）：`DT_FLOAT32 → DT_FLOAT` 与 ACL 侧枚举修复后 `Build completed successfully!`，产出 7 个 kernel 二进制对象（7 dtype × 2 inverse = 14 TilingKey 后缀 `_0/_256,...,_27/_283`）（来源平台：950；证据等级：tool_observed）。
-- 修复后（GQA 算子，CANN 9.1.0）：tiling_key.h/host/api/graph 三处批量替换后，后续三轮重建中 vector<ParamStruct> / DT_BFLOAT16 类错误不再出现（来源平台：950 编译链；证据等级：tool_observed）。
+- 修复后（GQA 算子，CANN 9.1.0）：tiling_key.h/host/api/graph 三处批量替换后，后续三轮重建中 vector\<ParamStruct> / DT_BFLOAT16 类错误不再出现（来源平台：950 编译链；证据等级：tool_observed）。
 - 修复后（MoE 重排算子，CANN 9.1.0）：五处替换（def/tiling_key/tiling switch/op_api/proto）完成后编译推进到下一阶段，最终 6 个 TilingKey 的 kernel 二进制与算子包编译成功（来源平台：950 编译链；证据等级：tool_observed）。
 
 ### 并入自 acl_bf16_enum_not_acl_bfloat16（ACL 层非 scoped 枚举、Mock 掩盖机制与枚举取值）

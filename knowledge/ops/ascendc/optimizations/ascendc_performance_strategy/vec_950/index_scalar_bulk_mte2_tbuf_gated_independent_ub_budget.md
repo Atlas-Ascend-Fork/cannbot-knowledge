@@ -161,7 +161,7 @@ platforms:
 
 三条因果各自独立验证：(1) 索引数组整块 MTE2 进 UB 常驻 TBuf 消除标量 GM 串行读（R1 热 case 1.11-1.34x）；(2) host 按 per-row traffic 阈值门控把固定开销主导的小流量 case 隔离在原始路径（R2 ORIG case 零回归）；(3) 索引 chunk 预算在主循环 ubFactorH 求解之后按 UB 实际剩余预算独立求解，主循环 tile 不收缩。关键补充因果（本轮发现）：idxChunkRows 若不封顶每核行数，kernel 整 chunk 循环一次都不进，全部行落入尾块 ORIG 回退，BULK 路径等效关闭且无任何报错——必须 min(chunk, numRowsPerCore) + FloorAlign(8) 封顶；用'故意污染 UB 读值后精度仍 20/20 通过'的探针证明了分支未执行。host 剩余预算必须按 kernel 实际 InitBuffer 占用计算（5*CeilAlign(ubFactorH*typeSize,32)+CeilAlign(ubFactorH*4,32)），不能用 NUM_PEAK_BUFFERS*max(dtype,4)*ubFactorH 保守估计——后者在 fp32 下恰好占满 UB，门控永不触发。
 
-实现机制：host tiling：TilingData 新增 useBulkIdxPath(uint8)/idxChunkRows(uint32)；R*K >= 4096 进入求解；ubFactorH 公式逐字节不变；idxBudgetBytes = ubSize - kernel 实际 InitBuffer 占用 - 5*32 余量；idxChunkRows = FloorAlign(min(FloorDiv(idxBudget, idxRowBytes), numRowsPerCore), 8)；求解为 0 时回退 ORIG。kernel：useBulkIdxPath=1 时 estdrBuf_/efsrBuf_/scalesBuf_（TBuf<VECCALC>，仅启用且对应 flag 时分配）LoadIndexChunk 每 chunk 3 条 DataCopyPad + 一次 SetFlag/WaitFlag<MTE2_S>(EVENT_ID7) 同步，无 TQue 逐 chunk 队列操作；estdr by-column 2D 拷贝 {blockCount=K, blockLen=rows*4, dstStride=0} / by-row 1D；scales 混合 dtype 分视图拷贝后 LoadScaleFromUb 转 fp32（bf16 位级转换）；尾块逐行回退 ORIG GM 路径；useBulkIdxPath=0 走 baseline 原始循环；workspace/blockDim/H tiling 公式/tiling key 均不改动。
+实现机制：host tiling：TilingData 新增 useBulkIdxPath(uint8)/idxChunkRows(uint32)；R*K >= 4096 进入求解；ubFactorH 公式逐字节不变；idxBudgetBytes = ubSize - kernel 实际 InitBuffer 占用 - 5*32 余量；idxChunkRows = FloorAlign(min(FloorDiv(idxBudget, idxRowBytes), numRowsPerCore), 8)；求解为 0 时回退 ORIG。kernel：useBulkIdxPath=1 时 estdrBuf_/efsrBuf_/scalesBuf_（TBuf\<VECCALC>，仅启用且对应 flag 时分配）LoadIndexChunk 每 chunk 3 条 DataCopyPad + 一次 SetFlag/WaitFlag<MTE2_S>(EVENT_ID7) 同步，无 TQue 逐 chunk 队列操作；estdr by-column 2D 拷贝 {blockCount=K, blockLen=rows*4, dstStride=0} / by-row 1D；scales 混合 dtype 分视图拷贝后 LoadScaleFromUb 转 fp32（bf16 位级转换）；尾块逐行回退 ORIG GM 路径；useBulkIdxPath=0 走 baseline 原始循环；workspace/blockDim/H tiling 公式/tiling key 均不改动。
 
 ## 2. 性能问题模式
 
@@ -208,7 +208,7 @@ platforms:
 1. tiling struct 新增 useBulkIdxPath/idxChunkRows 字段，R*K 阈值门控，ORIG 分支 tiling 输出与 baseline 完全一致
 2. ubFactorH 求解保持不变；idxBudgetBytes 按 kernel 实际 InitBuffer 占用（DT 槽 + 累加器 CeilAlign 32）计算剩余，勿用保守峰值预算
 3. idxChunkRows = FloorAlign(min(FloorDiv(idxBudget, idxRowBytes), numRowsPerCore), 8)；为 0 时回退 ORIG
-4. kernel 新增 TBuf<VECCALC> 索引缓冲（仅 BULK 启用且对应 flag 时 InitBuffer），LoadIndexChunk 每 chunk 3 条 DataCopyPad + 一次 SetFlag/WaitFlag<MTE2_S> 同步，禁止 TQue 逐 chunk Alloc/EnQue/DeQue/Free
+4. kernel 新增 TBuf\<VECCALC> 索引缓冲（仅 BULK 启用且对应 flag 时 InitBuffer），LoadIndexChunk 每 chunk 3 条 DataCopyPad + 一次 SetFlag/WaitFlag<MTE2_S> 同步，禁止 TQue 逐 chunk Alloc/EnQue/DeQue/Free
 5. PrefetchRowScalarsUb 从 UB 读行标量，drop sentinel/eid OOB/scales 缺席语义与 GM 版逐条一致；尾块逐行回退 ORIG
 6. 用'污染 UB 读值后精度仍通过'探针验证 BULK 分支确实执行（比读 profiling 更决定性），验证后移除探针
 7. 分路径核对性能：BULK case 恢复既有批量实现收益（相对上轮不劣化），ORIG case 回 baseline±噪声，全 case >= 0.95

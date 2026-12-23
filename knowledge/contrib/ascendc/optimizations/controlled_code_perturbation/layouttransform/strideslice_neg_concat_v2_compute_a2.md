@@ -242,7 +242,7 @@ Moving Duplicate() vector initialization from Compute() to Process() -> reduces 
 - Move Duplicate() calls for constant vector initialization from Compute() method to Process() method in op_kernel/strideslice_neg_concat_v2.cpp
 - Initialize constant vectors once before the tile processing loop, not inside Compute()
 - Use TBuf buffers allocated in Init() to store pre-initialized constant vectors
-- Access pre-initialized vectors via mulVecBuf.Get<T>() in Compute() without re-initialization
+- Access pre-initialized vectors via mulVecBuf.Get\<T>() in Compute() without re-initialization
 - Apply to similar patterns where constant vectors are used with Mul, Add, Sub operations
 
 ## 检索线索

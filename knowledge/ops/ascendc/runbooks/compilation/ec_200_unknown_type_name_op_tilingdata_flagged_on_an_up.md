@@ -11,7 +11,7 @@ platforms: ["310p"]
 aliases: ["EC-200"]
 ---
 
-# unknown type name '<Op>TilingData' flagged on an upstream op_kernel/.h line means the tiling struct is defined
+# unknown type name '\<Op>TilingData' flagged on an upstream op_kernel/.h line means the tiling struct is defined
 
 **EC-200** — `unknown type name '<Op>TilingData'` flagged on an upstream `op_kernel/*.h` line means the tiling struct is **defined too late** (in the .cpp, after the include). When wrapping 220x headers that reference it (Mode-B / port_a3 authoring), the struct must be VISIBLE (fully defined) at the include site — a forward-decl is insufficient. Fix: lift the struct into its own `<op>_tiling.h` `#include`d BEFORE the upstream header. Orthogonal to OL-77 (GM read) / OL-178 (layout) / EC-40 (POD size) — this is the include-ORDER rule. moe_init_routing_v2 2026-08-10.
 
@@ -39,7 +39,7 @@ aliases: ["EC-200"]
 
 **孪生卡 ec-268 合并的独有内容**（ec-268-op-tilingdata-must-be-defined-before-any-header.md 已删除）：
 
-> error: unknown type name 'MoeInitRoutingV2TilingData' // (or '<Op>TilingData')
+> error: unknown type name 'MoeInitRoutingV2TilingData' // (or '\<Op>TilingData')
 
 > #include "moe_init_routing_v2_tiling.h" // before 220x headers
 

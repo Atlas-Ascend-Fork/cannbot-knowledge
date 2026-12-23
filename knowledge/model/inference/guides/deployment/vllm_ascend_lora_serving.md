@@ -136,7 +136,7 @@ expand按8192权重元素、4096输出元素分片，64个FP32元素一repeat；
 
 四kernel按 ceil(batchSize/numTokensPerCore) 启核，单核处理连续token并截到batch；numTokensPerCore必须为正，不能以Device实现没有报错证明该值已验证。索引小于0直接continue，不写shrink/expand结果，也不把yIn复制到独立yOut。因此无LoRA行需要调用者预初始化/保留输出，若改成不同输出buffer不能假定负索引行自动正确。
 
-launcher只处理AscendType::FP16/BF16，BF16有 __CCE_AICORE__>=220 编译条件；enum中存在FP32不等于launcher支持FP32，其他type直接return。共同utils的AccType<half>=half也不改变这四kernel显式的FP32累加。RoundUp模板要求有效正roundVal，local_mem_copy按256字节repeat及tail复制；它们是工具语义，不是独立的新硬件支持或速度保证。
+launcher只处理AscendType::FP16/BF16，BF16有 __CCE_AICORE__>=220 编译条件；enum中存在FP32不等于launcher支持FP32，其他type直接return。共同utils的AccType\<half>=half也不改变这四kernel显式的FP32累加。RoundUp模板要求有效正roundVal，local_mem_copy按256字节repeat及tail复制；它们是工具语义，不是独立的新硬件支持或速度保证。
 
 Agent验证时保存实际dtype、rank、hidden维度、slice/full输出stride、indices/seqLen和token分片，覆盖无LoRA、不同请求共batch、tile边界/尾片、别名与独立输出buffer，再对照参考线性计算和真实服务。不能只比较有LoRA行或只看kernel launch返回就报告完整适配通过。
 

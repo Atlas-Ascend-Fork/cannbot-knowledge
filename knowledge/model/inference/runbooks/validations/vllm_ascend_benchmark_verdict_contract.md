@@ -170,6 +170,6 @@ validate_acceptance_rates 要求非空基线，实际列表长度至少为基线
 
 环境过滤只排固定基础设施/端口键，不是完整敏感信息清洗；format_server_cmd按SENSITIVE_ENV_TOKENS对TOKEN/SECRET/PASSWORD/ACCESS_KEY键遮盖，也不覆盖全部继承环境。vllm_ascend_version写入VLLM_ASCEND_REF标签，不是自动读取真实源码SHA。外部rank日志追加写入，首行可能属于旧实验；不要把报告字段或某条命令文本当作不可变run身份。按run隔离日志，另保留配置/源码/镜像与实际安装SHA、全部rank映射及必要环境证据。
 
-JSON写到/root/.cache/benchmark_results/<job>/<job>.json，BENCHMARK_JOB_NAME固定job名可被后续运行覆盖；内部job为空时路径/文件名还可能不带可识别任务名，外部有test_name回退。postprocess在写JSON之后调用，故已有文件不证明后处理、benchmark、服务清理或整个pytest成功。工作流的成功good_table、JSON存在、归档上传与任务达标分别报告；具体部署、节点日志和AOP返回边界见[多节点测试合同](../../guides/bringup/vllm_ascend_multi_node_test_contract.md)。
+JSON写到/root/.cache/benchmark_results/\<job>/\<job>.json，BENCHMARK_JOB_NAME固定job名可被后续运行覆盖；内部job为空时路径/文件名还可能不带可识别任务名，外部有test_name回退。postprocess在写JSON之后调用，故已有文件不证明后处理、benchmark、服务清理或整个pytest成功。工作流的成功good_table、JSON存在、归档上传与任务达标分别报告；具体部署、节点日志和AOP返回边界见[多节点测试合同](../../guides/bringup/vllm_ascend_multi_node_test_contract.md)。
 
 本节仍为固定提交的源码静态结论，保留原主来源、生命周期和空平台范围；未运行上游测试、服务、二分、上传或NPU/Agent A/B。

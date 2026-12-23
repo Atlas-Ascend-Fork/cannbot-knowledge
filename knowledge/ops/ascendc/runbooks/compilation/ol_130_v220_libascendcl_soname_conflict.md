@@ -18,7 +18,7 @@ aliases: ["OL-130"]
 > 原 OKF v1 卡号：**OL-130**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - double free or corruption (!prev) on process exit; runtime segfault (exit 139) on kernel launch; TQue<VECOUT> crash with error 507035 — all on the A3 npu-a3 container
+> - double free or corruption (!prev) on process exit; runtime segfault (exit 139) on kernel launch; TQue\<VECOUT> crash with error 507035 — all on the A3 npu-a3 container
 
 ## 现象 / 触发
 On the A3 `npu-a3` container, kernels fail at launch in ways that look unrelated to the kernel algorithm (observed across the DS batch 2026-05-02):

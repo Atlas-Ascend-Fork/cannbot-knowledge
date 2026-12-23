@@ -20,7 +20,7 @@ platforms: []
 
 # 转置、寄存器循环与 Scatter 累加
 
-AdaptivePoolGrad的16×8 FP32、16×16低精度及8×16辅助转置使用TransDataTo5HD地址表，每条源/目的地址按实际物理stride，repeatTimes与完整tile形状适配。源模板T却固定调用TransDataTo5HD<float>只在对应实例合法；小于基本矩形或尾部需padding/独立处理，src/dst重叠和未初始化repeat字段不可忽略。
+AdaptivePoolGrad的16×8 FP32、16×16低精度及8×16辅助转置使用TransDataTo5HD地址表，每条源/目的地址按实际物理stride，repeatTimes与完整tile形状适配。源模板T却固定调用TransDataTo5HD\<float>只在对应实例合法；小于基本矩形或尾部需padding/独立处理，src/dst重叠和未初始化repeat字段不可忽略。
 
 Gather非尾轴可Transpose→Gather→ReTranspose改变访问，需额外缓冲/workspace及完成协议，两次转置成本计入收益。LayerNorm短行转置可让多行并行归约采用有利lane布局，原始按行连续的row-major输入并非天然跨步；不能照来源宣称所有LayerNorm行数据不连续。Reshape不自动完成物理转置。
 

@@ -162,7 +162,7 @@ fallback 声明：该路线的代价是属性值不再直接参与校验，正�
 
 来源说明：两个独立算子工程的 op_api 编译闭环（ascend950，CANN 9.1.0，x86_64 交叉编译）。
 
-- 工程一修复前：`error: 'const aclIntArray' ... has no member named 'At'`（aclnn_<op>.cpp 150/152/157/160 行共 9 处）（来源平台：950；证据等级：tool_observed）。
+- 工程一修复前：`error: 'const aclIntArray' ... has no member named 'At'`（aclnn_\<op>.cpp 150/152/157/160 行共 9 处）（来源平台：950；证据等级：tool_observed）。
 - 工程一修复后：下标访问替换后 op_api 编译单元通过，后续报错全部转移至 op_kernel 侧（其他根因）；全量回归 `build.sh --soc=ascend950 -j8` 生成 custom_opp_ubuntu_x86_64.run 与 3 个 kernel .o（来源平台：950；证据等级：tool_observed）。
 - 工程二（fallback 路线）修复前：L0 层 `outShape.SetDim(i, filterSize->At(i))` 报同款 `has no member named 'At'`（来源平台：950 交叉编译；证据等级：tool_observed）。
 - 工程二（fallback 路线）：头文件检索覆盖 acl_meta.h/common_types.h/op_arg_def.h/aicpu_task.h 及 lib64 符号表；L0/L2 按规避方案重写后 cust_opapi 编译通过，`has no member named 'At'` 消失，最终 build.sh 完整编译通过并产出算子包（来源平台：950 交叉编译；证据等级：tool_observed）。

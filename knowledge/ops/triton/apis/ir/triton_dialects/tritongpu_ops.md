@@ -113,4 +113,4 @@ ttg.local_store %tensor, %buf : tensor<128xf32, #blocked> -> !ttg.memdesc<128xf3
 
 官方源码参考（链接已锁定 2026-08-17 上游 HEAD；行号锚点继承自源文档，上游演进后可能漂移）：
 
-- [TritonGPUOps.td](https://gitcode.com/Ascend/AscendNPU-IR/tree/d2a6661365ef65ca738cb66299449b2740c857eb/triton/include/triton/Dialect/TritonGPU/IR/TritonGPUOps.td)
+- [TritonGPUOps.td](https://gitcode.com/Ascend/AscendNPU-IR/blob/d2a6661365ef65ca738cb66299449b2740c857eb/bishengir/triton/include/triton/Dialect/TritonGPU/IR/TritonGPUOps.td)

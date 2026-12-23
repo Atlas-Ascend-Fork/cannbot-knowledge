@@ -97,7 +97,7 @@ cann_versions:
 | 实际入口 | `torch.ops.npu.catlass_matmul_basic(a,b,out,format_mode=None)`，caller输出、返回空；独立Direct Invoke |
 | 计算语义 | C[M,N]=A[M,K]×B[K,N]，不加旧C、无bias/activation/scale |
 | 输入输出 | 三Tensor同FP16/BF16/FP32，Device紧密RowMajor；Host只支持ND |
-| 执行类型 | 单entry的AIC_CUBE计算；BasicMatmul<AIV>为空，不虚构Vector epilogue；launch封装比例依赖匹配codegen元数据 |
+| 执行类型 | 单entry的AIC_CUBE计算；BasicMatmul\<AIV>为空，不虚构Vector epilogue；launch封装比例依赖匹配codegen元数据 |
 | Kernel 路线 | R-001 FP16、R-002 BF16、R-003 FP32；无NZ或不同数学fallback |
 | 核心资源 | AtlasA2资源对象整层申请L1 512KiB/L0A64KiB/L0B64KiB/L0C128KiB/UB192KiB/BT1KiB/FIX7KiB；实际mainloop子区见后文 |
 | 来源闭包 | direct_implementation_closed：SGL Host/POD/entry、gitlink精确70eda CATLASS当前实例、copy/mainloop/Mmad/Fixpipe、构建闭合 |
@@ -153,8 +153,8 @@ flowchart LR
 | 节点/边 | producer/consumer | extent与ordering | owner/失败传播 |
 |---|---|---|---|
 | 参数前处理 | Host→entry | 32B POD，生成ACLRT五GM地址A/B/C/workspace/tiling | Host局部Tensor，current-device异步复制；不是核心算子节点 |
-| 唯一核心节点 | ACLRT→BasicMatmul::operator()<AIC> | G blocks，循环步长GetBlockNum，内部显式pipe事件/UnitFlag | callerGM；helper忽略ACLRT返回并固定0，不等于设备完成 |
-| AIV分支 | 同entry→operator()<AIV> | 空body，无UB epilogue数据流 | 不补造AIC/AIV workspace交接 |
+| 唯一核心节点 | ACLRT→BasicMatmul::operator()\<AIC> | G blocks，循环步长GetBlockNum，内部显式pipe事件/UnitFlag | callerGM；helper忽略ACLRT返回并固定0，不等于设备完成 |
+| AIV分支 | 同entry→operator()\<AIV> | 空body，无UB epilogue数据流 | 不补造AIC/AIV workspace交接 |
 | workspace | Host1byte→形参 | Device未读 | 不需要UserWorkspace offset或系统16MiB切片 |
 
 实际AIC/AIV封装与block调度限制由匹配codegen/Runtime决定；源码G来自AIV查询，不把它改写成已按AIC数限界，也不臆测该差异必然启动失败。
@@ -218,7 +218,7 @@ entry BF16→case2；else FP16→case1；else FP32→case3；else return
 
 | Route | Key/selector | Host/Tiling producer | POD/参数 | Kernel entry/router | Kernel body/直接依赖 | 构建接线 |
 |---|---|---|---|---|---|---|
-| R-001 | FP16 1 | SGL Host/get_tiling | 五字段32B | SGL catlass_matmul_basic case1 | CATLASS70eda BasicMatmul、Pingpong<true>、half copy/MM/Fixpipe | 独立catlass_workspace_kernel+gitlink70eda |
+| R-001 | FP16 1 | SGL Host/get_tiling | 五字段32B | SGL catlass_matmul_basic case1 | CATLASS70eda BasicMatmul、Pingpong\<true>、half copy/MM/Fixpipe | 独立catlass_workspace_kernel+gitlink70eda |
 | R-002 | BF16 0 | 同Host | 同POD | case2 | BF16实际specialization与F322BF16 | 同target |
 | R-003 | FP32 2 | 同Host | 同POD | case3 | float LoadData3D、Mmad、NoQuant Fixpipe | 同target，无950实现替换 |
 
@@ -240,7 +240,7 @@ mainloop事件：L1 A槽0/1、B槽2/3用MTE1_MTE2保护复用，MTE2_MTE1保护�
 |---|---|---|---|---|
 | Host | SGL catlass_matmul_basic.cpp | catlass_matmul_basic | 三Tensor同half且ND、K匹配 | get_tiling dtype code |
 | entry | SGL catlass_matmul_basic_kernel.cpp | BlockMmad_case1 | dtype分支，L1(128,256,256)/L0(128,256,64) | BasicMatmul |
-| library | CATLASS basic_matmul.hpp / block_mmad_pingpong.hpp | AIC operator / Pingpong<true> | AtlasA2、STAGES2、void epilogue、RowMajor A/B/C | 当前half copy/Mmad/F322F16 |
+| library | CATLASS basic_matmul.hpp / block_mmad_pingpong.hpp | AIC operator / Pingpong\<true> | AtlasA2、STAGES2、void epilogue、RowMajor A/B/C | 当前half copy/Mmad/F322F16 |
 
 #### Device 数据流
 
@@ -373,7 +373,7 @@ Resource另声明UB196608/BT1024/FIX7168B，不当有效Vector数据
 |---|---|---|---|---|
 | Host | SGL catlass_matmul_basic.cpp | catlass_matmul_basic | 三Tensor同__bf16且ND、K匹配 | get_tiling dtype code |
 | entry | SGL catlass_matmul_basic_kernel.cpp | BlockMmad_case2 | dtype分支，L1(128,256,256)/L0(128,256,64) | BasicMatmul |
-| library | CATLASS basic_matmul.hpp / block_mmad_pingpong.hpp | AIC operator / Pingpong<true> | AtlasA2、STAGES2、void epilogue、RowMajor A/B/C | 当前__bf16 copy/Mmad/F322BF16 |
+| library | CATLASS basic_matmul.hpp / block_mmad_pingpong.hpp | AIC operator / Pingpong\<true> | AtlasA2、STAGES2、void epilogue、RowMajor A/B/C | 当前__bf16 copy/Mmad/F322BF16 |
 
 #### Device 数据流
 
@@ -506,7 +506,7 @@ Resource另声明UB196608/BT1024/FIX7168B，不当有效Vector数据
 |---|---|---|---|---|
 | Host | SGL catlass_matmul_basic.cpp | catlass_matmul_basic | 三Tensor同float且ND、K匹配 | get_tiling dtype code |
 | entry | SGL catlass_matmul_basic_kernel.cpp | BlockMmad_case3 | dtype分支，L1(128,128,256)/L0(128,128,64) | BasicMatmul |
-| library | CATLASS basic_matmul.hpp / block_mmad_pingpong.hpp | AIC operator / Pingpong<true> | AtlasA2、STAGES2、void epilogue、RowMajor A/B/C | 当前float copy/Mmad/NoQuant |
+| library | CATLASS basic_matmul.hpp / block_mmad_pingpong.hpp | AIC operator / Pingpong\<true> | AtlasA2、STAGES2、void epilogue、RowMajor A/B/C | 当前float copy/Mmad/NoQuant |
 
 #### Device 数据流
 
@@ -680,7 +680,7 @@ Resource另声明UB196608/BT1024/FIX7168B，不当有效Vector数据
 
 #### 触发与源码依据
 
-- 适用固定DispatchPolicy<true>，所有实际Mmad与Fixpipe同步启用。
+- 适用固定DispatchPolicy\<true>，所有实际Mmad与Fixpipe同步启用。
 - Golden来源：[最后分片切换unitFlag](https://gitcode.com/cann/catlass/blob/70eda02b1271ff0e8c47db94469fae576feba97b/include/catlass/gemm/block/block_mmad_pingpong.hpp#L291-L304)。
 
 **官方源码（固定Commit连续逐字摘录）**：

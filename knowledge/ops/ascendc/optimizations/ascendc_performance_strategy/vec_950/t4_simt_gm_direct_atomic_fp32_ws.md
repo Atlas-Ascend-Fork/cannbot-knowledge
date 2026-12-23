@@ -124,7 +124,7 @@ platforms:
 
 当每个更新映射到 GM 地址且可建立每核输出切片所有权时，SIMT grid 可直接对 GM 发 scatter-add（并行发射、仅同址冲突硬件串行），替代长标量依赖链；fp32 中间累加 + 单次回写匹配 golden 精度。
 
-实现机制：UnsortedSegmentSumT2NSimtGmAtomic：stage0 清零每核私有 fp32 ws 切片；stage1 asc_vf_call<UssGmScatterAtomicFp32> SIMT grid-stride 读 segmentIdsGm_/dataGm_（__gm__），SimtToFloat，asc_atomic_add(&wsPartialGm_[sid], f)（asc_dcci_entire 前置防 stale cache），asc_threadfence + PipeBarrier<PIPE_ALL> + SyncAll；stage2 复用 T4 跨核向量归约 + 单次 RNE 回写 y。运行时门控 featureLen==1 && isFp32Acc && numSegments>1 && N/numSegments>=5。
+实现机制：UnsortedSegmentSumT2NSimtGmAtomic：stage0 清零每核私有 fp32 ws 切片；stage1 asc_vf_call\<UssGmScatterAtomicFp32> SIMT grid-stride 读 segmentIdsGm_/dataGm_（__gm__），SimtToFloat，asc_atomic_add(&wsPartialGm_[sid], f)（asc_dcci_entire 前置防 stale cache），asc_threadfence + PipeBarrier<PIPE_ALL> + SyncAll；stage2 复用 T4 跨核向量归约 + 单次 RNE 回写 y。运行时门控 featureLen==1 && isFp32Acc && numSegments>1 && N/numSegments>=5。
 
 ## 2. 性能问题模式
 

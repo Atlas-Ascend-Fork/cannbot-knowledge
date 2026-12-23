@@ -196,12 +196,12 @@ G不成立走SingleRows：rowCount=B*I*J，按row=coreIdx;row<rowCount;row+=used
 
 | 顺序 | Route | Key/模板 | 精确选择条件与优先级 | 不适用去向 |
 |---:|---|---|---|---|
-| 1 | R-001 float GroupedRows | key0 / KdaLayoutSwap12Kernel<float> | OpDef合法float；Host key0；Device G=true | 同模板G=false进入R-002 |
-| 2 | R-002 float SingleRows | key0 / KdaLayoutSwap12Kernel<float> | key0且G=false | 当前dtype不匹配由Host选择key1/2；不是R-001失败后再次launch |
+| 1 | R-001 float GroupedRows | key0 / KdaLayoutSwap12Kernel\<float> | OpDef合法float；Host key0；Device G=true | 同模板G=false进入R-002 |
+| 2 | R-002 float SingleRows | key0 / KdaLayoutSwap12Kernel\<float> | key0且G=false | 当前dtype不匹配由Host选择key1/2；不是R-001失败后再次launch |
 | 3 | R-003 BF16 GroupedRows | key1 / KdaLayoutSwap12Kernel<bfloat16_t> | 合法BF16；Host key1；G=true | G=false进入R-004 |
 | 4 | R-004 BF16 SingleRows | key1 / KdaLayoutSwap12Kernel<bfloat16_t> | key1且G=false | 其它dtype由Host路由 |
-| 5 | R-005 half GroupedRows | key2 / KdaLayoutSwap12Kernel<half> | 合法float16；Host else key2；G=true | G=false进入R-006 |
-| 6 | R-006 half SingleRows | key2 / KdaLayoutSwap12Kernel<half> | key2且G=false | 未知Device key没有匹配分支，不是自动half fallback |
+| 5 | R-005 half GroupedRows | key2 / KdaLayoutSwap12Kernel\<half> | 合法float16；Host else key2；G=true | G=false进入R-006 |
+| 6 | R-006 half SingleRows | key2 / KdaLayoutSwap12Kernel\<half> | key2且G=false | 未知Device key没有匹配分支，不是自动half fallback |
 
 ```text
 公开API/OpDef有效域
@@ -218,11 +218,11 @@ G不成立走SingleRows：rowCount=B*I*J，按row=coreIdx;row<rowCount;row+=used
 
 | Route | key/selector | dtype/shape/platform 完整命中条件 | 执行拓扑与 Kernel 节点 | 实际模板/body | 内存与同步特征 | tail/fallback |
 |---|---|---|---|---|---|---|
-| R-001 | key0,G | A2/A3；float、rank≥3公开合同；G | 单AIV N1 | KdaLayoutSwap12Kernel<float>/ProcessGroupedRows | 32768B一个TBuf，MTE2_MTE3 event0、MTE3_MTE2 event1 | 最后I组rows=min(R,I-firstStart)；G否走R-002 |
+| R-001 | key0,G | A2/A3；float、rank≥3公开合同；G | 单AIV N1 | KdaLayoutSwap12Kernel\<float>/ProcessGroupedRows | 32768B一个TBuf，MTE2_MTE3 event0、MTE3_MTE2 event1 | 最后I组rows=min(R,I-firstStart)；G否走R-002 |
 | R-002 | key0,!G | float、同公开合同；非G | 单AIV N1 | 同float模板/ProcessSingleRows | 32768B固定；逐8192元素tile复用 | 不对齐tile用Pad字节数；无数据类型转换 |
 | R-003 | key1,G | BF16、公开合同；G | 单AIV N1 | KdaLayoutSwap12Kernel<bfloat16_t>/Grouped | 16384B，两个MTE事件，无Vector算术 | 组尾缩行，无额外GM中间片 |
 | R-004 | key1,!G | BF16、公开合同；非G | 单AIV N1 | 同BF16模板/Single | 16384B；每tile输入输出串行 | D8193时末1元素2B Pad |
-| R-005 | key2,G | half、公开合同；G | 单AIV N1 | KdaLayoutSwap12Kernel<half>/Grouped | 16384B；32B块stride与紧凑UB | 不能从Host else推导其它dtype支持 |
+| R-005 | key2,G | half、公开合同；G | 单AIV N1 | KdaLayoutSwap12Kernel\<half>/Grouped | 16384B；32B块stride与紧凑UB | 不能从Host else推导其它dtype支持 |
 | R-006 | key2,!G | half、公开合同；非G | 单AIV N1 | 同half模板/Single | 16384B；逐tile回收 | 不对齐、D大或stride大触发；非法域未保护 |
 
 ### 隐藏性能 Guard
@@ -253,12 +253,12 @@ KdaLayoutSwap12TilingData由Host宏字段保存并在Device GET_TILING_DATA解�
 
 | Route | Key/selector | Host/Tiling producer | POD/参数 | Kernel entry/router 节点 | Kernel body/直接依赖 | 构建接线 |
 |---|---|---|---|---|---|---|
-| R-001 | key0,G=true | op_host/kda_layout_swap12_tiling.cpp::Tiling4KdaLayoutSwap12 | 六字段48B wire、同blockDim/lib槽 | entry→KdaLayoutSwap12Kernel<float>::Init/Process | CanUseGroupedCopy→GroupRows/ProcessGroupedRows/CopySwappedRows；外部kernel_operator.h为SDK边界 | OpDef A2/A3、op_host CMake auto-sync off、SOC列表与实际op target |
-| R-002 | key0,G=false | op_host/kda_layout_swap12_tiling.cpp::Tiling4KdaLayoutSwap12 | 六字段48B wire、同blockDim/lib槽 | entry→KdaLayoutSwap12Kernel<float>::Init/Process | CanUseGroupedCopy→ProcessSingleRows/CopySwappedRow/CopyTile；外部kernel_operator.h为SDK边界 | OpDef A2/A3、op_host CMake auto-sync off、SOC列表与实际op target |
+| R-001 | key0,G=true | op_host/kda_layout_swap12_tiling.cpp::Tiling4KdaLayoutSwap12 | 六字段48B wire、同blockDim/lib槽 | entry→KdaLayoutSwap12Kernel\<float>::Init/Process | CanUseGroupedCopy→GroupRows/ProcessGroupedRows/CopySwappedRows；外部kernel_operator.h为SDK边界 | OpDef A2/A3、op_host CMake auto-sync off、SOC列表与实际op target |
+| R-002 | key0,G=false | op_host/kda_layout_swap12_tiling.cpp::Tiling4KdaLayoutSwap12 | 六字段48B wire、同blockDim/lib槽 | entry→KdaLayoutSwap12Kernel\<float>::Init/Process | CanUseGroupedCopy→ProcessSingleRows/CopySwappedRow/CopyTile；外部kernel_operator.h为SDK边界 | OpDef A2/A3、op_host CMake auto-sync off、SOC列表与实际op target |
 | R-003 | key1,G=true | op_host/kda_layout_swap12_tiling.cpp::Tiling4KdaLayoutSwap12 | 六字段48B wire、同blockDim/lib槽 | entry→KdaLayoutSwap12Kernel<bfloat16_t>::Init/Process | CanUseGroupedCopy→GroupRows/ProcessGroupedRows/CopySwappedRows；外部kernel_operator.h为SDK边界 | OpDef A2/A3、op_host CMake auto-sync off、SOC列表与实际op target |
 | R-004 | key1,G=false | op_host/kda_layout_swap12_tiling.cpp::Tiling4KdaLayoutSwap12 | 六字段48B wire、同blockDim/lib槽 | entry→KdaLayoutSwap12Kernel<bfloat16_t>::Init/Process | CanUseGroupedCopy→ProcessSingleRows/CopySwappedRow/CopyTile；外部kernel_operator.h为SDK边界 | OpDef A2/A3、op_host CMake auto-sync off、SOC列表与实际op target |
-| R-005 | key2,G=true | op_host/kda_layout_swap12_tiling.cpp::Tiling4KdaLayoutSwap12 | 六字段48B wire、同blockDim/lib槽 | entry→KdaLayoutSwap12Kernel<half>::Init/Process | CanUseGroupedCopy→GroupRows/ProcessGroupedRows/CopySwappedRows；外部kernel_operator.h为SDK边界 | OpDef A2/A3、op_host CMake auto-sync off、SOC列表与实际op target |
-| R-006 | key2,G=false | op_host/kda_layout_swap12_tiling.cpp::Tiling4KdaLayoutSwap12 | 六字段48B wire、同blockDim/lib槽 | entry→KdaLayoutSwap12Kernel<half>::Init/Process | CanUseGroupedCopy→ProcessSingleRows/CopySwappedRow/CopyTile；外部kernel_operator.h为SDK边界 | OpDef A2/A3、op_host CMake auto-sync off、SOC列表与实际op target |
+| R-005 | key2,G=true | op_host/kda_layout_swap12_tiling.cpp::Tiling4KdaLayoutSwap12 | 六字段48B wire、同blockDim/lib槽 | entry→KdaLayoutSwap12Kernel\<half>::Init/Process | CanUseGroupedCopy→GroupRows/ProcessGroupedRows/CopySwappedRows；外部kernel_operator.h为SDK边界 | OpDef A2/A3、op_host CMake auto-sync off、SOC列表与实际op target |
+| R-006 | key2,G=false | op_host/kda_layout_swap12_tiling.cpp::Tiling4KdaLayoutSwap12 | 六字段48B wire、同blockDim/lib槽 | entry→KdaLayoutSwap12Kernel\<half>::Init/Process | CanUseGroupedCopy→ProcessSingleRows/CopySwappedRow/CopyTile；外部kernel_operator.h为SDK边界 | OpDef A2/A3、op_host CMake auto-sync off、SOC列表与实际op target |
 
 ## Kernel 实现
 
@@ -266,7 +266,7 @@ KdaLayoutSwap12TilingData由Host宏字段保存并在Device GET_TILING_DATA解�
 
 活动op_kernel/kda_layout_swap12.cpp自包含模板类与entry，只include外部kernel_operator.h，没有隐藏同名大头body或父类算法。entry参数顺序为x、dependency、y、workspace、tiling；忽略dependency/workspace，解析POD、构造TPipe，再按TILING_KEY_IS(0/1/2)建立float/BF16/half实例，均声明KERNEL_TYPE_AIV_ONLY。OpDef中的AiCore不是Cube证据。
 
-Init将x/y绑定为GlobalTensor<T>，将B/I/J/D/usedCore从int64转uint64，InitBuffer(copyBuf_,8192*sizeof(T))。Process先做运行时G判断，true执行Grouped并return，false执行Single；两个分支不是两次kernel launch。每core只持有自己的一个TBuf，Get<T>()从本地offset0复用，不共享跨核UB。
+Init将x/y绑定为GlobalTensor\<T>，将B/I/J/D/usedCore从int64转uint64，InitBuffer(copyBuf_,8192*sizeof(T))。Process先做运行时G判断，true执行Grouped并return，false执行Single；两个分支不是两次kernel launch。每core只持有自己的一个TBuf，Get\<T>()从本地offset0复用，不共享跨核UB。
 
 无Vector数学、mask/repeat算术、Cast、累加、atomic或TQue；对应资源为N/A。实际网络是MTE2把GM拷到copyBuf_，event0使MTE3可消费，MTE3写y，event1使MTE2可覆盖。没有PIPE_V或可推导的double buffer/计算通信交叠；CMake显式--cce-auto-sync=off，因此不可删除已有手动SetFlag/WaitFlag并假设编译器会补回。
 
@@ -280,7 +280,7 @@ Init将x/y绑定为GlobalTensor<T>，将B/I/J/D/usedCore从int64转uint64，Init
 |---|---|---|---|---|
 | 公开API | op_host/op_api/aclnn_kda_layout_swap12.cpp | KdaLayoutSwapCheckParams | rank≥3、y轴交换shape、x/y同dtype、optional dependency同y shape | 前处理及l0op；OpDef有效dtype域同时保留 |
 | Host | op_host/kda_layout_swap12_tiling.cpp | Tiling4KdaLayoutSwap12 | dtype==DT_FLOAT | SetTilingKey(0)，DTypeCode字段2 |
-| entry | op_kernel/kda_layout_swap12.cpp | kda_layout_swap12 | TILING_KEY_IS(0) | KdaLayoutSwap12Kernel<float> / AIV_ONLY |
+| entry | op_kernel/kda_layout_swap12.cpp | kda_layout_swap12 | TILING_KEY_IS(0) | KdaLayoutSwap12Kernel\<float> / AIV_ONLY |
 | Body | 同一自包含CPP | CanUseGroupedCopy/Process | G=true，E=4B；完整G见选择表 | ProcessGroupedRows；G否进R-002 |
 
 本路线平台为A2/A3，输入和输出均为float32，只搬运有效元素。G要求D*4≥32且mod32==0，D≤8192，32B块数L及输入stride均在uint16上限；不是只看D对齐。
@@ -325,7 +325,7 @@ Grouped沿I方向收集同一个b/j的rows行；srcStride跳过每行其余J-1�
 | 层级/缓冲区 | offset/地址公式 | extent/容量公式 | dtype/layout | producer | consumer | owner/lifetime | 对齐/复用 |
 |---|---|---|---|---|---|---|---|
 | GM x | ((b*I+firstStart)*J+j)*D | rows条离散行，每行D元素 | float32扁平ND | caller/框架连续化 | MTE2 CopyIn | caller/executor到stream消费完成 | rowBytes为32B整数倍；GM相邻被选行相隔J*D |
-| UB copyBuf_ | LocalTensor<T> offset0；不是GM offset | 8192×4=32768B固定；本次有效rows*D≤8192 | float；紧凑线性 | MTE2 | MTE3 | 当前AIV/TPipe；整个N1 | TBuf无depth参数；event1后可重写；没有输入/输出双份分配 |
+| UB copyBuf_ | LocalTensor\<T> offset0；不是GM offset | 8192×4=32768B固定；本次有效rows*D≤8192 | float；紧凑线性 | MTE2 | MTE3 | 当前AIV/TPipe；整个N1 | TBuf无depth参数；event1后可重写；没有输入/输出双份分配 |
 | GM y | ((b*J+j)*I+firstStart)*D | rows*D个连续元素 | 同float32；轴交换后连续 | MTE3 CopyOut | 后续框架/模型消费者 | caller拥有，按stream维持有效 | count为rows*D元素，不是字节或block数 |
 | dependency | 参数存在但Device不解引用 | 无Device内容读取或额外本地buffer | OpDef配对dtype/同输出shape | caller/可选Contiguous | 框架输入边 | caller/executor维持 | 不等于本算子提供跨stream等待 |
 | workspace | Host一个lib槽；Device(void) | 无自有scratch切片 | 框架字节区 | executor/caller | 框架运行库 | 框架生命周期 | 公开size可能含准备工作，不能推成0 |
@@ -338,7 +338,7 @@ block-beta
   copy["copyBuf_ · TBuf/VECCALC · depth=N/A · 8192×4=32768B"]
 ```
 
-图仅表示源码显式分配的单个本地资源，不是平台物理UB地址图；本地offset0是Get<T>()的逻辑起点，不给TPipe内部安置补造绝对offset。本组有效rows*D最多8192，但尾组不会缩小InitBuffer容量。寄存器仅有标量索引和对象描述，实际编译器寄存器字节数不可从这些声明实测。
+图仅表示源码显式分配的单个本地资源，不是平台物理UB地址图；本地offset0是Get\<T>()的逻辑起点，不给TPipe内部安置补造绝对offset。本组有效rows*D最多8192，但尾组不会缩小InitBuffer容量。寄存器仅有标量索引和对象描述，实际编译器寄存器字节数不可从这些声明实测。
 
 ##### 字节账与复用顺序
 
@@ -360,8 +360,8 @@ Device workspace slices = 0；public executor size还可能包括lib和前处理
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| CopyIn→CopyOut | SetFlag/WaitFlag<HardEvent::MTE2_MTE3>(SWAP12_MTE2_MTE3_EVENT_ID=0) | MTE2写copyBuf_ | MTE3读同一UB | 本组rows*D数据可见 | 同dtype搬运，没有cast、round、accumulate或scale |
-| CopyOut→复用 | SetFlag/WaitFlag<HardEvent::MTE3_MTE2>(SWAP12_MTE3_MTE2_EVENT_ID=1) | MTE3消费UB并写GM | 下一MTE2写同buffer | 防止提前覆盖 | 最末迭代同样等待；不补造双缓冲重叠 |
+| CopyIn→CopyOut | SetFlag/WaitFlag\<HardEvent::MTE2_MTE3>(SWAP12_MTE2_MTE3_EVENT_ID=0) | MTE2写copyBuf_ | MTE3读同一UB | 本组rows*D数据可见 | 同dtype搬运，没有cast、round、accumulate或scale |
+| CopyOut→复用 | SetFlag/WaitFlag\<HardEvent::MTE3_MTE2>(SWAP12_MTE3_MTE2_EVENT_ID=1) | MTE3消费UB并写GM | 下一MTE2写同buffer | 防止提前覆盖 | 最末迭代同样等待；不补造双缓冲重叠 |
 | 有效尾部 | rows=min(I-firstStart,R)，组尾降低blockCount | 任务/row循环 | 当前输入/输出DMA | I方向最后一组 | 不复制额外无效行；合法G下每行已对齐 |
 | 空域/非法域 | 循环范围与公开校验 | Host和Device控制流 | task/row/tile入口 | 零任务不进入解码；D0不执行CopyTile | 负维、溢出、坏指针、未知key没有完整保护，不从零域推导一般安全 |
 | 跨核/外部依赖 | 无自有barrier、atomic或dependency读取 | 各core的离散task域 | 不同y有效行/组 | 合法非重叠输出的地址所有权 | 不证明x/y原地重叠安全，也不提供跨stream事件 |
@@ -375,7 +375,7 @@ Device workspace slices = 0；public executor size还可能包括lib和前处理
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | op_host/kda_layout_swap12_tiling.cpp | Tiling4KdaLayoutSwap12 / DTypeCode | B/I/J/D归一化、rowCount grid、六字段、key0；dataType编码与key分离 |
-| Kernel entry/router | op_kernel/kda_layout_swap12.cpp | kda_layout_swap12 / KdaLayoutSwap12Kernel<float> | TILING_KEY_IS(0)→AIV_ONLY→Init/Process→G=true |
+| Kernel entry/router | op_kernel/kda_layout_swap12.cpp | kda_layout_swap12 / KdaLayoutSwap12Kernel\<float> | TILING_KEY_IS(0)→AIV_ONLY→Init/Process→G=true |
 | Device body/helper | 同一自包含CPP | GroupRows/ProcessGroupedRows/CopySwappedRows | b/j/tile分配、32B stride gather、连续写rows*D、event0/1 |
 
 ### Route R-002：float32 单行分块搬运
@@ -388,7 +388,7 @@ Device workspace slices = 0；public executor size还可能包括lib和前处理
 |---|---|---|---|---|
 | 公开API | op_host/op_api/aclnn_kda_layout_swap12.cpp | KdaLayoutSwapCheckParams | rank≥3、y轴交换shape、x/y同dtype、optional dependency同y shape | 前处理及l0op；OpDef有效dtype域同时保留 |
 | Host | op_host/kda_layout_swap12_tiling.cpp | Tiling4KdaLayoutSwap12 | dtype==DT_FLOAT | SetTilingKey(0)，DTypeCode字段2 |
-| entry | op_kernel/kda_layout_swap12.cpp | kda_layout_swap12 | TILING_KEY_IS(0) | KdaLayoutSwap12Kernel<float> / AIV_ONLY |
+| entry | op_kernel/kda_layout_swap12.cpp | kda_layout_swap12 | TILING_KEY_IS(0) | KdaLayoutSwap12Kernel\<float> / AIV_ONLY |
 | Body | 同一自包含CPP | CanUseGroupedCopy/Process | G=false，E=4B；完整G见选择表 | ProcessSingleRows；G真进R-001 |
 
 本路线平台为A2/A3，输入和输出均为float32，只搬运有效元素。本路线是完整G的否定，不是简单的D不对齐：D过大或输入stride超界也会进入；单行内部仍逐tile判断aligned或Pad。
@@ -434,7 +434,7 @@ Single保持每行D连续元素顺序，只用GM源/目的base改变行位置。
 | 层级/缓冲区 | offset/地址公式 | extent/容量公式 | dtype/layout | producer | consumer | owner/lifetime | 对齐/复用 |
 |---|---|---|---|---|---|---|---|
 | GM x | ((b*I+i)*J+j)*D+off | elems=min(D-off,8192)元素 | float32扁平ND | caller/框架连续化 | MTE2 CopyIn | caller/executor到stream消费完成 | 每tile判断rowBytes，Pad有效字节不换单位 |
-| UB copyBuf_ | LocalTensor<T> offset0；不是GM offset | 8192×4=32768B固定；本次有效elems≤8192 | float；紧凑线性 | MTE2 | MTE3 | 当前AIV/TPipe；整个N1 | TBuf无depth参数；event1后可重写；没有输入/输出双份分配 |
+| UB copyBuf_ | LocalTensor\<T> offset0；不是GM offset | 8192×4=32768B固定；本次有效elems≤8192 | float；紧凑线性 | MTE2 | MTE3 | 当前AIV/TPipe；整个N1 | TBuf无depth参数；event1后可重写；没有输入/输出双份分配 |
 | GM y | ((b*J+j)*I+i)*D+off | elems有效元素 | 同float32；轴交换后连续 | MTE3 CopyOut | 后续框架/模型消费者 | caller拥有，按stream维持有效 | aligned count为elems；Pad blockLen为elems*E字节 |
 | dependency | 参数存在但Device不解引用 | 无Device内容读取或额外本地buffer | OpDef配对dtype/同输出shape | caller/可选Contiguous | 框架输入边 | caller/executor维持 | 不等于本算子提供跨stream等待 |
 | workspace | Host一个lib槽；Device(void) | 无自有scratch切片 | 框架字节区 | executor/caller | 框架运行库 | 框架生命周期 | 公开size可能含准备工作，不能推成0 |
@@ -447,7 +447,7 @@ block-beta
   copy["copyBuf_ · TBuf/VECCALC · depth=N/A · 8192×4=32768B"]
 ```
 
-图仅表示源码显式分配的单个本地资源，不是平台物理UB地址图；本地offset0是Get<T>()的逻辑起点，不给TPipe内部安置补造绝对offset。最后tile的有效elems更少，InitBuffer仍为完整8192元素。寄存器仅有标量索引和对象描述，实际编译器寄存器字节数不可从这些声明实测。
+图仅表示源码显式分配的单个本地资源，不是平台物理UB地址图；本地offset0是Get\<T>()的逻辑起点，不给TPipe内部安置补造绝对offset。最后tile的有效elems更少，InitBuffer仍为完整8192元素。寄存器仅有标量索引和对象描述，实际编译器寄存器字节数不可从这些声明实测。
 
 ##### 字节账与复用顺序
 
@@ -469,8 +469,8 @@ Device workspace slices = 0；public executor size还可能包括lib和前处理
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| CopyIn→CopyOut | SetFlag/WaitFlag<HardEvent::MTE2_MTE3>(SWAP12_MTE2_MTE3_EVENT_ID=0) | MTE2写copyBuf_ | MTE3读同一UB | 本tile elems数据可见 | 同dtype搬运，没有cast、round、accumulate或scale |
-| CopyOut→复用 | SetFlag/WaitFlag<HardEvent::MTE3_MTE2>(SWAP12_MTE3_MTE2_EVENT_ID=1) | MTE3消费UB并写GM | 下一MTE2写同buffer | 防止提前覆盖 | 最末迭代同样等待；不补造双缓冲重叠 |
+| CopyIn→CopyOut | SetFlag/WaitFlag\<HardEvent::MTE2_MTE3>(SWAP12_MTE2_MTE3_EVENT_ID=0) | MTE2写copyBuf_ | MTE3读同一UB | 本tile elems数据可见 | 同dtype搬运，没有cast、round、accumulate或scale |
+| CopyOut→复用 | SetFlag/WaitFlag\<HardEvent::MTE3_MTE2>(SWAP12_MTE3_MTE2_EVENT_ID=1) | MTE3消费UB并写GM | 下一MTE2写同buffer | 防止提前覆盖 | 最末迭代同样等待；不补造双缓冲重叠 |
 | 有效尾部 | elems=min(D-off,8192)，对齐DMA或Pad只提交有效长度 | 任务/row循环 | 当前输入/输出DMA | D方向最后tile | 输入和输出有效字节相同，padParams false/0不构成数值填零算法 |
 | 空域/非法域 | 循环范围与公开校验 | Host和Device控制流 | task/row/tile入口 | 零任务不进入解码；D0不执行CopyTile | 负维、溢出、坏指针、未知key没有完整保护，不从零域推导一般安全 |
 | 跨核/外部依赖 | 无自有barrier、atomic或dependency读取 | 各core的离散task域 | 不同y有效行/组 | 合法非重叠输出的地址所有权 | 不证明x/y原地重叠安全，也不提供跨stream事件 |
@@ -484,7 +484,7 @@ Device workspace slices = 0；public executor size还可能包括lib和前处理
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | op_host/kda_layout_swap12_tiling.cpp | Tiling4KdaLayoutSwap12 / DTypeCode | B/I/J/D归一化、rowCount grid、六字段、key0；dataType编码与key分离 |
-| Kernel entry/router | op_kernel/kda_layout_swap12.cpp | kda_layout_swap12 / KdaLayoutSwap12Kernel<float> | TILING_KEY_IS(0)→AIV_ONLY→Init/Process→G=false |
+| Kernel entry/router | op_kernel/kda_layout_swap12.cpp | kda_layout_swap12 / KdaLayoutSwap12Kernel\<float> | TILING_KEY_IS(0)→AIV_ONLY→Init/Process→G=false |
 | Device body/helper | 同一自包含CPP | ProcessSingleRows/CopySwappedRow/CopyTile | 逐row/8192元素tile、元素与Pad字节单位、event0/1和有效尾块 |
 
 ### Route R-003：BF16 分组行搬运
@@ -542,7 +542,7 @@ Grouped沿I方向收集同一个b/j的rows行；srcStride跳过每行其余J-1�
 | 层级/缓冲区 | offset/地址公式 | extent/容量公式 | dtype/layout | producer | consumer | owner/lifetime | 对齐/复用 |
 |---|---|---|---|---|---|---|---|
 | GM x | ((b*I+firstStart)*J+j)*D | rows条离散行，每行D元素 | BF16扁平ND | caller/框架连续化 | MTE2 CopyIn | caller/executor到stream消费完成 | rowBytes为32B整数倍；GM相邻被选行相隔J*D |
-| UB copyBuf_ | LocalTensor<T> offset0；不是GM offset | 8192×2=16384B固定；本次有效rows*D≤8192 | bfloat16_t；紧凑线性 | MTE2 | MTE3 | 当前AIV/TPipe；整个N1 | TBuf无depth参数；event1后可重写；没有输入/输出双份分配 |
+| UB copyBuf_ | LocalTensor\<T> offset0；不是GM offset | 8192×2=16384B固定；本次有效rows*D≤8192 | bfloat16_t；紧凑线性 | MTE2 | MTE3 | 当前AIV/TPipe；整个N1 | TBuf无depth参数；event1后可重写；没有输入/输出双份分配 |
 | GM y | ((b*J+j)*I+firstStart)*D | rows*D个连续元素 | 同BF16；轴交换后连续 | MTE3 CopyOut | 后续框架/模型消费者 | caller拥有，按stream维持有效 | count为rows*D元素，不是字节或block数 |
 | dependency | 参数存在但Device不解引用 | 无Device内容读取或额外本地buffer | OpDef配对dtype/同输出shape | caller/可选Contiguous | 框架输入边 | caller/executor维持 | 不等于本算子提供跨stream等待 |
 | workspace | Host一个lib槽；Device(void) | 无自有scratch切片 | 框架字节区 | executor/caller | 框架运行库 | 框架生命周期 | 公开size可能含准备工作，不能推成0 |
@@ -555,7 +555,7 @@ block-beta
   copy["copyBuf_ · TBuf/VECCALC · depth=N/A · 8192×2=16384B"]
 ```
 
-图仅表示源码显式分配的单个本地资源，不是平台物理UB地址图；本地offset0是Get<T>()的逻辑起点，不给TPipe内部安置补造绝对offset。本组有效rows*D最多8192，但尾组不会缩小InitBuffer容量。寄存器仅有标量索引和对象描述，实际编译器寄存器字节数不可从这些声明实测。
+图仅表示源码显式分配的单个本地资源，不是平台物理UB地址图；本地offset0是Get\<T>()的逻辑起点，不给TPipe内部安置补造绝对offset。本组有效rows*D最多8192，但尾组不会缩小InitBuffer容量。寄存器仅有标量索引和对象描述，实际编译器寄存器字节数不可从这些声明实测。
 
 ##### 字节账与复用顺序
 
@@ -577,8 +577,8 @@ Device workspace slices = 0；public executor size还可能包括lib和前处理
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| CopyIn→CopyOut | SetFlag/WaitFlag<HardEvent::MTE2_MTE3>(SWAP12_MTE2_MTE3_EVENT_ID=0) | MTE2写copyBuf_ | MTE3读同一UB | 本组rows*D数据可见 | 同dtype搬运，没有cast、round、accumulate或scale |
-| CopyOut→复用 | SetFlag/WaitFlag<HardEvent::MTE3_MTE2>(SWAP12_MTE3_MTE2_EVENT_ID=1) | MTE3消费UB并写GM | 下一MTE2写同buffer | 防止提前覆盖 | 最末迭代同样等待；不补造双缓冲重叠 |
+| CopyIn→CopyOut | SetFlag/WaitFlag\<HardEvent::MTE2_MTE3>(SWAP12_MTE2_MTE3_EVENT_ID=0) | MTE2写copyBuf_ | MTE3读同一UB | 本组rows*D数据可见 | 同dtype搬运，没有cast、round、accumulate或scale |
+| CopyOut→复用 | SetFlag/WaitFlag\<HardEvent::MTE3_MTE2>(SWAP12_MTE3_MTE2_EVENT_ID=1) | MTE3消费UB并写GM | 下一MTE2写同buffer | 防止提前覆盖 | 最末迭代同样等待；不补造双缓冲重叠 |
 | 有效尾部 | rows=min(I-firstStart,R)，组尾降低blockCount | 任务/row循环 | 当前输入/输出DMA | I方向最后一组 | 不复制额外无效行；合法G下每行已对齐 |
 | 空域/非法域 | 循环范围与公开校验 | Host和Device控制流 | task/row/tile入口 | 零任务不进入解码；D0不执行CopyTile | 负维、溢出、坏指针、未知key没有完整保护，不从零域推导一般安全 |
 | 跨核/外部依赖 | 无自有barrier、atomic或dependency读取 | 各core的离散task域 | 不同y有效行/组 | 合法非重叠输出的地址所有权 | 不证明x/y原地重叠安全，也不提供跨stream事件 |
@@ -651,7 +651,7 @@ Single保持每行D连续元素顺序，只用GM源/目的base改变行位置。
 | 层级/缓冲区 | offset/地址公式 | extent/容量公式 | dtype/layout | producer | consumer | owner/lifetime | 对齐/复用 |
 |---|---|---|---|---|---|---|---|
 | GM x | ((b*I+i)*J+j)*D+off | elems=min(D-off,8192)元素 | BF16扁平ND | caller/框架连续化 | MTE2 CopyIn | caller/executor到stream消费完成 | 每tile判断rowBytes，Pad有效字节不换单位 |
-| UB copyBuf_ | LocalTensor<T> offset0；不是GM offset | 8192×2=16384B固定；本次有效elems≤8192 | bfloat16_t；紧凑线性 | MTE2 | MTE3 | 当前AIV/TPipe；整个N1 | TBuf无depth参数；event1后可重写；没有输入/输出双份分配 |
+| UB copyBuf_ | LocalTensor\<T> offset0；不是GM offset | 8192×2=16384B固定；本次有效elems≤8192 | bfloat16_t；紧凑线性 | MTE2 | MTE3 | 当前AIV/TPipe；整个N1 | TBuf无depth参数；event1后可重写；没有输入/输出双份分配 |
 | GM y | ((b*J+j)*I+i)*D+off | elems有效元素 | 同BF16；轴交换后连续 | MTE3 CopyOut | 后续框架/模型消费者 | caller拥有，按stream维持有效 | aligned count为elems；Pad blockLen为elems*E字节 |
 | dependency | 参数存在但Device不解引用 | 无Device内容读取或额外本地buffer | OpDef配对dtype/同输出shape | caller/可选Contiguous | 框架输入边 | caller/executor维持 | 不等于本算子提供跨stream等待 |
 | workspace | Host一个lib槽；Device(void) | 无自有scratch切片 | 框架字节区 | executor/caller | 框架运行库 | 框架生命周期 | 公开size可能含准备工作，不能推成0 |
@@ -664,7 +664,7 @@ block-beta
   copy["copyBuf_ · TBuf/VECCALC · depth=N/A · 8192×2=16384B"]
 ```
 
-图仅表示源码显式分配的单个本地资源，不是平台物理UB地址图；本地offset0是Get<T>()的逻辑起点，不给TPipe内部安置补造绝对offset。最后tile的有效elems更少，InitBuffer仍为完整8192元素。寄存器仅有标量索引和对象描述，实际编译器寄存器字节数不可从这些声明实测。
+图仅表示源码显式分配的单个本地资源，不是平台物理UB地址图；本地offset0是Get\<T>()的逻辑起点，不给TPipe内部安置补造绝对offset。最后tile的有效elems更少，InitBuffer仍为完整8192元素。寄存器仅有标量索引和对象描述，实际编译器寄存器字节数不可从这些声明实测。
 
 ##### 字节账与复用顺序
 
@@ -686,8 +686,8 @@ Device workspace slices = 0；public executor size还可能包括lib和前处理
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| CopyIn→CopyOut | SetFlag/WaitFlag<HardEvent::MTE2_MTE3>(SWAP12_MTE2_MTE3_EVENT_ID=0) | MTE2写copyBuf_ | MTE3读同一UB | 本tile elems数据可见 | 同dtype搬运，没有cast、round、accumulate或scale |
-| CopyOut→复用 | SetFlag/WaitFlag<HardEvent::MTE3_MTE2>(SWAP12_MTE3_MTE2_EVENT_ID=1) | MTE3消费UB并写GM | 下一MTE2写同buffer | 防止提前覆盖 | 最末迭代同样等待；不补造双缓冲重叠 |
+| CopyIn→CopyOut | SetFlag/WaitFlag\<HardEvent::MTE2_MTE3>(SWAP12_MTE2_MTE3_EVENT_ID=0) | MTE2写copyBuf_ | MTE3读同一UB | 本tile elems数据可见 | 同dtype搬运，没有cast、round、accumulate或scale |
+| CopyOut→复用 | SetFlag/WaitFlag\<HardEvent::MTE3_MTE2>(SWAP12_MTE3_MTE2_EVENT_ID=1) | MTE3消费UB并写GM | 下一MTE2写同buffer | 防止提前覆盖 | 最末迭代同样等待；不补造双缓冲重叠 |
 | 有效尾部 | elems=min(D-off,8192)，对齐DMA或Pad只提交有效长度 | 任务/row循环 | 当前输入/输出DMA | D方向最后tile | 输入和输出有效字节相同，padParams false/0不构成数值填零算法 |
 | 空域/非法域 | 循环范围与公开校验 | Host和Device控制流 | task/row/tile入口 | 零任务不进入解码；D0不执行CopyTile | 负维、溢出、坏指针、未知key没有完整保护，不从零域推导一般安全 |
 | 跨核/外部依赖 | 无自有barrier、atomic或dependency读取 | 各core的离散task域 | 不同y有效行/组 | 合法非重叠输出的地址所有权 | 不证明x/y原地重叠安全，也不提供跨stream事件 |
@@ -714,7 +714,7 @@ Device workspace slices = 0；public executor size还可能包括lib和前处理
 |---|---|---|---|---|
 | 公开API | op_host/op_api/aclnn_kda_layout_swap12.cpp | KdaLayoutSwapCheckParams | rank≥3、y轴交换shape、x/y同dtype、optional dependency同y shape | 前处理及l0op；OpDef有效dtype域同时保留 |
 | Host | op_host/kda_layout_swap12_tiling.cpp | Tiling4KdaLayoutSwap12 | dtype非FLOAT/BF16的else；公开域为FLOAT16 | SetTilingKey(2)，DTypeCode字段0 |
-| entry | op_kernel/kda_layout_swap12.cpp | kda_layout_swap12 | TILING_KEY_IS(2) | KdaLayoutSwap12Kernel<half> / AIV_ONLY |
+| entry | op_kernel/kda_layout_swap12.cpp | kda_layout_swap12 | TILING_KEY_IS(2) | KdaLayoutSwap12Kernel\<half> / AIV_ONLY |
 | Body | 同一自包含CPP | CanUseGroupedCopy/Process | G=true，E=2B；完整G见选择表 | ProcessGroupedRows；G否进R-006 |
 
 本路线平台为A2/A3，输入和输出均为float16，只搬运有效元素。G要求D*2≥32且mod32==0，D≤8192，32B块数L及输入stride均在uint16上限；不是只看D对齐。
@@ -759,7 +759,7 @@ Grouped沿I方向收集同一个b/j的rows行；srcStride跳过每行其余J-1�
 | 层级/缓冲区 | offset/地址公式 | extent/容量公式 | dtype/layout | producer | consumer | owner/lifetime | 对齐/复用 |
 |---|---|---|---|---|---|---|---|
 | GM x | ((b*I+firstStart)*J+j)*D | rows条离散行，每行D元素 | float16扁平ND | caller/框架连续化 | MTE2 CopyIn | caller/executor到stream消费完成 | rowBytes为32B整数倍；GM相邻被选行相隔J*D |
-| UB copyBuf_ | LocalTensor<T> offset0；不是GM offset | 8192×2=16384B固定；本次有效rows*D≤8192 | half；紧凑线性 | MTE2 | MTE3 | 当前AIV/TPipe；整个N1 | TBuf无depth参数；event1后可重写；没有输入/输出双份分配 |
+| UB copyBuf_ | LocalTensor\<T> offset0；不是GM offset | 8192×2=16384B固定；本次有效rows*D≤8192 | half；紧凑线性 | MTE2 | MTE3 | 当前AIV/TPipe；整个N1 | TBuf无depth参数；event1后可重写；没有输入/输出双份分配 |
 | GM y | ((b*J+j)*I+firstStart)*D | rows*D个连续元素 | 同float16；轴交换后连续 | MTE3 CopyOut | 后续框架/模型消费者 | caller拥有，按stream维持有效 | count为rows*D元素，不是字节或block数 |
 | dependency | 参数存在但Device不解引用 | 无Device内容读取或额外本地buffer | OpDef配对dtype/同输出shape | caller/可选Contiguous | 框架输入边 | caller/executor维持 | 不等于本算子提供跨stream等待 |
 | workspace | Host一个lib槽；Device(void) | 无自有scratch切片 | 框架字节区 | executor/caller | 框架运行库 | 框架生命周期 | 公开size可能含准备工作，不能推成0 |
@@ -772,7 +772,7 @@ block-beta
   copy["copyBuf_ · TBuf/VECCALC · depth=N/A · 8192×2=16384B"]
 ```
 
-图仅表示源码显式分配的单个本地资源，不是平台物理UB地址图；本地offset0是Get<T>()的逻辑起点，不给TPipe内部安置补造绝对offset。本组有效rows*D最多8192，但尾组不会缩小InitBuffer容量。寄存器仅有标量索引和对象描述，实际编译器寄存器字节数不可从这些声明实测。
+图仅表示源码显式分配的单个本地资源，不是平台物理UB地址图；本地offset0是Get\<T>()的逻辑起点，不给TPipe内部安置补造绝对offset。本组有效rows*D最多8192，但尾组不会缩小InitBuffer容量。寄存器仅有标量索引和对象描述，实际编译器寄存器字节数不可从这些声明实测。
 
 ##### 字节账与复用顺序
 
@@ -794,8 +794,8 @@ Device workspace slices = 0；public executor size还可能包括lib和前处理
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| CopyIn→CopyOut | SetFlag/WaitFlag<HardEvent::MTE2_MTE3>(SWAP12_MTE2_MTE3_EVENT_ID=0) | MTE2写copyBuf_ | MTE3读同一UB | 本组rows*D数据可见 | 同dtype搬运，没有cast、round、accumulate或scale |
-| CopyOut→复用 | SetFlag/WaitFlag<HardEvent::MTE3_MTE2>(SWAP12_MTE3_MTE2_EVENT_ID=1) | MTE3消费UB并写GM | 下一MTE2写同buffer | 防止提前覆盖 | 最末迭代同样等待；不补造双缓冲重叠 |
+| CopyIn→CopyOut | SetFlag/WaitFlag\<HardEvent::MTE2_MTE3>(SWAP12_MTE2_MTE3_EVENT_ID=0) | MTE2写copyBuf_ | MTE3读同一UB | 本组rows*D数据可见 | 同dtype搬运，没有cast、round、accumulate或scale |
+| CopyOut→复用 | SetFlag/WaitFlag\<HardEvent::MTE3_MTE2>(SWAP12_MTE3_MTE2_EVENT_ID=1) | MTE3消费UB并写GM | 下一MTE2写同buffer | 防止提前覆盖 | 最末迭代同样等待；不补造双缓冲重叠 |
 | 有效尾部 | rows=min(I-firstStart,R)，组尾降低blockCount | 任务/row循环 | 当前输入/输出DMA | I方向最后一组 | 不复制额外无效行；合法G下每行已对齐 |
 | 空域/非法域 | 循环范围与公开校验 | Host和Device控制流 | task/row/tile入口 | 零任务不进入解码；D0不执行CopyTile | 负维、溢出、坏指针、未知key没有完整保护，不从零域推导一般安全 |
 | 跨核/外部依赖 | 无自有barrier、atomic或dependency读取 | 各core的离散task域 | 不同y有效行/组 | 合法非重叠输出的地址所有权 | 不证明x/y原地重叠安全，也不提供跨stream事件 |
@@ -809,7 +809,7 @@ Device workspace slices = 0；public executor size还可能包括lib和前处理
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | op_host/kda_layout_swap12_tiling.cpp | Tiling4KdaLayoutSwap12 / DTypeCode | B/I/J/D归一化、rowCount grid、六字段、key2；dataType编码与key分离 |
-| Kernel entry/router | op_kernel/kda_layout_swap12.cpp | kda_layout_swap12 / KdaLayoutSwap12Kernel<half> | TILING_KEY_IS(2)→AIV_ONLY→Init/Process→G=true |
+| Kernel entry/router | op_kernel/kda_layout_swap12.cpp | kda_layout_swap12 / KdaLayoutSwap12Kernel\<half> | TILING_KEY_IS(2)→AIV_ONLY→Init/Process→G=true |
 | Device body/helper | 同一自包含CPP | GroupRows/ProcessGroupedRows/CopySwappedRows | b/j/tile分配、32B stride gather、连续写rows*D、event0/1 |
 
 ### Route R-006：float16 单行分块搬运
@@ -822,7 +822,7 @@ Device workspace slices = 0；public executor size还可能包括lib和前处理
 |---|---|---|---|---|
 | 公开API | op_host/op_api/aclnn_kda_layout_swap12.cpp | KdaLayoutSwapCheckParams | rank≥3、y轴交换shape、x/y同dtype、optional dependency同y shape | 前处理及l0op；OpDef有效dtype域同时保留 |
 | Host | op_host/kda_layout_swap12_tiling.cpp | Tiling4KdaLayoutSwap12 | dtype非FLOAT/BF16的else；公开域为FLOAT16 | SetTilingKey(2)，DTypeCode字段0 |
-| entry | op_kernel/kda_layout_swap12.cpp | kda_layout_swap12 | TILING_KEY_IS(2) | KdaLayoutSwap12Kernel<half> / AIV_ONLY |
+| entry | op_kernel/kda_layout_swap12.cpp | kda_layout_swap12 | TILING_KEY_IS(2) | KdaLayoutSwap12Kernel\<half> / AIV_ONLY |
 | Body | 同一自包含CPP | CanUseGroupedCopy/Process | G=false，E=2B；完整G见选择表 | ProcessSingleRows；G真进R-005 |
 
 本路线平台为A2/A3，输入和输出均为float16，只搬运有效元素。本路线是完整G的否定，不是简单的D不对齐：D过大或输入stride超界也会进入；单行内部仍逐tile判断aligned或Pad。
@@ -868,7 +868,7 @@ Single保持每行D连续元素顺序，只用GM源/目的base改变行位置。
 | 层级/缓冲区 | offset/地址公式 | extent/容量公式 | dtype/layout | producer | consumer | owner/lifetime | 对齐/复用 |
 |---|---|---|---|---|---|---|---|
 | GM x | ((b*I+i)*J+j)*D+off | elems=min(D-off,8192)元素 | float16扁平ND | caller/框架连续化 | MTE2 CopyIn | caller/executor到stream消费完成 | 每tile判断rowBytes，Pad有效字节不换单位 |
-| UB copyBuf_ | LocalTensor<T> offset0；不是GM offset | 8192×2=16384B固定；本次有效elems≤8192 | half；紧凑线性 | MTE2 | MTE3 | 当前AIV/TPipe；整个N1 | TBuf无depth参数；event1后可重写；没有输入/输出双份分配 |
+| UB copyBuf_ | LocalTensor\<T> offset0；不是GM offset | 8192×2=16384B固定；本次有效elems≤8192 | half；紧凑线性 | MTE2 | MTE3 | 当前AIV/TPipe；整个N1 | TBuf无depth参数；event1后可重写；没有输入/输出双份分配 |
 | GM y | ((b*J+j)*I+i)*D+off | elems有效元素 | 同float16；轴交换后连续 | MTE3 CopyOut | 后续框架/模型消费者 | caller拥有，按stream维持有效 | aligned count为elems；Pad blockLen为elems*E字节 |
 | dependency | 参数存在但Device不解引用 | 无Device内容读取或额外本地buffer | OpDef配对dtype/同输出shape | caller/可选Contiguous | 框架输入边 | caller/executor维持 | 不等于本算子提供跨stream等待 |
 | workspace | Host一个lib槽；Device(void) | 无自有scratch切片 | 框架字节区 | executor/caller | 框架运行库 | 框架生命周期 | 公开size可能含准备工作，不能推成0 |
@@ -881,7 +881,7 @@ block-beta
   copy["copyBuf_ · TBuf/VECCALC · depth=N/A · 8192×2=16384B"]
 ```
 
-图仅表示源码显式分配的单个本地资源，不是平台物理UB地址图；本地offset0是Get<T>()的逻辑起点，不给TPipe内部安置补造绝对offset。最后tile的有效elems更少，InitBuffer仍为完整8192元素。寄存器仅有标量索引和对象描述，实际编译器寄存器字节数不可从这些声明实测。
+图仅表示源码显式分配的单个本地资源，不是平台物理UB地址图；本地offset0是Get\<T>()的逻辑起点，不给TPipe内部安置补造绝对offset。最后tile的有效elems更少，InitBuffer仍为完整8192元素。寄存器仅有标量索引和对象描述，实际编译器寄存器字节数不可从这些声明实测。
 
 ##### 字节账与复用顺序
 
@@ -903,8 +903,8 @@ Device workspace slices = 0；public executor size还可能包括lib和前处理
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| CopyIn→CopyOut | SetFlag/WaitFlag<HardEvent::MTE2_MTE3>(SWAP12_MTE2_MTE3_EVENT_ID=0) | MTE2写copyBuf_ | MTE3读同一UB | 本tile elems数据可见 | 同dtype搬运，没有cast、round、accumulate或scale |
-| CopyOut→复用 | SetFlag/WaitFlag<HardEvent::MTE3_MTE2>(SWAP12_MTE3_MTE2_EVENT_ID=1) | MTE3消费UB并写GM | 下一MTE2写同buffer | 防止提前覆盖 | 最末迭代同样等待；不补造双缓冲重叠 |
+| CopyIn→CopyOut | SetFlag/WaitFlag\<HardEvent::MTE2_MTE3>(SWAP12_MTE2_MTE3_EVENT_ID=0) | MTE2写copyBuf_ | MTE3读同一UB | 本tile elems数据可见 | 同dtype搬运，没有cast、round、accumulate或scale |
+| CopyOut→复用 | SetFlag/WaitFlag\<HardEvent::MTE3_MTE2>(SWAP12_MTE3_MTE2_EVENT_ID=1) | MTE3消费UB并写GM | 下一MTE2写同buffer | 防止提前覆盖 | 最末迭代同样等待；不补造双缓冲重叠 |
 | 有效尾部 | elems=min(D-off,8192)，对齐DMA或Pad只提交有效长度 | 任务/row循环 | 当前输入/输出DMA | D方向最后tile | 输入和输出有效字节相同，padParams false/0不构成数值填零算法 |
 | 空域/非法域 | 循环范围与公开校验 | Host和Device控制流 | task/row/tile入口 | 零任务不进入解码；D0不执行CopyTile | 负维、溢出、坏指针、未知key没有完整保护，不从零域推导一般安全 |
 | 跨核/外部依赖 | 无自有barrier、atomic或dependency读取 | 各core的离散task域 | 不同y有效行/组 | 合法非重叠输出的地址所有权 | 不证明x/y原地重叠安全，也不提供跨stream事件 |
@@ -918,7 +918,7 @@ Device workspace slices = 0；public executor size还可能包括lib和前处理
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | op_host/kda_layout_swap12_tiling.cpp | Tiling4KdaLayoutSwap12 / DTypeCode | B/I/J/D归一化、rowCount grid、六字段、key2；dataType编码与key分离 |
-| Kernel entry/router | op_kernel/kda_layout_swap12.cpp | kda_layout_swap12 / KdaLayoutSwap12Kernel<half> | TILING_KEY_IS(2)→AIV_ONLY→Init/Process→G=false |
+| Kernel entry/router | op_kernel/kda_layout_swap12.cpp | kda_layout_swap12 / KdaLayoutSwap12Kernel\<half> | TILING_KEY_IS(2)→AIV_ONLY→Init/Process→G=false |
 | Device body/helper | 同一自包含CPP | ProcessSingleRows/CopySwappedRow/CopyTile | 逐row/8192元素tile、元素与Pad字节单位、event0/1和有效尾块 |
 
 ## 算子特定优化

@@ -23,7 +23,7 @@ platforms:
 
 > **库内状态：active（可选择）**。机制源自 cv-A3 已验证策略 `07-reduce-dim-bigchunk-doublebuffer`，按 B 级重组迁移；A5 应用时须将双缓冲与 K 块放大统一做容量核算，并重新验证精度与稳定性能。
 > A5 验证实例：bmm_bf16_bf16_o32 策略轮 2 `keep`，4 对合并 B_over_A_geomean=0.972637（1.0281x；分段 S2 正常段 0.967057=1.0341x、S1 慢速段 0.976263=1.0243x），22 case；A=冻结基线 `_C_base_0910_2212.so`，B=round-1 快照+本策略（B 侧含前序轮次改动）。精度 22/22 PASS。
-> 证据：<AOA_ROOT>/AOA/AOA_skill/aoa_out/bmm_bf16_bf16_o32/loop_<run-id>/round_002/apply/bench_paired_combined_4pairs.log
+> 证据：<AOA_ROOT>/AOA/AOA_skill/aoa_out/bmm_bf16_bf16_o32/loop_\<run-id>/round_002/apply/bench_paired_combined_4pairs.log
 
 > 单一优化点：当矩阵乘的某个操作数因归约维过长无法整段常驻片上（非常驻路径）时，片上源缓冲深度加深到双缓冲，用「预取序幕 + 稳态循环」的软件流水结构，让下一组的全局搬运与本组的片内转置/矩阵乘重叠；在此基础上把沿归约维的若干个小块合并成一个大块一次搬运上片（次要增强）——合并数须与双缓冲一起按容量配平。
 >

@@ -581,7 +581,7 @@ flowchart LR
 | Host | attention/mla_prolog/op_host/mla_prolog_tiling_check.cpp | FillFP8FullKVPertileQuantParamInfo/CheckRepoMode | c=0、repo1、clip禁用、仅ND/tokenPA |
 | Router | attention/mla_prolog_v3/op_kernel/mla_prolog_v3.cpp | quant14/isPertile | FP8/FP8/FP8/float |
 | Body | attention/mla_prolog/op_kernel/arch35/kernel_mla_prolog_split_n_arch35.h | RmsNormAndQuantizeCkv/ScatterCkv/ScatterKr | clip读取表达式与656B三片 |
-| helper | attention/mla_prolog/op_kernel/arch35/vf/vf_dynamic_quant.h | QuantPerTileVF/ComputeVFImpl<M1> | 四组实际数学与epsilon |
+| helper | attention/mla_prolog/op_kernel/arch35/vf/vf_dynamic_quant.h | QuantPerTileVF/ComputeVFImpl\<M1> | 四组实际数学与epsilon |
 
 ### Route R-002：PA_BSND合并cache
 
@@ -666,7 +666,7 @@ flowchart LR
 | Host | attention/mla_prolog/op_host/mla_prolog_tiling_check.cpp | FillFP8FullKVPertileQuantParamInfo/CheckRepoMode | c=1、repo1、clip禁用、仅ND/tokenPA |
 | Router | attention/mla_prolog_v3/op_kernel/mla_prolog_v3.cpp | quant14/isPertile | FP8/FP8/FP8/float |
 | Body | attention/mla_prolog/op_kernel/arch35/kernel_mla_prolog_split_n_arch35.h | RmsNormAndQuantizeCkv/ScatterCkv/ScatterKr | clip读取表达式与656B三片 |
-| helper | attention/mla_prolog/op_kernel/arch35/vf/vf_dynamic_quant.h | QuantPerTileVF/ComputeVFImpl<M1> | 四组实际数学与epsilon |
+| helper | attention/mla_prolog/op_kernel/arch35/vf/vf_dynamic_quant.h | QuantPerTileVF/ComputeVFImpl\<M1> | 四组实际数学与epsilon |
 
 ### Route R-003：空query
 

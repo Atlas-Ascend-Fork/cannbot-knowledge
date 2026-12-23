@@ -24,11 +24,11 @@ platforms:
 
 ## 两类布局
 
-torch_npu.profiler 通常按进程生成 <hostname>_<pid>_<timestamp>_ascend_pt，其中 ASCEND_PROFILER_OUTPUT/kernel_details.csv 是设备 kernel 明细，trace_view.json 是 Chrome trace；operator_details.csv 是 PyTorch 层，不能当 kernel 一对一明细。FRAMEWORK 与 PROF_* 保存原始数据，profiler_metadata.json 提供元数据线索。
+torch_npu.profiler 通常按进程生成 \<hostname>_\<pid>_\<timestamp>_ascend_pt，其中 ASCEND_PROFILER_OUTPUT/kernel_details.csv 是设备 kernel 明细，trace_view.json 是 Chrome trace；operator_details.csv 是 PyTorch 层，不能当 kernel 一对一明细。FRAMEWORK 与 PROF_* 保存原始数据，profiler_metadata.json 提供元数据线索。
 
 按采集配置和版本还可出现 op_statistic.csv（算子统计）、api_statistic.csv（host API）、step_trace_time.csv（step 计算/通信）、memory_record.csv、l2_cache.csv 及 *.db。数据库导出与文本导出是不同产物形式，缺少某个可选文件不等于全部采集失败。
 
-原生 msprof 通常生成 PROF_<id>_<timestamp>_<hash>，含 host/data、device_<id>/data 和 mindstudio_profiler_output。后者常有 op_summary_*.csv 与 msprof_*.json，以及 task_time/op_statistic/api_statistic 等文件；旧布局也可能在 device_<id>/summary/op_summary.csv 与 device_<id>/timeline/msprof_*.json。以实际目录和文件字段为准，不要求这些名字在所有版本同时存在。
+原生 msprof 通常生成 PROF_\<id>_\<timestamp>_\<hash>，含 host/data、device_\<id>/data 和 mindstudio_profiler_output。后者常有 op_summary_*.csv 与 msprof_*.json，以及 task_time/op_statistic/api_statistic 等文件；旧布局也可能在 device_\<id>/summary/op_summary.csv 与 device_\<id>/timeline/msprof_*.json。以实际目录和文件字段为准，不要求这些名字在所有版本同时存在。
 
 wrapper 可能给文件改名，所以先打开 CSV 表头与 JSON 结构，确认是设备 kernel 明细及同一时间域的时间线。统计汇总表不能替代每次调用记录，文件改名不能证明字段或时间单位相同。
 
@@ -36,7 +36,7 @@ wrapper 可能给文件改名，所以先打开 CSV 表头与 JSON 结构，确�
 
 ## 多 rank、设备与阶段
 
-ascend_pt 名称里的 pid 不是 rank。device_<id> 是设备标识，不必等于全局 rank；跨节点每个节点的 device id 可以重复。phase 也不由通用目录名保证，需结合框架 prof/prefill 或 prof/decode 父路径、采集配置、metadata 与日志核对。
+ascend_pt 名称里的 pid 不是 rank。device_\<id> 是设备标识，不必等于全局 rank；跨节点每个节点的 device id 可以重复。phase 也不由通用目录名保证，需结合框架 prof/prefill 或 prof/decode 父路径、采集配置、metadata 与日志核对。
 
 存在多次采集或多设备时，列出实际的 run/host/pid/rank/device/phase 对应关系。已由日志唯一确认的身份直接采用，证据仍不唯一时保留未知并补齐来源，不能默认选第一个目录。每个分析单元配对同一次采集、同 rank/device、同阶段的 CSV 与 trace；不把多个时间基准直接相减或合并成单卡时延。
 

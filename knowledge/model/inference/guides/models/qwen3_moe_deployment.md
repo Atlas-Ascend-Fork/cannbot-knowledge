@@ -36,7 +36,7 @@ platforms:
 
 950当前支持三种转换：默认W4A8 MXFP8；--quant_type w4a4c16配合Hadamard；--quant_type w8a8hif8_w4a8mxfp采用Attention HiF8和MoE MXFP4/MXFP8。前后两种可共用qwen3_235b_4tp_4ep_quant.yaml，真实量化来自权重config.quantization_config，不能由YAML文件名判断。
 
-Hadamard使用qwen3_235b_mxfp4_hadamard.yaml，转换与运行都需匹配hadamard_weight_path及每层layer_<idx>_self_attn.pt。仅Attention A4W4且enable_hadamard时进入，缺目录或层文件会失败；不能在W4A8档开flag就声称启用。
+Hadamard使用qwen3_235b_mxfp4_hadamard.yaml，转换与运行都需匹配hadamard_weight_path及每层layer_\<idx>_self_attn.pt。仅Attention A4W4且enable_hadamard时进入，缺目录或层文件会失败；不能在W4A8档开flag就声称启用。
 
 ## Prefill与缓存实现核对
 

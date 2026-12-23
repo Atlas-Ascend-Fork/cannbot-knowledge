@@ -34,7 +34,7 @@ platforms:
 
 在 kernel_details.csv 检查 Type=SuperKernel，再从 Name 的 sk_、scope、start_/end_ 片段识别范围。完整名可带 hash、static_kernel 和设备后缀，不应固定完整字符串匹配。没有记录只说明当前已采窗口未观察到融合，还须确认窗口覆盖目标执行和解析有效。
 
-ASCEND_OP_COMPILE_SAVE_KERNEL_META=1 保留编译产物。GE 查看 te_superkernel*.json 的 SuperkernelInfo.kernelList：func_name、sub_operator_op_type、sub_operator_kernel_type、blockNum、streamid；多个文件可能表示范围被拆开。npugraph_ex 查看 sk_meta/<pid>/model_${model_id}_${times}/，不要混用两类产物格式。
+ASCEND_OP_COMPILE_SAVE_KERNEL_META=1 保留编译产物。GE 查看 te_superkernel*.json 的 SuperkernelInfo.kernelList：func_name、sub_operator_op_type、sub_operator_kernel_type、blockNum、streamid；多个文件可能表示范围被拆开。npugraph_ex 查看 sk_meta/\<pid>/model_${model_id}_${times}/，不要混用两类产物格式。
 
 ## npugraph_ex 的三层原因
 

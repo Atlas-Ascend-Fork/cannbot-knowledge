@@ -408,9 +408,9 @@ entry 的15个GM实参按顺序全部保留，Triton/ATen对象不会自动携�
 
 entry直接reinterpret168B GM POD读key，key>=10000时获得user workspace并声明MIX_AIC_1_2；__CCE_AICORE__220下只有20001/20002两分支。合法Host A2/A3总能生成二者之一，未知key仅为原始kernel/损坏缓存边界，不是本Direct Host新Route。未知key不写out，无报错回退。q/k/v解量化指针在arch22不传给body。
 
-Resource<AtlasA2>成员先构造TPipe和各物理整块TBuf/LocalTensor backing，再在Resource构造体调用pipe.Destroy()。SDK Destroy排空/释放其管理事件并标记isDestroy，随后本body手工种入M_MTE1、FIX_M、MTE1_MTE2及Vector事件；直接复用保留的LocalTensor地址，不使用TQue enqueue/dequeue。不能删此Destroy又假定手工event编号无冲突。尾部逐一WaitFlag排空同一组事件，再PIPE_ALL；InitSyncFlags/ReleaseSyncFlags两个私有方法没有调用，不把其S_MTE3/MTE3_S事件加入当前协议。
+Resource\<AtlasA2>成员先构造TPipe和各物理整块TBuf/LocalTensor backing，再在Resource构造体调用pipe.Destroy()。SDK Destroy排空/释放其管理事件并标记isDestroy，随后本body手工种入M_MTE1、FIX_M、MTE1_MTE2及Vector事件；直接复用保留的LocalTensor地址，不使用TQue enqueue/dequeue。不能删此Destroy又假定手工event编号无冲突。尾部逐一WaitFlag排空同一组事件，再PIPE_ALL；InitSyncFlags/ReleaseSyncFlags两个私有方法没有调用，不把其S_MTE3/MTE3_S事件加入当前协议。
 
-AIC每核将identity[0..J)全部写0后SyncAll<false>，不是arange：K/V已经选到单物理页，内部helper selectNum=kvYBlockNum=1、logical0即可访问该页内数据。所有AIC写同值共享区域；此设计没有每核identity分区。J=0仍执行SetValue(0,0)，会越过identity的零长度切片，故不能将任意零topK说成已安全处理。
+AIC每核将identity[0..J)全部写0后SyncAll\<false>，不是arange：K/V已经选到单物理页，内部helper selectNum=kvYBlockNum=1、logical0即可访问该页内数据。所有AIC写同值共享区域；此设计没有每核identity分区。J=0仍执行SetValue(0,0)，会越过identity的零长度切片，故不能将任意零topK说成已安全处理。
 
 ### Route R-001：half 分块稀疏注意力与无保护回退
 
@@ -613,7 +613,7 @@ rescale rowTile=floor8(8192/D)
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 初始identity | SyncAll<false>，SDK2201 AIV mode2 set12→AIC wait12/全AIC11→AIV wait13 | 所有AIC的identity写及AIV handshake | 双侧后续task | 全局identity可见性 | J0额外写风险；同值多写不伪造原子 |
+| 初始identity | SyncAll\<false>，SDK2201 AIV mode2 set12→AIC wait12/全AIC11→AIV wait13 | 所有AIC的identity写及AIV handshake | 双侧后续task | 全局identity可见性 | J0额外写风险；同值多写不伪造原子 |
 | L1 Q/K | MTE2_MTE1 3/Q、0/1K；MTE1_MTE2 K0/1 | ND2NZ copy | LoadData | Q驻留与K双槽 | D128、tail<=128；源stride>=65536逐行fallback |
 | L0与Cube | MTE1_M0；M_MTE1 i/i+2；M_FIX0/FIX_M i | LoadData/Mmad/Fixpipe | 相应pipe等待 | L0双缓冲 | FP32 initC于首K段；小MN tile按(m/16)*(n/16)<10插PIPE_M |
 | QK→softmax | flag1 mode2 PIPE_FIX | 完整QK Fixpipe | 两AIV WaitFlag1 | S槽 | 最后一块仅缩nActual，补齐列不参与有效sum/PV |
@@ -639,7 +639,7 @@ core间没有原子累加；各task写独立(t,head)输出。softmax在set flag2
 | Device调度 | csrc/sparse_attention_score/op_kernel/arch22/sparse_attention_score_kernel_arch22.h | SasaRegularKernelArch22::operator()/FetchTilingData | 前缀选块/32表/lag2、flag1/2/3、innerPrecise inactive |
 | Cube QK | csrc/sparse_attention_score/op_kernel/attn_infra/gemm/block/block_mmad_qk.hpp | BlockMmad<MmadAtlasA2SFAIQK<false,false>,...> | Q常驻、K双缓冲、m/k/n循环、FP32 Fixpipe |
 | Cube PV | csrc/sparse_attention_score/op_kernel/attn_infra/gemm/block/block_mmad_pv.hpp | BlockMmad<MmadAtlasA2SFAIPV<false,false>,...> | V先载、wait2、P双缓冲与K累加 |
-| Softmax | csrc/sparse_attention_score/op_kernel/attn_infra/epilogue/block/block_epilogue_online_softmax.hpp | BlockEpilogue<OnlineSoftmax<NONE,float>,...>::operator/SubCoreCompute<false> | 两AIV rowloop、FP32state/P低精度、MTE3 flag2 |
+| Softmax | csrc/sparse_attention_score/op_kernel/attn_infra/epilogue/block/block_epilogue_online_softmax.hpp | BlockEpilogue<OnlineSoftmax<NONE,float>,...>::operator/SubCoreCompute\<false> | 两AIV rowloop、FP32state/P低精度、MTE3 flag2 |
 | Rescale | csrc/sparse_attention_score/op_kernel/attn_infra/epilogue/block/block_epilogue_rescale_o.hpp | BlockEpilogue<RescaleO<NONE,float>,...>::SubCoreCompute/CopyOToGm | FP32历史、按需spill、最终除法Cast、NONE不写LSE |
 
 ### Route R-002：BF16 分块稀疏注意力
@@ -843,7 +843,7 @@ rescale rowTile=floor8(8192/D)
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 初始identity | SyncAll<false>，SDK2201 AIV mode2 set12→AIC wait12/全AIC11→AIV wait13 | 所有AIC的identity写及AIV handshake | 双侧后续task | 全局identity可见性 | J0额外写风险；同值多写不伪造原子 |
+| 初始identity | SyncAll\<false>，SDK2201 AIV mode2 set12→AIC wait12/全AIC11→AIV wait13 | 所有AIC的identity写及AIV handshake | 双侧后续task | 全局identity可见性 | J0额外写风险；同值多写不伪造原子 |
 | L1 Q/K | MTE2_MTE1 3/Q、0/1K；MTE1_MTE2 K0/1 | ND2NZ copy | LoadData | Q驻留与K双槽 | D128、tail<=128；源stride>=65536逐行fallback |
 | L0与Cube | MTE1_M0；M_MTE1 i/i+2；M_FIX0/FIX_M i | LoadData/Mmad/Fixpipe | 相应pipe等待 | L0双缓冲 | FP32 initC于首K段；小MN tile按(m/16)*(n/16)<10插PIPE_M |
 | QK→softmax | flag1 mode2 PIPE_FIX | 完整QK Fixpipe | 两AIV WaitFlag1 | S槽 | 最后一块仅缩nActual，补齐列不参与有效sum/PV |
@@ -869,7 +869,7 @@ core间没有原子累加；各task写独立(t,head)输出。softmax在set flag2
 | Device调度 | csrc/sparse_attention_score/op_kernel/arch22/sparse_attention_score_kernel_arch22.h | SasaRegularKernelArch22::operator()/FetchTilingData | 前缀选块/32表/lag2、flag1/2/3、innerPrecise inactive |
 | Cube QK | csrc/sparse_attention_score/op_kernel/attn_infra/gemm/block/block_mmad_qk.hpp | BlockMmad<MmadAtlasA2SFAIQK<false,false>,...> | Q常驻、K双缓冲、m/k/n循环、FP32 Fixpipe |
 | Cube PV | csrc/sparse_attention_score/op_kernel/attn_infra/gemm/block/block_mmad_pv.hpp | BlockMmad<MmadAtlasA2SFAIPV<false,false>,...> | V先载、wait2、P双缓冲与K累加 |
-| Softmax | csrc/sparse_attention_score/op_kernel/attn_infra/epilogue/block/block_epilogue_online_softmax.hpp | BlockEpilogue<OnlineSoftmax<NONE,float>,...>::operator/SubCoreCompute<false> | 两AIV rowloop、FP32state/P低精度、MTE3 flag2 |
+| Softmax | csrc/sparse_attention_score/op_kernel/attn_infra/epilogue/block/block_epilogue_online_softmax.hpp | BlockEpilogue<OnlineSoftmax<NONE,float>,...>::operator/SubCoreCompute\<false> | 两AIV rowloop、FP32state/P低精度、MTE3 flag2 |
 | Rescale | csrc/sparse_attention_score/op_kernel/attn_infra/epilogue/block/block_epilogue_rescale_o.hpp | BlockEpilogue<RescaleO<NONE,float>,...>::SubCoreCompute/CopyOToGm | FP32历史、按需spill、最终除法Cast、NONE不写LSE |
 
 ## 算子特定优化
@@ -1231,7 +1231,7 @@ ND2NZ字段有stride表示域；阈值内一次搬运多行，阈值外nValue=1�
 | SDK9.1库边界 | [asc-devkit/impl/basic_api/utils/kernel_utils_constants.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/impl/basic_api/utils/kernel_utils_constants.h) | GetUserWorkspace/RESERVED_WORKSPACE | 2201 RESERVED_WORKSPACE=16MiB |
 | SDK9.1库边界 | [asc-devkit/impl/basic_api/kernel_operator_sys_var_intf_impl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/impl/basic_api/kernel_operator_sys_var_intf_impl.h) | GetBlockIdx/GetSubBlockNum | GetBlockNum/GetSubBlockNum |
 | SDK9.1库边界 | [asc-devkit/impl/basic_api/dav_c220/kernel_operator_sys_var_impl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/impl/basic_api/dav_c220/kernel_operator_sys_var_impl.h) | GetBlockIdx/GetSubBlockNum | AIC/AIV block/subblock 映射 |
-| SDK9.1库边界 | [asc-devkit/impl/basic_api/dav_c220/kernel_operator_sync_impl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/impl/basic_api/dav_c220/kernel_operator_sync_impl.h) | SyncAllImpl | SyncAll<false> 的 AIV12→AIC11→13 握手 |
+| SDK9.1库边界 | [asc-devkit/impl/basic_api/dav_c220/kernel_operator_sync_impl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/impl/basic_api/dav_c220/kernel_operator_sync_impl.h) | SyncAllImpl | SyncAll\<false> 的 AIV12→AIC11→13 握手 |
 | SDK9.1库边界 | [asc-devkit/impl/basic_api/kernel_tpipe_impl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/impl/basic_api/kernel_tpipe_impl.h) | TPipe::Destroy | TPipe::Destroy 和既有 LocalTensor backing |
 | SDK9.1库边界 | [asc-devkit/cmake/asc/legacy_modules/util/extract_host_stub.py](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/cmake/asc/legacy_modules/util/extract_host_stub.py) | HAVE_WORKSPACE wrapper | HAVE_WORKSPACE/HAVE_TILING wrapper、GM 参数转发和 launch 结果 |
 
@@ -1242,6 +1242,6 @@ ND2NZ字段有stride表示域；阈值内一次搬运多行，阈值外nValue=1�
 | ABI/POD | Host/Device同顺序34字段，源sizeof168断言；15GM指针 | 字段位宽/单位/顺序；inactive Host tile/精度字段不变成假consumer | SATilingData / SparseAttentionScoreTilingData |
 | 调用顺序 | Q驻留、QK(i)/SM(i)、PV(i−2)/Rescale(i−2) | 单MIX与四逻辑阶段区分，零行AIV仍发flag2 | SasaRegularKernelArch22 |
 | workspace/内存 | system16MiB+identity+S/P/OTmp/U，各dtype字节正确 | user起点来自SDK系统base，不重复偏移；U实际单槽但Host分配三倍；无隐藏padding | DoTiling / GetUserWorkspace |
-| 同步 | flag1/2/3跨族、L0两槽事件、SyncAll<false>初始化 | 保留pipe及set/wait次序；不把未调用InitSyncFlags当实际协议 | CrossCoreFlag / BlockMmad / epilogue |
+| 同步 | flag1/2/3跨族、L0两槽事件、SyncAll\<false>初始化 | 保留pipe及set/wait次序；不把未调用InitSyncFlags当实际协议 | CrossCoreFlag / BlockMmad / epilogue |
 | 精度与尾块 | FP32state、P/O按类型Cast、真实tail、独立V | 不把innerPrecise=4当另一body，不把NONE LSE当计算输出，不允许未来块自动mask的假设 | DownCastP / RescaleO / validTileSize |
 | 失败边界 | 对None/32表/无guardfallback/缓存风险保留准确触发域 | 不把source closure当安全复用证书，不创建ACLNN或950公开支持承诺 | Host / GenerateTilingKey / static cache |

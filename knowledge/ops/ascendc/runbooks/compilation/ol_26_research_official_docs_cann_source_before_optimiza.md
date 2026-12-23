@@ -28,7 +28,7 @@ aliases: ["OL-26"]
 - **Category**: process
 - **Loaded by**: Builder, Optimizer, Researcher
 - **Trigger**: before any non-trivial optimization or architecture change
-- **Lesson**: E14 first attempt was a guess (TQue input + TBuf accum). If we had first verified TBuf sync semantics from official docs, we would have known it can't work. The correct pattern (accum in TQue<VECOUT>) was already in the forward code and confirmed by CANN MoE source.
+- **Lesson**: E14 first attempt was a guess (TQue input + TBuf accum). If we had first verified TBuf sync semantics from official docs, we would have known it can't work. The correct pattern (accum in TQue\<VECOUT>) was already in the forward code and confirmed by CANN MoE source.
   Research workflow:
   1. Check official docs (dev-browser for JS-rendered hiascend.com)
   2. Check CANN source code (~/workspace/cann/, git fetch first)

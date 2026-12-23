@@ -516,7 +516,7 @@ for each tile:
 | self/output GM | `coreBase+offset` | len | T/ND | CopyIn/Xor | CopyOut | executor | tail len |
 | other GM | 0 | 1 | T scalar | GetValue | Duplicate | executor | ping/pong cache |
 | UB pool | `bufId*tile*sizeof(T)` | `6*tile*sizeof(T)` | T | scheduler | Xor | per core | 4 input +2 output buffers |
-| registers | `j*VL_T` | 3 RegTensor<T> + MaskReg | T | MicroAPI load/Xor | store | vector scope | masked tail |
+| registers | `j*VL_T` | 3 RegTensor\<T> + MaskReg | T | MicroAPI load/Xor | store | vector scope | masked tail |
 
 ##### 分层内存布局
 
@@ -847,7 +847,7 @@ for (uint16_t j = 0; j < loopTimes; j++) {
 | 对比维度 | R-001 BOOL | R-004 整数 | R-002/R-005 AIV Cast | R-003/R-006 AICPU Cast | R-007 混合 | 设计选择依据 |
 |---|---|---|---|---|---|---|
 | 命中条件/优先级 | P=BOOL,out=BOOL | P非BOOL,out=P | 输出转换命中950 pair | pair不命中AIV但CPU支持 | self BOOL,P非BOOL | Host固定顺序 |
-| 模板与 dtype | NotEqual<int8> | Xor<T> 8种整数 | pair policy | C++模板函数表 | Cast+Xor+Cast | 语义/转换能力 |
+| 模板与 dtype | NotEqual\<int8> | Xor\<T> 8种整数 | pair policy | C++模板函数表 | Cast+Xor+Cast | 语义/转换能力 |
 | 循环与分核 | mode202 | mode202 | Cast POD | CPU ParallelFor | 各节点独立 | 节点资源模型 |
 | Queue/TBuf/寄存器/dynamic UB/通信 window | 9-buffer+Compare/Select | 6-buffer+3 RegTensor | 双缓冲+RegTensor；INT64→DOUBLE含SIMT保留 | 无AIV UB | 组合 | dtype转换复杂度 |
 | 内存总占用与复用 | 9×tile B | 6×tile×sizeof(T) | Host UB公式 | GM区间 | 节点间GM | DAG活跃节点 |

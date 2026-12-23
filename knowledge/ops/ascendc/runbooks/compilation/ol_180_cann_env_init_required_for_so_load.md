@@ -18,7 +18,7 @@ aliases: ["OL-180"]
 > 原 OKF v1 卡号：**OL-180**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - torch.ops.load_library(<kernel>.so) fails with undefined symbol errors when the CANN environment was not initialized in the process first
+> - torch.ops.load_library(\<kernel>.so) fails with undefined symbol errors when the CANN environment was not initialized in the process first
 
 ## 现象 / 触发
 `torch.ops.load_library(<kernel>.so)` fails with undefined-symbol errors because the CANN runtime environment was never initialized in the process before the load.

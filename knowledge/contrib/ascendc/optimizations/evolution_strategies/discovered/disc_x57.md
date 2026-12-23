@@ -27,7 +27,7 @@ MIX attention（AIC QK^T/PV + AIV softmax）与输出投影是两个串行 kerne
 - 已建立 cube 路径（P120/P121）的 FA/GQA/MLA 大 case
 
 ## 实现要点
-1. **SyncAll<true> 分隔两阶段**：Phase 1 MIX（AIC+AIV 协同）完成后 grid barrier，Phase 2 纯 AIC outproj。必须确认 SyncAll 在目标平台可用且不 deadlock。
+1. **SyncAll\<true> 分隔两阶段**：Phase 1 MIX（AIC+AIV 协同）完成后 grid barrier，Phase 2 纯 AIC outproj。必须确认 SyncAll 在目标平台可用且不 deadlock。
 2. **out 直写 [M,D]**：outproj Fixpipe 用 dstStride=D、nSize 按 D-n0 clamp，D%16==0 时直接写 out [M,D]，消除 host outF32 中间态。非 16 倍数 D 回退 outF32 + host copy。
 3. **L0A/L0B/L0C 两阶段共享**：单次分配 max(aL0_attn, aL0_outproj) 等，顺序执行无 WAR，省 UB/L0 预算。
 4. **native proj BLOCK_M 16->64 头合并**：手写 mmad 流水在 m=16 时 cube 利用率低，m=64 显著提高（每个 PipeBarrier 摊到 4x 更多 mmad 工作）。task=(b,p,M-chunk)，x M-slice 跨 nH head 复用（x 流量 B*H*3*S*D -> B*3*(H/nH)*S*D），权重跨 nM M-slot 复用。

@@ -219,7 +219,7 @@ platforms:
 ## 5. 实施步骤
 
 1. 核查目标链每个算子是否在该后端 Reg 类型表内支持 half（binary / binary_scalar / cmpsel / unary Exp/Ln / Div 等），并定位必须保留 fp32 的子链（tanh 的 exp(2z) 溢出域、域外防御尾）
-2. 把硬编码 float 的 Reg 实现模板化为 <T storage, M math>（RegTensor<T> / UpdateMask<T> / Div<T> / oneRepSize = GetVecLen()/sizeof(T)），T==M 时改用 native load/store
+2. 把硬编码 float 的 Reg 实现模板化为 <T storage, M math>（RegTensor\<T> / UpdateMask\<T> / Div\<T> / oneRepSize = GetVecLen()/sizeof(T)），T==M 时改用 native load/store
 3. fp16 走 native half 链：DIST_NORM 直载直存（0 cast）、oneRepSize 提到 128，并按与 fp32 链完全相同的多项式形式与算子顺序展开（half 域字面量须 fp16-RNE 精确可表示）
 4. bf16 经交叉 cast 借用 half 数据通路：packed b16 LoadAlign -> 单条 Reg::Cast<half,bfloat16_t>（NO_SAT/CAST_RINT/ZEROING）-> 同一 half 链 -> 单条 Reg::Cast<bfloat16_t,half,CAST_RINT> -> packed b16 StoreAlign，不做 32-bit 槽解包
 5. 以编译期 constexpr dtype 门控派发：fp32 与 legacy bf16（f32Buf 往返）路径逐字节不变，f32Buf_ 仅对 bfloat16_t 分配；masked 尾 rep 保持 64-lane 路径

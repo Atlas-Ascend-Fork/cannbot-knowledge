@@ -182,17 +182,17 @@ R32：BlockReduceSum→Pair→Pair；R64：BlockReduceSum→BlockReduceSum
 
 | Route | Key/selector | Host/Tiling producer | POD/参数 | Kernel entry/router 节点 | Kernel body/直接依赖 | 构建接线 |
 |---|---|---|---|---|---|---|
-| R-001 | R8/两dtype | csrc/lora/op_host/sgmv_expand.cpp::sgmv_expand/sgmv_expand_impl | 无POD直接entry | csrc/lora/op_kernel/sgmv_expand_kernel.cpp::sgmv_expand_half/_bfloat16_t | SGMVExpand<T>::Init/Process/CopyInX/Y/W/Compute/ScaleOutput/CopyOut/BlockIterator | legacy基础Host/no_workspace_kernel与PrivateUse1 |
-| R-002 | R16/两dtype | csrc/lora/op_host/sgmv_expand.cpp::sgmv_expand/sgmv_expand_impl | 无POD直接entry | csrc/lora/op_kernel/sgmv_expand_kernel.cpp::sgmv_expand_half/_bfloat16_t | SGMVExpand<T>::Init/Process/CopyInX/Y/W/Compute/ScaleOutput/CopyOut/BlockIterator | legacy基础Host/no_workspace_kernel与PrivateUse1 |
-| R-003 | R32/两dtype | csrc/lora/op_host/sgmv_expand.cpp::sgmv_expand/sgmv_expand_impl | 无POD直接entry | csrc/lora/op_kernel/sgmv_expand_kernel.cpp::sgmv_expand_half/_bfloat16_t | SGMVExpand<T>::Init/Process/CopyInX/Y/W/Compute/ScaleOutput/CopyOut/BlockIterator | legacy基础Host/no_workspace_kernel与PrivateUse1 |
-| R-004 | R64/两dtype | csrc/lora/op_host/sgmv_expand.cpp::sgmv_expand/sgmv_expand_impl | 无POD直接entry | csrc/lora/op_kernel/sgmv_expand_kernel.cpp::sgmv_expand_half/_bfloat16_t | SGMVExpand<T>::Init/Process/CopyInX/Y/W/Compute/ScaleOutput/CopyOut/BlockIterator | legacy基础Host/no_workspace_kernel与PrivateUse1 |
+| R-001 | R8/两dtype | csrc/lora/op_host/sgmv_expand.cpp::sgmv_expand/sgmv_expand_impl | 无POD直接entry | csrc/lora/op_kernel/sgmv_expand_kernel.cpp::sgmv_expand_half/_bfloat16_t | SGMVExpand\<T>::Init/Process/CopyInX/Y/W/Compute/ScaleOutput/CopyOut/BlockIterator | legacy基础Host/no_workspace_kernel与PrivateUse1 |
+| R-002 | R16/两dtype | csrc/lora/op_host/sgmv_expand.cpp::sgmv_expand/sgmv_expand_impl | 无POD直接entry | csrc/lora/op_kernel/sgmv_expand_kernel.cpp::sgmv_expand_half/_bfloat16_t | SGMVExpand\<T>::Init/Process/CopyInX/Y/W/Compute/ScaleOutput/CopyOut/BlockIterator | legacy基础Host/no_workspace_kernel与PrivateUse1 |
+| R-003 | R32/两dtype | csrc/lora/op_host/sgmv_expand.cpp::sgmv_expand/sgmv_expand_impl | 无POD直接entry | csrc/lora/op_kernel/sgmv_expand_kernel.cpp::sgmv_expand_half/_bfloat16_t | SGMVExpand\<T>::Init/Process/CopyInX/Y/W/Compute/ScaleOutput/CopyOut/BlockIterator | legacy基础Host/no_workspace_kernel与PrivateUse1 |
+| R-004 | R64/两dtype | csrc/lora/op_host/sgmv_expand.cpp::sgmv_expand/sgmv_expand_impl | 无POD直接entry | csrc/lora/op_kernel/sgmv_expand_kernel.cpp::sgmv_expand_half/_bfloat16_t | SGMVExpand\<T>::Init/Process/CopyInX/Y/W/Compute/ScaleOutput/CopyOut/BlockIterator | legacy基础Host/no_workspace_kernel与PrivateUse1 |
 | R-005 | 其他R | 同Host未检查 | 同参数 | 同typed entry | Init/Compute缺分支/容量边界 | 没有不同构建fallback |
 
 ## Kernel 实现
 
 ### 公共执行流程
 
-typed entry创建TPipe与SGMVExpand<T>，Init固定8区、E/S计算；每token读取适配器，负ID/分段缺失continue。CopyInX按R读取FP32并用scalar在dupX内重复填满64lane，Free输入X；每4096输出tile先CopyInY，然后S次8192权重载入/转FP32/Mul/rank归约，写tmpY不同子区；ScaleOutput DeQue旧Y→Cast FP32→Add tmpY+旧Y→CAST_RINT到新Y Queue→EnQue；CopyOut DeQue/DataCopy/Free。尾部由ComputeLastIteration按实际剩余计数重用同流程。PIPE_V位于Cast、Mul、各归约、Add和回cast后；没有跨核flag或GM中间dot。
+typed entry创建TPipe与SGMVExpand\<T>，Init固定8区、E/S计算；每token读取适配器，负ID/分段缺失continue。CopyInX按R读取FP32并用scalar在dupX内重复填满64lane，Free输入X；每4096输出tile先CopyInY，然后S次8192权重载入/转FP32/Mul/rank归约，写tmpY不同子区；ScaleOutput DeQue旧Y→Cast FP32→Add tmpY+旧Y→CAST_RINT到新Y Queue→EnQue；CopyOut DeQue/DataCopy/Free。尾部由ComputeLastIteration按实际剩余计数重用同流程。PIPE_V位于Cast、Mul、各归约、Add和回cast后；没有跨核flag或GM中间dot。
 
 ```text
 公共源码等价伪码；T为输出/权重half或BF16，X始终FP32
@@ -231,7 +231,7 @@ for t=core_start..core_end-1:
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/lora/op_host/sgmv_expand.cpp | sgmv_expand/sgmv_expand_impl | y Half/BF16与弱shape/slice guard | 两typed entry |
-| entry | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | sgmv_expand_half/_bfloat16_t | BF16编译宏__CCE_AICORE__>=220 | SGMVExpand<T> |
+| entry | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | sgmv_expand_half/_bfloat16_t | BF16编译宏__CCE_AICORE__>=220 | SGMVExpand\<T> |
 | body | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | Compute | maxLoRARank_==8 | BlockReduceSum直接写tmpY |
 
 #### Device 数据流
@@ -331,7 +331,7 @@ workspace=0，dynamic_ub=N/A，无L1/L0/通信window；寄存器精确用量为�
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/lora/op_host/sgmv_expand.cpp | sgmv_expand/sgmv_expand_impl | typed selector、T/n/G与slice参数 |
-| Kernel entry/router | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | sgmv_expand_half/_bfloat16_t | SGMVExpand<T>实例 |
+| Kernel entry/router | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | sgmv_expand_half/_bfloat16_t | SGMVExpand\<T>实例 |
 | Device body/helper | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | CopyInX/Compute/ComputeLastIteration/ScaleOutput/CopyOut | rank8归约、E1024/S4、tail与真实舍入 |
 
 ### Route R-002：rank16两dtype归约族
@@ -343,7 +343,7 @@ workspace=0，dynamic_ub=N/A，无L1/L0/通信window；寄存器精确用量为�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/lora/op_host/sgmv_expand.cpp | sgmv_expand/sgmv_expand_impl | y Half/BF16与弱shape/slice guard | 两typed entry |
-| entry | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | sgmv_expand_half/_bfloat16_t | BF16编译宏__CCE_AICORE__>=220 | SGMVExpand<T> |
+| entry | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | sgmv_expand_half/_bfloat16_t | BF16编译宏__CCE_AICORE__>=220 | SGMVExpand\<T> |
 | body | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | Compute | maxLoRARank_==16 | BlockReduceSum(tmpW)→PairReduceSum(tmpY) |
 
 #### Device 数据流
@@ -444,7 +444,7 @@ workspace=0，dynamic_ub=N/A，无L1/L0/通信window；寄存器精确用量为�
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/lora/op_host/sgmv_expand.cpp | sgmv_expand/sgmv_expand_impl | typed selector、T/n/G与slice参数 |
-| Kernel entry/router | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | sgmv_expand_half/_bfloat16_t | SGMVExpand<T>实例 |
+| Kernel entry/router | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | sgmv_expand_half/_bfloat16_t | SGMVExpand\<T>实例 |
 | Device body/helper | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | CopyInX/Compute/ComputeLastIteration/ScaleOutput/CopyOut | rank16归约、E512/S8、tail与真实舍入 |
 
 ### Route R-003：rank32两dtype归约族
@@ -456,7 +456,7 @@ workspace=0，dynamic_ub=N/A，无L1/L0/通信window；寄存器精确用量为�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/lora/op_host/sgmv_expand.cpp | sgmv_expand/sgmv_expand_impl | y Half/BF16与弱shape/slice guard | 两typed entry |
-| entry | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | sgmv_expand_half/_bfloat16_t | BF16编译宏__CCE_AICORE__>=220 | SGMVExpand<T> |
+| entry | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | sgmv_expand_half/_bfloat16_t | BF16编译宏__CCE_AICORE__>=220 | SGMVExpand\<T> |
 | body | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | Compute | maxLoRARank_==32 | BlockReduceSum(tmpW)→PairReduceSum(tmpW)→PairReduceSum(tmpY) |
 
 #### Device 数据流
@@ -558,7 +558,7 @@ workspace=0，dynamic_ub=N/A，无L1/L0/通信window；寄存器精确用量为�
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/lora/op_host/sgmv_expand.cpp | sgmv_expand/sgmv_expand_impl | typed selector、T/n/G与slice参数 |
-| Kernel entry/router | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | sgmv_expand_half/_bfloat16_t | SGMVExpand<T>实例 |
+| Kernel entry/router | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | sgmv_expand_half/_bfloat16_t | SGMVExpand\<T>实例 |
 | Device body/helper | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | CopyInX/Compute/ComputeLastIteration/ScaleOutput/CopyOut | rank32归约、E256/S16、tail与真实舍入 |
 
 ### Route R-004：rank64两dtype归约族
@@ -570,7 +570,7 @@ workspace=0，dynamic_ub=N/A，无L1/L0/通信window；寄存器精确用量为�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/lora/op_host/sgmv_expand.cpp | sgmv_expand/sgmv_expand_impl | y Half/BF16与弱shape/slice guard | 两typed entry |
-| entry | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | sgmv_expand_half/_bfloat16_t | BF16编译宏__CCE_AICORE__>=220 | SGMVExpand<T> |
+| entry | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | sgmv_expand_half/_bfloat16_t | BF16编译宏__CCE_AICORE__>=220 | SGMVExpand\<T> |
 | body | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | Compute | maxLoRARank_==64 | BlockReduceSum(tmpW)→BlockReduceSum(tmpY) |
 
 #### Device 数据流
@@ -671,7 +671,7 @@ workspace=0，dynamic_ub=N/A，无L1/L0/通信window；寄存器精确用量为�
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/lora/op_host/sgmv_expand.cpp | sgmv_expand/sgmv_expand_impl | typed selector、T/n/G与slice参数 |
-| Kernel entry/router | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | sgmv_expand_half/_bfloat16_t | SGMVExpand<T>实例 |
+| Kernel entry/router | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | sgmv_expand_half/_bfloat16_t | SGMVExpand\<T>实例 |
 | Device body/helper | csrc/lora/op_kernel/sgmv_expand_kernel.cpp | CopyInX/Compute/ComputeLastIteration/ScaleOutput/CopyOut | rank64归约、E128/S32、tail与真实舍入 |
 
 ### Route R-005：Host未拒绝的其他rank

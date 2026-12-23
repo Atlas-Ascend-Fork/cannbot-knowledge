@@ -216,14 +216,14 @@ else: CGDR<bf16,float,bf16,false>
 
 | Route | key/selector | dtype/shape/platform 完整命中条件 | 执行族与kernel节点 | 实际模板/body | 内存与同步特征 | tail/fallback |
 |---|---|---|---|---|---|---|
-| R-001 | 0 / state=FP32；g存在；chunk_state缺省 | 950；正维、N,H≤64、K,V≤128、H%N=0；state=FP32；g存在；chunk_state缺省 | 单MIX entry，Stage1→2→3；AIC_CUBE+AIV_VECTOR | CGDR<bfloat16_t,float,float,true>；Stage1<true,true>/Stage2<float,true>/Stage3<true> | I_FP32+J；无chunk外写；每slot stage1旗标 | m∈[1,64]，维度补齐；无native fallback |
-| R-002 | 0 / state=FP32；g存在；chunk_state存在 | 950；正维、N,H≤64、K,V≤128、H%N=0；state=FP32；g存在；chunk_state存在 | 单MIX entry，Stage1→2→3；AIC_CUBE+AIV_VECTOR | CGDR<bfloat16_t,float,float,true>；Stage1<true,true>/Stage2<float,true>/Stage3<true> | I_FP32+J；chunk外部写；每slot stage1旗标 | m∈[1,64]，维度补齐；无native fallback |
-| R-003 | 0 / state=FP32；g缺省；chunk_state缺省 | 950；正维、N,H≤64、K,V≤128、H%N=0；state=FP32；g缺省；chunk_state缺省 | 单MIX entry，Stage1→2→3；AIC_CUBE+AIV_VECTOR | CGDR<bfloat16_t,float,float,false>；Stage1<true,false>/Stage2<float,false>/Stage3<false> | I_FP32+J；无chunk外写；每slot stage1旗标 | m∈[1,64]，维度补齐；无native fallback |
-| R-004 | 0 / state=FP32；g缺省；chunk_state存在 | 950；正维、N,H≤64、K,V≤128、H%N=0；state=FP32；g缺省；chunk_state存在 | 单MIX entry，Stage1→2→3；AIC_CUBE+AIV_VECTOR | CGDR<bfloat16_t,float,float,false>；Stage1<true,false>/Stage2<float,false>/Stage3<false> | I_FP32+J；chunk外部写；每slot stage1旗标 | m∈[1,64]，维度补齐；无native fallback |
-| R-005 | 0 / state=BF16；g存在；chunk_state缺省 | 950；正维、N,H≤64、K,V≤128、H%N=0；state=BF16；g存在；chunk_state缺省 | 单MIX entry，Stage1→2→3；AIC_CUBE+AIV_VECTOR | CGDR<bfloat16_t,float,bfloat16_t,true>；Stage1<false,true>/Stage2<bfloat16_t,true>/Stage3<true> | I_BF16+J；无chunk外写；每slot stage1旗标 | m∈[1,64]，维度补齐；无native fallback |
-| R-006 | 0 / state=BF16；g存在；chunk_state存在 | 950；正维、N,H≤64、K,V≤128、H%N=0；state=BF16；g存在；chunk_state存在 | 单MIX entry，Stage1→2→3；AIC_CUBE+AIV_VECTOR | CGDR<bfloat16_t,float,bfloat16_t,true>；Stage1<false,true>/Stage2<bfloat16_t,true>/Stage3<true> | I_BF16+J；chunk外部写；每slot stage1旗标 | m∈[1,64]，维度补齐；无native fallback |
-| R-007 | 0 / state=BF16；g缺省；chunk_state缺省 | 950；正维、N,H≤64、K,V≤128、H%N=0；state=BF16；g缺省；chunk_state缺省 | 单MIX entry，Stage1→2→3；AIC_CUBE+AIV_VECTOR | CGDR<bfloat16_t,float,bfloat16_t,false>；Stage1<false,false>/Stage2<bfloat16_t,false>/Stage3<false> | I_BF16+J；无chunk外写；每slot stage1旗标 | m∈[1,64]，维度补齐；无native fallback |
-| R-008 | 0 / state=BF16；g缺省；chunk_state存在 | 950；正维、N,H≤64、K,V≤128、H%N=0；state=BF16；g缺省；chunk_state存在 | 单MIX entry，Stage1→2→3；AIC_CUBE+AIV_VECTOR | CGDR<bfloat16_t,float,bfloat16_t,false>；Stage1<false,false>/Stage2<bfloat16_t,false>/Stage3<false> | I_BF16+J；chunk外部写；每slot stage1旗标 | m∈[1,64]，维度补齐；无native fallback |
+| R-001 | 0 / state=FP32；g存在；chunk_state缺省 | 950；正维、N,H≤64、K,V≤128、H%N=0；state=FP32；g存在；chunk_state缺省 | 单MIX entry，Stage1→2→3；AIC_CUBE+AIV_VECTOR | CGDR<bfloat16_t,float,float,true>；Stage1<true,true>/Stage2<float,true>/Stage3\<true> | I_FP32+J；无chunk外写；每slot stage1旗标 | m∈[1,64]，维度补齐；无native fallback |
+| R-002 | 0 / state=FP32；g存在；chunk_state存在 | 950；正维、N,H≤64、K,V≤128、H%N=0；state=FP32；g存在；chunk_state存在 | 单MIX entry，Stage1→2→3；AIC_CUBE+AIV_VECTOR | CGDR<bfloat16_t,float,float,true>；Stage1<true,true>/Stage2<float,true>/Stage3\<true> | I_FP32+J；chunk外部写；每slot stage1旗标 | m∈[1,64]，维度补齐；无native fallback |
+| R-003 | 0 / state=FP32；g缺省；chunk_state缺省 | 950；正维、N,H≤64、K,V≤128、H%N=0；state=FP32；g缺省；chunk_state缺省 | 单MIX entry，Stage1→2→3；AIC_CUBE+AIV_VECTOR | CGDR<bfloat16_t,float,float,false>；Stage1<true,false>/Stage2<float,false>/Stage3\<false> | I_FP32+J；无chunk外写；每slot stage1旗标 | m∈[1,64]，维度补齐；无native fallback |
+| R-004 | 0 / state=FP32；g缺省；chunk_state存在 | 950；正维、N,H≤64、K,V≤128、H%N=0；state=FP32；g缺省；chunk_state存在 | 单MIX entry，Stage1→2→3；AIC_CUBE+AIV_VECTOR | CGDR<bfloat16_t,float,float,false>；Stage1<true,false>/Stage2<float,false>/Stage3\<false> | I_FP32+J；chunk外部写；每slot stage1旗标 | m∈[1,64]，维度补齐；无native fallback |
+| R-005 | 0 / state=BF16；g存在；chunk_state缺省 | 950；正维、N,H≤64、K,V≤128、H%N=0；state=BF16；g存在；chunk_state缺省 | 单MIX entry，Stage1→2→3；AIC_CUBE+AIV_VECTOR | CGDR<bfloat16_t,float,bfloat16_t,true>；Stage1<false,true>/Stage2<bfloat16_t,true>/Stage3\<true> | I_BF16+J；无chunk外写；每slot stage1旗标 | m∈[1,64]，维度补齐；无native fallback |
+| R-006 | 0 / state=BF16；g存在；chunk_state存在 | 950；正维、N,H≤64、K,V≤128、H%N=0；state=BF16；g存在；chunk_state存在 | 单MIX entry，Stage1→2→3；AIC_CUBE+AIV_VECTOR | CGDR<bfloat16_t,float,bfloat16_t,true>；Stage1<false,true>/Stage2<bfloat16_t,true>/Stage3\<true> | I_BF16+J；chunk外部写；每slot stage1旗标 | m∈[1,64]，维度补齐；无native fallback |
+| R-007 | 0 / state=BF16；g缺省；chunk_state缺省 | 950；正维、N,H≤64、K,V≤128、H%N=0；state=BF16；g缺省；chunk_state缺省 | 单MIX entry，Stage1→2→3；AIC_CUBE+AIV_VECTOR | CGDR<bfloat16_t,float,bfloat16_t,false>；Stage1<false,false>/Stage2<bfloat16_t,false>/Stage3\<false> | I_BF16+J；无chunk外写；每slot stage1旗标 | m∈[1,64]，维度补齐；无native fallback |
+| R-008 | 0 / state=BF16；g缺省；chunk_state存在 | 950；正维、N,H≤64、K,V≤128、H%N=0；state=BF16；g缺省；chunk_state存在 | 单MIX entry，Stage1→2→3；AIC_CUBE+AIV_VECTOR | CGDR<bfloat16_t,float,bfloat16_t,false>；Stage1<false,false>/Stage2<bfloat16_t,false>/Stage3\<false> | I_BF16+J；chunk外部写；每slot stage1旗标 | m∈[1,64]，维度补齐；无native fallback |
 
 ### 隐藏性能 Guard
 
@@ -291,45 +291,45 @@ else: CGDR<bf16,float,bf16,false>
 | MatmulShapeParams | sm | uint64 | 声明顺序；6×8B静态推导48B | AICProcess调用点实际M/N/K与singleM/N/K | SetSingleShape | 元素数；无pointer |
 | MatmulShapeParams | sn | uint64 | 声明顺序；6×8B静态推导48B | AICProcess调用点实际M/N/K与singleM/N/K | SetSingleShape | 元素数；无pointer |
 | MatmulShapeParams | sk | uint64 | 声明顺序；6×8B静态推导48B | AICProcess调用点实际M/N/K与singleM/N/K | SetSingleShape | 元素数；无pointer |
-| GDRStageOneInitParams<vInnerType> | query | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | Stage1输入预处理 | g仅含groute活跃；vInnerType随state |
-| GDRStageOneInitParams<vInnerType> | key | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | Stage1输入预处理 | g仅含groute活跃；vInnerType随state |
-| GDRStageOneInitParams<vInnerType> | value | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | Stage1输入预处理 | g仅含groute活跃；vInnerType随state |
-| GDRStageOneInitParams<vInnerType> | beta | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | Stage1输入预处理 | g仅含groute活跃；vInnerType随state |
-| GDRStageOneInitParams<vInnerType> | g | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | Stage1输入预处理 | g仅含groute活跃；vInnerType随state |
-| GDRStageOneInitParams<vInnerType> | gCumExp | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | GCumExpCompute写累计log g | g仅含groute活跃；vInnerType随state |
-| GDRStageOneInitParams<vInnerType> | kCumdecay | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | AIC inverse@gBK写 | g仅含groute活跃；vInnerType随state |
-| GDRStageOneInitParams<vInnerType> | vInner | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | AIC inverse@vBeta写 | g仅含groute活跃；vInnerType随state |
-| GDRStageOneInitParams<vInnerType> | qPrime | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | QPrimeCompute写 | g仅含groute活跃；vInnerType随state |
-| GDRStageOneInitParams<vInnerType> | kG | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | GBKCompute写 | g仅含groute活跃；vInnerType随state |
-| GDRStageOneInitParams<vInnerType> | qK | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | AIC QKT写 | g仅含groute活跃；vInnerType随state |
-| GDRStageOneInitParams<vInnerType> | ws | GM_ADDR | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | Stage1六片切割 | g仅含groute活跃；vInnerType随state |
-| GDRStageOneInitParams<vInnerType> | stageOneMask | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | Gamma/Inverse严格下三角 | g仅含groute活跃；vInnerType随state |
-| GDRStageOneInitParams<vInnerType> | cg | ChunkGroup值 | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | 组长/起点/任务总数 | g仅含groute活跃；vInnerType随state |
-| StageTwoParams<stateType> | qPrime | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | CalAttnInter | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | vInner | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | CalVPrime/CalStateNew | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | vInnerBf16 | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | FP32修正后cast→CalStateNew | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | gCum | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | 取chunk末累计log g再exp | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | kCumdecay | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | CalVPrime | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | curStateBf16 | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | old state BF16 Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | stateIn | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | 首group首chunk输入 | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | stateOut | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | 衰减+累加写final | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | chunkState | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | 衰减前可选写 | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | kg | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | CalStateNew | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | out | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | 阶段二初始输出 | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | ws | pointer | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | 保留传入，Stage2不以其另分核心scratch | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | mm1Bf16 | pointer | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Stage2::Init对应成员/Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | mm1Fp32 | pointer | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Stage2::Init对应成员/Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | pipe | pointer | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Stage2::Init对应成员/Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | cg | pointer | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Stage2::Init对应成员/Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | Nv | int64 | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Stage2::Init对应成员/Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | Nk | int64 | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Stage2::Init对应成员/Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | Dv | int64 | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Stage2::Init对应成员/Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | Dk | int64 | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Stage2::Init对应成员/Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | stateStride1 | int64 | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | initial head步长 | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | globalChunkOffset | int64 | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | chunk输出总序号 | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | useInitialState | bool | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Init接收，当前body未另用；isFirstGroup判定 | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | isFirstGroup | bool | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | FP32首group首chunk选择 | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
-| StageTwoParams<stateType> | outputChunkState | bool | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | 控制保存进入态 | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| GDRStageOneInitParams\<vInnerType> | query | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | Stage1输入预处理 | g仅含groute活跃；vInnerType随state |
+| GDRStageOneInitParams\<vInnerType> | key | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | Stage1输入预处理 | g仅含groute活跃；vInnerType随state |
+| GDRStageOneInitParams\<vInnerType> | value | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | Stage1输入预处理 | g仅含groute活跃；vInnerType随state |
+| GDRStageOneInitParams\<vInnerType> | beta | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | Stage1输入预处理 | g仅含groute活跃；vInnerType随state |
+| GDRStageOneInitParams\<vInnerType> | g | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | Stage1输入预处理 | g仅含groute活跃；vInnerType随state |
+| GDRStageOneInitParams\<vInnerType> | gCumExp | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | GCumExpCompute写累计log g | g仅含groute活跃；vInnerType随state |
+| GDRStageOneInitParams\<vInnerType> | kCumdecay | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | AIC inverse@gBK写 | g仅含groute活跃；vInnerType随state |
+| GDRStageOneInitParams\<vInnerType> | vInner | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | AIC inverse@vBeta写 | g仅含groute活跃；vInnerType随state |
+| GDRStageOneInitParams\<vInnerType> | qPrime | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | QPrimeCompute写 | g仅含groute活跃；vInnerType随state |
+| GDRStageOneInitParams\<vInnerType> | kG | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | GBKCompute写 | g仅含groute活跃；vInnerType随state |
+| GDRStageOneInitParams\<vInnerType> | qK | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | AIC QKT写 | g仅含groute活跃；vInnerType随state |
+| GDRStageOneInitParams\<vInnerType> | ws | GM_ADDR | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | Stage1六片切割 | g仅含groute活跃；vInnerType随state |
+| GDRStageOneInitParams\<vInnerType> | stageOneMask | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | Gamma/Inverse严格下三角 | g仅含groute活跃；vInnerType随state |
+| GDRStageOneInitParams\<vInnerType> | cg | ChunkGroup值 | Device局部ABI；无Host offset | CGDR::RunStage1对应成员/tiling/cg | 组长/起点/任务总数 | g仅含groute活跃；vInnerType随state |
+| StageTwoParams\<stateType> | qPrime | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | CalAttnInter | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | vInner | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | CalVPrime/CalStateNew | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | vInnerBf16 | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | FP32修正后cast→CalStateNew | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | gCum | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | 取chunk末累计log g再exp | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | kCumdecay | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | CalVPrime | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | curStateBf16 | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | old state BF16 Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | stateIn | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | 首group首chunk输入 | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | stateOut | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | 衰减+累加写final | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | chunkState | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | 衰减前可选写 | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | kg | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | CalStateNew | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | out | GlobalTensor<对应dtype> | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | 阶段二初始输出 | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | ws | pointer | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | 保留传入，Stage2不以其另分核心scratch | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | mm1Bf16 | pointer | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Stage2::Init对应成员/Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | mm1Fp32 | pointer | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Stage2::Init对应成员/Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | pipe | pointer | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Stage2::Init对应成员/Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | cg | pointer | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Stage2::Init对应成员/Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | Nv | int64 | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Stage2::Init对应成员/Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | Nk | int64 | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Stage2::Init对应成员/Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | Dv | int64 | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Stage2::Init对应成员/Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | Dk | int64 | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Stage2::Init对应成员/Matmul | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | stateStride1 | int64 | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | initial head步长 | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | globalChunkOffset | int64 | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | chunk输出总序号 | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | useInitialState | bool | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | Init接收，当前body未另用；isFirstGroup判定 | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | isFirstGroup | bool | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | FP32首group首chunk选择 | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
+| StageTwoParams\<stateType> | outputChunkState | bool | Device局部ABI；无Host offset | CGDR::RunStage2逐字段/聚合赋值 | 控制保存进入态 | mm1Fp32仅FP32 route；chunkState仅capture；g仅groute |
 | StageThreeParams | qkt | pointer/GlobalTensor | Device局部ABI；无Host offset | CGDR::RunStage3聚合赋值 | Stage3::Init / CalMaskedQKT / AICProcess | vInner在950 FP32route改传BF16镜像；gCumExp实际为log累积 |
 | StageThreeParams | gCumExp | pointer/GlobalTensor | Device局部ABI；无Host offset | CGDR::RunStage3聚合赋值 | Stage3::Init / CalMaskedQKT / AICProcess | vInner在950 FP32route改传BF16镜像；gCumExp实际为log累积 |
 | StageThreeParams | vInner | pointer/GlobalTensor | Device局部ABI；无Host offset | CGDR::RunStage3聚合赋值 | Stage3::Init / CalMaskedQKT / AICProcess | vInner在950 FP32route改传BF16镜像；gCumExp实际为log累积 |
@@ -527,7 +527,7 @@ L1单tile A/B payload各32768；L0A/B各32768；L0C65536；总物理分配SDK边
 | Stage2 update | PIPE_MTE3 flag5→AIC wait5；PIPE_FIX flag4→AIV wait4 | 衰减/镜像与状态累加 | 后继chunk | stateOut、vInner | 另有flag3镜像就绪 |
 | Stage3 4/3 | AIV set4→AIC wait4；AIC set3→AIV wait3 | maskedQKT / Matmul | Cube / AIV下一任务 | 每core复用tmpGM | sub1不计算但不删共同握手；m≤64 |
 | Vector DMA | DataCopyPad + MTE2_V/V_MTE3；TQue EnQue/DeQue | MTE2/Vector | Vector/MTE3 | Ka/Va padded UB | 输入srcStride以byte；UB输出srcStride以32B block，不能混单位 |
-| Stage间/组间 | SyncAll<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
+| Stage间/组间 | SyncAll\<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
 | 精度 | float CumSum/Exp、BF16 CAST_RINT、Cube实际C类型 | Stage1→2→3 | out/final | 数值边界 | scale在qPrime和maskedQKT两个贡献各施一次；不额外全out再乘scale |
 
 尾chunk `m=min(64,remaining)`：Q/K/V/g/beta按有效行搬运，其余行清0；QKT只生成m×m，Stage3用有效m×m重排并以m,V,m Matmul提交；状态乘法以m为归约维。K/V尾维按Ka/Va及32B搬运对齐；Stage1/3的DataCopyPad使用isPad=false、左右padding为0，不构成尾维补零保证（对齐填充可复制块首元素）；与Stage1无效token行和Stage2显式清零分别解释，但Host没有运行资源验证。g的exp可能溢出/下溢，scale/g/beta未做finite检查。
@@ -697,7 +697,7 @@ L1单tile A/B payload各32768；L0A/B各32768；L0C65536；总物理分配SDK边
 | Stage2 update | PIPE_MTE3 flag5→AIC wait5；PIPE_FIX flag4→AIV wait4 | 衰减/镜像与状态累加 | 后继chunk | stateOut、vInner | 另有flag3镜像就绪 |
 | Stage3 4/3 | AIV set4→AIC wait4；AIC set3→AIV wait3 | maskedQKT / Matmul | Cube / AIV下一任务 | 每core复用tmpGM | sub1不计算但不删共同握手；m≤64 |
 | Vector DMA | DataCopyPad + MTE2_V/V_MTE3；TQue EnQue/DeQue | MTE2/Vector | Vector/MTE3 | Ka/Va padded UB | 输入srcStride以byte；UB输出srcStride以32B block，不能混单位 |
-| Stage间/组间 | SyncAll<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
+| Stage间/组间 | SyncAll\<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
 | 精度 | float CumSum/Exp、BF16 CAST_RINT、Cube实际C类型 | Stage1→2→3 | out/final | 数值边界 | scale在qPrime和maskedQKT两个贡献各施一次；不额外全out再乘scale |
 
 尾chunk `m=min(64,remaining)`：Q/K/V/g/beta按有效行搬运，其余行清0；QKT只生成m×m，Stage3用有效m×m重排并以m,V,m Matmul提交；状态乘法以m为归约维。K/V尾维按Ka/Va及32B搬运对齐；Stage1/3的DataCopyPad使用isPad=false、左右padding为0，不构成尾维补零保证（对齐填充可复制块首元素）；与Stage1无效token行和Stage2显式清零分别解释，但Host没有运行资源验证。g的exp可能溢出/下溢，scale/g/beta未做finite检查。
@@ -866,7 +866,7 @@ L1单tile A/B payload各32768；L0A/B各32768；L0C65536；总物理分配SDK边
 | Stage2 update | PIPE_MTE3 flag5→AIC wait5；PIPE_FIX flag4→AIV wait4 | 衰减/镜像与状态累加 | 后继chunk | stateOut、vInner | 另有flag3镜像就绪 |
 | Stage3 4/3 | AIV set4→AIC wait4；AIC set3→AIV wait3 | maskedQKT / Matmul | Cube / AIV下一任务 | 每core复用tmpGM | sub1不计算但不删共同握手；m≤64 |
 | Vector DMA | DataCopyPad + MTE2_V/V_MTE3；TQue EnQue/DeQue | MTE2/Vector | Vector/MTE3 | Ka/Va padded UB | 输入srcStride以byte；UB输出srcStride以32B block，不能混单位 |
-| Stage间/组间 | SyncAll<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
+| Stage间/组间 | SyncAll\<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
 | 精度 | float CumSum/Exp、BF16 CAST_RINT、Cube实际C类型 | Stage1→2→3 | out/final | 数值边界 | scale在qPrime和maskedQKT两个贡献各施一次；不额外全out再乘scale |
 
 尾chunk `m=min(64,remaining)`：Q/K/V/g/beta按有效行搬运，其余行清0；QKT只生成m×m，Stage3用有效m×m重排并以m,V,m Matmul提交；状态乘法以m为归约维。K/V尾维按Ka/Va及32B搬运对齐；Stage1/3的DataCopyPad使用isPad=false、左右padding为0，不构成尾维补零保证（对齐填充可复制块首元素）；与Stage1无效token行和Stage2显式清零分别解释，但Host没有运行资源验证。g的exp可能溢出/下溢，scale/g/beta未做finite检查。
@@ -1036,7 +1036,7 @@ L1单tile A/B payload各32768；L0A/B各32768；L0C65536；总物理分配SDK边
 | Stage2 update | PIPE_MTE3 flag5→AIC wait5；PIPE_FIX flag4→AIV wait4 | 衰减/镜像与状态累加 | 后继chunk | stateOut、vInner | 另有flag3镜像就绪 |
 | Stage3 4/3 | AIV set4→AIC wait4；AIC set3→AIV wait3 | maskedQKT / Matmul | Cube / AIV下一任务 | 每core复用tmpGM | sub1不计算但不删共同握手；m≤64 |
 | Vector DMA | DataCopyPad + MTE2_V/V_MTE3；TQue EnQue/DeQue | MTE2/Vector | Vector/MTE3 | Ka/Va padded UB | 输入srcStride以byte；UB输出srcStride以32B block，不能混单位 |
-| Stage间/组间 | SyncAll<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
+| Stage间/组间 | SyncAll\<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
 | 精度 | float CumSum/Exp、BF16 CAST_RINT、Cube实际C类型 | Stage1→2→3 | out/final | 数值边界 | scale在qPrime和maskedQKT两个贡献各施一次；不额外全out再乘scale |
 
 尾chunk `m=min(64,remaining)`：Q/K/V/g/beta按有效行搬运，其余行清0；QKT只生成m×m，Stage3用有效m×m重排并以m,V,m Matmul提交；状态乘法以m为归约维。K/V尾维按Ka/Va及32B搬运对齐；Stage1/3的DataCopyPad使用isPad=false、左右padding为0，不构成尾维补零保证（对齐填充可复制块首元素）；与Stage1无效token行和Stage2显式清零分别解释，但Host没有运行资源验证。g的exp可能溢出/下溢，scale/g/beta未做finite检查。
@@ -1202,7 +1202,7 @@ L1单tile A/B payload各32768；L0A/B各32768；L0C65536；总物理分配SDK边
 | Stage2 update | PIPE_MTE3 flag5→AIC wait5；PIPE_FIX flag4→AIV wait4 | 衰减/镜像与状态累加 | 后继chunk | stateOut、vInner | BF16路径显式FIX_MTE2 event6 |
 | Stage3 4/3 | AIV set4→AIC wait4；AIC set3→AIV wait3 | maskedQKT / Matmul | Cube / AIV下一任务 | 每core复用tmpGM | sub1不计算但不删共同握手；m≤64 |
 | Vector DMA | DataCopyPad + MTE2_V/V_MTE3；TQue EnQue/DeQue | MTE2/Vector | Vector/MTE3 | Ka/Va padded UB | 输入srcStride以byte；UB输出srcStride以32B block，不能混单位 |
-| Stage间/组间 | SyncAll<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
+| Stage间/组间 | SyncAll\<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
 | 精度 | float CumSum/Exp、BF16 CAST_RINT、Cube实际C类型 | Stage1→2→3 | out/final | 数值边界 | scale在qPrime和maskedQKT两个贡献各施一次；不额外全out再乘scale |
 
 尾chunk `m=min(64,remaining)`：Q/K/V/g/beta按有效行搬运，其余行清0；QKT只生成m×m，Stage3用有效m×m重排并以m,V,m Matmul提交；状态乘法以m为归约维。K/V尾维按Ka/Va及32B搬运对齐；Stage1/3的DataCopyPad使用isPad=false、左右padding为0，不构成尾维补零保证（对齐填充可复制块首元素）；与Stage1无效token行和Stage2显式清零分别解释，但Host没有运行资源验证。g的exp可能溢出/下溢，scale/g/beta未做finite检查。
@@ -1369,7 +1369,7 @@ L1单tile A/B payload各32768；L0A/B各32768；L0C65536；总物理分配SDK边
 | Stage2 update | PIPE_MTE3 flag5→AIC wait5；PIPE_FIX flag4→AIV wait4 | 衰减/镜像与状态累加 | 后继chunk | stateOut、vInner | BF16路径显式FIX_MTE2 event6 |
 | Stage3 4/3 | AIV set4→AIC wait4；AIC set3→AIV wait3 | maskedQKT / Matmul | Cube / AIV下一任务 | 每core复用tmpGM | sub1不计算但不删共同握手；m≤64 |
 | Vector DMA | DataCopyPad + MTE2_V/V_MTE3；TQue EnQue/DeQue | MTE2/Vector | Vector/MTE3 | Ka/Va padded UB | 输入srcStride以byte；UB输出srcStride以32B block，不能混单位 |
-| Stage间/组间 | SyncAll<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
+| Stage间/组间 | SyncAll\<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
 | 精度 | float CumSum/Exp、BF16 CAST_RINT、Cube实际C类型 | Stage1→2→3 | out/final | 数值边界 | scale在qPrime和maskedQKT两个贡献各施一次；不额外全out再乘scale |
 
 尾chunk `m=min(64,remaining)`：Q/K/V/g/beta按有效行搬运，其余行清0；QKT只生成m×m，Stage3用有效m×m重排并以m,V,m Matmul提交；状态乘法以m为归约维。K/V尾维按Ka/Va及32B搬运对齐；Stage1/3的DataCopyPad使用isPad=false、左右padding为0，不构成尾维补零保证（对齐填充可复制块首元素）；与Stage1无效token行和Stage2显式清零分别解释，但Host没有运行资源验证。g的exp可能溢出/下溢，scale/g/beta未做finite检查。
@@ -1535,7 +1535,7 @@ L1单tile A/B payload各32768；L0A/B各32768；L0C65536；总物理分配SDK边
 | Stage2 update | PIPE_MTE3 flag5→AIC wait5；PIPE_FIX flag4→AIV wait4 | 衰减/镜像与状态累加 | 后继chunk | stateOut、vInner | BF16路径显式FIX_MTE2 event6 |
 | Stage3 4/3 | AIV set4→AIC wait4；AIC set3→AIV wait3 | maskedQKT / Matmul | Cube / AIV下一任务 | 每core复用tmpGM | sub1不计算但不删共同握手；m≤64 |
 | Vector DMA | DataCopyPad + MTE2_V/V_MTE3；TQue EnQue/DeQue | MTE2/Vector | Vector/MTE3 | Ka/Va padded UB | 输入srcStride以byte；UB输出srcStride以32B block，不能混单位 |
-| Stage间/组间 | SyncAll<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
+| Stage间/组间 | SyncAll\<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
 | 精度 | float CumSum/Exp、BF16 CAST_RINT、Cube实际C类型 | Stage1→2→3 | out/final | 数值边界 | scale在qPrime和maskedQKT两个贡献各施一次；不额外全out再乘scale |
 
 尾chunk `m=min(64,remaining)`：Q/K/V/g/beta按有效行搬运，其余行清0；QKT只生成m×m，Stage3用有效m×m重排并以m,V,m Matmul提交；状态乘法以m为归约维。K/V尾维按Ka/Va及32B搬运对齐；Stage1/3的DataCopyPad使用isPad=false、左右padding为0，不构成尾维补零保证（对齐填充可复制块首元素）；与Stage1无效token行和Stage2显式清零分别解释，但Host没有运行资源验证。g的exp可能溢出/下溢，scale/g/beta未做finite检查。
@@ -1702,7 +1702,7 @@ L1单tile A/B payload各32768；L0A/B各32768；L0C65536；总物理分配SDK边
 | Stage2 update | PIPE_MTE3 flag5→AIC wait5；PIPE_FIX flag4→AIV wait4 | 衰减/镜像与状态累加 | 后继chunk | stateOut、vInner | BF16路径显式FIX_MTE2 event6 |
 | Stage3 4/3 | AIV set4→AIC wait4；AIC set3→AIV wait3 | maskedQKT / Matmul | Cube / AIV下一任务 | 每core复用tmpGM | sub1不计算但不删共同握手；m≤64 |
 | Vector DMA | DataCopyPad + MTE2_V/V_MTE3；TQue EnQue/DeQue | MTE2/Vector | Vector/MTE3 | Ka/Va padded UB | 输入srcStride以byte；UB输出srcStride以32B block，不能混单位 |
-| Stage间/组间 | SyncAll<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
+| Stage间/组间 | SyncAll\<false>；pipe.Reset | 全部核 | 后继stage/group | inter与stage复用区 | length≤0跳过无final写；不把这解释为zero-state支持 |
 | 精度 | float CumSum/Exp、BF16 CAST_RINT、Cube实际C类型 | Stage1→2→3 | out/final | 数值边界 | scale在qPrime和maskedQKT两个贡献各施一次；不额外全out再乘scale |
 
 尾chunk `m=min(64,remaining)`：Q/K/V/g/beta按有效行搬运，其余行清0；QKT只生成m×m，Stage3用有效m×m重排并以m,V,m Matmul提交；状态乘法以m为归约维。K/V尾维按Ka/Va及32B搬运对齐；Stage1/3的DataCopyPad使用isPad=false、左右padding为0，不构成尾维补零保证（对齐填充可复制块首元素）；与Stage1无效token行和Stage2显式清零分别解释，但Host没有运行资源验证。g的exp可能溢出/下溢，scale/g/beta未做finite检查。

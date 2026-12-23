@@ -116,13 +116,13 @@ platforms:
 
 # 性能优化策略：2B dtype 行打包扫描的 u32 双位置打包（每 lane 承载同一行 2 个连续扫描位置，Gather/Scatter 全 B32 粒度）
 
-单一优化点：2B dtype 的行打包扫描改为 u32 pair 打包：每 lane 承载同一行的 2 个连续扫描位置（偶位置低半、奇位置高半），全部 Gather/Scatter 升到 B32 粒度且每元素 heavy-op 数减半；pair 域内完成后用 Pack<LOWEST>(pair) 与 Pack<LOWEST>(ShiftRights(pair,16)) 分离低/高半槽，再经单次 u32 Interleave 落位写回；仅 sizeof(DX)==2 编译期实例化，4B 行并核与串行核逐字节不动。
+单一优化点：2B dtype 的行打包扫描改为 u32 pair 打包：每 lane 承载同一行的 2 个连续扫描位置（偶位置低半、奇位置高半），全部 Gather/Scatter 升到 B32 粒度且每元素 heavy-op 数减半；pair 域内完成后用 Pack\<LOWEST>(pair) 与 Pack\<LOWEST>(ShiftRights(pair,16)) 分离低/高半槽，再经单次 u32 Interleave 落位写回；仅 sizeof(DX)==2 编译期实例化，4B 行并核与串行核逐字节不动。
 
 ## 1. 原理
 
 把同一行的 2 个连续扫描位置打包进一个 u32 lane，Gather/Scatter/Pack 全部升到 B32 粒度，等价于每条微码处理 2 个元素——per-step 微码成本不变而每元素 heavy-op 数减半。前缀语义不受影响：pair 内两个位置同属一行，per-lane carry 仍按行封闭，LE tie-break 与 NaN sticky 在 pair 域比较中逐元素保留；出口用半槽分离 + Interleave 在写回侧恢复元素交错布局。
 
-实现机制：在行并骨架上加 ComputeRowPackedPairVFRegImpl<DX>（__simd_vf__ 双位置打包核心）+ wrapper（carry 槽 + 逐行 Cast，复用行并骨架）；Process() 门控从 float 扩为 half/bfloat16_t 走 pair 核、float 单位置核字节不动；不改 host tiling（laneAlign 对 dt=2 天然满足）。Gather 取 u32 pair（=同行相邻 2 元素）在 pair 域比较/选择；loSlot/hiSlot = Pack<LOWEST>(pair) / Pack<LOWEST>(ShiftRights<u32>(pair,16))；{v1,v2} 经 Interleave<u16> 合成 u32 后单次 Scatter 落位；仅 sizeof(DX)==2 编译期实例化。
+实现机制：在行并骨架上加 ComputeRowPackedPairVFRegImpl\<DX>（__simd_vf__ 双位置打包核心）+ wrapper（carry 槽 + 逐行 Cast，复用行并骨架）；Process() 门控从 float 扩为 half/bfloat16_t 走 pair 核、float 单位置核字节不动；不改 host tiling（laneAlign 对 dt=2 天然满足）。Gather 取 u32 pair（=同行相邻 2 元素）在 pair 域比较/选择；loSlot/hiSlot = Pack\<LOWEST>(pair) / Pack\<LOWEST>(ShiftRights\<u32>(pair,16))；{v1,v2} 经 Interleave\<u16> 合成 u32 后单次 Scatter 落位；仅 sizeof(DX)==2 编译期实例化。
 
 ## 2. 性能问题模式
 
@@ -132,15 +132,15 @@ platforms:
 
 ## 3. 正确性红线
 
-- Pack<HIGHEST> 高半提取静默错值：精度 gate 可捕获但形态特异（奇数位更新丢失、carry 停滞在旧前缀最小值），排查时先做 hi/lo 半槽差分诊断
+- Pack\<HIGHEST> 高半提取静默错值：精度 gate 可捕获但形态特异（奇数位更新丢失、carry 停滞在旧前缀最小值），排查时先做 hi/lo 半槽差分诊断
 - 半槽谓词索引与 lane 谓词索引混用导致掩码粒度错位
 - 奇数扫描长度/尾 pair 不满时的尾处理遗漏
 
 资源与硬件约束：
 
-- Pack<u16,u32,HIGHEST> 在 arch3510/CANN 9.1.0 不可用于 u32->u16 高半提取：高半不落 half-slot（hi 侧比较恒见 +0.0，奇数位更新静默丢失，行内自第一个奇位最小值起 carry 停滞）——高半提取必须用 ShiftRights<u32> + Pack<LOWEST>
+- Pack<u16,u32,HIGHEST> 在 arch3510/CANN 9.1.0 不可用于 u32->u16 高半提取：高半不落 half-slot（hi 侧比较恒见 +0.0，奇数位更新静默丢失，行内自第一个奇位最小值起 carry 停滞）——高半提取必须用 ShiftRights\<u32> + Pack\<LOWEST>
 - 谓词按 slot 索引：b16 bit i 对应 half-slot i，b32 lane k 读 bit k，两种粒度不可混用
-- Interleave<u16> 语义为 dst0[2j]=s0[j]、dst0[2j+1]=s1[j]（u32 lane k = {s0[k], s1[k]}），落位顺序必须以诊断探针反证而非假设
+- Interleave\<u16> 语义为 dst0[2j]=s0[j]、dst0[2j+1]=s1[j]（u32 lane k = {s0[k], s1[k]}），落位顺序必须以诊断探针反证而非假设
 
 ## 4. 泛化条件
 
@@ -160,8 +160,8 @@ platforms:
 ## 5. 实施步骤
 
 1. 在行并骨架上加 pair 变体核心：Gather 取 u32 pair（同行相邻 2 元素），比较/选择在 pair 域完成
-2. 值分离：Pack<LOWEST>(pair) 取偶半、Pack<LOWEST>(ShiftRights<u32>(pair,16)) 取奇半；禁用 Pack<HIGHEST> 形态
-3. 写回：两半结果经 Interleave<u16> 合成 u32 后单次 Scatter
+2. 值分离：Pack\<LOWEST>(pair) 取偶半、Pack\<LOWEST>(ShiftRights\<u32>(pair,16)) 取奇半；禁用 Pack\<HIGHEST> 形态
+3. 写回：两半结果经 Interleave\<u16> 合成 u32 后单次 Scatter
 4. 编译期门控 sizeof(DX)==2 实例化；4B 行并核与串行核逐字节不动
 5. probe 覆盖奇偶位置最小值交替的行（首个坏位诊断定位 hi/lo 半槽）与 NaN/inf；全量 verify + control case 字节级不动
 
@@ -205,6 +205,6 @@ platforms:
 适用：行并行 lane 打包骨架已 accepted；sizeof(DX)==2 且扫描位置可按偶/奇成对。
 限制：Pack<u16,u32,HIGHEST> 不能取 u32->u16 高半（奇数位更新静默丢失、carry 停滞）；谓词按 slot 索引不可混用。
 范围：2B dtype（fp16/bf16）末轴连续前缀扫描 T1 快路径
-检索词：Pack<LOWEST>、ShiftRights、Interleave<u16>、u32 pair、Scatter、B16 粒度地板
+检索词：Pack\<LOWEST>、ShiftRights、Interleave\<u16>、u32 pair、Scatter、B16 粒度地板
 机会：Gather/Scatter/Pack 微码按 lane 计价，单位置每 step 只推进 1 元素
 代价：尾 pair 不满与奇数扫描长度须走既有尾处理

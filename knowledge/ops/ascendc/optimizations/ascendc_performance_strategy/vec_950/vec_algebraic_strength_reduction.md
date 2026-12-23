@@ -121,7 +121,7 @@ platforms:
 
 VEC 流水繁忙（>=90%）且为唯一临界路径时，端到端时延近似正比于 VEC 指令发射量；两个子表达式存在代数恒等且其中一个已由前序指令算出时，独立重复计算另一个是冗余的 VEC 工作。用单条指令复用已有结果可在数值语义保持于精度容差内的前提下按每 repeat 削减指令数。指令削减是否转化为时延收益由瓶颈归属决定：仅当 VEC 是唯一临界流水且 MTE2/MTE3/scalar 在其下重叠时成立。
 
-实现机制：在 RegTensor VF 计算链中，先用 Adds(uP2, u, 2.0f) + Mul(num, u, uP2) 构建 num = u*(u+2)，再利用代数恒等 den ≡ num+2，以单条 AscendC::Reg::Adds(den, num, 2.0f, mask) 替代原本四条指令的 Muls(2u)/Mul(u^2)/Adds(2+2u)/Add(den) 序列，并删除由此变为死代码的三个 RegTensor<float> 临时变量（twoU/u2/denT）。fp16/bf16 每 64 元素 repeat 的 VEC 指令数由 14 降到 11，fp32 由 12 降到 9。新 den 的浮点求值顺序为 fl(fl(u*(u+2))+2)，与旧 fl(fl(fl(2u)+2)+fl(u^2)) 相差数个 ULP，二者都保持 '1±ε 无抵消' 的稳定形式（大负数 x 时 u→0、den→2、ratio→u 的路径不变）。
+实现机制：在 RegTensor VF 计算链中，先用 Adds(uP2, u, 2.0f) + Mul(num, u, uP2) 构建 num = u*(u+2)，再利用代数恒等 den ≡ num+2，以单条 AscendC::Reg::Adds(den, num, 2.0f, mask) 替代原本四条指令的 Muls(2u)/Mul(u^2)/Adds(2+2u)/Add(den) 序列，并删除由此变为死代码的三个 RegTensor\<float> 临时变量（twoU/u2/denT）。fp16/bf16 每 64 元素 repeat 的 VEC 指令数由 14 降到 11，fp32 由 12 降到 9。新 den 的浮点求值顺序为 fl(fl(u*(u+2))+2)，与旧 fl(fl(fl(2u)+2)+fl(u^2)) 相差数个 ULP，二者都保持 '1±ε 无抵消' 的稳定形式（大负数 x 时 u→0、den→2、ratio→u 的路径不变）。
 
 ## 2. 性能问题模式
 

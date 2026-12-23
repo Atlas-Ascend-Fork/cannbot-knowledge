@@ -26,7 +26,7 @@ UT 失败日志：ProcMixVectorCoreTask Assert ((mix_args) != nullptr) failed、
 
 ### 结论与证据边界
 
-GE fast_v2 UT 中 AiCoreLaunchMixKernelV2 报 ProcMixVectorCoreTask Assert ((mix_args) != nullptr) failed（返回 1343225857 Parameter invalid）的根因是测试 stub 与生产 KernelContext 的标量语义错配：metadef kernel_context.h 的 Chain::GetPointer 对 sizeof(T)<=sizeof(void*) 的类型直接 reinterpret_cast(any_value_.data.inplace) 读值，而测试 ai_kernel_launch_unitest.cc 用 Set(reinterpret_cast<void*>(&io_num)) 存的是栈地址——生产 GetInputValue<size_t>(kIoNum) 读到地址值当 io_num 计算 mix_start 越界，GetInputPointer<MixCoreArgs> 返回 nullptr；修改 tests/depends/profiler/src/dump_stub.h 与该用例失败无关。
+GE fast_v2 UT 中 AiCoreLaunchMixKernelV2 报 ProcMixVectorCoreTask Assert ((mix_args) != nullptr) failed（返回 1343225857 Parameter invalid）的根因是测试 stub 与生产 KernelContext 的标量语义错配：metadef kernel_context.h 的 Chain::GetPointer 对 sizeof(T)<=sizeof(void*) 的类型直接 reinterpret_cast(any_value_.data.inplace) 读值，而测试 ai_kernel_launch_unitest.cc 用 Set(reinterpret_cast<void*>(&io_num)) 存的是栈地址——生产 GetInputValue<size_t>(kIoNum) 读到地址值当 io_num 计算 mix_start 越界，GetInputPointer\<MixCoreArgs> 返回 nullptr；修改 tests/depends/profiler/src/dump_stub.h 与该用例失败无关。
 
 ## 探针与操作
 1) 读 metadef inc/external/exe_graph/runtime/kernel_context.h 的 Chain::GetPointer/GetInputValue（≤sizeof(void*) inline 读值）；2) 读 ge/runtime/v2/engine/aicore/launch_kernel/ai_core_launch_kernel.cc 的 UpdateArgs/ProcMixVectorCoreTask（GetInputValue<size_t>(kIoNum) 后按 io_num 算 mix_start）；3) 读测试 ai_kernel_launch_unitest.cc 的 Set 调用与 bg_kernel_launch.cc 生产布局（io_num=clean_output_addrs.size()）。

@@ -559,7 +559,7 @@ RMS与反量化：arch22 RMS逐64元素折叠Add→WholeReduceSum→reciprocal/e
 
 当前partial不读取sX；Cq/cache helper仍按真实元素偏移预留32B临时标量槽，不把未初始化但未消费的参数当有效scale。sCq常驻Brcb每token按8float/32B槽构造，d1 GM同32B/token；QNscale正式输出只4B/token。Brcb实际重叠写及(m+7)槽容量必须保留，不能改成紧凑m*4B交接。
 
-Kr先BF16→FP32，Qr先INT32→FP32 dq，再分别可选RoPE；arch22 classic GatherMask1/2分别提取偶奇，950 Reg DeInterleave处理64lane，最终CAST_RINT BF16。e0不读sin/cos，直接cast保持通道顺序；950直通有DataSyncBarrier<UB>。d1 Qr的perhead channel scale区域与RoPE scratch有真实顺序复用，scale必须在复用前消费并以pipe同步隔离。
+Kr先BF16→FP32，Qr先INT32→FP32 dq，再分别可选RoPE；arch22 classic GatherMask1/2分别提取偶奇，950 Reg DeInterleave处理64lane，最终CAST_RINT BF16。e0不读sin/cos，直接cast保持通道顺序；950直通有DataSyncBarrier\<UB>。d1 Qr的perhead channel scale区域与RoPE scratch有真实顺序复用，scale必须在复用前消费并以pipe同步隔离。
 
 | 层级/缓冲区 | offset/地址公式 | extent/容量公式 | dtype/layout | producer | consumer | owner/lifetime | 对齐/复用 |
 |---|---|---|---|---|---|---|---|
@@ -644,7 +644,7 @@ MM1/2最大BF16 K_L1512、Ntile128、M128（乘sizeof2字节），MM3初始m<=64
 [CrossCoreSetFlag](../../../../../../ops/ascendc/apis/simd_api/basic_api/sync_control/inter_core_sync/cross_core_set_flag_isasi.md)与[CrossCoreWaitFlag](../../../../../../ops/ascendc/apis/simd_api/basic_api/sync_control/inter_core_sync/cross_core_wait_flag_isasi.md)复用既有合同。固定SDK Set走NotifyEventImpl发ffts；22 Wait为wait_flag_dev(flagId)，35带pipe参数。mode2本C/V配对、mode0全AIV与全AIC域分别理解；不能因flag号相同推导同一同步作用域。当前Host无显式SetScheduleMode/batchmode，mode0准入由Runtime资源合同负责，不把单stream推成任意多stream并发安全。没有库Matmul对象、SyncAll workspace、通信或NDDMA节点；矩阵本体已闭合手写L1/L0 helper，通用硬件primitive保留编译器/SDK边界。
 
 
-当前950的TPipe UB起点U0由固定SDK GetDynamicMemStartPos<Hardware::UB>()取dynamicStartUB；arch22该helper为0。前文Falloc+Salloc是声明字节总量，真实UB最高地址还须加U0：U0+Falloc+Salloc<=实际pool、U0+Falloc+P<=实际UB。不能由192KiB设计预算推定任意二进制动态UB起点与容量。
+当前950的TPipe UB起点U0由固定SDK GetDynamicMemStartPos\<Hardware::UB>()取dynamicStartUB；arch22该helper为0。前文Falloc+Salloc是声明字节总量，真实UB最高地址还须加U0：U0+Falloc+Salloc<=实际pool、U0+Falloc+P<=实际UB。不能由192KiB设计预算推定任意二进制动态UB起点与容量。
 
 ### Route R-001：N<=7/deq0 ND
 

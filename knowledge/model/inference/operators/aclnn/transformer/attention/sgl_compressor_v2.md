@@ -158,7 +158,7 @@ state_cache前D通道K、后D通道G。新输入只将本次末尾min(u,C)行写
 | seqused | [B]连续/None | int32 | 0≤u≤每batch物理长度；None用全物理长度 |
 | startPos | [B]连续/None | int32 | a≥0；None全0；多处Device还转换u32，绝对位置乘加须可表达 |
 | cmpRatio | 标量，默认4 | public int64 | 仅2/4/8/16/32/64/128；Host通过int*读取，当前小值可表达 |
-| stateCacheStrideDim0 | actual cache.stride(0) | public int64 | adapter传入元素stride；arch22 Host GetAttrPointer<int>，要求实际读取等于真实stride且int范围可表达，不能默认全int64域 |
+| stateCacheStrideDim0 | actual cache.stride(0) | public int64 | adapter传入元素stride；arch22 Host GetAttrPointer\<int>，要求实际读取等于真实stride且int范围可表达，不能默认全int64域 |
 | cmpKvOut | BSH [B,ceil(S/r),D] 或 TH [min(T,T//r+B),D] | 同x | adapter新分配；只有完整组有效，padding未定义 |
 | stateCacheOut | OpDef output1别名stateCacheRef | FP32 | entry明确忽略独立形参、写input stateCache；Python只返回cmpKV |
 | impl | keyword str | — | 本卡冻结auto/cann_ops_transformers_cann920；显式torch_native是独立CPU参考，不作失败fallback |
@@ -183,7 +183,7 @@ vendor `@torch.library.custom_op(...mutates_args=())` 与实际state写入冲突
 
 Host先ConvertContext，读取x/W/cache/optional/out元信息及两个attr。state axes1/2 stride可见时检查连续；required stateBlockTable与TH cu不可空。RunBigKernelTiling顺序：平台/C,V/内存查询→必选存在→CheckEmptyTensor→逐参dtype/rank/H/D/C/r/stride→SetBase/Page→feature与多参shape/dtype/rank一致→C≥D/64→选FullLoad→分核→workspace字段→空域返回或CalcWorkSpace/GenKey。空X仍先过上述共同guard，不是绕过全部校验的快捷成功。
 
-Host没有重复SGL的cache最后维2D与所有同设备/内容合法性检查。GetAttrPointer<int>读取public Int属性后将stride转u64，固定值域分析须以实际Host读取为准；未见完整int64转换实现，不把其等同于无损64位stride准入。
+Host没有重复SGL的cache最后维2D与所有同设备/内容合法性检查。GetAttrPointer\<int>读取public Int属性后将stride转u64，固定值域分析须以实际Host读取为准；未见完整int64转换实现，不把其等同于无损64位stride准入。
 
 ### 参数、Workspace 与生命周期
 
@@ -223,7 +223,7 @@ flowchart LR
 | K1 | compressor_v2<XLayout,XDType,TemplateId> | MIX1:2；TemplateEmpty先return，再TPipe/body | 同Kernel内Cube与Vector，没有独立Cast/Softmax ACLNN节点 |
 | FullLoad C→V | 两FP32投影partial GM | C mode0 PIPE_FIX flag3全C集合，再mode2 flag7给AIV | 所有Ksplit partial就绪后Vector加和/压缩 |
 | Perf C↔V | MM双缓冲slot0/1 | C等8+db、发布6+db；V等6+db和5+db、发布4集合/8+db/5+next | 空任务核也维持配平协议；不同mode/pipe与ID不可简单合并 |
-| snapshot | oldstate→32K暂存→snapshotGM→历史读 | modeAIV SyncAll<true>、MTE2_MTE3/MTE3_MTE2 | 同workspace；只保护被选prefix |
+| snapshot | oldstate→32K暂存→snapshotGM→历史读 | modeAIV SyncAll\<true>、MTE2_MTE3/MTE3_MTE2 | 同workspace；只保护被选prefix |
 | 输出/状态 | cmpOut新storage；stateinput原地 | CAST_ROUND与cache FP32分别写回 | 不混淆return值与ref输出；padding未定义 |
 
 ## Route 与参数设计
@@ -313,7 +313,7 @@ SGL CANN9.2 A3 → vendor query → TilingCompressorV2Arch22
 | Vector列对齐 | dBase cap为FloorPow2(Trunc(32KiB/(r*4),8))，输出至少16列 | DataCopy blockLen/gap以32B整数计，B16输出32B对齐 | 非空 | cap/dLoop路径，不接受任意非对齐列窗 | CalcGroupInfo/CalcTilingStrategy |
 | prefix快照 | Host reserve guard +runtime prefix/有效完成组/ring overlap/多Vector组 | 不让并发新写覆盖其它组待读旧prefix | Perf | 无冲突直接readstate；Full整batch先读算后写，不启该快照 | SetWorkSpaceInfo/NeedBatchPrefixSnapshot/Process |
 | τ初始化 | vec1TailCacheSize无自有赋值/默认初始化式 | 控制W和尾指针/snapshotOffset；非活跃math尾cache | 非空 | 符号化保留，需框架GetTilingData初始化契约，不能假0 | CalcWorkSpace/InitWorkspace |
-| stride属性位宽 | adapter int64 actualstride；HostGetAttrPointer<int>后u64 | 保证跨物理块地址真实，不能64位值误解 | 全部 | 要求实际Host读值与stride一致且int域可表达；未证明其它域 | ConvertContext/SetBaseInfo |
+| stride属性位宽 | adapter int64 actualstride；HostGetAttrPointer\<int>后u64 | 保证跨物理块地址真实，不能64位值误解 | 全部 | 要求实际Host读值与stride一致且int域可表达；未证明其它域 | ConvertContext/SetBaseInfo |
 | ring/输入内容 | table唯一合法、prefix/history有效、u≤物理、start非负 | 原地更新跨batch共享storage会产生冲突，C不足旧历史不能凭snapshot补全 | 非空 | caller保证，launch不回读；不把未guard当安全域 | SaveState/ReadState/Tools |
 | 整数与DMA | 多处u32/int32位置/长度，DataCopy字段窄化 | 地址乘加、Tc/quotas、snapshotextent与输出容量 | 全部 | 限定无溢出/窄化域；无补充safe fallback | Host/Tools/DataCopyAlign*/SDK |
 
@@ -334,7 +334,7 @@ Base中九个u32后4B padding再u64；split表从Base+64开始，24个元素，�
 | Base | cmpRatio | u32 | 条件offset 24B | token/组 | *cmpRatio(int) | Tools/softmax/prefix/位mask | 2..128幂 |
 | Base | usedCoreNum | u32 | 条件offset 28B | AIC核 | aicNum | Cube/Vector分组、snapshot stride | Full表需要C≤24；空entry不消费 |
 | Base | nSize | u32 | 条件offset 32B | 轮 | 常量2 | Hostvec1Res、ConstInfo派生 | 不是coff |
-| Base | stateCacheStrideDim0 | u64 | 条件offset 40B | FP32元素/物理块 | static_cast<u64>(*intAttrStride) | Read/Write/SnapshotCache取址 | 公开int64与Hostint读差异 |
+| Base | stateCacheStrideDim0 | u64 | 条件offset 40B | FP32元素/物理块 | static_cast\<u64>(*intAttrStride) | Read/Write/SnapshotCache取址 | 公开int64与Hostint读差异 |
 | Base | kBaseNum | u32 | 条件offset 48B | K分核组 | Full min(H/128,C/nD)；Perf未set | Full AddMultiDataToUb；Perf不读 | Full本域≥2 |
 | Base | kBaseSize | u32 | 条件offset 52B | H列 | Full floor((H/128)/kNum)*128 | FullInit复制；Cube使用kStart/end | Perfinactive |
 | Base | coreGroupNum | u32 | 条件offset 56B | 核组 | Full C/nD；Perf未set | Device重算group，POD值未直接消费 | 不要以未赋成员替代Device实际J |
@@ -383,7 +383,7 @@ Cube把wkv/wgate组合成2d列右矩阵，不调用外部GEMM ACLNN；FullLoad d
 
 AIV以Vec1SliceIterator将workspace物理行、有效seqused、绝对r组head/tail及BSH/TH输出位置对应起来。完成组先补历史prefix、搬当前有效行，再ColumnSoftMax/逐元素Mul/ColumnSum/Cast；不完整尾组只更新cache、不输出。FullLoad批量内全部历史读/输出计算完成后才SaveState；Perf在每slice ReadState→PadAlign→SaveState，因此需要前述跨Vector组历史prefix快照。不同K/G状态分区交错在原cache行内，store地址带stateIdx*D；index0从不跳过。
 
-Perf快照由奇数AIV（v%2=1）、a<B的核负责batch=a+k*C，每batch两state、最多r−1行，D按32KiB/prefix限制向8float对齐分块。每块GM→UB后MTE2_MTE3、UB→GM后MTE3_MTE2，最后PIPE_MTE3；全AIV判断同一needSnapshot并SyncAll<true>后主体才能写cache。AIC不参与这个AIV-only barrier，投影只写MM GM可并行；不画虚假snapshot→GEMM消费边。快照读地址
+Perf快照由奇数AIV（v%2=1）、a<B的核负责batch=a+k*C，每batch两state、最多r−1行，D按32KiB/prefix限制向8float对齐分块。每块GM→UB后MTE2_MTE3、UB→GM后MTE3_MTE2，最后PIPE_MTE3；全AIV判断同一needSnapshot并SyncAll\<true>后主体才能写cache。AIC不参与这个AIV-only barrier，投影只写MM GM可并行；不画虚假snapshot→GEMM消费边。快照读地址
 `P+snapshotOffset+(((b*2+stateIdx)*(r−1)+prefixRow)*D+d)*4`，
 只有NeedBatchPrefixSnapshot为真的batch区域被写/读，剩余保留区未定义且不消费。
 
@@ -1906,7 +1906,7 @@ template <typename COMP>
 
 #### 机制与设计原因
 
-旧prefix在其它Tc Vector组写ring之前，由奇数AIV保存到独立workspace；随后所有AIV SyncAll<true>，再做ReadState/SaveState。AIC只写projection workspace，可并行投影，不需要虚构AIC消费快照的边。
+旧prefix在其它Tc Vector组写ring之前，由奇数AIV保存到独立workspace；随后所有AIV SyncAll\<true>，再做ReadState/SaveState。AIC只写projection workspace，可并行投影，不需要虚构AIC消费快照的边。
 
 #### 迁移边界
 
@@ -2152,7 +2152,7 @@ ColumnMax减最大值后Exp，ColumnSum归一化；caller把临时区放在独�
 - state块号0实际有效。vendor公开doc的0跳写、C≥r+S−1和同页空域说法存在发布差异，SGL合同与实际body另行记录；不把这份draft当跨版本无条件修正。history必须在调用前有效，snapshot只能冻结现存数据。
 - Host `vec1TailCacheSize` 未见自有赋值且无默认初始化式；τ影响W及slice/snapshotoffset。需要同版本GetTilingData对象初始化证据才能将τ具体化，不假设0、不声称随机值或确定运行故障。body中尾cache数学helper并无活跃调用，不扩成第二缓存算法。
 - FullLoad按C写splitCoreParam[24]未guardC≤24；数组边界推导严格限定实际C域，未宣称A3运行核数超过24。Perf不读此表。C/V非0及C≥D/64虽已guard，UB/L1/L0资源容量仍没有按实际总账比较。
-- public stride是int64，Host却读GetAttrPointer<int>并转u64；只在实际Host读值正确且可由int表达时解释跨块地址，不称任意64位stride已闭合。SGL cache axes1/2连续、0轴stride真实与足够storage必须维持。
+- public stride是int64，Host却读GetAttrPointer\<int>并转u64；只在实际Host读值正确且可由int表达时解释跨块地址，不称任意64位stride已闭合。SGL cache axes1/2连续、0轴stride真实与足够storage必须维持。
 - 输入内容不回读：prefix从0到T非递减、u范围、start非负、table范围与唯一性、可用历史、storage不异常重叠都由caller保证；P≥B不保证table合法。多请求table重复或输入/cache重叠不能由现有独占D窗协议自动修复。
 - 多处batch/token/offset乘积先u32，Device start/used/row也有int32↔u32/u64转换；上述资源与覆盖公式限定无溢出/截断域。DataCopy blockCount/length/gap窄化及32B单位必须满足当前对齐条件。
 - FullLoad投影所有物理S行后才按seqused读有效数据；Perf排配额也基于物理GetSeqLength。u全0不等于自动跳过GEMM，不提供“全部无效所以零开销”的承诺。

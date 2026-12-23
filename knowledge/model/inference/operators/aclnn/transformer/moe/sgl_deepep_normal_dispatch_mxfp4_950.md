@@ -194,7 +194,7 @@ SetHcommCfg依次生成init、cc1 AlltoAll(type8)、cc2 AllGather(type6)，alg�
 
 定义A32(x)=ceil(x/32)*32、A256(x)=ceil(x/256)*256、A512(x)=ceil(x/512)*512、A8(x)=ceil(x/8)*8。BF16输入两字节，Out为packed FP4；Bdata=ceil(H/2) bytes、Mx=ceil(H/32)、M2=Align2(Mx)、Hbuf=A32(Bdata)、ScaleBuf=A32(Mx)、TripleOffset=Hbuf+ScaleBuf。S=Hbuf+ScaleBuf+12+Mx，U=A32(S)、G=A512(S)。
 
-关键差异：QuantDynamicMx通过LocalTensor<fp4x2>的packet[Align256(H)]取scale地址，源码注释明确FP4元素索引按0.5B解释，所以writer byte offset Wscale=Align256(H)/2；ShareToOutputLongSeq通过uint8视图从Rscale=Align256(ceil(H/2))拷Mx字节。两者不总相同。H为512倍数时Wscale=Rscale=H/2并与Hbuf一致；Host无该guard。triple在Hbuf+A32(Mx)，不得将writer/reader偷偷改成一致。
+关键差异：QuantDynamicMx通过LocalTensor\<fp4x2>的packet[Align256(H)]取scale地址，源码注释明确FP4元素索引按0.5B解释，所以writer byte offset Wscale=Align256(H)/2；ShareToOutputLongSeq通过uint8视图从Rscale=Align256(ceil(H/2))拷Mx字节。两者不总相同。H为512倍数时Wscale=Rscale=H/2并与Hbuf一致；Host无该guard。triple在Hbuf+A32(Mx)，不得将writer/reader偷偷改成一致。
 
 输入queue每块A32(2H)、输出queue每块U；接收读S bytes、输出Bdata payload/Mx E8M0/12B triple。Host最坏2B DispatchSlot=A512(A32(2H)+44)，Device packed G独立；Ccombine=A512(2H)*(Q>1?2:1)。4H tokenCastFloatBuf为uint16 scratch：maxExp byte0、halfScale byte4Align32(M2)、extent2M2；tokenAbsFloatBuf另申请4H但MX早退不消费。
 
@@ -404,7 +404,7 @@ for q in [0,ceil(M/P)):
   roundMagic^=1; SyncAll
 ```
 
-量化核心（950，当前Route完整实例）：DynamicQuant/IsMxQuant=true，活跃OpDef输入BF16、输出packed FP4 E2M1/E1M2。QuantProcess调用QuantDynamicMx后Free输入return，不进入scalar max/alpha。M2=Align2(ceil(H/32))，maxExp在4H scratch byte0，halfScale在float视图[Align32(M2)]即byte4Align32(M2)；outLocal[Align256(H)]按FP4索引语义得到Wscale=Align256(H)/2。调用ComputeMaxExp→ComputeScale<OutFP4>→ComputeFp4Data<XType,OutFP4,CAST_TRUNC,CAST_RINT>。
+量化核心（950，当前Route完整实例）：DynamicQuant/IsMxQuant=true，活跃OpDef输入BF16、输出packed FP4 E2M1/E1M2。QuantProcess调用QuantDynamicMx后Free输入return，不进入scalar max/alpha。M2=Align2(ceil(H/32))，maxExp在4H scratch byte0，halfScale在float视图[Align32(M2)]即byte4Align32(M2)；outLocal[Align256(H)]按FP4索引语义得到Wscale=Align256(H)/2。调用ComputeMaxExp→ComputeScale\<OutFP4>→ComputeFp4Data<XType,OutFP4,CAST_TRUNC,CAST_RINT>。
 
 ComputeMaxExp以V=VECTOR_REG_WIDTH、VL=V/2、loop=ceil(H/(2VL))双载DIST_DINTLV_B16，提取指数、Max、ReduceMaxWithDataBlock每32元素产一个uint16，DataCopyUnAlign/Post写scratch。ComputeScale按M2 mask、zero/invalid与目标指数0x0100/0x0000计算E8M0并DIST_PACK_B16写Wscale字节，同时写BF16因子。ComputeFp4Data对ceil(H/(2VL))循环，DIST_E2B_B16因子广播到32B；BF16原类型Mul后Interleave，再CastTrait ZERO/UNKNOWN/ZEROING/RINT到FP4，最后两次DIST_PACK4_B32按每次64的参数写packed结果。UpdateMask按H剩余控制尾元素。FP16Convert通用分支完整可见，但当前OpDef未将FP4配FP16，不列实际公开Route。
 
@@ -576,7 +576,7 @@ for q in [0,ceil(M/P)):
   roundMagic^=1; SyncAll
 ```
 
-量化核心（950，当前Route完整实例）：DynamicQuant/IsMxQuant=true，活跃OpDef输入BF16、输出packed FP4 E2M1/E1M2。QuantProcess调用QuantDynamicMx后Free输入return，不进入scalar max/alpha。M2=Align2(ceil(H/32))，maxExp在4H scratch byte0，halfScale在float视图[Align32(M2)]即byte4Align32(M2)；outLocal[Align256(H)]按FP4索引语义得到Wscale=Align256(H)/2。调用ComputeMaxExp→ComputeScale<OutFP4>→ComputeFp4Data<XType,OutFP4,CAST_TRUNC,CAST_RINT>。
+量化核心（950，当前Route完整实例）：DynamicQuant/IsMxQuant=true，活跃OpDef输入BF16、输出packed FP4 E2M1/E1M2。QuantProcess调用QuantDynamicMx后Free输入return，不进入scalar max/alpha。M2=Align2(ceil(H/32))，maxExp在4H scratch byte0，halfScale在float视图[Align32(M2)]即byte4Align32(M2)；outLocal[Align256(H)]按FP4索引语义得到Wscale=Align256(H)/2。调用ComputeMaxExp→ComputeScale\<OutFP4>→ComputeFp4Data<XType,OutFP4,CAST_TRUNC,CAST_RINT>。
 
 ComputeMaxExp以V=VECTOR_REG_WIDTH、VL=V/2、loop=ceil(H/(2VL))双载DIST_DINTLV_B16，提取指数、Max、ReduceMaxWithDataBlock每32元素产一个uint16，DataCopyUnAlign/Post写scratch。ComputeScale按M2 mask、zero/invalid与目标指数0x0100/0x0000计算E8M0并DIST_PACK_B16写Wscale字节，同时写BF16因子。ComputeFp4Data对ceil(H/(2VL))循环，DIST_E2B_B16因子广播到32B；BF16原类型Mul后Interleave，再CastTrait ZERO/UNKNOWN/ZEROING/RINT到FP4，最后两次DIST_PACK4_B32按每次64的参数写packed结果。UpdateMask按H剩余控制尾元素。FP16Convert通用分支完整可见，但当前OpDef未将FP4配FP16，不列实际公开Route。
 
@@ -843,7 +843,7 @@ FP4 LocalTensor索引不是uint8 byte索引，固定源码注释明确0.5B/元�
 - M=0直接不进入while、不写输出；N=0但其他rank M>0仍要参加空count状态通信；P=0的除法、负M/Q/P窄化、globalBs/offset溢出、Qreal超过metadata Q没有独立ACLNN保护。
 - 元数据指针shape/dtype等主要由OpDef和外层提供；Host未核各offset/count域、输出T/3T容量，非法count或prefix会进入未guard寻址。
 - UB按每phase实际InitBuffer累计；发送status追加、接收expert/source/round追加和core0广播追加均不能忽略。totalUbSize字段没有对应capability selector。
-- 可选诊断输出需预清零；padded atomic DMA长度可能超过逻辑R的最后元素，GetWithOffset<float>(Dstat)以byte数作元素view长度，不能只凭view长度推测物理写越界，仍须检查实际BlockReduce/atomic范围。
+- 可选诊断输出需预清零；padded atomic DMA长度可能超过逻辑R的最后元素，GetWithOffset\<float>(Dstat)以byte数作元素view长度，不能只凭view长度推测物理写越界，仍须检查实际BlockReduce/atomic范围。
 - A2 body在auto-sync关闭时SetRoundStatus缺少A3/950的显式V_MTE3，保留排序风险；ops2 Host412MiB保留估算与Device210MiB实际偏移不同，不能把两个公式强行统一。
 - 950固定context数组只有32项而Host允许R384，未检查context容量；不得把其它commit的64-rank数组ABI当作兼容证明。950 legacy Host容量公式未单独加4MiB前缀，Device数据半区实际扣除它；hybrid通过每半多2MiB计一次window级前缀。
 - Hybrid只隔离Normal/LL状态布局，payload仍共享数据区，不能据“hybrid”名称推导任意并发跨stream调用安全。所有rank需一致window大小、调用parity、Qreal和hybrid模式。

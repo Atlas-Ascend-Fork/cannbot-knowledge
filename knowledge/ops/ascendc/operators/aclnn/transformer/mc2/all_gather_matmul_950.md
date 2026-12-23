@@ -544,7 +544,7 @@ AIV_UB=baseM*baseN*sizeof(l0cDtype)*3/2
 
 | 边/复用子区 | producer | offset/extent | dtype/layout | consumer | ordering/sync | owner/lifetime | 安全条件 |
 |---|---|---|---|---|---|---|---|
-| scale→MIX | HCCL/AIC | scale slice | FP32 | QBMM mixed core | HcclWaitScale + SyncAll<false> | workspace | AIV cannot read before sync |
+| scale→MIX | HCCL/AIC | scale slice | FP32 | QBMM mixed core | HcclWaitScale + SyncAll\<false> | workspace | AIV cannot read before sync |
 
 #### 同步、精度与尾块
 

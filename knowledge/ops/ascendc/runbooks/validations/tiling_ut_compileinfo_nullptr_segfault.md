@@ -97,7 +97,7 @@ static BenchNoHarnessDepthwiseConv2dCompileInfo g_compileInfo;
 
 ## 失效边界
 
-- compileInfo 非空但指向错误布局（与 op_host 注册的 TilingParse<CompileInfo> 类型不一致）时的行为未验证——本例 CompileInfo 为空结构体，无布局风险。
+- compileInfo 非空但指向错误布局（与 op_host 注册的 TilingParse\<CompileInfo> 类型不一致）时的行为未验证——本例 CompileInfo 为空结构体，无布局风险。
 - 框架内部具体在哪一行解引用 compileInfo 未读到源码证据；其他 CANN 版本的 tiling_case_executor 行为未验证（推断可迁移）。
 
 **未决项**：

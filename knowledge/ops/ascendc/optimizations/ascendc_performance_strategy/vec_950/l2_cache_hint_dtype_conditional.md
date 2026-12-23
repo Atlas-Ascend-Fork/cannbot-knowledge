@@ -125,7 +125,7 @@ platforms:
 
 L2 容量有限且默认 CACHE_MODE_NORMAL 的写分配会把输出行填入 L2，挤出近驻留的输入行。fp16/bf16 的输入读集约 100.7MB/launch、有效读带宽约 4.58 TB/s（介于 L2 命中与 DRAM 流之间），其驻留率对写挤占敏感——输出写旁路后输入命中率上升，mte3 自身同时下降。但 PERSISTENT 读标记并非普适：读集远大于 L2 时（fp16/bf16 约 100.7MB）PERSISTENT 反而把缓存打穿，有效读带宽从 4.56 掉到 2.87 TB/s；只有流式读集（fp32 201MB）下 PERSISTENT 才以更低的替换扰动收敛到 mte2 下降。故 hint 必须按 dtype 条件化，不可全局统一。
 
-实现机制：在 kernel Init() 内按 dtype 条件化设置 GlobalTensor 的 L2 cache hint。输出 yGM_ 统一 SetL2CacheHint<WRITE>(CACHE_MODE_DISABLE)（MTE3 写旁路、不分配 L2）；fp32 实例再由 if constexpr(IsSameType<dataType,float>) 额外把三路输入标 SetL2CacheHint<READ>(CACHE_MODE_PERSISTENT)；fp16/bf16 输入保持 NORMAL。底层为 arch3510 GlobalTensor::SetL2CacheHint(CacheMode)（kernel_tensor.h:263），经 L2CacheAlter 以地址 bit60-62 编码 CACHE_MODE_NORMAL(0b000)/PERSISTENT(0b010)/DISABLE(0b100)（kernel_utils_macros.h:251）。tiling/队列/同步/数值路径零改动，精度护栏不受影响。
+实现机制：在 kernel Init() 内按 dtype 条件化设置 GlobalTensor 的 L2 cache hint。输出 yGM_ 统一 SetL2CacheHint\<WRITE>(CACHE_MODE_DISABLE)（MTE3 写旁路、不分配 L2）；fp32 实例再由 if constexpr(IsSameType<dataType,float>) 额外把三路输入标 SetL2CacheHint\<READ>(CACHE_MODE_PERSISTENT)；fp16/bf16 输入保持 NORMAL。底层为 arch3510 GlobalTensor::SetL2CacheHint(CacheMode)（kernel_tensor.h:263），经 L2CacheAlter 以地址 bit60-62 编码 CACHE_MODE_NORMAL(0b000)/PERSISTENT(0b010)/DISABLE(0b100)（kernel_utils_macros.h:251）。tiling/队列/同步/数值路径零改动，精度护栏不受影响。
 
 ## 2. 性能问题模式
 
@@ -145,7 +145,7 @@ L2 容量有限且默认 CACHE_MODE_NORMAL 的写分配会把输出行填入 L2�
 
 - cache hint 只在 kernel Init() 的 GM buffer 设置处（四个 SetGlobalBuffer 调用之后）生效，不改 tiling、队列结构、同步结构与数值路径
 - PERSISTENT 读标记必须由编译期 dtype 门控约束（if constexpr(IsSameType<dataType,float>)），fp16/bf16 输入一律保持 CACHE_MODE_NORMAL
-- 输出写旁路 SetL2CacheHint<WRITE>(CACHE_MODE_DISABLE) 对所有 dtype 生效
+- 输出写旁路 SetL2CacheHint\<WRITE>(CACHE_MODE_DISABLE) 对所有 dtype 生效
 - hint 属 L2 状态侧优化，收益随读集大小与跨 launch 复用情况变化，须以 ABBA 配对实测验收，不可按 dtype 无关的普适收益外推
 
 ## 4. 泛化条件
@@ -168,8 +168,8 @@ L2 容量有限且默认 CACHE_MODE_NORMAL 的写分配会把输出行填入 L2�
 
 ## 5. 实施步骤
 
-1. 在 kernel Init() 的四个 SetGlobalBuffer 调用之后，对输出 yGM_ 调 SetL2CacheHint<WRITE>(CACHE_MODE_DISABLE)，使 MTE3 写不分配 L2（对所有 dtype 生效）
-2. 对 fp32 kernel 实例，在 if constexpr(IsSameType<dataType,float>) 下把三路输入 xGM_/t1GM_/t2GM_ 标 SetL2CacheHint<READ>(CACHE_MODE_PERSISTENT)
+1. 在 kernel Init() 的四个 SetGlobalBuffer 调用之后，对输出 yGM_ 调 SetL2CacheHint\<WRITE>(CACHE_MODE_DISABLE)，使 MTE3 写不分配 L2（对所有 dtype 生效）
+2. 对 fp32 kernel 实例，在 if constexpr(IsSameType<dataType,float>) 下把三路输入 xGM_/t1GM_/t2GM_ 标 SetL2CacheHint\<READ>(CACHE_MODE_PERSISTENT)
 3. fp16/bf16 输入保持默认 CACHE_MODE_NORMAL，不做任何 PERSISTENT 标记（round_01 已证会打穿约 100.7MB 读集，4.56->2.87 TB/s）
 4. 不改 tiling、队列结构、同步结构与数值路径，精度护栏不受影响
 5. 跑 20/20 精度与同 shape 的 ABBA 配对（外层 msprof device Task Duration），并按 dtype 分别核对 fp32 与 fp16/bf16 的收益归属

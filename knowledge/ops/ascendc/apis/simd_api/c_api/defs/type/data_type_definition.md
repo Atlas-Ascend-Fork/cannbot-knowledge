@@ -115,7 +115,7 @@ __simd_vf__ inline void neg_vf(__ubuf__ int8_t* dst_addr, __ubuf__ int8_t* src_a
 
 **注意：**
 
-- `addr_reg`仅适用于部分数据搬运接口，请根据具体接口的函数原型确认是否支持。除使用`addr_reg`外，还可以直接累加地址，或使用Post Update模式更新地址。完整的数据搬运方式请参见[Reg对齐搬入](../../reg_compute/load/index.md#reg对齐搬入)、[Reg非对齐搬入](../../reg_compute/load/index.md#reg非对齐搬入)、[Reg对齐搬出](../../reg_compute/store/index.md#reg对齐搬出)和[Reg非对齐搬出](../../reg_compute/store/index.md#reg非对齐搬出)。
+- `addr_reg`仅适用于部分数据搬运接口，请根据具体接口的函数原型确认是否支持。除使用`addr_reg`外，还可以直接累加地址，或使用Post Update模式更新地址。完整的数据搬运方式请参见[Reg对齐搬入](../../reg_compute/load/reg_load_overview.md#对齐搬入)、[Reg非对齐搬入](../../reg_compute/load/reg_load_overview.md#非对齐搬入)、[Reg对齐搬出](../../reg_compute/store/reg_store_overview.md#对齐搬出)和[Reg非对齐搬出](../../reg_compute/store/reg_store_overview.md#非对齐搬出)。
 
 - 使用`addr_reg`进行地址偏移时，实际访问地址必须满足对应数据搬运接口的地址对齐约束。
 

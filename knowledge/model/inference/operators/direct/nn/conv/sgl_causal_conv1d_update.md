@@ -180,14 +180,14 @@ rank/dtype/contiguous检查 → empty Y → 按W−S>0预移state
 
 | Route | key/selector | dtype/shape/platform 完整命中条件 | 执行拓扑与 Kernel 节点 | 实际模板/body | 内存与同步特征 | tail/fallback |
 |---|---|---|---|---|---|---|
-| R-001 | D≤4096,qsl0,accept0 | A3、Host检查成立，X3D；两T分别有当前Host entry | 单AIV | CausalConv1dUpdateOp::CausalConv1dUpdate<T>::Init/Process/ComputeUpdate | UB按d对齐公式；queue深1；off0的历史左移；workspace未用 | request末核tail；pad/空无补零，非安全fallback |
-| R-002 | D≤4096,qsl0,accept1 | A3、Host检查成立，X3D；两T分别有当前Host entry | 单AIV | CausalConv1dUpdateOp::CausalConv1dUpdate<T>::Init/Process/ComputeUpdate | UB按d对齐公式；queue深1；off=accepted−1的两阶段state搬运；workspace未用 | request末核tail；pad/空无补零，非安全fallback |
-| R-003 | D≤4096,qsl1,accept0 | A3、Host检查成立，X3D；两T分别有当前Host entry | 单AIV | CausalConv1dUpdateOp::CausalConv1dUpdate<T>::Init/Process/ComputeUpdate | UB按d对齐公式；queue深1；off0的历史左移；workspace未用 | request末核tail；pad/空无补零，非安全fallback |
-| R-004 | D≤4096,qsl1,accept1 | A3、Host检查成立，X3D；两T分别有当前Host entry | 单AIV | CausalConv1dUpdateOp::CausalConv1dUpdate<T>::Init/Process/ComputeUpdate | UB按d对齐公式；queue深1；off=accepted−1的两阶段state搬运；workspace未用 | request末核tail；pad/空无补零，非安全fallback |
-| R-005 | D>4096,qsl0,accept0 | A3、Host检查成立，X3D；两T分别有当前Host entry | ceil(D/4096)次AIV＋框架copies | CausalConv1dUpdateOp::CausalConv1dUpdate<T>::Init/Process/ComputeUpdate | UB按d对齐公式；queue深1；off0的历史左移；workspace未用 | 末channel d=min(4096,D−t*4096)；pad/空无补零，非安全fallback |
-| R-006 | D>4096,qsl0,accept1 | A3、Host检查成立，X3D；两T分别有当前Host entry | ceil(D/4096)次AIV＋框架copies | CausalConv1dUpdateOp::CausalConv1dUpdate<T>::Init/Process/ComputeUpdate | UB按d对齐公式；queue深1；off=accepted−1的两阶段state搬运；workspace未用 | 末channel d=min(4096,D−t*4096)；pad/空无补零，非安全fallback |
-| R-007 | D>4096,qsl1,accept0 | A3、Host检查成立，X3D；两T分别有当前Host entry | ceil(D/4096)次AIV＋框架copies | CausalConv1dUpdateOp::CausalConv1dUpdate<T>::Init/Process/ComputeUpdate | UB按d对齐公式；queue深1；off0的历史左移；workspace未用 | 末channel d=min(4096,D−t*4096)；pad/空无补零，非安全fallback |
-| R-008 | D>4096,qsl1,accept1 | A3、Host检查成立，X3D；两T分别有当前Host entry | ceil(D/4096)次AIV＋框架copies | CausalConv1dUpdateOp::CausalConv1dUpdate<T>::Init/Process/ComputeUpdate | UB按d对齐公式；queue深1；off=accepted−1的两阶段state搬运；workspace未用 | 末channel d=min(4096,D−t*4096)；pad/空无补零，非安全fallback |
+| R-001 | D≤4096,qsl0,accept0 | A3、Host检查成立，X3D；两T分别有当前Host entry | 单AIV | CausalConv1dUpdateOp::CausalConv1dUpdate\<T>::Init/Process/ComputeUpdate | UB按d对齐公式；queue深1；off0的历史左移；workspace未用 | request末核tail；pad/空无补零，非安全fallback |
+| R-002 | D≤4096,qsl0,accept1 | A3、Host检查成立，X3D；两T分别有当前Host entry | 单AIV | CausalConv1dUpdateOp::CausalConv1dUpdate\<T>::Init/Process/ComputeUpdate | UB按d对齐公式；queue深1；off=accepted−1的两阶段state搬运；workspace未用 | request末核tail；pad/空无补零，非安全fallback |
+| R-003 | D≤4096,qsl1,accept0 | A3、Host检查成立，X3D；两T分别有当前Host entry | 单AIV | CausalConv1dUpdateOp::CausalConv1dUpdate\<T>::Init/Process/ComputeUpdate | UB按d对齐公式；queue深1；off0的历史左移；workspace未用 | request末核tail；pad/空无补零，非安全fallback |
+| R-004 | D≤4096,qsl1,accept1 | A3、Host检查成立，X3D；两T分别有当前Host entry | 单AIV | CausalConv1dUpdateOp::CausalConv1dUpdate\<T>::Init/Process/ComputeUpdate | UB按d对齐公式；queue深1；off=accepted−1的两阶段state搬运；workspace未用 | request末核tail；pad/空无补零，非安全fallback |
+| R-005 | D>4096,qsl0,accept0 | A3、Host检查成立，X3D；两T分别有当前Host entry | ceil(D/4096)次AIV＋框架copies | CausalConv1dUpdateOp::CausalConv1dUpdate\<T>::Init/Process/ComputeUpdate | UB按d对齐公式；queue深1；off0的历史左移；workspace未用 | 末channel d=min(4096,D−t*4096)；pad/空无补零，非安全fallback |
+| R-006 | D>4096,qsl0,accept1 | A3、Host检查成立，X3D；两T分别有当前Host entry | ceil(D/4096)次AIV＋框架copies | CausalConv1dUpdateOp::CausalConv1dUpdate\<T>::Init/Process/ComputeUpdate | UB按d对齐公式；queue深1；off=accepted−1的两阶段state搬运；workspace未用 | 末channel d=min(4096,D−t*4096)；pad/空无补零，非安全fallback |
+| R-007 | D>4096,qsl1,accept0 | A3、Host检查成立，X3D；两T分别有当前Host entry | ceil(D/4096)次AIV＋框架copies | CausalConv1dUpdateOp::CausalConv1dUpdate\<T>::Init/Process/ComputeUpdate | UB按d对齐公式；queue深1；off0的历史左移；workspace未用 | 末channel d=min(4096,D−t*4096)；pad/空无补零，非安全fallback |
+| R-008 | D>4096,qsl1,accept1 | A3、Host检查成立，X3D；两T分别有当前Host entry | ceil(D/4096)次AIV＋框架copies | CausalConv1dUpdateOp::CausalConv1dUpdate\<T>::Init/Process/ComputeUpdate | UB按d对齐公式；queue深1；off=accepted−1的两阶段state搬运；workspace未用 | 末channel d=min(4096,D−t*4096)；pad/空无补零，非安全fallback |
 
 ### 隐藏性能 Guard
 
@@ -241,7 +241,7 @@ Host定义全局CausalConv1dUpdateTilingData，Device另定义sglang::npu_kernel
 
 ### 公共执行流程
 
-两dtype entry直接构造CausalConv1dUpdate<T>，workspace形参未消费。Init把indices/accepted/queryLoc**按int32指针**绑定，解析14字段，分配三个depth1 queue和四TBuf。Process若blockId≥numCore返回，否则从core首qsl或dense公式设置xOffset，整块K*d权重DataCopyPad一次入weightQueue，DeQue后保留wLocal跨本core所有request，最后FreeTensor。
+两dtype entry直接构造CausalConv1dUpdate\<T>，workspace形参未消费。Init把indices/accepted/queryLoc**按int32指针**绑定，解析14字段，分配三个depth1 queue和四TBuf。Process若blockId≥numCore返回，否则从core首qsl或dense公式设置xOffset，整块K*d权重DataCopyPad一次入weightQueue，DeQue后保留wLocal跨本core所有request，最后FreeTensor。
 
 每request先取stateIdx并处理pad，再取L_i和accepted；两段计算均：Duplicate FP32 result0、分配outQueue Tensor；每历史tap通过inputBuf加载state，必要时直接把同一T临时写到上一槽，再MTE2_V、Cast(input/weight)到FP32并MulAddDst，V_MTE2防止下一load覆盖inputBuf；加载当前X后先写state再升精度相乘。bias每token独立Alloc/EnQue/DeQue、升FP32相加、Free。激活以castWeight临时覆盖为−z→exp→+1→z/tmp，最后CAST_ROUND到T outQueue，EnQue/DeQue→DataCopyPad Y→Free。第二段不做history左移，但追加新候选slot递增。
 
@@ -258,7 +258,7 @@ D≤4096，query_start_loc为空，num_accepted_tokens为空，Host rank/dtype/�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d_update/op_host/causal_conv1d_update.cpp | causal_conv1d_update_impl/launch_for_tile | D≤4096，query_start_loc为空，num_accepted_tokens为空 | 原Tensor单launch；presence写POD |
-| Router | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.cpp | causal_conv1d_update_bfloat16_t/_half | 当前Host dtype，不读dtype POD | CausalConv1dUpdate<T> |
+| Router | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.cpp | causal_conv1d_update_bfloat16_t/_half | 当前Host dtype，不读dtype POD | CausalConv1dUpdate\<T> |
 | Body | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.h | Process/ComputeUpdate | hasQueryLoc=0，hasNumAccept=0 | L_i=S，off=0，两段token loop |
 
 #### Device 数据流
@@ -417,7 +417,7 @@ D≤4096，query_start_loc为空，num_accepted_tokens非空，Host rank/dtype/�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d_update/op_host/causal_conv1d_update.cpp | causal_conv1d_update_impl/launch_for_tile | D≤4096，query_start_loc为空，num_accepted_tokens非空 | 原Tensor单launch；presence写POD |
-| Router | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.cpp | causal_conv1d_update_bfloat16_t/_half | 当前Host dtype，不读dtype POD | CausalConv1dUpdate<T> |
+| Router | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.cpp | causal_conv1d_update_bfloat16_t/_half | 当前Host dtype，不读dtype POD | CausalConv1dUpdate\<T> |
 | Body | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.h | Process/ComputeUpdate | hasQueryLoc=0，hasNumAccept=1 | L_i=S，off=accepted−1，两段token loop |
 
 #### Device 数据流
@@ -576,7 +576,7 @@ D≤4096，query_start_loc非空，num_accepted_tokens为空，Host rank/dtype/�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d_update/op_host/causal_conv1d_update.cpp | causal_conv1d_update_impl/launch_for_tile | D≤4096，query_start_loc非空，num_accepted_tokens为空 | 原Tensor单launch；presence写POD |
-| Router | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.cpp | causal_conv1d_update_bfloat16_t/_half | 当前Host dtype，不读dtype POD | CausalConv1dUpdate<T> |
+| Router | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.cpp | causal_conv1d_update_bfloat16_t/_half | 当前Host dtype，不读dtype POD | CausalConv1dUpdate\<T> |
 | Body | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.h | Process/ComputeUpdate | hasQueryLoc=1，hasNumAccept=0 | L_i=qsl差，off=0，两段token loop |
 
 #### Device 数据流
@@ -735,7 +735,7 @@ D≤4096，query_start_loc非空，num_accepted_tokens非空，Host rank/dtype/�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d_update/op_host/causal_conv1d_update.cpp | causal_conv1d_update_impl/launch_for_tile | D≤4096，query_start_loc非空，num_accepted_tokens非空 | 原Tensor单launch；presence写POD |
-| Router | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.cpp | causal_conv1d_update_bfloat16_t/_half | 当前Host dtype，不读dtype POD | CausalConv1dUpdate<T> |
+| Router | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.cpp | causal_conv1d_update_bfloat16_t/_half | 当前Host dtype，不读dtype POD | CausalConv1dUpdate\<T> |
 | Body | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.h | Process/ComputeUpdate | hasQueryLoc=1，hasNumAccept=1 | L_i=qsl差，off=accepted−1，两段token loop |
 
 #### Device 数据流
@@ -894,7 +894,7 @@ D>4096，query_start_loc为空，num_accepted_tokens为空，Host rank/dtype/连
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d_update/op_host/causal_conv1d_update.cpp | causal_conv1d_update_impl/launch_for_tile | D>4096，query_start_loc为空，num_accepted_tokens为空 | 每4096channel复制、launch、拼回；presence写POD |
-| Router | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.cpp | causal_conv1d_update_bfloat16_t/_half | 当前Host dtype，不读dtype POD | CausalConv1dUpdate<T> |
+| Router | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.cpp | causal_conv1d_update_bfloat16_t/_half | 当前Host dtype，不读dtype POD | CausalConv1dUpdate\<T> |
 | Body | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.h | Process/ComputeUpdate | hasQueryLoc=0，hasNumAccept=0 | L_i=S，off=0，两段token loop |
 
 #### Device 数据流
@@ -1054,7 +1054,7 @@ D>4096，query_start_loc为空，num_accepted_tokens非空，Host rank/dtype/连
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d_update/op_host/causal_conv1d_update.cpp | causal_conv1d_update_impl/launch_for_tile | D>4096，query_start_loc为空，num_accepted_tokens非空 | 每4096channel复制、launch、拼回；presence写POD |
-| Router | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.cpp | causal_conv1d_update_bfloat16_t/_half | 当前Host dtype，不读dtype POD | CausalConv1dUpdate<T> |
+| Router | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.cpp | causal_conv1d_update_bfloat16_t/_half | 当前Host dtype，不读dtype POD | CausalConv1dUpdate\<T> |
 | Body | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.h | Process/ComputeUpdate | hasQueryLoc=0，hasNumAccept=1 | L_i=S，off=accepted−1，两段token loop |
 
 #### Device 数据流
@@ -1214,7 +1214,7 @@ D>4096，query_start_loc非空，num_accepted_tokens为空，Host rank/dtype/连
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d_update/op_host/causal_conv1d_update.cpp | causal_conv1d_update_impl/launch_for_tile | D>4096，query_start_loc非空，num_accepted_tokens为空 | 每4096channel复制、launch、拼回；presence写POD |
-| Router | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.cpp | causal_conv1d_update_bfloat16_t/_half | 当前Host dtype，不读dtype POD | CausalConv1dUpdate<T> |
+| Router | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.cpp | causal_conv1d_update_bfloat16_t/_half | 当前Host dtype，不读dtype POD | CausalConv1dUpdate\<T> |
 | Body | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.h | Process/ComputeUpdate | hasQueryLoc=1，hasNumAccept=0 | L_i=qsl差，off=0，两段token loop |
 
 #### Device 数据流
@@ -1374,7 +1374,7 @@ D>4096，query_start_loc非空，num_accepted_tokens非空，Host rank/dtype/连
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d_update/op_host/causal_conv1d_update.cpp | causal_conv1d_update_impl/launch_for_tile | D>4096，query_start_loc非空，num_accepted_tokens非空 | 每4096channel复制、launch、拼回；presence写POD |
-| Router | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.cpp | causal_conv1d_update_bfloat16_t/_half | 当前Host dtype，不读dtype POD | CausalConv1dUpdate<T> |
+| Router | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.cpp | causal_conv1d_update_bfloat16_t/_half | 当前Host dtype，不读dtype POD | CausalConv1dUpdate\<T> |
 | Body | csrc/causal_conv1d_update/op_kernel/causal_conv1d_update.h | Process/ComputeUpdate | hasQueryLoc=1，hasNumAccept=1 | L_i=qsl差，off=accepted−1，两段token loop |
 
 #### Device 数据流
@@ -1618,7 +1618,7 @@ weightQueue depth1存整块K*d的T权重，DeQue后跨本core所有request/token
 | 对比维度 | 单launch R-001…004 | 多launch R-005…008 | dense与queryLoc | accepted有无 | 设计选择依据 |
 |---|---|---|---|---|---|
 | 命中条件/优先级 | D≤4096 | D>4096 | qsl空/非空 | accepted空/非空 | Host按presence写POD |
-| 模板与 dtype | BF16/FP16两个entry | 每tile同两个entry | 同CausalConv1dUpdate<T> | 同body两循环 | 无dtype POD router |
+| 模板与 dtype | BF16/FP16两个entry | 每tile同两个entry | 同CausalConv1dUpdate\<T> | 同body两循环 | 无dtype POD router |
 | 循环与分核 | B分core，最后核多余数 | 外层channel循环，内层同B分核 | core首起点与L_i不同 | off0,c=L或off=A−1,c=min(A,L) | pad continue均未推进xOffset |
 | Queue/TBuf/寄存器/dynamic UB/通信 window | 三queue深1、四TBuf | 每launch同结构，d≤4096 | 无额外UB | 第二段无新增UB | 无SIMT/Cube/通信 |
 | 内存总占用与复用 | A32(2Kd)+3A32(2d)+3A32(4d) | 同每tile；额外GM连续副本 | qsl原指针int32 | accepted原指针int32 | bias队列无条件分配 |

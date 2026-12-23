@@ -46,7 +46,7 @@ npugraph_ex：查 sk_entry_aic/sk_entry_aiv/sk_entry_mix* 和 Exception is from 
 |[47:32]|ModelIdIdx，运行时注册表索引|
 |[63:48]|预留|
 
-ModelIdIdx 不是 sk_meta 目录的真实 ModelId。先用 plog 的 ModelIdIdx→ModelId 映射，再按 scopeId 到 sk_meta/<pid>/model_${model_id}_${times}/sk_task_queue.json 定位队列。AIV_COND=0x103 的含义是 opId=1 的子算子最后记录为完成，不是 model 1 或全部 SuperKernel 已完成。
+ModelIdIdx 不是 sk_meta 目录的真实 ModelId。先用 plog 的 ModelIdIdx→ModelId 映射，再按 scopeId 到 sk_meta/\<pid>/model_${model_id}_${times}/sk_task_queue.json 定位队列。AIV_COND=0x103 的含义是 opId=1 的子算子最后记录为完成，不是 model 1 或全部 SuperKernel 已完成。
 
 ## 执行轨迹与证据强度
 

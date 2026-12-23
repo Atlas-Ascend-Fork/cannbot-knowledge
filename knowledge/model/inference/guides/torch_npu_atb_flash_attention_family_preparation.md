@@ -105,7 +105,7 @@ clampType声明可选MIN_MAX，需指定上下界；本族固定关闭。头文�
 
 ## Operation缓存使用八项SelfAttention属性
 
-SelfAttentionParam使用对应模板实例的thread_local OpParamCache。捕获状态非零时CreateOperation；普通路径计算hash并在op_map查找或保存。HashOpParam<SelfAttentionParam>只序列化kvHeadNum、headNum、qkScale、calcType、kernelType、maskType、quantType、isTriuMask这八项，computeHash先重置缓冲偏移再调用该特化。
+SelfAttentionParam使用对应模板实例的thread_local OpParamCache。捕获状态非零时CreateOperation；普通路径计算hash并在op_map查找或保存。HashOpParam\<SelfAttentionParam>只序列化kvHeadNum、headNum、qkScale、calcType、kernelType、maskType、quantType、isTriuMask这八项，computeHash先重置缓冲偏移再调用该特化。
 
 Q/K/V内容、seq_len和slopes由本次VariantPack交给执行准备。参数缓存命中后仍按公共路径做Setup和工作区处理。完整hash函数、外部ATB状态及跨线程/跨设备生命周期继续按各自证据核验。
 

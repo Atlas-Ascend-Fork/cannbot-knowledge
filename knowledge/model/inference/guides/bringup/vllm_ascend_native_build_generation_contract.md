@@ -278,7 +278,7 @@ AddExample声明ND下FLOAT/INT32，infer从首输入拷贝shape；所读Host til
 | csrc/scripts/opgen/opgen_standalone.py | 接口 execute, register_parser, main, __init__, run, _validate_inputs; 拒绝 raise ValueError('算子类型和算子名称均不能为空。'); raise ValueError(f"算子类型 '{self.op_type}' 包含无效字符。只允许字母、数字和下划线。") |
 | csrc/scripts/opgen/template/CMakeLists.txt | CMake函数 ；目标/生成/安装声明 |
 | csrc/scripts/opgen/template/add/CMakeLists.txt | CMake函数 ；目标/生成/安装声明 |
-| csrc/scripts/opgen/template/add/examples/test_aclnn_add_example.cpp | 生成模板/接口：int64_t GetShapeSize(const std::vector<int64_t>& shape); int64_t shapeSize = 1;; void PrintOutResult(std::vector<int64_t>& shape, void** deviceAddr); for (int64_t i = 0; i < size; i++) {; const std::vector<T>& hostData, const std::vector<in |
+| csrc/scripts/opgen/template/add/examples/test_aclnn_add_example.cpp | 生成模板/接口：int64_t GetShapeSize(const std::vector<int64_t>& shape); int64_t shapeSize = 1;; void PrintOutResult(std::vector<int64_t>& shape, void** deviceAddr); for (int64_t i = 0; i < size; i++) {; const std::vector\<T>& hostData, const std::vector<in |
 | csrc/scripts/opgen/template/add/op_host/CMakeLists.txt | CMake函数 ；目标/生成/安装声明 |
 | csrc/scripts/opgen/template/add/op_host/add_example_def.cpp | 生成模板/接口：class AddExample : public OpDef {; .DataType({ge::DT_FLOAT, ge::DT_INT32}) // 支持数据类型; .DataType({ge::DT_FLOAT, ge::DT_INT32}); .DataType({ge::DT_FLOAT, ge::DT_INT32}) |
 | csrc/scripts/opgen/template/add/op_host/add_example_infershape.cpp | 生成模板/接口：static constexpr int64_t IDX_0 = 0;; static ge::graphStatus InferShapeAddExample(gert::InferShapeContext* context); int64_t dim = xShape->GetDim(i); |

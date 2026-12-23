@@ -21,7 +21,7 @@ platforms:
 
 > **来源：A5 自由探索实测（linear，2026-09-16，107 裸机）**
 > direction_key: `v0-fp32-ring-roundtrip::fold-cast-into-native-dtype-cube-mmad::three-kernel-main-path`
-> 证据：<AOA_ROOT>/campaigns/task-0195-linear-v2-a5-107-20260916-opencode/framework/aoa_out/linear/loop_<run-id>/explore/direction_001/
+> 证据：<AOA_ROOT>/campaigns/task-0195-linear-v2-a5-107-20260916-opencode/framework/aoa_out/linear/loop_\<run-id>/explore/direction_001/
 > 实测：1.3861 x（launch 均值口径 geomean 69.421→50.082us；逐 iter 设备总时长 2.079x（208.3→100.2us）；窄 dtype 大 case 最高 3.37x；fp32 case 时间比 0.87，与「V0 纯拷贝消除 12.6%」的预测一致）；**29/29 case 真机时间全部下降**，精度 28/28 一次通过。
 
 ## 原理

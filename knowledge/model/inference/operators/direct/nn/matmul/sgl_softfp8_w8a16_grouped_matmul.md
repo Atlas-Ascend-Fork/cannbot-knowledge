@@ -213,7 +213,7 @@ A BF16/W uint8/S FP32与exactshape校验 +groupList int64长度g
 | R-001 | K>N | A2/A3，BF16 A/byte W/float S、ND，Host shape与caller安全域 | 单MIX_CV，AIV_VECTOR→GM双槽→AIC_CUBE | GroupedMatmulSliceMFP8W8A16<BlockMmadOpt,void,Swizzle<3,0>,int64_t> | AtlasA2、STAGES2、mode2四flag、UnitFlag true | actual MN、K256/64、K行两AIV、N256 padding；非法域不自动修复 |
 | R-002 | else | 同上且K<=N | 同单entry不同调度实例 | GroupedMatmulSliceMFP8W8A16<BlockMmadOpt,void,Swizzle<3,1>,int64_t> | 相同每core预算与同步，任务蛇形改变 | 无E5M2、NZ输入或FP32输出数学路线 |
 
-BlockMmadOpt精确为BlockMmad<MmadAtlasA2PingPongWithPrologueBFP8<true>,GemmShape<128,256,256>,GemmShape<128,256,64>,GemmType<BF16,RowMajor>三项,void,TileCopyWithPrologue<AtlasA2,AType,BType,CType,void,TileCastFp8ToBf16WithScaleDequant<AtlasA2,GemmType<int8,RowMajor>,GemmType<BF16,RowMajor>,GemmType<float,RowMajor>,8192>>>。ElementAccumulatorSelector为float；无PrologueA/BlockEpilogue/bias。ColumnMajor、长行>4096、带PrologueA等通用分支当前实例均不可达，不伪造为Host路线。
+BlockMmadOpt精确为BlockMmad<MmadAtlasA2PingPongWithPrologueBFP8\<true>,GemmShape<128,256,256>,GemmShape<128,256,64>,GemmType<BF16,RowMajor>三项,void,TileCopyWithPrologue<AtlasA2,AType,BType,CType,void,TileCastFp8ToBf16WithScaleDequant<AtlasA2,GemmType<int8,RowMajor>,GemmType<BF16,RowMajor>,GemmType<float,RowMajor>,8192>>>。ElementAccumulatorSelector为float；无PrologueA/BlockEpilogue/bias。ColumnMajor、长行>4096、带PrologueA等通用分支当前实例均不可达，不伪造为Host路线。
 
 ### 隐藏性能 Guard
 

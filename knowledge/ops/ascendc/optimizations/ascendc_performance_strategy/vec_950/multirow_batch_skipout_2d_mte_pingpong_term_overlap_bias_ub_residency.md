@@ -121,7 +121,7 @@ platforms:
 
 批量化把固定描述符/同步开销摊到 B 行；乒乓槽让相邻 term 的搬运与计算重叠（槽复用前必须 WaitFlag<V_S> 证明上一次 V 读完成）；常驻消掉可常驻数组的全部 gather。三者独立因果、可独立门控。
 
-实现机制：门控进入 ComputeBatch 路径：(1) skip1/skip2 用一次 blockCount=B 的 2D DataCopyPad（srcStride=0、UB 行 pitch 对齐），out 批同样 2D 批拷；(2) term/bias 行 gather 用 termDb0/Db1、biasDb0/Db1 两个 TBuf<VECCALC> 乒乓槽，显式 SetFlag/WaitFlag 事件配对（EVENT_ID 在 TPipe 事件池外），k+1 搬运与 k 计算重叠；(3) E x pitch 可放入批预算时整 bias 预装 UB 常驻。host 侧批参数（B、S、biasResident）由 tiling 带 UB 余量求解。
+实现机制：门控进入 ComputeBatch 路径：(1) skip1/skip2 用一次 blockCount=B 的 2D DataCopyPad（srcStride=0、UB 行 pitch 对齐），out 批同样 2D 批拷；(2) term/bias 行 gather 用 termDb0/Db1、biasDb0/Db1 两个 TBuf\<VECCALC> 乒乓槽，显式 SetFlag/WaitFlag 事件配对（EVENT_ID 在 TPipe 事件池外），k+1 搬运与 k 计算重叠；(3) E x pitch 可放入批预算时整 bias 预装 UB 常驻。host 侧批参数（B、S、biasResident）由 tiling 带 UB 余量求解。
 
 ## 2. 性能问题模式
 
@@ -208,6 +208,6 @@ platforms:
 适用：索引读取已 UB 化后 aiv_scalar_ratio 仍高、每行行拷贝与 gather 都走队列且立即等待。
 限制：乒乓槽复用前必须 WaitFlag<V_S>；事件 ID 须避开 TPipe 事件池；dstStride 为 32B datablocks。
 范围：行批 index-gather kernel 的行拷贝与 term gather。
-检索词：DataCopyPad、TBuf<VECCALC>、SetFlag/WaitFlag、S_MTE2、MTE2_V、V_S、dstStride
+检索词：DataCopyPad、TBuf\<VECCALC>、SetFlag/WaitFlag、S_MTE2、MTE2_V、V_S、dstStride
 机会：每个 MTE2 延迟经立即 WaitFlag 串行暴露在发射管线上。
 代价：mte2 带宽主导 case 收益被带宽地板封顶。

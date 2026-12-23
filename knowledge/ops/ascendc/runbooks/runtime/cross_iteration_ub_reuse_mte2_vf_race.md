@@ -117,7 +117,7 @@ kernel 以 `for (int64_t l = 0; l < L_; l++)` 逐行处理：每轮 CopyIn（MTE
 ## 系统信息
 
 - 硬件/软件：Ascend950PR 单卡，CANN 9.2.0。
-- 相关文件：operators/<pkg>/op_kernel/arch35/bench_harness_engram_gate_fusion_kernel.h（ProcessOneBhc 的 L 循环：CopyIn MTE2 写 B0 与 asc_vf_call 消费 B0 交替）（路径按语料脱敏策略泛化）。
+- 相关文件：operators/\<pkg>/op_kernel/arch35/bench_harness_engram_gate_fusion_kernel.h（ProcessOneBhc 的 L 循环：CopyIn MTE2 写 B0 与 asc_vf_call 消费 B0 交替）（路径按语料脱敏策略泛化）。
 
 ## 验证信号
 

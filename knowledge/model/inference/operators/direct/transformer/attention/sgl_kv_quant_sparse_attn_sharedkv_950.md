@@ -458,7 +458,7 @@ ConstInfo、RunParamStr、RunInfo是每核内部对象，不作为Host wire ABI�
 
 entry在Host pass只保留可链接壳，Device类型/宏受__CCE_AICORE__守护；3510 Cube用__DAV_C310_CUBE__选择AIC实例、空VecDummy，Vector选择反向实例。AIV把100B候选POD named字段复制入本地对象，AIC传nullptr给Init但其未初始化成员参数求值问题仍存在；不能将dummy“未解引用”当成C++读前赋值证明。
 
-Init的顺序为idCounter=0→aic/aiv/subIdx→metadata指针→base64/128→AIV构造sharedParams/必要清O→InitMMResBuf（P/KV L1、QK/PV UB、可选GM槽）→AIC InitCubeBlock与SSBUF wait15→ComputeConstexpr→GM指针/Cube输入→AIV本地队列。needInit按所有请求扫描：Q长度取BSND物理S或TND cuQ相邻差，不读取sequsedQ；任一请求的此Q长度大于对应KV长度即全局置1，CleanOutput按全局输出区域分给2C个AIV清零并SyncAll；Process对needInit再SyncAll<false>后执行任务。没有“任何skip都零输出”的保证。
+Init的顺序为idCounter=0→aic/aiv/subIdx→metadata指针→base64/128→AIV构造sharedParams/必要清O→InitMMResBuf（P/KV L1、QK/PV UB、可选GM槽）→AIC InitCubeBlock与SSBUF wait15→ComputeConstexpr→GM指针/Cube输入→AIV本地队列。needInit按所有请求扫描：Q长度取BSND物理S或TND cuQ相邻差，不读取sequsedQ；任一请求的此Q长度大于对应KV长度即全局置1，CleanOutput按全局输出区域分给2C个AIV清零并SyncAll；Process对needInit再SyncAll\<false>后执行任务。没有“任何skip都零输出”的保证。
 
 每核ProcessMainLoop读取FA enable，splitG即使disabled也参与FA8次全AIV barrier。active行读取BN/M起终点；每BN读取Q/KV实际长度并设置query循环。每query按原始窗口和cmp长度建立S2序列，TND原始稀疏再覆盖为非负前缀长度；零域continue；末BN加入2次drain。每S2轮i：AIV做V0/AIC做QK_i；i>0时AIV做V1_{i−1}/AIC做PV_{i−1}；i>1时AIV做V2_{i−2}。RunInfo环3，sum/max按query innerIdx%2，exp按task%2，KV环3、QK UB/P L1环2、PV UB单槽。last/drain谓词决定实际调用，不能拿示意图代替条件。
 
@@ -644,7 +644,7 @@ UB_explicit=246784 <= SDK950 253952；静态差值7168B；未编译，不保证�
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 清输出 | InitOutputSingleCore + SyncAll/SyncAll<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
+| 清输出 | InitOutputSingleCore + SyncAll/SyncAll\<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
 | init params | SSBUF mode4 PIPE_S15 | AIV sub0 | AICwait15 | sharedParams | 部分inactive成员无初始化 |
 | V0 DMA | TQue enq/deq/free、DataCopy/Pad | MTE2→VF→MTE3 | 各queue等待 | packet和BF16 NZ | 每批≤16行，稀疏两行合并/单copy；padding不等于有效输入 |
 | 解量化 | CastScale + AntiquantVFImplFp8D448 | E8M0/FP8 load | FP32mul→BF16 | 448NoPE | 每64同scale，3×128+尾64；NO_SAT CAST_RINT；RoPE64原样BF16 |
@@ -855,7 +855,7 @@ UB_explicit=246784 <= SDK950 253952；静态差值7168B；未编译，不保证�
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 清输出 | InitOutputSingleCore + SyncAll/SyncAll<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
+| 清输出 | InitOutputSingleCore + SyncAll/SyncAll\<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
 | init params | SSBUF mode4 PIPE_S15 | AIV sub0 | AICwait15 | sharedParams | 部分inactive成员无初始化 |
 | V0 DMA | TQue enq/deq/free、DataCopy/Pad | MTE2→VF→MTE3 | 各queue等待 | packet和BF16 NZ | 每批≤16行，稀疏两行合并/单copy；padding不等于有效输入 |
 | 解量化 | CastScale + AntiquantVFImplFp8D448 | E8M0/FP8 load | FP32mul→BF16 | 448NoPE | 每64同scale，3×128+尾64；NO_SAT CAST_RINT；RoPE64原样BF16 |
@@ -1065,7 +1065,7 @@ UB_explicit=246784 <= SDK950 253952；静态差值7168B；未编译，不保证�
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 清输出 | InitOutputSingleCore + SyncAll/SyncAll<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
+| 清输出 | InitOutputSingleCore + SyncAll/SyncAll\<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
 | init params | SSBUF mode4 PIPE_S15 | AIV sub0 | AICwait15 | sharedParams | 部分inactive成员无初始化 |
 | V0 DMA | TQue enq/deq/free、DataCopy/Pad | MTE2→VF→MTE3 | 各queue等待 | packet和BF16 NZ | 每批≤16行，稀疏两行合并/单copy；padding不等于有效输入 |
 | 解量化 | CastScale + AntiquantVFImplFp8D448 | E8M0/FP8 load | FP32mul→BF16 | 448NoPE | 每64同scale，3×128+尾64；NO_SAT CAST_RINT；RoPE64原样BF16 |
@@ -1276,7 +1276,7 @@ UB_explicit=246784 <= SDK950 253952；静态差值7168B；未编译，不保证�
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 清输出 | InitOutputSingleCore + SyncAll/SyncAll<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
+| 清输出 | InitOutputSingleCore + SyncAll/SyncAll\<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
 | init params | SSBUF mode4 PIPE_S15 | AIV sub0 | AICwait15 | sharedParams | 部分inactive成员无初始化 |
 | V0 DMA | TQue enq/deq/free、DataCopy/Pad | MTE2→VF→MTE3 | 各queue等待 | packet和BF16 NZ | 每批≤16行，稀疏两行合并/单copy；padding不等于有效输入 |
 | 解量化 | CastScale + AntiquantVFImplFp8D448 | E8M0/FP8 load | FP32mul→BF16 | 448NoPE | 每64同scale，3×128+尾64；NO_SAT CAST_RINT；RoPE64原样BF16 |
@@ -1486,7 +1486,7 @@ UB_explicit=246784 <= SDK950 253952；静态差值7168B；未编译，不保证�
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 清输出 | InitOutputSingleCore + SyncAll/SyncAll<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
+| 清输出 | InitOutputSingleCore + SyncAll/SyncAll\<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
 | init params | SSBUF mode4 PIPE_S15 | AIV sub0 | AICwait15 | sharedParams | 部分inactive成员无初始化 |
 | V0 DMA | TQue enq/deq/free、DataCopy/Pad | MTE2→VF→MTE3 | 各queue等待 | packet和BF16 NZ | 每批≤16行，稀疏两行合并/单copy；padding不等于有效输入 |
 | 解量化 | CastScale + AntiquantVFImplFp8D448 | E8M0/FP8 load | FP32mul→BF16 | 448NoPE | 每64同scale，3×128+尾64；NO_SAT CAST_RINT；RoPE64原样BF16 |
@@ -1697,7 +1697,7 @@ UB_explicit=246784 <= SDK950 253952；静态差值7168B；未编译，不保证�
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 清输出 | InitOutputSingleCore + SyncAll/SyncAll<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
+| 清输出 | InitOutputSingleCore + SyncAll/SyncAll\<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
 | init params | SSBUF mode4 PIPE_S15 | AIV sub0 | AICwait15 | sharedParams | 部分inactive成员无初始化 |
 | V0 DMA | TQue enq/deq/free、DataCopy/Pad | MTE2→VF→MTE3 | 各queue等待 | packet和BF16 NZ | 每批≤16行，稀疏两行合并/单copy；padding不等于有效输入 |
 | 解量化 | CastScale + AntiquantVFImplFp8D448 | E8M0/FP8 load | FP32mul→BF16 | 448NoPE | 每64同scale，3×128+尾64；NO_SAT CAST_RINT；RoPE64原样BF16 |
@@ -1907,7 +1907,7 @@ UB_explicit=246784 <= SDK950 253952；静态差值7168B；未编译，不保证�
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 清输出 | InitOutputSingleCore + SyncAll/SyncAll<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
+| 清输出 | InitOutputSingleCore + SyncAll/SyncAll\<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
 | init params | SSBUF mode4 PIPE_S15 | AIV sub0 | AICwait15 | sharedParams | 部分inactive成员无初始化 |
 | V0 DMA | TQue enq/deq/free、DataCopy/Pad | MTE2→VF→MTE3 | 各queue等待 | packet和BF16 NZ | 每批≤16行，稀疏两行合并/单copy；padding不等于有效输入 |
 | 解量化 | CastScale + AntiquantVFImplFp8D448 | E8M0/FP8 load | FP32mul→BF16 | 448NoPE | 每64同scale，3×128+尾64；NO_SAT CAST_RINT；RoPE64原样BF16 |
@@ -2117,7 +2117,7 @@ UB_explicit=246784 <= SDK950 253952；静态差值7168B；未编译，不保证�
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 清输出 | InitOutputSingleCore + SyncAll/SyncAll<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
+| 清输出 | InitOutputSingleCore + SyncAll/SyncAll\<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
 | init params | SSBUF mode4 PIPE_S15 | AIV sub0 | AICwait15 | sharedParams | 部分inactive成员无初始化 |
 | V0 DMA | TQue enq/deq/free、DataCopy/Pad | MTE2→VF→MTE3 | 各queue等待 | packet和BF16 NZ | 每批≤16行，稀疏两行合并/单copy；padding不等于有效输入 |
 | 解量化 | CastScale + AntiquantVFImplFp8D448 | E8M0/FP8 load | FP32mul→BF16 | 448NoPE | 每64同scale，3×128+尾64；NO_SAT CAST_RINT；RoPE64原样BF16 |
@@ -2328,7 +2328,7 @@ UB_explicit=246784 <= SDK950 253952；静态差值7168B；未编译，不保证�
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 清输出 | InitOutputSingleCore + SyncAll/SyncAll<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
+| 清输出 | InitOutputSingleCore + SyncAll/SyncAll\<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
 | init params | SSBUF mode4 PIPE_S15 | AIV sub0 | AICwait15 | sharedParams | 部分inactive成员无初始化 |
 | V0 DMA | TQue enq/deq/free、DataCopy/Pad | MTE2→VF→MTE3 | 各queue等待 | packet和BF16 NZ | 每批≤16行，稀疏两行合并/单copy；padding不等于有效输入 |
 | 解量化 | CastScale + AntiquantVFImplFp8D448 | E8M0/FP8 load | FP32mul→BF16 | 448NoPE | 每64同scale，3×128+尾64；NO_SAT CAST_RINT；RoPE64原样BF16 |
@@ -2539,7 +2539,7 @@ UB_explicit=246784 <= SDK950 253952；静态差值7168B；未编译，不保证�
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 清输出 | InitOutputSingleCore + SyncAll/SyncAll<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
+| 清输出 | InitOutputSingleCore + SyncAll/SyncAll\<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
 | init params | SSBUF mode4 PIPE_S15 | AIV sub0 | AICwait15 | sharedParams | 部分inactive成员无初始化 |
 | V0 DMA | TQue enq/deq/free、DataCopy/Pad | MTE2→VF→MTE3 | 各queue等待 | packet和BF16 NZ | 每批≤16行，稀疏两行合并/单copy；padding不等于有效输入 |
 | 解量化 | CastScale + AntiquantVFImplFp8D448 | E8M0/FP8 load | FP32mul→BF16 | 448NoPE | 每64同scale，3×128+尾64；NO_SAT CAST_RINT；RoPE64原样BF16 |
@@ -2749,7 +2749,7 @@ UB_explicit=246784 <= SDK950 253952；静态差值7168B；未编译，不保证�
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 清输出 | InitOutputSingleCore + SyncAll/SyncAll<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
+| 清输出 | InitOutputSingleCore + SyncAll/SyncAll\<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
 | init params | SSBUF mode4 PIPE_S15 | AIV sub0 | AICwait15 | sharedParams | 部分inactive成员无初始化 |
 | V0 DMA | TQue enq/deq/free、DataCopy/Pad | MTE2→VF→MTE3 | 各queue等待 | packet和BF16 NZ | 每批≤16行，稀疏两行合并/单copy；padding不等于有效输入 |
 | 解量化 | CastScale + AntiquantVFImplFp8D448 | E8M0/FP8 load | FP32mul→BF16 | 448NoPE | 每64同scale，3×128+尾64；NO_SAT CAST_RINT；RoPE64原样BF16 |
@@ -2960,7 +2960,7 @@ UB_explicit=246784 <= SDK950 253952；静态差值7168B；未编译，不保证�
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 清输出 | InitOutputSingleCore + SyncAll/SyncAll<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
+| 清输出 | InitOutputSingleCore + SyncAll/SyncAll\<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
 | init params | SSBUF mode4 PIPE_S15 | AIV sub0 | AICwait15 | sharedParams | 部分inactive成员无初始化 |
 | V0 DMA | TQue enq/deq/free、DataCopy/Pad | MTE2→VF→MTE3 | 各queue等待 | packet和BF16 NZ | 每批≤16行，稀疏两行合并/单copy；padding不等于有效输入 |
 | 解量化 | CastScale + AntiquantVFImplFp8D448 | E8M0/FP8 load | FP32mul→BF16 | 448NoPE | 每64同scale，3×128+尾64；NO_SAT CAST_RINT；RoPE64原样BF16 |
@@ -3170,7 +3170,7 @@ UB_explicit=246784 <= SDK950 253952；静态差值7168B；未编译，不保证�
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 清输出 | InitOutputSingleCore + SyncAll/SyncAll<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
+| 清输出 | InitOutputSingleCore + SyncAll/SyncAll\<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
 | init params | SSBUF mode4 PIPE_S15 | AIV sub0 | AICwait15 | sharedParams | 部分inactive成员无初始化 |
 | V0 DMA | TQue enq/deq/free、DataCopy/Pad | MTE2→VF→MTE3 | 各queue等待 | packet和BF16 NZ | 每批≤16行，稀疏两行合并/单copy；padding不等于有效输入 |
 | 解量化 | CastScale + AntiquantVFImplFp8D448 | E8M0/FP8 load | FP32mul→BF16 | 448NoPE | 每64同scale，3×128+尾64；NO_SAT CAST_RINT；RoPE64原样BF16 |
@@ -3381,7 +3381,7 @@ UB_explicit=246784 <= SDK950 253952；静态差值7168B；未编译，不保证�
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| 清输出 | InitOutputSingleCore + SyncAll/SyncAll<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
+| 清输出 | InitOutputSingleCore + SyncAll/SyncAll\<false> | 全AIV，needInit1时 | Process前 | O全域 | 仅按BSND物理S/TND cuQ差与KV逐请求比较，任一超长即全域清零；不读sequsedQ，不能保证所有skip域为0 |
 | init params | SSBUF mode4 PIPE_S15 | AIV sub0 | AICwait15 | sharedParams | 部分inactive成员无初始化 |
 | V0 DMA | TQue enq/deq/free、DataCopy/Pad | MTE2→VF→MTE3 | 各queue等待 | packet和BF16 NZ | 每批≤16行，稀疏两行合并/单copy；padding不等于有效输入 |
 | 解量化 | CastScale + AntiquantVFImplFp8D448 | E8M0/FP8 load | FP32mul→BF16 | 448NoPE | 每64同scale，3×128+尾64；NO_SAT CAST_RINT；RoPE64原样BF16 |

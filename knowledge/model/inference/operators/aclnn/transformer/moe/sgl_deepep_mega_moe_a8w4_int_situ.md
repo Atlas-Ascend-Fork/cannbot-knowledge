@@ -789,7 +789,7 @@ SiTU scratch view从UB147808起到UB末，GetSize=48800B；当前float Tanh calC
 | count reset | 最后AIV清零、MTE3_S drain | TPE | nextchunk | count/marker | bounded16KiB I32，不额外清WinD |
 | rank-state | allAIV InitStatusTargetSum；mode0 SEND9/RECV10 | sub0远端32B publish | sub1Vector sum或mask DCCI | WinD可见/512B状态槽 | float0/1翻转，每SDK id128B selfslot，非INT64counter |
 | Unpermute | sub1 TQue/Vector barriers、BF16 RINT | BF16 D+F32gate | Y | inputdepth4/FP32acc | C_a核；q0tiling先除零；invalid首slot清零后valid累加 |
-| chunk复用 | 仅实际SyncAll<true>，AIC等下一ready | 全AIV | nextchunk | WinA/D/ERI | 顶部过时SyncAllfalse注释不补成调用 |
+| chunk复用 | 仅实际SyncAll\<true>，AIC等下一ready | 全AIV | nextchunk | WinA/D/ERI | 顶部过时SyncAllfalse注释不补成调用 |
 
 #### 关键实现
 
@@ -805,7 +805,7 @@ SiTU scratch view从UB147808起到UB末，GetSize=48800B；当前float Tanh calC
 | 激活 | block_epilogue_w4a8post_pertoken_swiglu.hpp | LoadTile/ComputeLoadedTile/QuantizeAndCopyTile | 四C分支、bias、S1、rowabsmax、MSD输出 |
 | Combine | block_epilogue_w4a8post_pertoken_v2.hpp | W4PostPerTokenDequantV2::operator | 16CH+CL+bias2再*S2，展开M/2路由 |
 | rank通信/最终归并 | hccl_shmem.hpp/unpermute.h | CrossRankSyncV2/KernelMoeTokenUnpermute | 全AIVself状态、sub1 FP32加权BF16写回 |
-| 非数学诊断 | mega_moe_exception_dump_policy.h | ExceptionDump<true> | WinIn前缀诊断，无额外kernel |
+| 非数学诊断 | mega_moe_exception_dump_policy.h | ExceptionDump\<true> | WinIn前缀诊断，无额外kernel |
 
 
 ## 算子特定优化

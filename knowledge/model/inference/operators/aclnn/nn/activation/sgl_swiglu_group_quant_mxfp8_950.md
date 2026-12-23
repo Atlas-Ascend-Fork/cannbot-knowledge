@@ -336,7 +336,7 @@ Process每row块先读一次weight并跨d片保留；每d片分配xQue一个块�
 
 VFComputeMaxExp以256个2B值为一轮，DINTLV_B16拆奇偶128lane，half转换到BF16用CAST_TRUNC且原half NaN/Inf单独标记；掩指数、逐laneMax奇偶，再ReduceMaxWithDataBlock得到8个32值组指数，非对齐写maxExpBuf。VFComputeScale加载128个uint16寄存器，按validS与偶数S各建mask，Max(bound)→shared→移7位→inf/zero Select→pack为E8字节，同时inv=0x7f00-shared并处理NaN/特殊min分支，写uint16 inverse。scale queue先输出GM并free。
 
-VFComputeData再次DINTLV读swiglu及E2B_B16广播每组inverse。half路径把half和BF16inverse升FP32后Mul、做layout0/1及多次Interleave；BF16路径先RegTensor<BF16>相乘再升FP32/Interleave。最终四个FP8寄存器使用CAST_RINT、SatModeSAT，依次PACK4_B32 postUpdate64写yLocal；这些mask各自从相同fa初始化，尾界风险不能由后续GM CopyOut(fa)修复。xQue Free之后y EnQue/DeQue→CopyOut Normal→Free，最后D片后freeweight。entry恢复CTRL60。
+VFComputeData再次DINTLV读swiglu及E2B_B16广播每组inverse。half路径把half和BF16inverse升FP32后Mul、做layout0/1及多次Interleave；BF16路径先RegTensor\<BF16>相乘再升FP32/Interleave。最终四个FP8寄存器使用CAST_RINT、SatModeSAT，依次PACK4_B32 postUpdate64写yLocal；这些mask各自从相同fa初始化，尾界风险不能由后续GM CopyOut(fa)修复。xQue Free之后y EnQue/DeQue→CopyOut Normal→Free，最后D片后freeweight。entry恢复CTRL60。
 
 ```text
 for each active core / rowblock / Dblock:

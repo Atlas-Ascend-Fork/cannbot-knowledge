@@ -38,7 +38,7 @@ SplitK用多个核计算同一输出的不同K区间，再合并partial；需要
 
 BT/C2存Bias可用于支持的Mmad初始化，不能说Bias是在Mmad CopyOut时无条件自动融合。FP/量化参数可在支持的Fixpipe输出转换中消除部分GM→UB处理，但需按真实scale粒度、舍入、饱和、类型与平台能力核对。L1驻留小矩阵需要与其他同时存活数据共同预算，≤L1一半只是来源启发式。
 
-Iterate<false>是高阶Matmul异步协议选择，不能当成CATLASS DispatchPolicy的另一名称。它需要配套workspace、结果获取和完成方法；来源“只首轮发消息”是某MIX实现的性能解释，不能推出消费者可在任意轮提前读取或所有模式可用。固定KB还限定MixDualMaster不支持该Iterate接口。
+Iterate\<false>是高阶Matmul异步协议选择，不能当成CATLASS DispatchPolicy的另一名称。它需要配套workspace、结果获取和完成方法；来源“只首轮发消息”是某MIX实现的性能解释，不能推出消费者可在任意轮提前读取或所有模式可用。固定KB还限定MixDualMaster不支持该Iterate接口。
 
 compute/comm共享stage=idx%STAGES时，每槽需先前消费者释放、当前生产完成、当前消费者访问完成三种状态。来源只给comm循环：等flagFinishCompute后写workspace并发布flagFinishComm；还缺compute侧对应等待/释放、初始token、末轮排空及远端读者释放。STAGES=2本身不能防止覆盖。
 

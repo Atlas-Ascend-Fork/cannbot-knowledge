@@ -35,7 +35,7 @@ aliases:
 
 msprof op真机采集用于当前设备的执行时间、流水活动与内存计数；simulator路径可提供指令时间线、热点及访存波形，但其目标配置和模拟成本不同，不能把仿真时延直接当真机性能。代码热点映射通常需要合适的调试/行号信息，Ascend C编译-g是来源线索；Triton环境变量不作为Ascend C配置迁入。
 
-来源示例为msprof op --kernel-name=<name> <test-command>，仿真再指定simulator与--soc-version，另给--export-timeline、--output-dir。具体子命令、参数名和可采指标依工具版本/设备支持，原文件未给每项对应的help或执行记录，故这些是待核验用法，不能宣称所有CANN发行都支持。源码函数名是查找kernel的起点，实际编译符号、模板实例和多次launch可能改变采集对象；应绑定运行中实际任务身份。
+来源示例为msprof op --kernel-name=\<name> \<test-command>，仿真再指定simulator与--soc-version，另给--export-timeline、--output-dir。具体子命令、参数名和可采指标依工具版本/设备支持，原文件未给每项对应的help或执行记录，故这些是待核验用法，不能宣称所有CANN发行都支持。源码函数名是查找kernel的起点，实际编译符号、模板实例和多次launch可能改变采集对象；应绑定运行中实际任务身份。
 
 来源8类CSV为OpBasicInfo、ArithmeticUtilization、PipeUtilization、ResourceConflictRatio、Memory、MemoryL0、MemoryUB、L2Cache，另有insight_view、pipeline与hotspot等视图。op_summary可能由多个表合并，并非每个采集模式天然导出；合并应按device/process/task/kernel/block及时间身份，不能直接按行号拼接。某文件或字段缺失可能为未采、不可用或不适用，不代表值0。
 

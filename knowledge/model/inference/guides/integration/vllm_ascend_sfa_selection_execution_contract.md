@@ -270,7 +270,7 @@ arch22内部驻留planner只在PA、V_TEMPLATE、两稀疏粒度1、0<K<=2048、
 
 小更新阈值64：普通小miss可同步从full cache复制；在map可保留、有效数仍满K等条件下可发布稀疏更新计划；大更新写紧凑计划再由gather消费。紧凑INT16正值表示命中slot+1，负值表示待更新目标slot的负编码，0表示无效；稀疏计划改为destination+1/token+1成对值。两者不是同一种数组格式。status可先写，实际数据仍由后续CopyOutSelectionUpdateFromKvMerge更新，所以仅观察status/actual_seq不能证明cache数据已经就绪。
 
-Process先让全部AIV执行RunAllCoreSelectionUpdate，再SyncAll<false>，之后进入Attention流水；循环内先gather并发出syncV0C1，再处理Selection回写。复用该buffer到另一stream/图回放前仍需外部依赖，不能用某个单核marker取代全调用完成。cache页、status和membership都是原地输入，OpDef AutoContiguous与真实allocator/注册地址必须对应；复制后的临时输入是否能承担预期原地副作用需沿框架调用确认。
+Process先让全部AIV执行RunAllCoreSelectionUpdate，再SyncAll\<false>，之后进入Attention流水；循环内先gather并发出syncV0C1，再处理Selection回写。复用该buffer到另一stream/图回放前仍需外部依赖，不能用某个单核marker取代全调用完成。cache页、status和membership都是原地输入，OpDef AutoContiguous与真实allocator/注册地址必须对应；复制后的临时输入是否能承担预期原地副作用需沿框架调用确认。
 
 ## External Plan与arch35区别
 
@@ -318,7 +318,7 @@ Torch入口固定NoPE512、RoPE64、KV head1、页128、TopK2048，Q heads8/16/3
 
 ## 设备选路、同步与持久写回
 
-任一请求miss_counts>=num_cache_tokens，就令整个batch走first-fill；cache_tokens=0且miss=0也满足该条件。AIV按每请求有效清单搬运，所有参与核随后SyncAll<false>，AIV Reset pipe，才运行非source-aware Attention。稳态则走source-aware gather，每query TopK前缀从DRAM读取并写指定HBM slot，后缀从HBM读取，同时把数据送入Attention的四槽GM merge缓冲。该分支选择在Device读metadata，不能以capture时走稳态就假定replay永远同路径，也不能在同步完成前复用页表/清单/注册Host存储。
+任一请求miss_counts>=num_cache_tokens，就令整个batch走first-fill；cache_tokens=0且miss=0也满足该条件。AIV按每请求有效清单搬运，所有参与核随后SyncAll\<false>，AIV Reset pipe，才运行非source-aware Attention。稳态则走source-aware gather，每query TopK前缀从DRAM读取并写指定HBM slot，后缀从HBM读取，同时把数据送入Attention的四槽GM merge缓冲。该分支选择在Device读metadata，不能以capture时走稳态就假定replay永远同路径，也不能在同步完成前复用页表/清单/注册Host存储。
 
 First-fill以512+64个16位值为一行、双队列预读，按逻辑token/slot右移7查DRAM/HBM页表。它检查活动ID非负、逻辑列范围及物理页号非负，未证明物理页号小于实际分配页数。运行时跳过非法项不具备回滚语义，其他项可能已经写入；caller还必须保证目的slot唯一或写入一致、源/目的生命周期与图地址稳定，失败后不能仅保留旧membership就继续服务。
 

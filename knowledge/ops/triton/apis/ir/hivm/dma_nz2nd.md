@@ -35,7 +35,7 @@ hivm.hir.nz2nd ins(%src : memref<256x128xf16, #hivm.address_space<cbuf>>)
 |------|------|------|------|
 | `src` | TensorOrMemref | 是 | 源缓冲区，memref 语义下必须为 L1（cbuf）地址空间 |
 | `dst` | TensorOrMemref | 是 | 目标缓冲区，memref 语义下必须为 GM 地址空间 |
-| `result_tensor` | Optional<AnyRankedTensor> | 结果 | Tensor 语义下的结果 |
+| `result_tensor` | Optional\<AnyRankedTensor> | 结果 | Tensor 语义下的结果 |
 
 无任何额外属性，是最简洁的 DMA 操作之一。
 

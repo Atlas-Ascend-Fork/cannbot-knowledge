@@ -27,7 +27,7 @@ platforms: []
 
 ## 消费者需要真实支持离散段
 
-来源里的 FragmentSliceCopy<false> 遍历离散段执行 gather，FragmentSliceCopy<true> 执行 scatter，并在相关路径按有效跨度截尾。其 Fragment 版 BlockMmad 接入相应搬运路径；只接受 GM_ADDR 的普通输出参数不能直接接收多段 FragmentTensor。
+来源里的 FragmentSliceCopy\<false> 遍历离散段执行 gather，FragmentSliceCopy\<true> 执行 scatter，并在相关路径按有效跨度截尾。其 Fragment 版 BlockMmad 接入相应搬运路径；只接受 GM_ADDR 的普通输出参数不能直接接收多段 FragmentTensor。
 
 一个可表示跨 fragment 的 Slice，不代表任何 Tensor API Copy 或 Matmul 特化都能消费它。支持范围需沿调用实例确认；参考文档中的 ForEachFragment 仅是伪代码名称。精确模板签名、容量常量及架构门控以实际 APACE/Blaze 版本为准。
 

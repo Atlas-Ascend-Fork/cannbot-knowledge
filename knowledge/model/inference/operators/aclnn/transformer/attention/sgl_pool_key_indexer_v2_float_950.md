@@ -481,7 +481,7 @@ AIV每query组按实际行ceil/2、floor/2分给sub0/1；weight实际在段首�
 
 p>1按3分支展开，indices额外64槽和expand额外64槽容纳Reg完整64lane读写。pow2 p2..64用常驻r/p、r%p模板，Gather64pool后按ps次64lane输出，最多ceil(Ktok/64)≤128个输出chunk（源注释4096的64chunk不是Host真正上限）；非pow2且p%8!=0用V铺−1→V_S→逐token SetValue→S_MTE3；其它p%8=0（含128）逐pool Duplicate(base)+offsetTpl Add，尾标量写前V_S、之后S_MTE3。pow2的实际gather尾lane可写到有效展开之后，调用方用mask Duplicate精确清缝隙和尾区，再按mode0/1写tail。tail起始是Pp=Lorig−t，不是Ktok选取预算。
 
-D0在组末立即ProcessTopK。D1完整覆盖S2的核组也立即TopK；跨核段仅首核记录ldPending/RunInfo，不完整followers不TopK，其区间首组处理后立刻SaveLdTail(rangeStart,end,runInfo)，防自身下一组重用score区覆盖。Save/CopyScoreSeg逐行每2048u32=8192B staging，MTE2_MTE3与MTE3_MTE2均在行循环内，MTE3写前/重用前明确同步。ProcessDecode条件isLDOpen全核一致；源码各核先PIPE_ALL再SyncAll()，**SDK默认SyncAll<true>仅AIV同步，AIC到该调用无AIV栅障动作**，不采用“全AIC/AIV barrier”的注释扩张。leader重放SplitCore获取后续核的目标段inclusive范围，读ldTail绝对core槽、搬到自身score相同列，完整后复用ProcessTopK。AIV FreeEventID延至Decode完成，避免先消费TOPK初始许可；不同leader的目标段/follower槽按分核决定，不能把普通score区当持久snapshot。
+D0在组末立即ProcessTopK。D1完整覆盖S2的核组也立即TopK；跨核段仅首核记录ldPending/RunInfo，不完整followers不TopK，其区间首组处理后立刻SaveLdTail(rangeStart,end,runInfo)，防自身下一组重用score区覆盖。Save/CopyScoreSeg逐行每2048u32=8192B staging，MTE2_MTE3与MTE3_MTE2均在行循环内，MTE3写前/重用前明确同步。ProcessDecode条件isLDOpen全核一致；源码各核先PIPE_ALL再SyncAll()，**SDK默认SyncAll\<true>仅AIV同步，AIC到该调用无AIV栅障动作**，不采用“全AIC/AIV barrier”的注释扩张。leader重放SplitCore获取后续核的目标段inclusive范围，读ldTail绝对core槽、搬到自身score相同列，完整后复用ProcessTopK。AIV FreeEventID延至Decode完成，避免先消费TOPK初始许可；不同leader的目标段/follower槽按分核决定，不能把普通score区当持久snapshot。
 
 
 ### Route R-001：FP16 BSND/BSND mask0 legacy
@@ -609,7 +609,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | FP16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode0 tailPos | v=poolP; visibleTail=t；tail@Ktok（纯tail也固定Ktok）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask0按实际tail可见性；无Mmad；R-033 |
 
@@ -754,7 +754,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | FP16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode1 tailPos | v=poolP; visibleTail=t；tail@min(v,k)*p（纯tail为0）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask0按实际tail可见性；无Mmad；R-033 |
 
@@ -899,7 +899,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | FP16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode0 tailPos | g=Lorig−Qvalid+queryRow; v=floor((g+1)/p); visibleTail=clamp(g−poolP*p+1,0,t)；tail@Ktok（纯tail也固定Ktok）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask3按实际tail可见性；无Mmad；R-033 |
 
@@ -1044,7 +1044,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | FP16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode1 tailPos | g=Lorig−Qvalid+queryRow; v=floor((g+1)/p); visibleTail=clamp(g−poolP*p+1,0,t)；tail@min(v,k)*p（纯tail为0）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask3按实际tail可见性；无Mmad；R-033 |
 
@@ -1189,7 +1189,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | FP16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode0 tailPos | v=poolP; visibleTail=t；tail@Ktok（纯tail也固定Ktok）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask0按实际tail可见性；无Mmad；R-033 |
 
@@ -1334,7 +1334,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | FP16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode1 tailPos | v=poolP; visibleTail=t；tail@min(v,k)*p（纯tail为0）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask0按实际tail可见性；无Mmad；R-033 |
 
@@ -1479,7 +1479,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | FP16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode0 tailPos | g=Lorig−Qvalid+queryRow; v=floor((g+1)/p); visibleTail=clamp(g−poolP*p+1,0,t)；tail@Ktok（纯tail也固定Ktok）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask3按实际tail可见性；无Mmad；R-033 |
 
@@ -1624,7 +1624,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | FP16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode1 tailPos | g=Lorig−Qvalid+queryRow; v=floor((g+1)/p); visibleTail=clamp(g−poolP*p+1,0,t)；tail@min(v,k)*p（纯tail为0）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask3按实际tail可见性；无Mmad；R-033 |
 
@@ -1769,7 +1769,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | FP16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode0 tailPos | v=poolP; visibleTail=t；tail@Ktok（纯tail也固定Ktok）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask0按实际tail可见性；无Mmad；R-033 |
 
@@ -1914,7 +1914,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | FP16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode1 tailPos | v=poolP; visibleTail=t；tail@min(v,k)*p（纯tail为0）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask0按实际tail可见性；无Mmad；R-033 |
 
@@ -2059,7 +2059,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | FP16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode0 tailPos | g=Lorig−Qvalid+queryRow; v=floor((g+1)/p); visibleTail=clamp(g−poolP*p+1,0,t)；tail@Ktok（纯tail也固定Ktok）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask3按实际tail可见性；无Mmad；R-033 |
 
@@ -2204,7 +2204,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | FP16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode1 tailPos | g=Lorig−Qvalid+queryRow; v=floor((g+1)/p); visibleTail=clamp(g−poolP*p+1,0,t)；tail@min(v,k)*p（纯tail为0）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask3按实际tail可见性；无Mmad；R-033 |
 
@@ -2349,7 +2349,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | FP16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode0 tailPos | v=poolP; visibleTail=t；tail@Ktok（纯tail也固定Ktok）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask0按实际tail可见性；无Mmad；R-033 |
 
@@ -2494,7 +2494,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | FP16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode1 tailPos | v=poolP; visibleTail=t；tail@min(v,k)*p（纯tail为0）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask0按实际tail可见性；无Mmad；R-033 |
 
@@ -2639,7 +2639,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | FP16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode0 tailPos | g=Lorig−Qvalid+queryRow; v=floor((g+1)/p); visibleTail=clamp(g−poolP*p+1,0,t)；tail@Ktok（纯tail也固定Ktok）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask3按实际tail可见性；无Mmad；R-033 |
 
@@ -2784,7 +2784,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | FP16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode1 tailPos | g=Lorig−Qvalid+queryRow; v=floor((g+1)/p); visibleTail=clamp(g−poolP*p+1,0,t)；tail@min(v,k)*p（纯tail为0）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask3按实际tail可见性；无Mmad；R-033 |
 
@@ -2929,7 +2929,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | BF16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode0 tailPos | v=poolP; visibleTail=t；tail@Ktok（纯tail也固定Ktok）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask0按实际tail可见性；无Mmad；R-033 |
 
@@ -3074,7 +3074,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | BF16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode1 tailPos | v=poolP; visibleTail=t；tail@min(v,k)*p（纯tail为0）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask0按实际tail可见性；无Mmad；R-033 |
 
@@ -3219,7 +3219,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | BF16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode0 tailPos | g=Lorig−Qvalid+queryRow; v=floor((g+1)/p); visibleTail=clamp(g−poolP*p+1,0,t)；tail@Ktok（纯tail也固定Ktok）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask3按实际tail可见性；无Mmad；R-033 |
 
@@ -3364,7 +3364,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | BF16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode1 tailPos | g=Lorig−Qvalid+queryRow; v=floor((g+1)/p); visibleTail=clamp(g−poolP*p+1,0,t)；tail@min(v,k)*p（纯tail为0）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask3按实际tail可见性；无Mmad；R-033 |
 
@@ -3509,7 +3509,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | BF16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode0 tailPos | v=poolP; visibleTail=t；tail@Ktok（纯tail也固定Ktok）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask0按实际tail可见性；无Mmad；R-033 |
 
@@ -3654,7 +3654,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | BF16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode1 tailPos | v=poolP; visibleTail=t；tail@min(v,k)*p（纯tail为0）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask0按实际tail可见性；无Mmad；R-033 |
 
@@ -3799,7 +3799,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | BF16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode0 tailPos | g=Lorig−Qvalid+queryRow; v=floor((g+1)/p); visibleTail=clamp(g−poolP*p+1,0,t)；tail@Ktok（纯tail也固定Ktok）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask3按实际tail可见性；无Mmad；R-033 |
 
@@ -3944,7 +3944,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | BF16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode1 tailPos | g=Lorig−Qvalid+queryRow; v=floor((g+1)/p); visibleTail=clamp(g−poolP*p+1,0,t)；tail@min(v,k)*p（纯tail为0）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask3按实际tail可见性；无Mmad；R-033 |
 
@@ -4089,7 +4089,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | BF16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode0 tailPos | v=poolP; visibleTail=t；tail@Ktok（纯tail也固定Ktok）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask0按实际tail可见性；无Mmad；R-033 |
 
@@ -4234,7 +4234,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | BF16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode1 tailPos | v=poolP; visibleTail=t；tail@min(v,k)*p（纯tail为0）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask0按实际tail可见性；无Mmad；R-033 |
 
@@ -4379,7 +4379,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | BF16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode0 tailPos | g=Lorig−Qvalid+queryRow; v=floor((g+1)/p); visibleTail=clamp(g−poolP*p+1,0,t)；tail@Ktok（纯tail也固定Ktok）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask3按实际tail可见性；无Mmad；R-033 |
 
@@ -4524,7 +4524,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | BF16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode1 tailPos | g=Lorig−Qvalid+queryRow; v=floor((g+1)/p); visibleTail=clamp(g−poolP*p+1,0,t)；tail@min(v,k)*p（纯tail为0）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask3按实际tail可见性；无Mmad；R-033 |
 
@@ -4669,7 +4669,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | BF16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode0 tailPos | v=poolP; visibleTail=t；tail@Ktok（纯tail也固定Ktok）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask0按实际tail可见性；无Mmad；R-033 |
 
@@ -4814,7 +4814,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | BF16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode1 tailPos | v=poolP; visibleTail=t；tail@min(v,k)*p（纯tail为0）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask0按实际tail可见性；无Mmad；R-033 |
 
@@ -4959,7 +4959,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | BF16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode0 tailPos | g=Lorig−Qvalid+queryRow; v=floor((g+1)/p); visibleTail=clamp(g−poolP*p+1,0,t)；tail@Ktok（纯tail也固定Ktok）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask3按实际tail可见性；无Mmad；R-033 |
 
@@ -5104,7 +5104,7 @@ UB_total=512LG+2Lg16+512L+4(5a+2T+1408)+[k<=2048]4a
 |---|---|---|---|---|---|
 | Cube | Q/K MTE事件、M_MTE1、FIX_M/M_FIX双槽 | GM/L1/LoadData/Mmad | Fixp | L1/L0/共享UB | BF16→FP32；D128、N尾按8/m偶数，量化/随路ReLU关闭 |
 | Vector | mode4；weight段首双ping等待；Reg/PIPE_V | Fixp/weightsDMA | Relu/MulAdd/score | sharedUB/weight/out两slot | B16 W转FP32，sum逐头MulAddDst后scale；effective G之外仍有物理128B读 |
-| TopK/LD | D0无全局Sync，D1 SyncAll<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
+| TopK/LD | D0无全局Sync，D1 SyncAll\<true>仅AIV；FreeEvent在Decode后 | score/ldTail | leader/radix | GM段snapshot/TopK初始许可 | k≤2048才LD；tail列128pad、radix256pad为key0 |
 | 展开/提交 | V_S/S_V/S_MTE3、V_MTE3/MTE3_V | Reg indices / scalar tail | DataCopyPad | 展开行、mode1 tailPos | g=Lorig−Qvalid+queryRow; v=floor((g+1)/p); visibleTail=clamp(g−poolP*p+1,0,t)；tail@min(v,k)*p（纯tail为0）；无效−1；无values返回 |
 | 空域 | 零poolcore0全批CleanInvalidOutput | prefix/t | output | 整行4*(Ktok+p−1) | mask3按实际tail可见性；无Mmad；R-033 |
 
@@ -5213,7 +5213,7 @@ J0时score/ldTail extent0且无DMA；非空Key但Q/P互斥时可有reserve而无
 | 边/复用子区 | producer | offset/extent | dtype/layout | consumer | ordering/sync | owner/lifetime | 安全条件 |
 |---|---|---|---|---|---|---|---|
 | 清理/尾输出 | V Duplicate / S SetValue | expand[0:align8(O)]，tailPos..tailPos+visible | int32 | MTE3真实O元素 | V_S先等铺底；S_MTE3再搬出；TOPK MTE3_V许可 | AIV既有buffer | t<p、visible≤t、mode位置合法、未读未绑定K |
-| LD收尾 | 全AIV参与 | 无数值中间边 | N/A | SyncAll<true> | 若isLDOpen统一同步 | 当前launch | 无leaderpending，不造合并调用 |
+| LD收尾 | 全AIV参与 | 无数值中间边 | N/A | SyncAll\<true> | 若isLDOpen统一同步 | 当前launch | 无leaderpending，不造合并调用 |
 | owner范围 | core0 AIV0/1 | 两者同值写相同输出行 | int32 | 输出 | 源未给行唯一owner分派 | 调用方Tensor | 记录重叠事实，不宣称运行验收 |
 
 #### 同步、精度与尾块
@@ -5729,11 +5729,11 @@ full Reg尾lane的实际写入需+64物理padding，并由调用方mask Duplicat
 
 #### 机制与设计原因
 
-LITopk首轮仍产生历史score供下轮，后续用同LiTopKVF<true>实例但outValue布尔控制末轮FindValueOutput；索引映射LiTopKGatherVF继续执行，未改变最终选池数学。
+LITopk首轮仍产生历史score供下轮，后续用同LiTopKVF\<true>实例但outValue布尔控制末轮FindValueOutput；索引映射LiTopKGatherVF继续执行，未改变最终选池数学。
 
 #### 迁移边界
 
-不能在中间轮同样省score，下一轮会读取scoreOutLocal历史；单trunk另有LiTopKVF<false>实例；u16量化路径不纳入。 本次知识提取未执行编译、真机、数值或性能测试。
+不能在中间轮同样省score，下一轮会读取scoreOutLocal历史；单trunk另有LiTopKVF\<false>实例；u16量化路径不纳入。 本次知识提取未执行编译、真机、数值或性能测试。
 
 #### 错误做法
 
@@ -5769,7 +5769,7 @@ LITopk首轮仍产生历史score供下轮，后续用同LiTopKVF<true>实例但o
 - zero-pool合法空形态不等于允许Q/W空或任意rank：CANN Q仍仅BSND4D/TND3D。SGL允许二维或layout前缀只说明桥透传，Host仍可拒绝；plugin字段格式/optional空IntArray归一和provider身份是框架/部署边界，不声称SGL两者已经运行闭合。V2只冻结IntArray pair；Tensor变体是公开相邻原型，不偷换。
 - Host维度/stride保存u32、int64前缀读后castu32、Pp+t可能u32溢出、可见pool/Query位置int32、页号乘stride的表达式需无溢出/窄化；PA S2=maxPages*page在32bit操作后存int64，不凭最终字段64bit声称乘积安全。所有公式限定机器保存值等于数学值的有效域。正常C>0、V=2C、N=C是MIX/字节覆盖证明前提；异常核配置不当作空域fallback。
 - Host CalcTilingParams/POD s1Base/mBase、trunkLen与实际arch35/Vector计算不同；wsOffLd*并非当前LD地址。必须按真实consumer计资源/offset，不能仅照POD名称进行复用。GetLibApiWorkSpaceSize与系统RESERVED_WORKSPACE16MiB要分开，特殊SDK编译配置不由本卡推定。
-- k>2048没有LD；D1 Decode只同步AIV，AIC先完成自身Mmad/Fixp局部流水并返还/等待许可，不能用注释中的“全核”替代SDK SyncAll<true>实现。AIV FreeEventID须在Decode后；AIC尾部只显式drain VC0/1，未补造peer16/17操作。旧UB DataCopy路径已有的PIPE_V不擅自增强为跨MTE fence。
+- k>2048没有LD；D1 Decode只同步AIV，AIC先完成自身Mmad/Fixp局部流水并返还/等待许可，不能用注释中的“全核”替代SDK SyncAll\<true>实现。AIV FreeEventID须在Decode后；AIC尾部只显式drain VC0/1，未补造peer16/17操作。旧UB DataCopy路径已有的PIPE_V不擅自增强为跨MTE fence。
 - Reg sortable key按实际bit函数，canonical NaN仅按exact0x7fc00000处理，任意NaN/非有限值不保证与理想TopK等价。Radix返回选池集合，未宣称分数全序；多trunk历史score即使rvfalse仍被消费，末轮才可跳value gather。
 - R-033正平台零任务强制core0，两AIV清理同值行；source没有唯一行owner分派，本卡记录重叠写事实而不虚构硬件验收。源中ProcessInvalid的used0分支不是正常零pool路线；不能以其存在代替实际分核闭包。
 - V2头是新增mode的primary，V1公开说明仅支持已核实共享合同；SGL旧桥始终旧pair/mode0，无CANN9.2版本检查/固定provider绑定，不借bundle profile宣称它调用e7。生成Inner/AutoContiguous/IntArray转GM、runtime allocator/OpCommand和通用AscendC primitive内部是明确边界；当前实例参数/资源/同步/tail已展开，不是外部核心数学缺源。

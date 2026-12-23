@@ -27,7 +27,7 @@ Ascend C入口可使用__global__ __aicore__，不能把__global__单词本身�
 
 Host STL/堆分配器不能不加区分移到AI Core，但设备C++有受限的标准库风格接口，来源禁止所有std::array、std::或printf过宽。日志/打印应按目标版本及执行环境的接口、格式和开销处理；不存在只因.cpp位于op_kernel就能推导所有语言功能集合的规则。
 
-LocalTensor/GlobalTensor是局部/全局typed视图，SetGlobalBuffer绑定GM，TBuf.Get取已配置缓冲；TPipe.InitBuffer参数size按字节配置，Tensor索引/count按重载定义，不能把4096字节统一当4096个float。TQue模板depth与InitBuffer份数分开，Alloc/EnQue/DeQue/Free建立句柄生命周期，重复变量声明片段不是同作用域可直接粘贴程序。TPosition枚举有GM不代表任意TBuf<GM>可合法分配GM。
+LocalTensor/GlobalTensor是局部/全局typed视图，SetGlobalBuffer绑定GM，TBuf.Get取已配置缓冲；TPipe.InitBuffer参数size按字节配置，Tensor索引/count按重载定义，不能把4096字节统一当4096个float。TQue模板depth与InitBuffer份数分开，Alloc/EnQue/DeQue/Free建立句柄生命周期，重复变量声明片段不是同作用域可直接粘贴程序。TPosition枚举有GM不代表任意TBuf\<GM>可合法分配GM。
 
 Abs/Add/Sub/Mul/Div/Adds/Muls/Exp/Log/Sqrt/Reciprocal、DataCopy/DataCopyPad、Mmad等名字跨基础Tensor、寄存器、高阶和SIMT家族有不同签名/dtype/scratch要求。来源Mmad(c,a,b,M,K,N)和DataCopyPad省略参数是示意，不是已编译调用；Log/Ln也需核对具体家族。数值与地址、mask、stride、同步、别名和临时空间是编译外的运行合同。
 

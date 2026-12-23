@@ -55,7 +55,7 @@ echo "complexity: $n_kernel_files files, macro_guard=$has_macro_guard, peer_deps
 - `ctc_loss_v3`: 1 kernel file (830 lines) + no guard + 1 peer dep → predicted Mode B-simple,
   ~2h router-patch + staging. **Measured 2026-05-12 (PR4778 finalize, kw-1)**: ~30 min actual
   staging — zero router patches (the peer dep was build-system-only per OL-131 Step-2) AND
-  zero kernel-side edits (PR4778's arch35/<op>.h was already cleanly authored; P-P90 audit
+  zero kernel-side edits (PR4778's arch35/\<op>.h was already cleanly authored; P-P90 audit
   returned 0 matches). The 2h budget is conservative when PR4778 is the ready-made source;
   ~30 min covers staging the 5 files + def.cpp patch + 1 peer CMakeLists edit.
 - `gather_elements_v2`: 4 kernel files... (source text truncated here).

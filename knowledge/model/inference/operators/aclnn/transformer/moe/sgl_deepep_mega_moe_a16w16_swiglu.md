@@ -717,7 +717,7 @@ UB phase peaks must each fit 196608-Ucache; physical queues multiply actual Init
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| permute计数 | SyncAll<true>、MTE2_V/V_MTE2、S_MTE3 | 每AIV counts | 所有核prefix/total | W0、计数和ERI alias | token按base+remainder分核；invalid/mask写-1 |
+| permute计数 | SyncAll\<true>、MTE2_V/V_MTE2、S_MTE3 | 每AIV counts | 所有核prefix/total | W0、计数和ERI alias | token按base+remainder分核；invalid/mask写-1 |
 | 数据scatter | MTE3_MTE2和MTE2_MTE3 id0/1 | token UB双buffer | 下一X load／WinA读者 | 两BF16 token row buffer | H%512完整拷贝；active false也加载X但不scatter |
 | count allgather | +0x800000标记、gm_signal_wait_until_ne | source Vector+MTE3 | 每512B组首INT32轮询 | 远端TPE向量 | 轮询复制32B到UB0，MTE2_S；无timeout |
 | cumsum/轮表发布 | PIPE_MTE3 barrier+全AIV SyncAll+mode2 ready | AIV0 | AIC WaitFlag0、AIVcache | W2/W3 | INT32前缀；业务总量需不溢出 |
@@ -729,7 +729,7 @@ UB phase peaks must each fit 196608-Ucache; physical queues multiply actual Init
 | Combine buffer | 外层Set/Wait MTE3_MTE2 events0/1；中间MTE2_MTE3 | BF16 C load/write | 下一ping/pong | 两C UB | A3 Epi3.Finalize为空，真正drain在CombineWaitFlag |
 | 跨rank状态 | mode0 SEND9/RECV10，尾区状态0/1翻转 | sub0的32B远端写 | sub1 Vector sum或WithMask DCCI等待 | WinD全部写可见 | self slot用SDK interleaved 2b+s，各AIV都有InitStatusTargetSum |
 | Unpermute | TQue EnQue/DeQue、Vector barriers、CAST_RINT | sub1 MTE2/Vector | Y MTE3 | 输入队列depth4、F32累加 | 首invalid先Duplicate0，后valid逐项加权；ids<0或≥mcT跳过；小mc公式零除 |
-| chunk复用 | 末尾仅SyncAll<true>，AIC下chunk等ready | 所有AIV | 下一chunk prologue | WinA/WinD/ERI | 源头注释写SyncAll<false>，实际无该调用，不能以注释补造MIX屏障 |
+| chunk复用 | 末尾仅SyncAll\<true>，AIC下chunk等ready | 所有AIV | 下一chunk prologue | WinA/WinD/ERI | 源头注释写SyncAll\<false>，实际无该调用，不能以注释补造MIX屏障 |
 
 #### 关键实现
 
@@ -744,7 +744,7 @@ UB phase peaks must each fit 196608-Ucache; physical queues multiply actual Init
 | 激活 | utils/block_epilogue_pertoken_swiglu.hpp | 非量化operator()/CopyDirectTile | 3072元素tile、BF16→FP32→BF16、一遍激活 |
 | Combine | utils/block_epilogue_pertoken_v2.hpp | 非量化operator()/CopyRoutedTile | BF16直接路由写回，不乘token scale |
 | 最终归并 | unpermute/mc2_mega_moe_moe_token_unpermute.h | KernelMoeTokenUnpermute<BF16,int32,float,true> | FP32 gate、按slot顺序F32求和、BF16输出 |
-| 非计算诊断 | common/op_kernel/mc2_exception_dump.h | ExceptionDump<PolicyNonQuant> | WinIn前缀Header/tiling/stage/DumpParams；无新的计算或同步kernel |
+| 非计算诊断 | common/op_kernel/mc2_exception_dump.h | ExceptionDump\<PolicyNonQuant> | WinIn前缀Header/tiling/stage/DumpParams；无新的计算或同步kernel |
 
 
 ## 算子特定优化

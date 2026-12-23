@@ -62,7 +62,7 @@ cmp 需要手动把比较对象转成 `fp32`：
 UB 不足时的通用规避：给 `load`/`store` 的数据加 `mayDiscretememaccess` 编译提示，使张量操作
 退化为标量操作（用法见 3.2 节）。这条提示只在 UB overflow 处置时用：对确定性访存加它会限制
 编译器优化，实测移除冗余 hint 可降约 25% 延迟（见
-[general_ascend_experiences](../experiences/general_ascend_experiences.md) 的 exp_ascend_compile_hint_001）。
+[exp_ascend_compile_hint_001](../experiences/general_ascend_experiences.md#exp_ascend_compile_hint_001)）。
 
 UB 排查的通用流程见 Triton-Ascend 调试指南的 UB 溢出章节。
 ## 3. 访存类写法

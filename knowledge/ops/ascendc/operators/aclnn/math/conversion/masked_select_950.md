@@ -132,9 +132,9 @@ entry: 8 -> uint64; 4 -> uint32; 2 -> uint16; 1 -> uint8; otherwise return witho
 
 | Route | key/selector | dtype/shape/platform 完整命中条件 | 执行拓扑与 Kernel 节点 | 实际模板/body | 内存与同步特征 | tail/fallback |
 |---|---|---|---|---|---|---|
-| R-001 | 1 | 950、非空、equal storage shape、1 B | 单 AIV Kernel | MicroAPI GatherMask<uint8> | ping/pong 4Ls+2L+64 初始 UB | mask tail 预清零；unknown no-op |
-| R-002 | 2 | 同上、2 B | 单 AIV Kernel | mask unpack once，GatherMask<uint16> | 同公式 | 有效 length 控制 loops |
-| R-003 | 4 | 同上、4 B | 单 AIV Kernel | mask unpack/move/unpack，GatherMask<uint32> | 同公式 | 同上 |
+| R-001 | 1 | 950、非空、equal storage shape、1 B | 单 AIV Kernel | MicroAPI GatherMask\<uint8> | ping/pong 4Ls+2L+64 初始 UB | mask tail 预清零；unknown no-op |
+| R-002 | 2 | 同上、2 B | 单 AIV Kernel | mask unpack once，GatherMask\<uint16> | 同公式 | 有效 length 控制 loops |
+| R-003 | 4 | 同上、4 B | 单 AIV Kernel | mask unpack/move/unpack，GatherMask\<uint32> | 同公式 | 同上 |
 | R-004 | 8 | 同上、8 B | 单 AIV Kernel | payload reinterpret uint32；mask 多次 unpack/interleave | 同公式 | AR count 除以 sizeof(T) |
 
 ### 隐藏性能 Guard
@@ -337,7 +337,7 @@ workspace_total=N*64+B_aligned*2; dynamic_ub=N/A
 
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
-| predicate | MaskUnPack | byte mask | GatherMask<uint16> | lane mask | one bit per 2-byte element |
+| predicate | MaskUnPack | byte mask | GatherMask\<uint16> | lane mask | one bit per 2-byte element |
 | payload | bitwise load/store | x | y/workspace | FP16/BF16/int16 bits | no numeric rounding |
 | tail/global | pad zero + SyncAll | copy/core | VF/prefix | invalid lanes/GM | count from AR |
 
@@ -561,7 +561,7 @@ if (loopCount % BUFFER_NUM == 1) {
 | 对比维度 | R-001 1-byte | R-002 2-byte | R-003 4-byte | R-004 8-byte | 设计选择依据 |
 |---|---|---|---|---|---|
 | 命中条件/优先级 | key1 | key2 | key4 | key8 | out dtype size |
-| 模板与 dtype | VF<uint8> | VF<uint16> | VF<uint32> | outer uint64/VF<uint32> | lane width |
+| 模板与 dtype | VF\<uint8> | VF\<uint16> | VF\<uint32> | outer uint64/VF\<uint32> | lane width |
 | 循环与分核 | ping/pong + odd tail | 同 | 同 | 同 | common Process |
 | Queue/TBuf/寄存器/dynamic UB/通信 window | 6L+64 phase1 | 10L+64 | 18L+64 | 34L+64 | `4Ls+2L+64` |
 | 内存总占用与复用 | phase reset | 同 | 同 | 同 | two-phase local lifetime |

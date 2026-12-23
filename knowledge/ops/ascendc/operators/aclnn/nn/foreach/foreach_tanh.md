@@ -132,7 +132,7 @@ else -> key 0 / Tiling 失败
 | TensorList 容量 | Host `Init` 循环 `i < 50` | POD 的 tensor 元素数组仅 50 项 | 全部 | 超出部分不进入闭合分配；安全复用边界为 `<=50` | `foreach_tiling_class.h::Init` |
 | 32-byte 分核 | `E=32/sizeof(T)` | 整 tile `DataCopy` 以 block 对齐，尾 tile另走 Pad | 全部 | 尾部走 `DataCopyPad` | `GetNeedCoreNum` / `AssignDataToEachCore` |
 | UB 预留 | `U > P+1024`，并按 dtype 除数得到 `S>0` | Queue、Tanh primitive 隐式临时量及 BF16 cast 均需 UB | 全部 | 固定源码无 fallback，算术下溢/零 tile 未被显式拒绝 | `DivideUbMemory5` |
-| BF16 编译 guard | `__CCE_AICORE__>=220` 且 NPU arch 非 3003/3113 | BF16 Cast/Tanh<float> 实现受平台编译能力限制 | R-003 | key 4 无分支 | `foreach_tanh.cpp::foreach_tanh` |
+| BF16 编译 guard | `__CCE_AICORE__>=220` 且 NPU arch 非 3003/3113 | BF16 Cast/Tanh\<float> 实现受平台编译能力限制 | R-003 | key 4 无分支 | `foreach_tanh.cpp::foreach_tanh` |
 | 空域 | 总元素数可为 0，Host 仍令 `blockDim=1` | 每核起止 POD 默认值可能形成空项边界 | 全部 | 单个空 tensor 的 `dataCount=0` 不搬运；空列表行为固定仓未闭合为成功 | `GetNeedCoreNum` / `SingleTensorProcess` |
 
 ### POD/ABI

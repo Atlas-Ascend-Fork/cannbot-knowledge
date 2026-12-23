@@ -250,13 +250,13 @@ platforms:
 - Generality：`op_class`
 - Related anti-patterns：per-row-gm-rmw, dk-split-scalar-address-remap
 
-- ksearch-scatter-<run-id>（status=accepted, case=2, speedup=92.5）
-- scatter-<run-id>（round=2, status=accepted, speedup=incremental 2.4254x; 14 improved/0 regressed; case2 41.21x, case19 38.84x）
-- scatter-<run-id>（round=4, status=accepted, speedup=incremental 1.154x; case6 amax 1.543x; cumulative 1.9801）
-- scatter-<run-id>（round=5, status=accepted, speedup=incremental 1.08x; case5 fp32-multiply 1.6557x; cumulative 2.1211）
-- scatter-<run-id>（round=2, status=accepted）
-- scatter-<run-id>（round=1, status=accepted）
-- scatter-<run-id>（round=2, status=accepted）
+- ksearch-scatter-\<run-id>（status=accepted, case=2, speedup=92.5）
+- scatter-\<run-id>（round=2, status=accepted, speedup=incremental 2.4254x; 14 improved/0 regressed; case2 41.21x, case19 38.84x）
+- scatter-\<run-id>（round=4, status=accepted, speedup=incremental 1.154x; case6 amax 1.543x; cumulative 1.9801）
+- scatter-\<run-id>（round=5, status=accepted, speedup=incremental 1.08x; case5 fp32-multiply 1.6557x; cumulative 2.1211）
+- scatter-\<run-id>（round=2, status=accepted）
+- scatter-\<run-id>（round=1, status=accepted）
+- scatter-\<run-id>（round=2, status=accepted）
 
 ## 检索卡（短卡）
 

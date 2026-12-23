@@ -154,7 +154,7 @@ Python get_or_compute_compressor_metadata要求cache_group_key，在当前Forwar
 
 Host与Device POD依相同顺序保存14个uint32：numRows、numReqs、actualNumReqs、ropeRows、ropeDim、kvBlockTableStride、kvBlockSize、slotMappingFormat、cmpRatio、usedCoreNum、tileRows、ropeRowBytes、ropeRowBytesAligned、slotCols。块表stride来自shape[1]，不是任意torch stride；输入AutoContiguous/生成bridge的实际拷贝和布局仍需运行栈核对。
 
-FP32/FP16/BF16 key分别1/2/3，Device entry只按这三项实例化CompressorMetadataKernel<T>，声明AIV_ONLY，没有Cube计算；未知key没有显式写输出分支。手工伪造POD或放宽Host dtype不产生新kernel。
+FP32/FP16/BF16 key分别1/2/3，Device entry只按这三项实例化CompressorMetadataKernel\<T>，声明AIV_ONLY，没有Cube计算；未知key没有显式写输出分支。手工伪造POD或放宽Host dtype不产生新kernel。
 
 ## Device按跨边界计行，不按本步token数取整
 

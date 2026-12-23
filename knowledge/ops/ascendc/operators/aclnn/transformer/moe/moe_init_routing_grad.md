@@ -788,7 +788,7 @@ WaitFlag<HardEvent::MTE2_V>(eventMte2V);
 | 对比维度 | R-001 Dropless-FP32 | R-002 Dropless-B16 | R-003 Active-FP32 | R-004 Active-B16 | R-005 DropPad-FP32 | R-006 DropPad-B16 | 设计选择依据 |
 |---|---|---|---|---|---|---|---|
 | 命中条件/优先级 | mode0,active0,FP32 | mode0,active0,B16 | mode0,active>0,FP32 | mode0,active>0,B16 | mode1,FP32 | mode1,B16 | mode1 先于 active；dtype 位最后编码。 |
-| 模板与 dtype | Dropless<float> | Dropless<B16> | Activate<float> | Activate<B16> | PositionPad0<float> | PositionPad0<B16> | mode 决定索引 guard，dtype 决定 cast。 |
+| 模板与 dtype | Dropless\<float> | Dropless\<B16> | Activate\<float> | Activate\<B16> | PositionPad0\<float> | PositionPad0\<B16> | mode 决定索引 guard，dtype 决定 cast。 |
 | 循环与分核 | 全部共用 block→group→token→H tile→K 的循环与 former/tail 核逻辑 | 同左 | 同左 | 同左 | 同左 | 同左 | 每个输出 token 唯一归属一核，无跨核归约。 |
 | Queue/TBuf/寄存器/dynamic UB/通信 window | 两 FP32 TBuf | 两别名 B16/FP32 TBuf | 两 FP32 TBuf | 两别名 TBuf | 两 FP32 TBuf | 两别名 TBuf | 全部无 TQue/dynamic UB/通信 window；寄存器占用固定仓不可见。 |
 | 内存总占用与复用 | `tokensFormer*perBuff*(bin+tmp)` | 同式，B16 后半区别名 | 同 FP32 | 同 B16 | 同 FP32 | 同 B16 | Host 由 UB 上限反推 perBuff/tokensFormer。 |

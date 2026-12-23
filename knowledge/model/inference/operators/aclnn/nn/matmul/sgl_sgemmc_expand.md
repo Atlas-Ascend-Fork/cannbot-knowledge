@@ -252,7 +252,7 @@ query返回executor/实际W，W<=INT64_MAX分配BYTE Tensor；七Tensor/workspac
 | N1 MIX_CV单launch | query/Host→execute→sgl_sgemmc_expand | G=B*S，KERNEL_TYPE_MIX_AIC_1_1；同POD | SDK双pass AIC service/AIV client，当前stream | query/execute失败抛错，Host失败不启动；无fallback |
 | A/B GM→AIC | caller→Matmul | A=t*S*R+s*r；B=a*F*R+o_s*R，Half/BF16 | client发shape/address消息，server执行 | 非法metadata/输入存储不是可靠失败返回 |
 | E1 AIC→用户scratch | Mmad/Fixpipe→GetTensorC | block f用户offset=4*f*baseM*N；chunk i offset=4*i*baseM*baseN，FP32 ND顺序块 | SDK GM KFC FIX通知/WaitEvent后MTE2，完整区块在同launch生存 | 需所有chunk读写跨度在P内，见tail guard |
-| E2 scratch→AIV | GetTensorC<false>→matmulQueue | 每次copy完整LocalTensor槽Ecopy=align32(4E0)/4个float（E0=baseM*baseN） | SDK MTE2_V（CopyToUB内部及WaitGetTensorC），EnQue/DeQue | 不以有效elements代替实际槽copy范围 |
+| E2 scratch→AIV | GetTensorC\<false>→matmulQueue | 每次copy完整LocalTensor槽Ecopy=align32(4E0)/4个float（E0=baseM*baseN） | SDK MTE2_V（CopyToUB内部及WaitGetTensorC），EnQue/DeQue | 不以有效elements代替实际槽copy范围 |
 | E3 oldY+delta→Ref | oldY DMA/Cast→Add→RINT→CopyOut | token*F+o_s+i*bN，固定elements=bM*bN | Vector V barrier、queue；不同token/slice须互斥 | 最后slice不整tile可跨界，未自动修复 |
 
 AIC/AIV都先执行相同metadata skip判断，再注册Matmul；AIC注册后进入KFC服务循环并在quit后return，AIV执行epilogue。输入metadata在两侧必须一致且不可并发变更；没有另一个SGL Kernel或外部ACLNN核心节点。
@@ -265,7 +265,7 @@ AIC/AIV都先执行相同metadata skip判断，再注册Matmul；AIC注册后进
 
 令aM=cube.baseM、aN=baseN、aK=baseK；bM=min(aM,singleCoreM)，bN=min(aN,singleCoreN,n_s)，E=bM*bN，E0=aM*aN，Ecopy=align32(4E0)/4；I=ceil(singleCoreM/bM)*ceil(n_s/bN)。业务alloc用E0，旧y/Vector计算每步固定E，输出copyParams固定bM行、blockLen=bN*2/32、srcGap0、dstGap=(cube.N-bN)*2/32，均转uint16；offset=token*cube.N+beginSlice+i*bN。末步没有min(remaining,bN)。
 
-TPipe将queue长度按32B补齐，AllocTensor继承补齐dataLen，LocalTensor<float>::GetSize=dataLen/4。因此GetTensorC实际读取Ecopy个float、cOffset仍每次增4E0；下文简写“E0 chunk”限定E0%8=0（Ecopy=E0）的对齐tiler域。一般末次GM请求边界为4(I-1)E0+align32(4E0)<=4aM*N，不能无条件用I*E0代替。SGL未显式验证此组合，未运行auto-tiler证明所有shape必落对齐域。
+TPipe将queue长度按32B补齐，AllocTensor继承补齐dataLen，LocalTensor\<float>::GetSize=dataLen/4。因此GetTensorC实际读取Ecopy个float、cOffset仍每次增4E0；下文简写“E0 chunk”限定E0%8=0（Ecopy=E0）的对齐tiler域。一般末次GM请求边界为4(I-1)E0+align32(4E0)<=4aM*N，不能无条件用I*E0代替。SGL未显式验证此组合，未运行auto-tiler证明所有shape必落对齐域。
 
 当前完整Matmul实例：
 ```text
@@ -400,9 +400,9 @@ Host GetTiling通过SetFinalTiling逐一setter再SaveToBuffer填写全部50字�
 
 Init绑定三payload与四metadata GM、复制cubeTiling，F*R保存uint32 adapter跨度；workspaceGlobal为用户base FP32视图，无显式GM size。Process取f/token/slice，单调BlockIterator求sequence（每block此处仅一个token，缓存并不跨block共享），skip后读r与slice起止。取bM/bN/E/E0/P，workspaceGlobal偏至f*aM*N元素。
 
-REGIST_MATMUL_OBJ(pipe,GetSysWorkSpacePtr(),matmulObj,&tiling)展开：AIC清系统消息并构造KfcServer、初始化对象0，循环处理AIV消息，收到quit后return；AIV构造client/SetMatrixKfc对象0，配置地址shape后发Iterate<false>。SDKMIX1_1编译明确ratio1，所以kernel_utils将KFC_C310_SSBUF设0；两平台都USE_WORKSPACE，950不是SSBUF直达UB。AIC使用MDL默认policy，A为GM VECTOR、B为GM转置ND、L0C FP32；把全部N chunks顺序Fixpipe到此block用户scratch。
+REGIST_MATMUL_OBJ(pipe,GetSysWorkSpacePtr(),matmulObj,&tiling)展开：AIC清系统消息并构造KfcServer、初始化对象0，循环处理AIV消息，收到quit后return；AIV构造client/SetMatrixKfc对象0，配置地址shape后发Iterate\<false>。SDKMIX1_1编译明确ratio1，所以kernel_utils将KFC_C310_SSBUF设0；两平台都USE_WORKSPACE，950不是SSBUF直达UB。AIC使用MDL默认policy，A为GM VECTOR、B为GM转置ND、L0C FP32；把全部N chunks顺序Fixpipe到此block用户scratch。
 
-AIV依次申请四buffer：calcBuf FLOAT E0、matmulQueue FLOAT E0 depth1、oldY queue scalar_t E0 depth1、out queue同型depth1。循环I次，GetTensorC<false>从GM scratch按LocalTensor.GetSize拷满Ecopy float槽并WaitGetTensorC；旧y搬E元素，Cast NONE至calc、V barrier/释放旧Y；DeQue float delta、Add E、V barrier；Cast RINT至out、V barrier、EnQue，calcBuf.FreeTensor实际SDKno-op，释放delta槽；按copyParams写回并释放out。End在异步client不另发同步End，AIC处理完整Iterate后自行mul.End，client析构发quit；库寿命不能简写为自有End立刻释放workspace。
+AIV依次申请四buffer：calcBuf FLOAT E0、matmulQueue FLOAT E0 depth1、oldY queue scalar_t E0 depth1、out queue同型depth1。循环I次，GetTensorC\<false>从GM scratch按LocalTensor.GetSize拷满Ecopy float槽并WaitGetTensorC；旧y搬E元素，Cast NONE至calc、V barrier/释放旧Y；DeQue float delta、Add E、V barrier；Cast RINT至out、V barrier、EnQue，calcBuf.FreeTensor实际SDKno-op，释放delta槽；按copyParams写回并释放out。End在异步client不另发同步End，AIC处理完整Iterate后自行mul.End，client析构发quit；库寿命不能简写为自有End立刻释放workspace。
 
 SDK通知协议：对象0/sub0 client devEvtID=0，AIC每tile完成Fixpipe后cnt<14时NotifyEvent<PIPE_FIX>(0)；完整计算后若cnt>=14再通知一次0。client前14次GetTensorC各WaitEvent(0)，其后已由第14次等待覆盖全部剩余scratch，可无需逐tile重复跨核wait。CopyToUB内部及显式WaitGetTensorC都执行Fetch/Set/Wait MTE2_V；GM消息PostMessage使用KFC UB消息槽/MTE3_S与cache clean/invalidate，初始化还使用WORKSPACE_SYNC_ID15。L0 ping-pong实际MTE1_M/M_MTE1事件ID0/1，L1由queue EnQue/DeQue/Free排序，L0C queue交Fixpipe。无自有CrossCore flag编号或独立Host event，不把CPU返回当AIC→AIV可见性证明。
 
@@ -816,7 +816,7 @@ dynamic_ub=N/A; no cross-card window.
 #### 触发与源码依据
 
 - 适用 Route：R-001/R-002。
-- 触发条件：当前CFG_MDL、GM KFC模式，SetWorkspace后Iterate<false>异步产生该slice所有N chunks。
+- 触发条件：当前CFG_MDL、GM KFC模式，SetWorkspace后Iterate\<false>异步产生该slice所有N chunks。
 - Golden 来源：[固定提交连续102–109行](https://github.com/sgl-project/sgl-kernel-npu/blob/dda6d36b0cdb4081e102d14c0a2fb276fc416e69/csrc/lora/sgemmc_expand/op_kernel/sgemmc_expand.cpp#L102-L109)。
 
 **官方源码（固定 Commit 连续逐字摘录）**：

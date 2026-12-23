@@ -71,11 +71,11 @@ atb_infer.h只按顺序汇集context、operation、svector、types、utils和inf
 | Dims | int64_t dims[8]，数组本身无逐项默认初始化；uint64_t dimNum默认0。注释要求每维>0、维数(0,8]，默认0不等于已经满足该要求。 |
 | TensorDesc | dtype=ACL_DT_UNDEFINED、format=ACL_FORMAT_UNDEFINED、shape为Dims。其警告说Atlas推理系列不支持ACL_BF16，不把桥接可表示BF16当成产品支持。 |
 | Tensor | desc及deviceData=nullptr、hostData=nullptr、uint64 dataSize=0；dataSize描述相应地址内容大小，不自动分配Storage。 |
-| VariantPack | inTensors/outTensors均为SVector<Tensor>，分别保存输入和最终输出。 |
+| VariantPack | inTensors/outTensors均为SVector\<Tensor>，分别保存输入和最终输出。 |
 | Chunk | uint32 chunkNum=1、chunkIndex=0，用于Host侧split描述。 |
-| ReshapeFunc / InferShapeFunc | 前者void(const Dims&,Dims&)，后者Status(const SVector<TensorDesc>&,SVector<TensorDesc>&)。声明不会自行执行推导。 |
+| ReshapeFunc / InferShapeFunc | 前者void(const Dims&,Dims&)，后者Status(const SVector\<TensorDesc>&,SVector\<TensorDesc>&)。声明不会自行执行推导。 |
 | Node | Operation*=nullptr；inTensorIds/outTensorIds、逐输入inTensorReshapeFuncs及inTensorChunks。文档明确要求inTensorIds、outTensorIds、inTensorReshapeFuncs这三列表的元素顺序对应Tensor顺序；inTensorChunks在此仅记录字段存在，不扩大该顺序合同。 |
-| GraphParam | name字符串；inTensorNum/outTensorNum/internalTensorNum均uint32默认0；nodes为std::vector<Node>，inferShapeFunc=nullptr。文档要求名字仅字母/数字/下划线且≤128，每类Tensor数≤256、节点数<1024、节点按依赖执行顺序排列，Tensor ID落在[0,三类数量之和-1]。这些是注释合同，本结构没有相应检查函数。 |
+| GraphParam | name字符串；inTensorNum/outTensorNum/internalTensorNum均uint32默认0；nodes为std::vector\<Node>，inferShapeFunc=nullptr。文档要求名字仅字母/数字/下划线且≤128，每类Tensor数≤256、节点数<1024、节点按依赖执行顺序排列，Tensor ID落在[0,三类数量之和-1]。这些是注释合同，本结构没有相应检查函数。 |
 
 ErrorType以int为底层类型，从NO_ERROR=0顺序递增到27；完整分类如下，不能把任何非零状态或空指针当成已验证成功：
 

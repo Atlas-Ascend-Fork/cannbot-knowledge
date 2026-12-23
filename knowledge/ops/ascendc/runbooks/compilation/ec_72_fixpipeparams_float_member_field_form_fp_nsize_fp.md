@@ -18,7 +18,7 @@ aliases: ["EC-72", "FixpipeParams<float>"]
 > 原 OKF v1 卡号：**EC-72**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - a cube kernel staging an L0C(fp32) → GM(fp32) fixpipe writes the params with the member-assignment form illustrated in some reference docs (FixpipeParams<float>
+> - a cube kernel staging an L0C(fp32) → GM(fp32) fixpipe writes the params with the member-assignment form illustrated in some reference docs (FixpipeParams\<float>
 
 ## 适用场景
 

@@ -98,7 +98,7 @@ Decision rule: if a `git diff master..FETCH_HEAD -- <op>/op_kernel/arch35/` reve
 
 ### Cross-ref
 
-- **W8** `ops_nn_layout/ops_nn_a5_artifact_layout.md` — what the arch35/<op>.h fits into
+- **W8** `ops_nn_layout/ops_nn_a5_artifact_layout.md` — what the arch35/\<op>.h fits into
 - **W11** `kb/okf/runbooks/hardware/target-ascend950pr.md §Reg-based intrinsics restrictions` — full ToFloat<> rule
 - **W9** OL-131 (cross-op router) — orthogonal host-side change for v2/v3-shared-aclnn ops
 

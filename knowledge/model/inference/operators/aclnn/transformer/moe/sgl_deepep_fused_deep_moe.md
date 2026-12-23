@@ -788,7 +788,7 @@ workspace_total、L1、L0、GMM epi/quant及Combine预算同R-001。
 | GMM1选择 | K/fused_deep_moe.h | GmmDeqSwigluQuant | EXEC_FLAG &1 | GroupedMatmulSliceMPerTokenDequantSwigluQuantMultiStageWorkspace<X,...,4,int64_t> |
 | GMM2选择 | 同上 | GmmDeq | EXEC_FLAG=1，false ReduceScatter | resident-A BlockMmad + FLOAT32-scale EpilogueAtlasA2PerTokenDequant<1,1> |
 | 通信分工 | U/gemm/kernel/grouped_matmul_slice_m_per_token_dequant_swiglu_quant_multistage_workspace.h | AivInitParams | 普通rank G=L>1；共享rank G=1 | 普通奇send偶recv+compute；共享全2C先send后recv、偶compute |
-| Combine分工 | A/gemm/kernel/grouped_matmul_slice_m_per_token_dequant_multistage_workspace.hpp | operator()<AIV>末尾 | EXEC_FLAG&1、get_subblockid()==0/else | sub0 AllToAllSend，sub1 ReducePermute |
+| Combine分工 | A/gemm/kernel/grouped_matmul_slice_m_per_token_dequant_multistage_workspace.hpp | operator()\<AIV>末尾 | EXEC_FLAG&1、get_subblockid()==0/else | sub0 AllToAllSend，sub1 ReducePermute |
 
 #### Device 数据流
 
@@ -949,7 +949,7 @@ GetCumSum工作区和CalExpandxIdx alias保留源码风险，不伪造UB≤预�
 | token发送→接收 | QuantToken/MTE3 | (srcL+eLocal)Q+idx(H+512)；flag在H+4 | INT8+FP32+INT32flag | RecvToken | tokenFlag匹配→清零DCCI→读取record；MTE3_MTE2事件0保护复用 | 每token record到接收完成 | scale/flag与payload偏移必须一致 |
 | 接收→专家计算 | RecvToken末尾原子加 | Exp+932KiB+g128，32B贡献 | INT32 ready和count | AIC/偶AIV | 32B atomic add、等flag==coresPerGroup*vToCFlag | 本专家GMM1结束 | recv核均分假定与计数宽度成立 |
 | CV双向交接 | AIC Fix / CompCore epi | CV+(sC+core)131072；soft两个index各512B | INT32 / UINT8 | CompCore / AIC | DCCI、PIPE_ALL、soft≥target | 4stage环 | UINT8不能达到target≥256；无相关Host拒绝 |
-| phase结束→状态清理 | AIC/AIV所有group完成 | ready G128、soft2C槽 | INT32/byte | UpdateAndCleanInfo / 下次调用 | SyncAll<false>，最后AIV清ready，偶AIV清自己的soft槽 | 持久窗口 | 不得省略同步提前清 |
+| phase结束→状态清理 | AIC/AIV所有group完成 | ready G128、soft2C槽 | INT32/byte | UpdateAndCleanInfo / 下次调用 | SyncAll\<false>，最后AIV清ready，偶AIV清自己的soft槽 | 持久窗口 | 不得省略同步提前清 |
 | groupList/quant→GMM2 | 最后recv核/全AIVquant | groupList8G、x2 MI、s2 4M | INT64/INT8/FP32 | GMM2 AIC/epi | DCCI写groupList，barrier8/flag0 | 本workspace | 总行数≤M，实际row边界一致 |
 | GMM2 CV→远端 | BlockEpilogue/DoCombineSend | rank切分row，tokenOffset列；2byte/element | X | 源rank归约 | 本地MTE3 drain、SEND9同步、SetStatus | 窗口state | 源stride块单位、目的stride字节不能混用 |
 | 结果窗口→归约 | 各rank DoCombineSend | 同R-001的S*L*Q+eQ+expandIdx2H | X | sub1 ReducePermute | 完成状态poll、RECV10/SEND9握手 | source窗口 | 不可只等AIC stage就认为远端完成 |
@@ -965,7 +965,7 @@ GetCumSum工作区和CalExpandxIdx alias保留源码风险，不伪造UB≤预�
 | token就绪 | 0x55555555/0x33333333 flag、DCCI清0 | QuantToken/send | RecvToken轮询 | 单token H+512记录 | 无超时的token轮询分支；flag不是普通FP32数 |
 | group ready | INT32 atomic add 32B、DCCI poll | 各recv核 | AIC与偶AIV逐专家等待 | gmX1/scales与M | G=1时recv核2C；G>1时C/G，源码假定可整除 |
 | deep GMM1环 | UINT8 softflag+PIPE_ALL+DCCI | AIC/偶AIV | CheckSyncFlag(target) | CV4stage | target UINT32、value UINT8；轮询按cycle/50计时，assert阈值5e9，不能称已测超时或误码 |
-| deep drain | SynchronizeBlock、SyncAll<false>、清soft/ready | AIC、各AIV | UpdateAndCleanInfo/quant | 未完成Mmad/epi/状态 | AIC结束循环只调整stage target，最后SyncAll兜住整体阶段；不补造逐尾stagewait |
+| deep drain | SynchronizeBlock、SyncAll\<false>、清soft/ready | AIC、各AIV | UpdateAndCleanInfo/quant | 未完成Mmad/epi/状态 | AIC结束循环只调整stage target，最后SyncAll兜住整体阶段；不补造逐尾stagewait |
 | quant/后继 | BlockQuant事件、barrier8/mode2flag0 | 全AIV | GMM2 AIC | x2/scale2 | 和key0同舍入/全零行/非规整I限制 |
 | GMM2 CV | hardflags0..7、mode2 PIPE_FIX/MTE3 | AIC、两AIV epi | 对方callbacks | INT32 tile /UB输出 | 两sub-AIV真实分32行epiloop，无shallow GMM1的固定subblock0写法 |
 | Combine直发和归约 | SEND9、RECV10、状态发布/轮询 | sub0/sub1及其它rank | AllToAllSend/ReducePermute | 远端X结果、本地UB复用 | 无额外GM cast结果拷贝；仍保留低精度中间舍入 |

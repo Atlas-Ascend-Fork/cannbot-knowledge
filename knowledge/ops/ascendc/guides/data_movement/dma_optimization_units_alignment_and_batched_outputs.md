@@ -22,7 +22,7 @@ platforms: []
 
 扩展DataCopyPad中GM侧间隙和UB侧间隙单位不同，UB stride通常按32B dataBlock；left/rightPadding按对应接口的元素单位与实际上限，uint8不推出可补255字节。blockLen字节、Tensor下标元素、padding/dummy及行pitch分别推导。源“列提取blockLen/srcStride必须32B对齐”与扩展非对齐能力不能混用，按实际方向/模式确认。
 
-AlignUp(rawOffset,512)会跳过合法数据，且GlobalTensor<T>[offset]会再乘dtype字节。只能在内存规划中保证相同逻辑数据落到对齐物理起点，或安全地搬较大窗口再取正确子区；不能在Kernel随意移起点。32B是某些接口基本粒度，512B最优、70/90/100%带宽、>4KiB充分和Gather5–20倍均是未附本次trace的来源经验，需目标平台同工作量测量，70%→100%相对提升是约42.9%而非30%。
+AlignUp(rawOffset,512)会跳过合法数据，且GlobalTensor\<T>[offset]会再乘dtype字节。只能在内存规划中保证相同逻辑数据落到对齐物理起点，或安全地搬较大窗口再取正确子区；不能在Kernel随意移起点。32B是某些接口基本粒度，512B最优、70/90/100%带宽、>4KiB充分和Gather5–20倍均是未附本次trace的来源经验，需目标平台同工作量测量，70%→100%相对提升是约42.9%而非30%。
 
 批量输出需每轮写累计UB的不同offset，所有结果存活到最终MTE3完成；仅把DataCopy移出循环但Compute总写同一位置会丢结果。若loopCount>0，总有效量=(loopCount-1)*full+tail；loopCount0须独立，tail可等full，乘积与字段窄化检查。改用Ext参数不能自动解除硬件描述符上限，仍需分批。
 

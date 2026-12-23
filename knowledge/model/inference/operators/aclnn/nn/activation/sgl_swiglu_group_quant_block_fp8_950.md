@@ -440,7 +440,7 @@ Host输入结构SwigluGroupQuantInputs逐字段：bs/d int64由shape；hasTopkWe
 
 Init创建U字节pool12；可选group双countqueue与sum32，逐GF CopyIn→queue→int64 VF reduce(首块清零、后块累加，短循环/四路展开、ZEROING尾)→Free，V_S Set/Wait→GetValue L→rows重算→3510 Reset。Reset对MTE2/MTE3/V三个pipe barrier，curBufSize归0、maxAddr回start，maxLen保留，availableIdMask不恢复。无group用Hostrows/GetBlockNum。然后按topk(可选)→origin(可选)→x0→x1→y→scale分配双slotqueue，记录clamp/round标志、CTRL60=0。
 
-Process跳过多余核，每row块先读weight一次并跨D片持有。每D片按实际ma/fa CopyIn gate/up到x0/x1，alloc可选origin/y/scale，计算maskBit，origin template选择两个dispatcher之一；八maskBit逐一映射r/c/w，没有default计算fallback。VF逐行、逐128组：4个64lane输入load→FP32→可选clamp→SwiGLU→weight→Add0；origin若开先RINT/NO_SAT回输入dtypeStore。随后a*0自比较→masked Abs→左右ReduceMax→Max→Maxs1e-4→乘1/448。!round时inverse448/amax并**不看Ts硬转float*写scale**；round时floatbits提exponent/mantissa，k=exp-127+(mantissa!=0)，FP32scale存(127+k)<<23，或E8存uint8(k+127)，inverse存(127-k)<<23解释float。q=a*inv，自比较异常时Select原a，否则q，最终StoreOutputData<Ty> RINT/NO_SAT、PACK4_B32。
+Process跳过多余核，每row块先读weight一次并跨D片持有。每D片按实际ma/fa CopyIn gate/up到x0/x1，alloc可选origin/y/scale，计算maskBit，origin template选择两个dispatcher之一；八maskBit逐一映射r/c/w，没有default计算fallback。VF逐行、逐128组：4个64lane输入load→FP32→可选clamp→SwiGLU→weight→Add0；origin若开先RINT/NO_SAT回输入dtypeStore。随后a*0自比较→masked Abs→左右ReduceMax→Max→Maxs1e-4→乘1/448。!round时inverse448/amax并**不看Ts硬转float*写scale**；round时floatbits提exponent/mantissa，k=exp-127+(mantissa!=0)，FP32scale存(127+k)<<23，或E8存uint8(k+127)，inverse存(127-k)<<23解释float。q=a*inv，自比较异常时Select原a，否则q，最终StoreOutputData\<Ty> RINT/NO_SAT、PACK4_B32。
 
 VF声明loopCountReminder但无相应计算体；合法fa128倍数保证不需要该分支。量化始终使用FP32a，origin舍入不会反馈量化。x0/x1Free后y EnQue/DeQue→NormalCopyOut→Free；scale EnQue/DeQue→CompactCopyOut按Ts字节→Free；origin开启时再EnQue/DeQue→NormalCopyOut→Free；所有D完后freeweight。entry最后恢复旧CTRL60，0是单指令模式，不能照注释称全局饱和。
 

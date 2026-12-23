@@ -24,7 +24,7 @@ platforms: []
 
 Host 仅需 dtype/shape 时优先使用相应描述符和 shape context 接口，不能假定 GetInputTensor 总有实际数据。来源 GetInputDesc()->GetShape() 示例未给出匹配的 context 类型，不应据此发布统一原型；读取值依赖输入时仍可能需要真实 Tensor。返回的 descriptor、shape、attrs 及 GetAttrPointer 指针都要按目标合同确认存在后使用。
 
-来源属性映射例为 Int→int64_t、bool→bool、float→float、string→const char*（GetAttrPointer<char>），模板类型须与实际 IR 属性存储一致；不能把 int64_t 属性当 int32_t 指针解引用。当前运行属性来自当前 context，CompileInfo 主要承载编译信息，跨调用缓存运行属性可能让新输入使用旧值。真正编译期常量可以保留，不能以名称禁令替代生命周期分析。
+来源属性映射例为 Int→int64_t、bool→bool、float→float、string→const char*（GetAttrPointer\<char>），模板类型须与实际 IR 属性存储一致；不能把 int64_t 属性当 int32_t 指针解引用。当前运行属性来自当前 context，CompileInfo 主要承载编译信息，跨调用缓存运行属性可能让新输入使用旧值。真正编译期常量可以保留，不能以名称禁令替代生命周期分析。
 
 图注册需要让每个输出 dtype 按接口规则可推导。InferShape 与 InferDataType 是不同能力，函数定义存在还需被正确 OpName 的注册链消费。来源给出 IMPL_OP(OpName).InferDataType(fn) 及 IMPL_OP_INFERSHAPE(OpName).InferShape(shapeFn).InferDataType(dtypeFn) 两种接线；多输出不能默认全部复制输入 0 dtype，例如值与索引输出可能不同。是否有框架默认推导应依目标路径确认。
 

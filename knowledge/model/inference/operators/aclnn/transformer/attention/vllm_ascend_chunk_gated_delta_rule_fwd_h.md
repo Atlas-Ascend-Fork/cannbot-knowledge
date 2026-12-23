@@ -454,7 +454,7 @@ WH 的 M/N/K 为 [m,V,K]；KV 为 [K,V,m]。通用 BlockMmadTla 只有 K 轴预�
 
 下文的短文件名均以源码索引中唯一文件为准；`Kern` 表示 arch22/gemm/kernel/gdn_fwd_h_kernel.hpp，`Sched` 表示 arch22/gemm/block/block_scheduler_gdn_fwd_h.hpp，`Vnew`/`Update` 表示 arch22 两个 epilogue。它们和公共 Cube primitive 是各具体 Route 的同一实现；各 Route 仍分别给出选择、真实类型、资源与精度差异。
 
-Kern 定义 CATLASS_ARCH=2201，没有 CATLASS_UNIFIED_CORE。Init 把字段读为uint32、绑定所有GM、按 ASCEND_IS_AIC/AIV 初始化各自scheduler。变长时 Init 后先 SyncAll<false>；AIC在C1循环前、AIV在首态初始化后各到达匹配的 SyncAll<false>。各Init都会写prefix表，源码没有单owner条件；后续屏障不能据此被宣传为已实测无数据竞争。
+Kern 定义 CATLASS_ARCH=2201，没有 CATLASS_UNIFIED_CORE。Init 把字段读为uint32、绑定所有GM、按 ASCEND_IS_AIC/AIV 初始化各自scheduler。变长时 Init 后先 SyncAll\<false>；AIC在C1循环前、AIV在首态初始化后各到达匹配的 SyncAll\<false>。各Init都会写prefix表，源码没有单owner条件；后续屏障不能据此被宣传为已实测无数据竞争。
 
 设 core=c，stream=s∈{0,1}，seq/head 对应以下元素偏移；所有 byte address 另乘实际元素宽度：
 
@@ -4276,9 +4276,9 @@ stateRowTile按32KiB/(V*2)求K行数，FP32初态同tile可达64KiB，转换后�
 | Meta边界 | `vllm-ascend:csrc/torch_binding_meta.cpp` | chunk_gated_delta_rule_fwd_h_vllm_meta | 符号shape和末态options（有界范围）；范围1453–1511 |
 | 调用者边界 | `vllm-ascend:vllm_ascend/ops/triton/fla/chunk.py` | torch.ops._C_ascend.chunk_gated_delta_rule_fwd_h_vllm | compact状态与gk=None调用点，非完整pipeline证明；范围95–135 |
 | 库常量 | `catlass:include/catlass/catlass.hpp` | STRIDE_LIMIT / C0_NUM_PER_FRACTAL | 65536 stride分支与16元素fractal；全文 |
-| GM→L1 | `catlass:include/catlass/gemm/tile/atlasa2/copy_gm_to_l1.hpp` | TileCopyTla<Arch::AtlasA2,...> | RowMajor/ColumnMajor选定Nd2Nz实现；范围1438–1556 |
-| L1→L0A | `catlass:include/catlass/gemm/tile/atlasa2/copy_l1_to_l0a.hpp` | TileCopyTla<Arch::AtlasA2,...> | zN/nZ到zZ、transpose参数；范围417–467,516–566 |
-| L1→L0B | `catlass:include/catlass/gemm/tile/atlasa2/copy_l1_to_l0b.hpp` | TileCopyTla<Arch::AtlasA2,...> | zN到nZ、LoadData transpose；范围514–564 |
+| GM→L1 | `catlass:include/catlass/gemm/tile/atlasa2/copy_gm_to_l1.hpp` | TileCopyTla\<Arch::AtlasA2,...> | RowMajor/ColumnMajor选定Nd2Nz实现；范围1438–1556 |
+| L1→L0A | `catlass:include/catlass/gemm/tile/atlasa2/copy_l1_to_l0a.hpp` | TileCopyTla\<Arch::AtlasA2,...> | zN/nZ到zZ、transpose参数；范围417–467,516–566 |
+| L1→L0B | `catlass:include/catlass/gemm/tile/atlasa2/copy_l1_to_l0b.hpp` | TileCopyTla\<Arch::AtlasA2,...> | zN到nZ、LoadData transpose；范围514–564 |
 
 ### 实现复用检查
 

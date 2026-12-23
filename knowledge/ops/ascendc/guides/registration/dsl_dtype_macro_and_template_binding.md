@@ -26,6 +26,6 @@ platforms: []
 
 I/O以DTYPE_X1类型绑定，计算类型独立。对来源dav_c220的BF16基础Muls/Mul/Add路径，可升FP32计算再按受支持模式降回；不能把这个受限列表扩展成所有BF16 API均无原生能力。FP16直接计算和升FP32计算会有不同中间舍入，Add的alpha先转half再Muls与保持float的BF16分支也不同，正确性依实际算子合同。
 
-if constexpr在非模板函数中不会普遍免除未选分支的语义检查；宏替换后的固定类型不是依赖模板参数。DataCopy<float>(float,half)的冲突不能靠普通函数中if constexpr消失，使用template<typename T>使相关条件和表达式依赖T，才可在实例化时丢弃不适用分支。所有非依赖名字仍须合法；来源“同一DTYPE张量就一定无需模板”不足以证明静态断言/API约束都通过。
+if constexpr在非模板函数中不会普遍免除未选分支的语义检查；宏替换后的固定类型不是依赖模板参数。DataCopy\<float>(float,half)的冲突不能靠普通函数中if constexpr消失，使用template\<typename T>使相关条件和表达式依赖T，才可在实例化时丢弃不适用分支。所有非依赖名字仍须合法；来源“同一DTYPE张量就一定无需模板”不足以证明静态断言/API约束都通过。
 
 仅声明TBuf成员而不InitBuffer通常没有该数据区的UB分配，不能从成员数估算实际UB。Selective upcast与full upcast是两种资源策略；full不是float→float也必须Cast，float分支可保留同类型视图/合法搬运。TBuf不是所有中间量唯一合法选择，若需要表达生产消费和复用，TQue也可实现。

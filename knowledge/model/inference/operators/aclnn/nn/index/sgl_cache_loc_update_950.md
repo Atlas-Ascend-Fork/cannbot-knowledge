@@ -127,7 +127,7 @@ aclnnSglCacheLocUpdateGetWorkspaceSize(req,pool,start,end,packed,&W,&executor)
 aclnnSglCacheLocUpdate(workspace,W,executor,stream)
 ```
 
-SGL固定仓通过OpDef codegen生成aclnn_sgl_cache_loc_update.h/.cpp，没有手写这对实现；sgl_cann_opapi链接生成文件。上述为调用形状，不伪造未读取的生成头逐字声明。OpDef同名out_cache_loc输出产生Ref协议，InferShape<4>/InferDataType<4>继承packed输入；entry将out_cache_loc_ref传入Init。类名仍为CacheLocAssignKernel<T>，不能因Update语义替其改名。
+SGL固定仓通过OpDef codegen生成aclnn_sgl_cache_loc_update.h/.cpp，没有手写这对实现；sgl_cann_opapi链接生成文件。上述为调用形状，不伪造未读取的生成头逐字声明。OpDef同名out_cache_loc输出产生Ref协议，InferShape<4>/InferDataType<4>继承packed输入；entry将out_cache_loc_ref传入Init。类名仍为CacheLocAssignKernel\<T>，不能因Update语义替其改名。
 
 本卡950由公开API产品表arch35支持、README/architectures.json的3510→ascend950及SUPPORTED_ARCHS/生成config共同证明，不以目录名推断。
 
@@ -267,7 +267,7 @@ req容量不同，故两Route分别计费；Host TilingKey始终0，不能把POD
 
 ### 公共执行流程
 
-entry顺序为req_indices、token_pool、start_offset、end_offset、out_cache_loc、out_cache_loc_ref、workspace、tiling。GET_TILING_DATA按POD.key1/2创建CacheLocAssignKernel<T>，Init绑定只读pool和packed_ref，ASCEND_IS_AIV下执行ProcessForCacheUpdate。workspace未寻址，旧out_cache_loc输入形参不直接使用，ref输出承接旧值和新值。
+entry顺序为req_indices、token_pool、start_offset、end_offset、out_cache_loc、out_cache_loc_ref、workspace、tiling。GET_TILING_DATA按POD.key1/2创建CacheLocAssignKernel\<T>，Init绑定只读pool和packed_ref，ASCEND_IS_AIV下执行ProcessForCacheUpdate。workspace未寻址，旧out_cache_loc输入形参不直接使用，ref输出承接旧值和新值。
 
 共享Init按q/t分核但Update只一核，申请七TBuf和depth2×64B queue。Process在rowNum>0时一次PreProcess，全部行包括空段都CopyIn16→Compute；最后FetchEventID(V_MTE3)并Set/Wait，再DataCopyPad(cacheLocGM,ubCacheLoc,{1,uint32(4S),0,0,0})。没有pool写回，也没有按行写packed GM。
 
@@ -282,9 +282,9 @@ ubCacheLength = 表达式
  -> SubImpl(dst.GetPhyAddr(),end.GetPhyAddr(),start.GetPhyAddr(),dst.GetSize())
 ```
 
-赋值写入tmpBuff6原有地址，既不把ubCacheLength重绑到源也不分配隐藏UB。引用在此完整表达式期间指向仍存活的成员Tensor。固定SDK的TPipe::InitBuffer把4B补齐为R，TBuf::Get<int32>()使用整bufLen，LocalTensor::GetSize返回dataLen/4，所以Sub的真实count为`R/4=A32(B)`。此前两Cast各count为A64(B)，A64(B)<=A32(B)；前B个源lane有效，可能额外未初始化的padding lane不参与GetCacheIdx的有效前缀，不能把它们描述为已清零。
+赋值写入tmpBuff6原有地址，既不把ubCacheLength重绑到源也不分配隐藏UB。引用在此完整表达式期间指向仍存活的成员Tensor。固定SDK的TPipe::InitBuffer把4B补齐为R，TBuf::Get\<int32>()使用整bufLen，LocalTensor::GetSize返回dataLen/4，所以Sub的真实count为`R/4=A32(B)`。此前两Cast各count为A64(B)，A64(B)<=A32(B)；前B个源lane有效，可能额外未初始化的padding lane不参与GetCacheIdx的有效前缀，不能把它们描述为已清零。
 
-在本卡3510平台，SDK连续SubImpl<int32>选择单寄存器RegTensor<int32>、Reg::Sub ZEROING，经BinaryContinuousImplTemplate按VL=256字节即64个int32/repeat循环：repeatTime=uint16(ceil(count/64))，UpdateMask根据剩余count生成mask，LoadAlign两源、Reg::Sub、masked StoreAlign至目的。Reg::Sub int32最终调用vsub(...,mask,ZEROING)；无隐藏UB临时块，源码显式三个RegTensor及MaskReg，编译器实际寄存器分配未测。
+在本卡3510平台，SDK连续SubImpl\<int32>选择单寄存器RegTensor\<int32>、Reg::Sub ZEROING，经BinaryContinuousImplTemplate按VL=256字节即64个int32/repeat循环：repeatTime=uint16(ceil(count/64))，UpdateMask根据剩余count生成mask，LoadAlign两源、Reg::Sub、masked StoreAlign至目的。Reg::Sub int32最终调用vsub(...,mask,ZEROING)；无隐藏UB临时块，源码显式三个RegTensor及MaskReg，编译器实际寄存器分配未测。
 
 SDK `SymbolOverrideSub::Process`处于`#pragma begin_pipe(V)`，没有添加新的手动event；LocalTensor::GetValue标记`__inout_pipe__(S)`并对普通int32/64直接解引用UB。业务PreProcess只有MTE2_V显式event，Vector→Scalar、Scalar→MTE3等必要编译器调度仍是自动同步/codegen边界，不声称未执行的汇编或运行验证。
 
@@ -435,7 +435,7 @@ business_workspace=0；dynamic_ub=N/A
 | Kernel entry/router | csrc/mem_cache/cache_locations/op_kernel/cache_loc_kernel.cpp | sgl_cache_loc_update / CacheLocAssignKernel<int32_t> | 绑定只读pool、packed_ref、AIV Process |
 | Device body/helper | 同kernel文件 | ProcessForCacheUpdate/PreProcess/CopyIn/ComputeForCacheUpdate/GetCacheIdx | 每行读16、前缀Scalar打包、V_MTE3后整S提交 |
 | SDK重载/长度 | SDK kernel_tensor_impl.h / kernel_tbuf_impl.h / kernel_tpipe_impl.h | operator-/operator=/GetSize/Get/InitBuffer | 既有目的写、Sub count=R/4 |
-| SDK计算 | SDK kernel_operator_symbol_override_impl.h / impl/basic_api/dav_3510/kernel_operator_vec_binary_continuous_impl.h | SymbolOverrideSub::Process/SubImpl<int32> | 64lane/repeat的ZEROING Reg Sub/Store |
+| SDK计算 | SDK kernel_operator_symbol_override_impl.h / impl/basic_api/dav_3510/kernel_operator_vec_binary_continuous_impl.h | SymbolOverrideSub::Process/SubImpl\<int32> | 64lane/repeat的ZEROING Reg Sub/Store |
 
 ### Route R-002：int64请求行号
 
@@ -582,7 +582,7 @@ business_workspace=0；dynamic_ub=N/A
 | Kernel entry/router | csrc/mem_cache/cache_locations/op_kernel/cache_loc_kernel.cpp | sgl_cache_loc_update / CacheLocAssignKernel<int64_t> | 绑定只读pool、packed_ref、AIV Process |
 | Device body/helper | 同kernel文件 | ProcessForCacheUpdate/PreProcess/CopyIn/ComputeForCacheUpdate/GetCacheIdx | 每行读16、前缀Scalar打包、V_MTE3后整S提交 |
 | SDK重载/长度 | SDK kernel_tensor_impl.h / kernel_tbuf_impl.h / kernel_tpipe_impl.h | operator-/operator=/GetSize/Get/InitBuffer | 既有目的写、Sub count=R/4 |
-| SDK计算 | SDK kernel_operator_symbol_override_impl.h / impl/basic_api/dav_3510/kernel_operator_vec_binary_continuous_impl.h | SymbolOverrideSub::Process/SubImpl<int32> | 64lane/repeat的ZEROING Reg Sub/Store |
+| SDK计算 | SDK kernel_operator_symbol_override_impl.h / impl/basic_api/dav_3510/kernel_operator_vec_binary_continuous_impl.h | SymbolOverrideSub::Process/SubImpl\<int32> | 64lane/repeat的ZEROING Reg Sub/Store |
 
 ## 算子特定优化
 
@@ -676,7 +676,7 @@ business_workspace=0；dynamic_ub=N/A
 | 支持状态 | 公开arch22、2201→ascend910b | 公开arch22、2201→ascend910_93 | 公开arch35、3510→ascend950 |
 | Host/Launcher | Update固定1核，不按平台AIV数分核 | 相同 | 相同 |
 | Kernel/资源 | 同七TBuf/深度2队列与两req模板 | 同左 | 同左，无业务regbase特化 |
-| SDK Sub | 2201 count mask/vsub/恢复mask | 同左 | 3510 RegTensor<int32>、64lane/repeat、ZEROING masked Sub/Store |
+| SDK Sub | 2201 count mask/vsub/恢复mask | 同左 | 3510 RegTensor\<int32>、64lane/repeat、ZEROING masked Sub/Store |
 | 同步边界 | MTE2_V、queue、最终V_MTE3及自动Scalar依赖 | 同左 | backend不同，未运行观察codegen |
 
 本卡仅950；[A2/A3 Update视图](sgl_cache_loc_update.md)保留2201 backend。公开产品支持与固定SDK源码是独立证据，不代表本次二进制验收。
@@ -705,7 +705,7 @@ business_workspace=0；dynamic_ub=N/A
 | SGL共享适配 | csrc/aclnn_torch_adapter/aclnn_runtime.h | op_api_symbol/tensor_descriptor | vendor库和描述符 |
 | SGL Host | csrc/mem_cache/cache_locations/op_host/cache_loc_host.cpp | SglCacheLocUpdate/TilingUpdate/BuildTiling(true) | 16字段、key两层、Update单核、UB guard |
 | SGL POD | csrc/mem_cache/cache_locations/op_kernel/cache_loc_tiling.h | SglCacheLocTilingData/MAX_STEP | 128B ABI、16token常量 |
-| SGL Device | csrc/mem_cache/cache_locations/op_kernel/cache_loc_kernel.cpp | CacheLocAssignKernel<T>/sgl_cache_loc_update | 两Route完整gather body、prefix与整S写回 |
+| SGL Device | csrc/mem_cache/cache_locations/op_kernel/cache_loc_kernel.cpp | CacheLocAssignKernel\<T>/sgl_cache_loc_update | 两Route完整gather body、prefix与整S写回 |
 | SGL公共对齐 | csrc/utils/common.h | alinInt32Count/alinInt64Count | 8/4元素对齐实际公式 |
 | SGL算子构建 | csrc/mem_cache/cache_locations/CMakeLists.txt | sgl_register_operator/paired source mapping | 两OpType源映射耦合、实际Update target |
 | SGL domain | csrc/mem_cache/CMakeLists.txt | sgl_discover_operators | 子目录发现 |
@@ -723,7 +723,7 @@ business_workspace=0；dynamic_ub=N/A
 | SDK TBuf视图 | impl/basic_api/kernel_tbuf_impl.h | TBuf::Get | 对齐后bufLen决定LocalTensor跨度 |
 | SDK物理申请 | impl/basic_api/kernel_tpipe_impl.h | TPipe::InitBuffer | 32B补齐，queue num乘入实际容量 |
 | SDK常量 | impl/basic_api/utils/kernel_utils_constants.h | DEFAULT_BLK_STRIDE/DEFAULT_REPEAT_STRIDE/VECTOR_REG_WIDTH | 2201默认stride1/8、3510 VL256B |
-| SDK平台Sub | impl/basic_api/dav_3510/kernel_operator_vec_binary_continuous_impl.h | SubImpl<int32> | 3510寄存器Vector循环；两次LoadAlign读取不传mask，Sub/StoreAlign才受mask保护 |
+| SDK平台Sub | impl/basic_api/dav_3510/kernel_operator_vec_binary_continuous_impl.h | SubImpl\<int32> | 3510寄存器Vector循环；两次LoadAlign读取不传mask，Sub/StoreAlign才受mask保护 |
 | SDK向量长度 | include/basic_api/kernel_operator_sys_var_intf.h | GetVecLen | 返回VECTOR_REG_WIDTH=256B |
 | SDK寄存器类型 | include/basic_api/reg_compute/kernel_reg_compute_struct_intf.h | RegTraitNumOne/RegTensor | int32单256B逻辑寄存器trait |
 | SDK Reg Sub声明 | include/basic_api/reg_compute/kernel_reg_compute_vec_binary_intf.h | Reg::Sub | ZEROING模板接口 |

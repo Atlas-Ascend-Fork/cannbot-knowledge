@@ -66,7 +66,7 @@ platforms: []
 
 ### 版本边界（发布 pin 行为不同）
 
-- `torch_npu/csrc/aten/common/DLConvertor.cpp`（318 → 309 行）：dtype 拒绝面构成两版差异。主线以 `TORCH_NPU_VERSION_GE(2,14)` 门控 BComplex32 显式拒绝（"BComplex32 (complex<BFloat16>) is not supported by dlpack"）、以 `(2,16)` 门控追加 Float8_e5m3fnu case；发布版**无版本宏、无 BComplex32 case 且该 switch 无 default 分支**；该差异只说明旧源码缺少相应专用分支，类型能否由配套 PyTorch 提供及进入该函数须另行核对。float8 家族（e5m2/e5m2fnuz/e4m3fn/e4m3fnuz/e8m0fnu）仍直接 `TORCH_CHECK` 拒绝。「版本门控的显式拒绝面」一节的 BComplex32 结论**限定主线**；发布版拒绝面按其固定文件核对，BComplex32 的类型可用性与调用结果需结合配套 PyTorch 核验，不由该分支缺席单独推定。
+- `torch_npu/csrc/aten/common/DLConvertor.cpp`（318 → 309 行）：dtype 拒绝面构成两版差异。主线以 `TORCH_NPU_VERSION_GE(2,14)` 门控 BComplex32 显式拒绝（"BComplex32 (complex\<BFloat16>) is not supported by dlpack"）、以 `(2,16)` 门控追加 Float8_e5m3fnu case；发布版**无版本宏、无 BComplex32 case 且该 switch 无 default 分支**；该差异只说明旧源码缺少相应专用分支，类型能否由配套 PyTorch 提供及进入该函数须另行核对。float8 家族（e5m2/e5m2fnuz/e4m3fn/e4m3fnuz/e8m0fnu）仍直接 `TORCH_CHECK` 拒绝。「版本门控的显式拒绝面」一节的 BComplex32 结论**限定主线**；发布版拒绝面按其固定文件核对，BComplex32 的类型可用性与调用结果需结合配套 PyTorch 核验，不由该分支缺席单独推定。
 
 ### Evidence（发布 pin 补绑）
 

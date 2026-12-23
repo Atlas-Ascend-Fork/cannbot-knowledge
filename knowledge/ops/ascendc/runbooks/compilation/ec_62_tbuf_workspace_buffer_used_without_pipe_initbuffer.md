@@ -30,7 +30,7 @@ aliases: ["EC-62"]
 - **Severity**: CRITICAL (kernel crashes at runtime with 507035, compiles cleanly)
 - **Status**: CONFIRMED 2026-05-23 1_RotaryMul a3-ds kw-1
 - **Symptom**: Kernel compiles and links, crashes 507035 (subErrType:4, ADDR_MISALIGN) on every launch.
-- **Root cause**: Worker init'd TQue buffers but forgot TBuf workspace InitBuffer. TBuf::Get<T>(n) on unallocated UB → hardware fault.
+- **Root cause**: Worker init'd TQue buffers but forgot TBuf workspace InitBuffer. TBuf::Get\<T>(n) on unallocated UB → hardware fault.
 - **Fix**: Add `pipe_.InitBuffer(tbuf_name, size_bytes)` for every TBuf member. All TBufs must be explicitly initialized.
 - **Detection**: grep `TBuf<.*> \w+_;` in kernel.h. For each, verify `pipe_.InitBuffer(name, ...)` exists. Now mandated by kw_brief Phase C self-audit.
 - **Evidence**: 1_RotaryMul a3-ds kw-1 (2026-05-23, V220): 5 TBuf workspace buffers had no InitBuffer. Adding them fixed fp16+fp32 on A3 NPU0.

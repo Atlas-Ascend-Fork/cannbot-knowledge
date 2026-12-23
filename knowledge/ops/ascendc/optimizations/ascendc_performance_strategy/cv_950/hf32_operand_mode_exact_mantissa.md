@@ -21,8 +21,8 @@ platforms:
 
 > **来源：A5 自由探索实测（matmul_bf16_bf16_bias_ofp32，2026-09-15；linear，2026-09-16，107 裸机）**
 > direction_key: `cube-mac-throughput::hf32-operand-mode-bias-tile-isolation::k-main-loop`（实例一）；`cube-mad-throughput::hf32-exact-mantissa-mmad::c0-half-precision-paths`（实例二）
-> 证据：<AOA_ROOT>/campaigns/matmul-bf16-bf16-bias-ofp32-a5-107-20260915-opencode/framework/aoa_out/matmul_bf16_bf16_bias_ofp32_custom/loop_<run-id>/explore/direction_001/
->       <AOA_ROOT>/campaigns/task-0195-linear-a5-107-20260916-opencode/framework/aoa_out/linear/loop_<run-id>/explore/direction_001/
+> 证据：<AOA_ROOT>/campaigns/matmul-bf16-bf16-bias-ofp32-a5-107-20260915-opencode/framework/aoa_out/matmul_bf16_bf16_bias_ofp32_custom/loop_\<run-id>/explore/direction_001/
+>       <AOA_ROOT>/campaigns/task-0195-linear-a5-107-20260916-opencode/framework/aoa_out/linear/loop_\<run-id>/explore/direction_001/
 > 实测：实例一 2.1266 x（geomean 33.3250→15.6705us，大 K case 最高 2.73x）；实例二 1.5840 x（geomean 25.1383→15.8698us，18 个 fp16/bf16 case-run 1.02~2.96x，5 个 fp32 case-run 零变化）。两者精度 22/22 首过、零修复轮；实例一另裁决三个未知量（速率 ~2x / 宽累加器语义保持 / 核内多次模式切换合法零代价）全部正面。
 
 ## 原理

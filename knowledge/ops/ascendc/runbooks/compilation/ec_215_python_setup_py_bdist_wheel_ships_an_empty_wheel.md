@@ -11,7 +11,7 @@ platforms: ["310p"]
 aliases: ["EC-215"]
 ---
 
-# python setup.py bdist_wheel ships an EMPTY wheel unless the cmake-built .so is staged into build/lib.<plat>
+# python setup.py bdist_wheel ships an EMPTY wheel unless the cmake-built .so is staged into build/lib.\<plat>
 
 **EC-215** — **`python setup.py bdist_wheel` ships an EMPTY wheel unless the cmake-built.so is staged into `build/lib.<plat>`** — install_lib packages its own tree, not `kernel/build/`; wheel builds "successfully" with no.so inside. Fix: copy the.so into `self.build_lib` in build_ext.run before super().run(). Detection: unzip -l the wheel. sort 310p 2026-08-18 (build iter 2). Cross-ref (the copy-only rule this is the staging half of). backend=ascendc.
 

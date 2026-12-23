@@ -71,10 +71,10 @@ aclnn 调用不清零调用方分配的输出缓冲：接口桩阶段的 kernel 
 
 ## 系统信息
 
-- 工具链：CANN 9.0.0-beta.2（ASCEND_OPP_PATH=<home>/Ascend/cann-9.0.0-beta.2/opp），GCC 13.3.0，python3 3.12.9 + torch 2.7.1+cpu（数据生成侧，TORCH_DEVICE_BACKEND_AUTOLOAD=0 关 torch_npu autoload）。
+- 工具链：CANN 9.0.0-beta.2（ASCEND_OPP_PATH=\<home>/Ascend/cann-9.0.0-beta.2/opp），GCC 13.3.0，python3 3.12.9 + torch 2.7.1+cpu（数据生成侧，TORCH_DEVICE_BACKEND_AUTOLOAD=0 关 torch_npu autoload）。
 - 目标平台：ascend950（实机 ACLNN 运行）。
-- 目录布局：operators/<pkg>/tests/aclnn/{run.sh, test_aclnn.cpp, gen_st_oracle.py, st_cases_branch0/1.json}；oracle：docs/<op>/develop/golden.py（纯 torch/numpy，独立于被测 kernel）。
-- 相关文件（与事件流实际读写一一对应）：test_aclnn.cpp（FillPoison/位流辅助/2-run 确定性/汇总与退出码）、run.sh（一键链路与退出码契约注释）、st_cases_branch1.json（红基线用例清单）、golden.py（期望值）、op_kernel/arch35/<op>_group.h（stub）。
+- 目录布局：operators/\<pkg>/tests/aclnn/{run.sh, test_aclnn.cpp, gen_st_oracle.py, st_cases_branch0/1.json}；oracle：docs/\<op>/develop/golden.py（纯 torch/numpy，独立于被测 kernel）。
+- 相关文件（与事件流实际读写一一对应）：test_aclnn.cpp（FillPoison/位流辅助/2-run 确定性/汇总与退出码）、run.sh（一键链路与退出码契约注释）、st_cases_branch1.json（红基线用例清单）、golden.py（期望值）、op_kernel/arch35/\<op>_group.h（stub）。
 
 ## 完整代码
 

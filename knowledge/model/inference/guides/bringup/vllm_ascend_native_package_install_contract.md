@@ -204,7 +204,7 @@ common_interface.sh对非root的custom data/conf配置展开路径并创建目�
 | csrc/scripts/package/ops_transformer/ops_transformer.xml | 打包字段 config {'name': 'ops_transformer', 'copy_type': 'delivery', 'src_path': 'lib/', 'dst_path': 'ops_transformer', 'install_type': 'all', 'install_mod': '550', 'install_own': '$username:$usergroup'}；节点 config, package_info, product_name, chip_name, func_name, suffix, install_script, help, cleanup, generate_info, OPS_TRANSFORMER_VERSION, OPS_TRANSFORMER_TIMESTAMP, os, os_version, arch, file_info, file, block_info, block, dir_info, path |
 | csrc/scripts/package/ops_transformer/scripts/cleanup.sh | Shell入口 ；参数  |
 | csrc/scripts/package/ops_transformer/scripts/empty_package_scripts/install.sh | Shell入口 getdate, logandprint；参数  |
-| csrc/scripts/package/ops_transformer/scripts/help.info | 静态版本/依赖/安装清单：--full Install full mode; --install-path=<path> Install product to specific dir path; --install-for-all Install for all user; --quiet Quiet install mode, skip human- |
+| csrc/scripts/package/ops_transformer/scripts/help.info | 静态版本/依赖/安装清单：--full Install full mode; --install-path=\<path> Install product to specific dir path; --install-for-all Install for all user; --quiet Quiet install mode, skip human- |
 | csrc/scripts/package/ops_transformer/scripts/install.sh | Shell入口 startlog, exitlog, get_installed_info, clean_before_reinstall；参数 --docker-root, --full, --help, --input-path, --install-for-all |
 | csrc/scripts/package/ops_transformer/scripts/opp_common.sh | Shell入口 getdate, logandprint, createrelativelysoftlink, createOpapiLatestSoftlink；参数 --relative-to |
 | csrc/scripts/package/ops_transformer/scripts/opp_custom_install.sh | Shell入口 ；参数 --install-path, --latest-dir, --version-dir |

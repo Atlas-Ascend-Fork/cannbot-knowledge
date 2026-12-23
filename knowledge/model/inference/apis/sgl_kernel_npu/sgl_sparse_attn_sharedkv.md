@@ -127,7 +127,7 @@ layout_kv只支持PA_ND，ori_mask_mode只支持4，默认窗口128/0，softmax_
 
 ### 旧ge_helper的Tiling缓存与capture边界
 
-GetTilingTensor走TilingTensorCache<T>：按当前NPU stream的device.index分仓、mutex保护，用完整sizeof(T)序列化字节（含padding）作key；每device最多512个稳定slot。专用cache buffer经aclrtMalloc(HUGE_FIRST)分配、带aclrtFree deleter的from_blob包裹，不是下述KV/Swi旧wrapper的1024项hash-only ATen slab。首次初始化以及新key均要求在capture之外eager warmup；capture只允许命中现有slot。未命中且cache已满时，capture抛错，eager使用该device持有的一块overflow slab并重写内容，不自动扩容为新的稳定graph slot。
+GetTilingTensor走TilingTensorCache\<T>：按当前NPU stream的device.index分仓、mutex保护，用完整sizeof(T)序列化字节（含padding）作key；每device最多512个稳定slot。专用cache buffer经aclrtMalloc(HUGE_FIRST)分配、带aclrtFree deleter的from_blob包裹，不是下述KV/Swi旧wrapper的1024项hash-only ATen slab。首次初始化以及新key均要求在capture之外eager warmup；capture只允许命中现有slot。未命中且cache已满时，capture抛错，eager使用该device持有的一块overflow slab并重写内容，不自动扩容为新的稳定graph slot。
 
 上传把Host POD经当前stream的aclrtMemcpyAsync写入GM后调用aclrtSynchronizeStream，以使栈上的源POD在返回前完成上传；memcpy状态有TORCH_CHECK，sync返回值在此处未检查。key依赖POD及padding确定性；mutex保护cache管理不等于保证多个stream对overflow slab的后续Kernel消费彼此隔离。这里记录固定实现与条件，不把源码注释当本次graph或多stream实测。
 

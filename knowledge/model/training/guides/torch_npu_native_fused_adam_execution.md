@@ -52,7 +52,7 @@ CPU回退的写回循环没有把grads_cpu或state_steps_cpu复制回原列表�
 
 NPU Adam和AdamW包装都以state_steps[i].sub(1)得到临时step再调用后端，不在这段准备代码中给原state_steps原地递增。实际步次应与PyTorch caller何时更新step及后端算法共同对照，不能只看sub(1)就宣布已经复现偏一错误。
 
-Adam的tensor_lr重载通过lr.item<double>()读取学习率，再调用scalar重载；因此Tensor参数签名不等于保持学习率为纯设备数据、无Host读取或可直接图捕获。学习率所在设备及实际同步需要独立核对，本卡没有运行捕获或测时。
+Adam的tensor_lr重载通过lr.item\<double>()读取学习率，再调用scalar重载；因此Tensor参数签名不等于保持学习率为纯设备数据、无Host读取或可直接图捕获。学习率所在设备及实际同步需要独立核对，本卡没有运行捕获或测时。
 
 ## AdamW逐参数调用，标量先收窄到float
 

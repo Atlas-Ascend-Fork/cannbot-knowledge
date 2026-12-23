@@ -30,7 +30,7 @@ platforms:
 `Indexer Prolog` 是 [lightning-indexer](lightning_indexer.md) 之前的准备算子，为 LI 计算提供输入 `q`、`weight`（及 `q_scale`）。它处理三条独立计算流 —— **Indexer Q**、**Indexer Cache (K)**、**Indexer Weight** —— 三条流的操作并不相同：Q 流无 LayerNorm，K 流有 LayerNorm，Q/K 流进行相应 RoPE、Hadamard 与动态量化，Weight 流仅投影、缩放而不量化。
 
 - **DeepSeek-V3.2-Exp（DSA）**：cann-recipes-infer 通过 **PyPTO** 实现为单一大融合算子 `npu_lightning_indexer_prolog_pto`，典型 Shape（4 batch × MTP1 × 64K）下已**逼近理论极限性能**。PyPTO 源码：`ops/pypto/src/lightning_indexer_prolog_pto/op_kernel/`。
-- **DeepSeek-V4**：IndexerProlog **仅出现在 `compress_ratio = 4` 的 CSA 层**（C128A/HCA 层无 LI 模块），Query 计算走 q_hadamard / Quant 流程（int8 或 FP8），见 [DeepSeek-V4 适配](#deepseek-v4-适配pypto)。
+- **DeepSeek-V4**：IndexerProlog **仅出现在 `compress_ratio = 4` 的 CSA 层**（C128A/HCA 层无 LI 模块），Query 计算走 q_hadamard / Quant 流程（int8 或 FP8），见 [DeepSeek-V4 适配](#deepseek-v4-preprocessing)。
 
 ## Role In Pipeline
 
@@ -134,7 +134,7 @@ Weight 不量化，最后转 FP16 喂给后续 LI。
 
 源文档明示："仿照 Indexer Prolog 的调优过程，将其他几个子算子进行独立性能调优，达到极致性能。"
 
-## DeepSeek-V4 当前前处理
+## DeepSeek-V4 当前前处理 <a id="deepseek-v4-preprocessing"></a>
 
 CSA 仅在 compress_ratio=4 时建立 Indexer；K 路通过 Compressor 生成压缩 cache，不能照搬 V3.2 的独立 wk/LayerNorm 流。Q 由 wq_b(qr,dynamic_scale=qr_scale) 投影，再做 interleaved Partial RoPE。Int8/FP8 分支执行 Hadamard，随后分别 dynamic_quant（FP16 scale）或 dynamic_block_quant（FP32 scale）。HiF8 用 Partial RoPE 后量化并跳过 Hadamard，Q scale 为单位；weights_proj 在 HiF8 模式也采用量化 Linear。
 

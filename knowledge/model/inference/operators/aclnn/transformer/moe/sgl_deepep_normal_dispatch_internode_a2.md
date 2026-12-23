@@ -370,7 +370,7 @@ SDK当前仅一个EP：init.mc2HcommCnt=1、offset[0]=64、其余0；engine默�
 
 全部Host可达q0 key进入相同CamMoeDistributeDispatchA2Layered<bfloat16_t,bfloat16_t,false,false,false>，单K0不是多个Host kernel。Input→record→SDK RDMA→IPC expert展开→Cleanup的通信任务图不含Cube/AIC或MIX_CV。QuantProcess虽然有定义，三个bool均false后不在可达Device图，不摄入INT8数学语义。GetExpRank/IsInSameServer/SetTokenCnt等未被实际Process调用，不以声明未用函数视作缺失核心。
 
-SDK实际边界：Hccl BatchWrite<true>→CommonPrepareImpl建立handle/提交消息，AssembleHcclMsg写descriptor GM地址、dataCnt=2S、version/seq/valid；RunRpcServerApi仅910B、检查multiServerFlag后调用HandleBatchWriteOperation。master将任务送入ring队列，线程按remoteRankId%workedThreadNum分工，逐item忽略self，count×dtypeSize构造本地/远端buffer，等待各线程posting计数完成。每item PostSend只含一个buffer，因此SDK最多8段限制不能误套成2S≤8。
+SDK实际边界：Hccl BatchWrite\<true>→CommonPrepareImpl建立handle/提交消息，AssembleHcclMsg写descriptor GM地址、dataCnt=2S、version/seq/valid；RunRpcServerApi仅910B、检查multiServerFlag后调用HandleBatchWriteOperation。master将任务送入ring队列，线程按remoteRankId%workedThreadNum分工，逐item忽略self，count×dtypeSize构造本地/远端buffer，等待各线程posting计数完成。每item PostSend只含一个buffer，因此SDK最多8段限制不能误套成2S≤8。
 
 PostSend/Getkey从已注册IN/OUT范围按起始地址取得lkey/rkey（代码未用length验证末端），组装MemDetails；CCL_KERNEL Transport::HcclBatchWrite→HnsPostSend生成SGE(localaddr/length/lkey)、WR(remoteaddr/rkey/RDMA_WRITE)，链末SIGNALED，经HrtHnsIbvExpPostSend动态verbs下发。非NORMAL QP追加RdmaSend doorbell SQE，LaunchTask复制SQ环并更新SQ_TAIL。停止于动态verbs驱动、SQE编码函数指针、网络硬件/运行时资源primitive，不把它们虚构为本仓算法。错误经CHK_RET传播服务端，SGL忽略BatchWrite handle状态且轮询无本地timeout，因此不从内部错误值推断具体用户表现。
 
@@ -1195,7 +1195,7 @@ status wait32B/次；CleanUp写max(32E,512S) B。
 | SDK内存机制 | [sdk:impl/basic_api/kernel_tpipe_impl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/impl/basic_api/kernel_tpipe_impl.h) | TPipe::InitBuffer/Reset | 32B对齐、pool与句柄递增、Reset生命周期 |
 | SDK版本 | [sdk:version.cmake](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/version.cmake) | ASCENDC_VERSION | 固定9.1.0 |
 | SDK公开地址契约 | [sdk:docs/api/SIMD-API/高阶API/HCCL通信类/HCCL-Kernel侧接口/GetWindowsInAddr.md](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/docs/api/SIMD-API/高阶API/HCCL通信类/HCCL-Kernel侧接口/GetWindowsInAddr.md) | GetWindowsInAddr | rank非法返回nullptr |
-| SDK接口 | [sdk:include/adv_api/hccl/hccl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/include/adv_api/hccl/hccl.h) | Hccl<AICPU> | 默认config与Finalize |
+| SDK接口 | [sdk:include/adv_api/hccl/hccl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/include/adv_api/hccl/hccl.h) | Hccl\<AICPU> | 默认config与Finalize |
 | SDK实现选择 | [sdk:include/adv_api/hccl/internal/hccl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/include/adv_api/hccl/internal/hccl.h) | HcclImpl | 平台实例分发 |
 | SDK AICPU client | [sdk:impl/adv_api/detail/hccl/impl/platform_v220/hccl_aicpu.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/impl/adv_api/detail/hccl/impl/platform_v220/hccl_aicpu.h) | InitV2/GetWindowsInAddr | devType/multiFlag地址映射 |
 | SDK client | [sdk:impl/adv_api/detail/hccl/common/hccl_aicpu_impl.h](https://gitcode.com/cann/asc-devkit/blob/e5451c7feba11f9e259f4fbc19c4bf82f8c0496c/impl/adv_api/detail/hccl/common/hccl_aicpu_impl.h) | InitInner/Finalize/SendMsgToServer | 消息区对齐、finalize控制与等待 |

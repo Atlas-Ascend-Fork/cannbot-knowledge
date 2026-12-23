@@ -134,7 +134,7 @@ vec 管的利用率上限由发射槽能否被填满决定，而不是由指令�
 
 ## 3. 正确性红线
 
-- round_02 的流水化 pair loop 只把 xQue 的 Alloc 提到 4 个缓冲，却把 TQue<QuePosition::VECIN,2> 模板深度留在 2，队列环与 Alloc 环不匹配导致精度 20/20 -> 0/20（在设备上定位），round_03 一行修复 TQue<QuePosition::VECIN,4> 后直接通过；流水化改动必须同步模板深度
+- round_02 的流水化 pair loop 只把 xQue 的 Alloc 提到 4 个缓冲，却把 TQue\<QuePosition::VECIN,2> 模板深度留在 2，队列环与 Alloc 环不匹配导致精度 20/20 -> 0/20（在设备上定位），round_03 一行修复 TQue\<QuePosition::VECIN,4> 后直接通过；流水化改动必须同步模板深度
 - ccec 可能拒绝双 loop-carried 累加器或加倍的循环内寄存器工作集（register spill）；机制内的收窄路径是只交错 max+sum 两个带依赖的扫描（scale 扫无携带依赖），或先在 16-bit 上开
 - vec 空闲可能部分是结构性的（队列同步边界 / Reduce 微序列），单纯 ILP 无法回收，此时性能门会如实地停在约 1.0x，不构成机制反例
 - expBuf_ 由 16KB 增至 32KB 后 UB 最坏情形（fp32）仍约 98KB << 256KB/core，但 multi-tile/strided 路径的 InitBuffer 是类级共享，需确认不被破坏
@@ -167,7 +167,7 @@ vec 管的利用率上限由发射槽能否被填满决定，而不是由指令�
 1. 把逐行主循环改为成对处理：一次 CopyInX 搬入第 2r 与 2r+1 两行，奇数尾行保留原单行路径作为回退
 2. 每个扫描改为对两行寄存器的一个循环，为每行各带一个 loop-carried 累加器（maxAcc / sumAcc），每轮先发射 A 行链再发射 B 行链，循环结构保持『每函数一个循环』
 3. sum 扫为两行分别分段落盘 exp（expBuf_ 扩到 2*RS_ROW_TILE floats），scale 扫交错两行的 Mul/downcast/Store，两行共享每轮一次 UpdateMask
-4. 把 pair loop 流水化：xQue 提到 4 个缓冲并同步把 TQue<QuePosition::VECIN,4> 的模板深度改到 4，插入 prologue 与下一对预取，Free(xA/xB) 移到 sum 扫之后
+4. 把 pair loop 流水化：xQue 提到 4 个缓冲并同步把 TQue\<QuePosition::VECIN,4> 的模板深度改到 4，插入 prologue 与下一对预取，Free(xA/xB) 移到 sum 扫之后
 5. 以 20/20 位相同精度门 + 配对 ABBA 性能门验收，任一 dtype case 低于 0.97x 即回退
 
 ## 6. LLM 前置问题

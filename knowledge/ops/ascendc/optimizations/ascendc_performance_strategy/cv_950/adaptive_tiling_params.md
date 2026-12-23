@@ -21,8 +21,8 @@ platforms:
 
 > **库内状态：active（可选择）**。机制源自 cv-A3 已验证策略 `06-adaptive-tiling-params`，按 A 级直接迁移；A5 应用时须实测归约深度精度边界、分形对齐下界与稳定性能。
 > A5 验证实例：① bmm_bf16_bf16_o32 策略轮 4 `keep`，相对前序状态 1.1583x（2 对平衡交替，22 case，B_over_A_geomean=0.863360）；② sequential_linear_cumsum 策略轮 4 `keep`，相对循环基线 1.1769x（2 对，23 case，B_over_A_geomean=0.849663）。两者精度均 PASS（22/22、23/23）。
-> 证据：<AOA_ROOT>/AOA/AOA_skill/aoa_out/bmm_bf16_bf16_o32/loop_<run-id>/round_004/apply/ab_paired_final/bench_paired.log
->       <AOA_ROOT>/AOA/AOA_skill_run/aoa_out/sequential_linear_cumsum/loop_<run-id>/round_004/apply/bench_paired.log
+> 证据：<AOA_ROOT>/AOA/AOA_skill/aoa_out/bmm_bf16_bf16_o32/loop_\<run-id>/round_004/apply/ab_paired_final/bench_paired.log
+>       <AOA_ROOT>/AOA/AOA_skill_run/aoa_out/sequential_linear_cumsum/loop_\<run-id>/round_004/apply/bench_paired.log
 
 > 单一优化点：把切分参数（行块高、列块宽、归约块深）从编译期固定值改为 host 侧在切分计算时按输入 shape 分布（分组平均行数、块内有效行数、归约长度）与 dtype 特性（字节宽度、累加精度边界）运行时分档选取；kernel 从切分参数结构运行时读取，片上缓冲尺寸全部跟随。
 >

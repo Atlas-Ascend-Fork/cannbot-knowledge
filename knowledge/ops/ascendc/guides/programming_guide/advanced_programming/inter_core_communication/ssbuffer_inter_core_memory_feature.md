@@ -255,7 +255,7 @@ if ASCEND_IS_AIC {
 }
 ```
 
-该片段只表达消息交接；完整Kernel还需进行控制状态初始化、输出区域分配及必要的收尾同步。完整工程组织与多消息通信可参考[SSBuffer AIV/AIC通信基础 API样例](https://gitcode.com/cann/asc-devkit/blob/639b2b5c1031188107d23d785d52b935f1b4f13b/examples/01_simd_cpp_api/05_best_practices/03_fusion_compute/ssbuf_aiv_aic_comm/README.md)，使用C API的实现可参考[SSBuffer AIV/AIC通信C API样例](https://gitcode.com/cann/asc-devkit/tree/639b2b5c1031188107d23d785d52b935f1b4f13b/examples/02_simd_c_api/05_best_practices/03_fusion_compute/ssbuf_aiv_aic_comm)。
+该片段只表达消息交接；完整Kernel还需进行控制状态初始化、输出区域分配及必要的收尾同步。完整工程组织与多消息通信可参考[SSBuffer AIV/AIC通信基础 API样例](https://gitcode.com/cann/asc-devkit/blob/74032bd616919bc1e506a1a8ebfb35e46cd0f51b/examples/01_simd_cpp_api/05_best_practices/03_fusion_compute/ssbuf_aiv_aic_comm/README.md)，使用C API的实现可参考[SSBuffer AIV/AIC通信C API样例](https://gitcode.com/cann/asc-devkit/tree/74032bd616919bc1e506a1a8ebfb35e46cd0f51b/examples/02_simd_c_api/05_best_practices/03_fusion_compute/ssbuf_aiv_aic_comm)。
 
 ### 连续消息的初始化、发布和确认
 

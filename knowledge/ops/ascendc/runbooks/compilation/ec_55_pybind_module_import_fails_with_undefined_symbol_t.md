@@ -18,7 +18,7 @@ aliases: ["EC-55"]
 > 原 OKF v1 卡号：**EC-55**。
 > 现象分类：build_failure；观测置信度：single_run（单次观测）。
 > 触发信号：
-> - pybind module builds successfully but import <module> fails with undefined symbol: _ZTVN5torch8autograd12AutogradMetaE and/or undefined symbol: pybind11::detail
+> - pybind module builds successfully but import \<module> fails with undefined symbol: _ZTVN5torch8autograd12AutogradMetaE and/or undefined symbol: pybind11::detail
 
 ## 适用场景
 

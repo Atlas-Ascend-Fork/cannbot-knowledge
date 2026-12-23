@@ -22,7 +22,7 @@ flag + per-block GM slot + dcci/dsb) make a LOOPED (>=8 rounds) bidirectional mu
 MIX cube<->vec handshake run DEADLOCK-FREE on a3/220x, where the naive per-sub DISTINCT
 flag-id loop DEADLOCKED (mode3, 507014)?
 
-Env: host a3-host, a3 CANN 9.0.0 container, NPU **the a3 NPU ONLY** (ASCEND_RT_VISIBLE_DEVICES=<n>).
+Env: host a3-host, a3 CANN 9.0.0 container, NPU **the a3 NPU ONLY** (ASCEND_RT_VISIBLE_DEVICES=\<n>).
 the a3 NPU (the a3 NPU, ) verified CLEAN at start: AICore 0%, HBM 3098MB, no proc.
 
 ## Prior (mode4_probe/RUN_LOG.md, device-measured)
@@ -85,11 +85,11 @@ decisive positive. Then mode3 control LAST (expected to latch = accepted end sta
 
 ## RE-RUN verdict (gmslot-rerun-kw-2)
 Host=a3-host , a3 CANN 9.0.0 container.
-Probe files synced at <scratch>/mode4_probe (build_gmslot.sh, test_mix2.py, kernel/ present, Jul 20 07:54).
+Probe files synced at \<scratch>/mode4_probe (build_gmslot.sh, test_mix2.py, kernel/ present, Jul 20 07:54).
 STEP1 the a3 NPU clean gate: npu-smi the a3 NPU () AICore=0%, HBM=3097/65536MB (baseline),
   "No process in device", no python/aclrt/test_mix procs. => the a3 NPU CLEAN/IDLE, NOT latched. Proceeding.
 STEP2 build: BUILD SUCCESS. _mix2_ext.cpython-311-aarch64-linux-gnu.so (9276648 bytes) at Jul 20 08:19.
-STEP3 running mode5 CANDIDATE (hard 90s timeout), ASCEND_RT_VISIBLE_DEVICES=<n>...
+STEP3 running mode5 CANDIDATE (hard 90s timeout), ASCEND_RT_VISIBLE_DEVICES=\<n>...
 
 ### FINAL RE-RUN VERDICT
 STEP3 mode5 CANDIDATE: **HANG** (EXIT_CODE=124, timeout 90s). stdout captured:

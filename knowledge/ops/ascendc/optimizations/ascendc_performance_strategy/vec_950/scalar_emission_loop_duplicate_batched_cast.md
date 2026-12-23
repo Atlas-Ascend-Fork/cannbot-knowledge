@@ -121,13 +121,13 @@ platforms:
 
 > 📌 **适用域收紧（2026-09-22）**：本卡 `op_class=reduction`，机制强依赖 **VF 扫描核心外围**的「SetValue 哨兵复位循环」与「int32→int64 逐行 Cast 加宽循环」（源自 cummin）。**选路阶段必须先全文检索目标 kernel 是否含这两类循环**：均不存在时直接判 `no_applicable_strategy`，不得投到 elementwise/softmax 等无此结构的算子上（实测投到 softplus_backward 时两类模式 0 处、两机制均无的放矢；投到 cat_softmax 仅 1.033× 不达标）。
 
-单一优化点：把 VF 核心外围的两类标量发射循环替换为整寄存器向量操作：chunk 哨兵复位的 2×wc SetValue 循环 -> Duplicate<DX>(carryValLocal, carrySentinel, wc) + Duplicate<int>(carryIdxLocal, 0, wc) 两条广播；int32 路径的逐行 Cast 加宽循环 -> 行距相等（idxRowStride32 == idxRowStride64）守卫下的整 tile 单次批量 Cast，不等则回退逐行循环；全部 PipeBarrier 原位保留，同步语义零改动。除发射槽本身外，更重要的收益是解除串行标量相位的发射阻塞，使向量/MTE 相位重新重叠——实测收益可远超发射槽节省模型。
+单一优化点：把 VF 核心外围的两类标量发射循环替换为整寄存器向量操作：chunk 哨兵复位的 2×wc SetValue 循环 -> Duplicate\<DX>(carryValLocal, carrySentinel, wc) + Duplicate\<int>(carryIdxLocal, 0, wc) 两条广播；int32 路径的逐行 Cast 加宽循环 -> 行距相等（idxRowStride32 == idxRowStride64）守卫下的整 tile 单次批量 Cast，不等则回退逐行循环；全部 PipeBarrier 原位保留，同步语义零改动。除发射槽本身外，更重要的收益是解除串行标量相位的发射阻塞，使向量/MTE 相位重新重叠——实测收益可远超发射槽节省模型。
 
 ## 1. 原理
 
-标量管按元素发射的常量初始化与纯 dtype 加宽循环，可用整寄存器向量指令等价替代：Duplicate<T> 一次广播整段的哨兵/零值；单次批量 Cast 一次完成整 tile 的 int32->int64 加宽（符号扩展位等价）。收益来自两层：(1) 发射槽按元素数线性减少；(2) 更关键的是串行标量相位被删除后，向量相位与 MTE 相位不再被其发射阻塞而重新重叠——第二层通常远大于第一层，验收模型不应只按发射槽节省估算。屏障（PipeBarrier<PIPE_ALL>）原位保留，不改变任何可见性契约。
+标量管按元素发射的常量初始化与纯 dtype 加宽循环，可用整寄存器向量指令等价替代：Duplicate\<T> 一次广播整段的哨兵/零值；单次批量 Cast 一次完成整 tile 的 int32->int64 加宽（符号扩展位等价）。收益来自两层：(1) 发射槽按元素数线性减少；(2) 更关键的是串行标量相位被删除后，向量相位与 MTE 相位不再被其发射阻塞而重新重叠——第二层通常远大于第一层，验收模型不应只按发射槽节省估算。屏障（PipeBarrier<PIPE_ALL>）原位保留，不改变任何可见性契约。
 
-实现机制：Process 内两个分支的 2×wc SetValue 哨兵复位循环各替换为 Duplicate<DX>(carryValLocal, carrySentinel, wc) + Duplicate<int32_t|int64_t>(carryIdxLocal, 0, wc)（后续 Duplicate->VF LoadAlign 的 V->V 次序仍由原 PipeBarrier 保护）；int32-carry 核心的逐行 Cast 加宽循环替换为守卫式单次 Cast——当 idxRowStride32 == idxRowStride64（int32/int64 工作 tile 行距相等）时按 tile 参数 rows×laneChunk 元素数整 tile 一次 Cast，否则回退原逐行循环；尾部屏障原位保留；int64 旧核心 wrapper 不动。
+实现机制：Process 内两个分支的 2×wc SetValue 哨兵复位循环各替换为 Duplicate\<DX>(carryValLocal, carrySentinel, wc) + Duplicate<int32_t|int64_t>(carryIdxLocal, 0, wc)（后续 Duplicate->VF LoadAlign 的 V->V 次序仍由原 PipeBarrier 保护）；int32-carry 核心的逐行 Cast 加宽循环替换为守卫式单次 Cast——当 idxRowStride32 == idxRowStride64（int32/int64 工作 tile 行距相等）时按 tile 参数 rows×laneChunk 元素数整 tile 一次 Cast，否则回退原逐行循环；尾部屏障原位保留；int64 旧核心 wrapper 不动。
 
 ## 2. 性能问题模式
 

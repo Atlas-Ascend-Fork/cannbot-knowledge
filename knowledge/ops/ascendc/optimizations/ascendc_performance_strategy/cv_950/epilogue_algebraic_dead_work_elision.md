@@ -21,7 +21,7 @@ platforms:
 
 > **来源：A5 自由探索实测（matmul_bias_argmax，2026-09-14，107 裸机）**
 > direction_key: `aiv-consume-lane-op-volume::argmax-shift-invariance-bias-add-elimination::vector-tile-consume-loop`
-> 证据：<AOA_ROOT>/campaigns/matmul-bias-argmax-a5-107-20260912-opencode/framework/aoa_out/matmul_bias_argmax_custom/loop_<run-id>/explore/direction_004/
+> 证据：<AOA_ROOT>/campaigns/matmul-bias-argmax-a5-107-20260912-opencode/framework/aoa_out/matmul_bias_argmax_custom/loop_\<run-id>/explore/direction_004/
 > 实测：1.1715 x（geomean 36.6103→31.2519us，23/25 条目 -8~-23%；fp32 AIC-bound 与 REDLINE-tie 条目按预测持平），精度 22/22 **bit-exact**，REDLINE-tie 首下标逐位不变。
 
 ## 原理

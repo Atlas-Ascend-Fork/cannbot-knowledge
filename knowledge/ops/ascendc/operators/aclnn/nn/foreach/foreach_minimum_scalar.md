@@ -520,5 +520,5 @@ op(float32Tensor[offset], float32Tensor, scalarVal, dataCount);
 | 调用顺序 | V2 scalar先转换 Tensor再排队同一内部 op | Contiguous→ConvertToTensor→launcher；BF16 scalar必须 FP32 | `ExecForeachMinimumScalarV2GetWorkspaceSize` |
 | workspace/内存 | 核心 Kernel可零 workspace | Tiling 32 B ABI、Queue depth和 B/Q公式；不能把 executor workspace写死为32 B | `RunBigScalarKernelTiling` / entry |
 | 同步 | Queue协议与 `PIPE_V` barrier | Cast/Mins/Cast及 Free顺序不得交换 | `KernelForeachUnary` / `InnerComputer` |
-| 精度与尾块 | BF16按 Q/4分片升 FP32 | `CAST_NONE`→Mins<float>→`CAST_RINT`；tail只写有效字节 | `ComputePerCast` / `CopyOut` |
+| 精度与尾块 | BF16按 Q/4分片升 FP32 | `CAST_NONE`→Mins\<float>→`CAST_RINT`；tail只写有效字节 | `ComputePerCast` / `CopyOut` |
 | 失败边界 | 不支持 dtype/shape/format在 Host失败 | key 4编译 guard、50 Tensor/核上限、空列表外部语义 | `CheckParams` / `foreach_minimum_scalar` |

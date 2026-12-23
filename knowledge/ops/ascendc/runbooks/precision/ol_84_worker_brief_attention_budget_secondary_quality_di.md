@@ -31,7 +31,7 @@ aliases: ["OL-84"]
   1. **State explicitly** that the new dimension is SECONDARY to precision. Use those words.
   2. **Verify, don't design**: new dimension should be measured in Phase D, not reshape Phase A/B decisions. Worker's Phase A/B stays focused on precision + perf.
   3. **By-construction rule**: if the new dimension is satisfied automatically by a common algorithm pattern (e.g. det is auto for single-core-per-row + no atomicAdd), state the 3-5 properties as a checklist and let worker skip deeper reading.
-  4. **Explicit anti-pattern forbiddance**: state "NEVER simplify precision-critical code in the name of <X>" — otherwise worker under pressure to "clean up" will do it.
+  4. **Explicit anti-pattern forbiddance**: state "NEVER simplify precision-critical code in the name of \<X>" — otherwise worker under pressure to "clean up" will do it.
   5. **Minimize forced reading**: don't mandate reading a 500+ line new KB file if the by-construction rule handles the common case.
 - **Anti-pattern example**: "Phase A must read determinism.md. Choose algorithm that preserves runtime determinism. Apply P-P61 patterns and avoid A-P61 anti-patterns." → causes attention dilution.
 - **Good example**: "Precision is non-negotiable. Determinism is secondary, verified in Phase D. For pure-functional ops, det is by-construction satisfied with (single-core-per-row + no atomicAdd + hw Sort + queue depth≤1 on outputs) — skim determinism.md §1 to confirm, then forget about det and focus on precision."

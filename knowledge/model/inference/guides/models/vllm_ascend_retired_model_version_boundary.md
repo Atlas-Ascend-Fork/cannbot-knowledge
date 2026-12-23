@@ -372,7 +372,7 @@ gpt-oss-120b.po旧例为unsloth/gpt-oss-120b-BF16，硬件整机A3 64GB×16或A2
 
 MiniMax-M2.5.po 有55条有效消息，以及另45条以 #~ 注释的 obsolete 消息。当前没有同路径英文 MiniMax-M2.5.md；停更依据来自现存支持表明确的 MiniMax-M2.5/2.7 行，不能从 MiniMax-M2 标题或孤儿状态推导。此处增加的是历史适配线索，不新增第29份英文停更通知，也不把45条废弃消息当有效教程或当前推荐。PROJECT VERSION、YEAR 等header占位不是运行版本证据。
 
-旧源 MiniMax/MiniMax-M2.5 的 FP8→BF16 与禁用FP8 kernel是当时MiniMax-M2实现例外，不能推广为全部FP8 checkpoint、当前950或无损转换方案。QuaRot W8A8目标权重与外部 Eagle3 draft 分别固定身份；旧外部标识 eagel-model-0318 按原拼写记录，不补造修正后的可下载模型或已兼容revision。append_think 保留 <think> 内容的旧说法与 minimax_m2 reasoning/Responses 分字段语义需要按当前parser单独检查，不能只凭文字宣布接口等价。
+旧源 MiniMax/MiniMax-M2.5 的 FP8→BF16 与禁用FP8 kernel是当时MiniMax-M2实现例外，不能推广为全部FP8 checkpoint、当前950或无损转换方案。QuaRot W8A8目标权重与外部 Eagle3 draft 分别固定身份；旧外部标识 eagel-model-0318 按原拼写记录，不补造修正后的可下载模型或已兼容revision。append_think 保留 \<think> 内容的旧说法与 minimax_m2 reasoning/Responses 分字段语义需要按当前parser单独检查，不能只凭文字宣布接口等价。
 
 A2示例可见设备0–7与另处TP16不能直接拼接，先核对实际多节点、TP/DP/EP与进程映射。短3.5K输入/1.5K输出、max-model-len32768、TP16/DP1和 BALANCE_SCHEDULING=1 是旧特定起点；64K/128K的移除建议及6144/16384/32768 batched tokens不代表输入硬上限或当前调度器的最优值。active正文没有可归属的精度/性能数值。
 

@@ -77,7 +77,7 @@ RoutedExpertsCapturer另按DP布局区分全拼接、当前DP、max-token paddin
 
 | 来源族 | 已读代码的适配合同 | 不能从局部补丁推出的结论 |
 | --- | --- | --- |
-| GLM-5.3 reasoning | 通过chat_template中[gMASK]<sop>、Reasoning Effort和tool/arg标记且无enable_thinking识别always-thinks；显式thinking=False时改为None，保留reasoning抽取。 | 模板字符串启发式不是所有GLM版本永久规则；不是修改模型生成能力或支持任意parser。 |
+| GLM-5.3 reasoning | 通过chat_template中[gMASK]\<sop>、Reasoning Effort和tool/arg标记且无enable_thinking识别always-thinks；显式thinking=False时改为None，保留reasoning抽取。 | 模板字符串启发式不是所有GLM版本永久规则；不是修改模型生成能力或支持任意parser。 |
 | MiniMax-M2 config | 仅npu+model_type=minimax_m2+fp8将quantization清None，交默认dequantized BF16加载；临时platform验证hook在finally恢复，图模式未设HCCL_OP_EXPANSION_MODE时补AIV，已有其他值只警告。 | checkpoint标FP8不代表此路径以FP8推理；清字段也不证明权重dequantization数值和内存已验。 |
 | MiniMax-M2 attention | qkv后用缓存cos/sin与TP Q/K RMSNorm+RoPE融合，再attn/o_proj；rotary_dim可小于head_dim。 | forward签名仍有positions，但该体未直接按它索引cos/sin，需核缓存由正确caller更新。 |
 | Kimi K2.5 vision | 按t/h/w插值2D位置，t<=num_frames，多帧叠time_weight；grid Tensor转tolist。FP8_ATTENTION能力下MoonViT.to会剔除所有位置dtype和dtype kwarg。 | 保留原vision dtype不等于模型所有子模块自动FP8；tolist也可能有同步成本。 |

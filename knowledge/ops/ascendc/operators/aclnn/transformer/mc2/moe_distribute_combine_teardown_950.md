@@ -527,7 +527,7 @@ epStatusSpaceGM_ = GetWinStateAddrByRankId(moeDistributeCombineTeardownInfo_->ep
 | binary | `mc2/moe_distribute_combine_teardown/op_host/config/ascend950/moe_distribute_combine_teardown_binary.json` | two op_list entries | FP16/BF16 schemas |
 | key | `mc2/moe_distribute_combine_teardown/op_kernel/moe_distribute_combine_teardown_tiling_key.h` | TPL args/sel | tp=0 only |
 | POD | `mc2/moe_distribute_combine_teardown/op_kernel/moe_distribute_combine_teardown_tiling_data.h` | structs | ABI |
-| entry | `mc2/moe_distribute_combine_teardown/op_kernel/moe_distribute_combine_teardown.cpp` | entry<false> | AIV_ONLY/router |
+| entry | `mc2/moe_distribute_combine_teardown/op_kernel/moe_distribute_combine_teardown.cpp` | entry\<false> | AIV_ONLY/router |
 | body | `mc2/moe_distribute_combine_teardown/op_kernel/arch35/moe_distribute_combine_teardown_arch35.h` | class methods | full Device flow |
 | sync | `mc2/common/op_kernel/mc2_kernel_utils.h` | SyncFunc | event implementation |
 | window 参数 | `mc2/common/op_host/op_tiling/mc2_tiling_utils.cpp` | `Mc2TilingUtils::GetMaxWindowSize` | `HCCL_BUFFSIZE` MB→bytes，未设置时 200 MiB |

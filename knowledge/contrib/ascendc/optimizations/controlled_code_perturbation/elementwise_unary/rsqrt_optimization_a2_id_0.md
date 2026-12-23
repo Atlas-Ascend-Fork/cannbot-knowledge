@@ -103,7 +103,7 @@ Removing redundant DataCopy and duplicate Cast -> reduces scalar overhead and me
 ## 适用条件
 
 - Implementing reciprocal square root (rsqrt) or similar mathematical operations in Ascend C
-- Using LocalTensor<float> for intermediate calculations with DataCopy operations
+- Using LocalTensor\<float> for intermediate calculations with DataCopy operations
 - When Cast operations are followed by redundant DataCopy between local tensors
 - When scalar overhead is identified as a bottleneck (scalar_ratio_mean > 0.09)
 

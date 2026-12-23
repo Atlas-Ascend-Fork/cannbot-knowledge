@@ -26,7 +26,7 @@ aliases:
 
 > 本 Playbook 为**强制流程**。采纳 P89 策略的子 agent 必须逐步执行，每步填写/验证后才能进入下一步。禁止跳步。
 >
-> P89 的核心是**识别算子中使用高阶 API（如 SoftMax）产生的临时 Buffer 需求，将其与其他计算阶段的临时 Buffer 共享同一块 TBuf<VECCALC> 空间**。目标是减少 UB 总占用和搬运次数。
+> P89 的核心是**识别算子中使用高阶 API（如 SoftMax）产生的临时 Buffer 需求，将其与其他计算阶段的临时 Buffer 共享同一块 TBuf\<VECCALC> 空间**。目标是减少 UB 总占用和搬运次数。
 
 ## Step 1: 定位关键结构
 

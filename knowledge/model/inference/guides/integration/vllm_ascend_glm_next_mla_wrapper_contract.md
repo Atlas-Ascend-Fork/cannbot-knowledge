@@ -83,7 +83,7 @@ get_ascend_indexer_backend_cls延迟导入并返回Glm5NextKPoolIndexerBackend�
 
 IndexerWrapper直接持有原wq_b/wk_weights_proj/k_norm，并注册模型层直接Parameter；backend共享同一组模块对象。它在type(vllm_indexer)上寻找get_ascend_indexer_backend_cls，存在则调用模型factory，否则走普通AscendSFAIndexerBackend。仅在instance上临时添属性不等同于该type级选择契约。
 
-checkpoint路径继续是...indexer.<name>，不用新增impl段；nn.Module按共享对象去重named_parameters。factory UT使用FakeIndexer/FakeKPoolBackend，断言wq_b.weight、wk_weights_proj.weight、k_norm参数、APE和gate名称保留且没有impl.前缀。它只定义CPU/Fake选择与路径检查，未加载真实checkpoint、量化权重或CANN。
+checkpoint路径继续是...indexer.\<name>，不用新增impl段；nn.Module按共享对象去重named_parameters。factory UT使用FakeIndexer/FakeKPoolBackend，断言wq_b.weight、wk_weights_proj.weight、k_norm参数、APE和gate名称保留且没有impl.前缀。它只定义CPU/Fake选择与路径检查，未加载真实checkpoint、量化权重或CANN。
 
 wrapper的k_cache/head_dim/enable_sparse_li_c8/num_cache_tensors/topk_output_width/get_topk_lengths及process_weights_after_loading转给backend；forward传hidden、normalized q_c、k_hidden、indexer_metadata、compute_topk与可选gather handle。模型backend须满足这些接口，不能只返回可调用对象就认定完整替换。
 

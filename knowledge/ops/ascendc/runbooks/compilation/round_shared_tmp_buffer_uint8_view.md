@@ -80,7 +80,7 @@ CANN 9.1.0 中 `Round` 的 Level-2 四参重载模板要求第三参为 `const L
     Round(xFp32, xFp32, reduceTmpUint8, lastDim_);
 ```
 
-判别方法：遇到 `no matching function for call to 'Round'` 时直接看候选 note——"no known conversion from 'LocalTensor<float>' to 'const LocalTensor<uint8_t>' for 3rd argument" 即本卡情况；不要误判为 Round 不存在或参数个数问题（另一个候选 note 会提示存在三参版本）。
+判别方法：遇到 `no matching function for call to 'Round'` 时直接看候选 note——"no known conversion from 'LocalTensor\<float>' to 'const LocalTensor<uint8_t>' for 3rd argument" 即本卡情况；不要误判为 Round 不存在或参数个数问题（另一个候选 note 会提示存在三参版本）。
 
 ## 设计决策
 

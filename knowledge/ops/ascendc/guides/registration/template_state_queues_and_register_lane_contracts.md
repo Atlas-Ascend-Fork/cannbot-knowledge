@@ -35,4 +35,4 @@ DynamicBlockQuant来源xCalType默认half、BF16特化float；DynamicMX另一模
 
 Pooling gradient的T1为grad、T2存储argmax、T3内部索引。半精度DataCopy→UnPack→Cast到FP32和LayerNorm DIST_UNPACK_B16/DIST_PACK_B32链需按lane布局/有效mask配套；UnPack不是数值升精。INT64加载RegTraitNumTwo后把reg[0]视成INT32不自动提取每个INT64低32位：必须核对加载分布、lane顺序、高位与范围，简单reinterpret可能交错高低字或只覆盖部分索引。
 
-RMSGrad Cast2FloatIf<T>跳过float路径时，castLocal必须已经指向/持有float输入，不能因没有Cast就读取未初始化临时区。FakeQuant FP16路径同时分float/half/int32临时，FP32路径仍含int32，正文“只一buffer”不精确；不同dtype须按同时存活缓冲合计预算。
+RMSGrad Cast2FloatIf\<T>跳过float路径时，castLocal必须已经指向/持有float输入，不能因没有Cast就读取未初始化临时区。FakeQuant FP16路径同时分float/half/int32临时，FP32路径仍含int32，正文“只一buffer”不精确；不同dtype须按同时存活缓冲合计预算。

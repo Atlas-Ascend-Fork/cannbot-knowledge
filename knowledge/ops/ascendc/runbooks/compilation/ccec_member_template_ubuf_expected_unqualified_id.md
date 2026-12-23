@@ -46,7 +46,7 @@ RuntimeError: Kernel Compilation Error: OpType BenchHarnessEngramGateFusion Kern
 
 ## 适用场景
 
-- 工程形态：aclnn 算子仓 kernel 编译（operators/<pkg>/op_kernel/arch35，bash build.sh 自定义算子包构建，ccec kernel 编译器）。
+- 工程形态：aclnn 算子仓 kernel 编译（operators/\<pkg>/op_kernel/arch35，bash build.sh 自定义算子包构建，ccec kernel 编译器）。
 - API 路径：`__ubuf__` 地址空间限定指针、`__aicore__ inline` 成员函数、`asc_vf_call<VF>`、kernel 类模板（`template <typename T, int isEmpty>`）。
 - 验证过的平台与 CANN 版本：950（arch35）+ CANN 9.2.0。
 - 适用粒度：operator_family——所有需要给 VF 调用做封装/分块的 arch35 kernel。

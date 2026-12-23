@@ -46,7 +46,7 @@ self+Tensor的本地形状检查允许0维repeats，或一维长度为1/选中�
 
 主线整数repeats在有无dim时都使用aclnnRepeatInterleaveIntWithDim；未给dim先将self.reshape为一维、SDK轴为0。发布有dim用IntWithDim，无dim则直接用aclnnRepeatInterleaveInt和原self，两条兼容探测也分开。Tensor repeats的有dim/无dim则分别使用aclnnRepeatInterleaveWithDim/RepeatInterleave。
 
-V2R1的output_size为optional<int64_t>，V2R2及之后为optional<SymInt>并expect_int；主线仅repeats重载在V2R2之后守卫内，发布对应CPP和所读official Schema没有该定义。这里比较精确路径与配置，不宣称发布社区中所有其他实现都缺该公开功能。
+V2R1的output_size为optional<int64_t>，V2R2及之后为optional\<SymInt>并expect_int；主线仅repeats重载在V2R2之后守卫内，发布对应CPP和所读official Schema没有该定义。这里比较精确路径与配置，不宣称发布社区中所有其他实现都缺该公开功能。
 
 ## 反向的两个成本形态
 

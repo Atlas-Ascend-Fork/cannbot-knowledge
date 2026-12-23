@@ -164,10 +164,10 @@ ChooseUpdateBaseDimChoice按候选顺序4096,2048,1024,512,384,192扫描，coreN
 
 | Route | key/selector | dtype/shape/platform 完整命中条件 | 执行拓扑与 Kernel 节点 | 实际模板/body | 内存与同步特征 | tail/fallback |
 |---|---|---|---|---|---|---|
-| R-001 Dense 普通更新 | runModeKey1,dtype0/1,inputMode1；K2/3或K4无accepted | run_mode=1；X.rank=3；K=2或3（accepted可有可无），或K=4且accepted Tensor为空；本平台构建且缓存POD一致 | 单AIV launch，request×channel grid-stride | CausalConv1dUpdate<T>继承CausalConv1d<T,1,0,0>；ProcessDefaultByWindowMode<BATCH>→RunSeq | UB188416B，ring/event；末K−1行写回；无workspace edge | 空/pad跳过Y未写 |
-| R-002 Packed 普通更新 | runModeKey1,dtype0/1,inputMode0；K2/3或K4无accepted | run_mode=1；X.rank=2且qsl≥2；K=2或3（accepted可有可无），或K=4且accepted Tensor为空；本平台构建且缓存POD一致 | 单AIV launch，request×channel grid-stride | CausalConv1dUpdate<T>继承CausalConv1d<T,1,0,0>；ProcessDefaultByWindowMode<VARLEN>→RunSeq | UB188416B，ring/event；末K−1行写回；无workspace edge | 空/pad跳过Y未写 |
-| R-003 Dense K4 投机窗口更新 | runModeKey1,dtype0/1,inputMode1；K4+accepted | run_mode=1；X.rank=3，K=4且accepted Tensor非空；本平台构建且缓存POD一致 | 单AIV launch，request×channel grid-stride | CausalConv1dUpdate<T>继承CausalConv1d<T,1,0,0>；ProcessDefaultByWindowMode<BATCH>→RunSeq | UB188416B，ring/event；prefix2复制及X双buffer MTE2_MTE3/MTE3_MTE2；无workspace edge | 2+len>W只写最后3行；accepted边界需合法 |
-| R-004 Packed K4 投机窗口更新 | runModeKey1,dtype0/1,inputMode0；K4+accepted | run_mode=1；X.rank=2且qsl≥2，K=4且accepted Tensor非空；本平台构建且缓存POD一致 | 单AIV launch，request×channel grid-stride | CausalConv1dUpdate<T>继承CausalConv1d<T,1,0,0>；ProcessDefaultByWindowMode<VARLEN>→RunSeq | UB188416B，ring/event；prefix2复制及X双buffer MTE2_MTE3/MTE3_MTE2；无workspace edge | 2+len>W只写最后3行；accepted边界需合法 |
+| R-001 Dense 普通更新 | runModeKey1,dtype0/1,inputMode1；K2/3或K4无accepted | run_mode=1；X.rank=3；K=2或3（accepted可有可无），或K=4且accepted Tensor为空；本平台构建且缓存POD一致 | 单AIV launch，request×channel grid-stride | CausalConv1dUpdate\<T>继承CausalConv1d<T,1,0,0>；ProcessDefaultByWindowMode\<BATCH>→RunSeq | UB188416B，ring/event；末K−1行写回；无workspace edge | 空/pad跳过Y未写 |
+| R-002 Packed 普通更新 | runModeKey1,dtype0/1,inputMode0；K2/3或K4无accepted | run_mode=1；X.rank=2且qsl≥2；K=2或3（accepted可有可无），或K=4且accepted Tensor为空；本平台构建且缓存POD一致 | 单AIV launch，request×channel grid-stride | CausalConv1dUpdate\<T>继承CausalConv1d<T,1,0,0>；ProcessDefaultByWindowMode\<VARLEN>→RunSeq | UB188416B，ring/event；末K−1行写回；无workspace edge | 空/pad跳过Y未写 |
+| R-003 Dense K4 投机窗口更新 | runModeKey1,dtype0/1,inputMode1；K4+accepted | run_mode=1；X.rank=3，K=4且accepted Tensor非空；本平台构建且缓存POD一致 | 单AIV launch，request×channel grid-stride | CausalConv1dUpdate\<T>继承CausalConv1d<T,1,0,0>；ProcessDefaultByWindowMode\<BATCH>→RunSeq | UB188416B，ring/event；prefix2复制及X双buffer MTE2_MTE3/MTE3_MTE2；无workspace edge | 2+len>W只写最后3行；accepted边界需合法 |
+| R-004 Packed K4 投机窗口更新 | runModeKey1,dtype0/1,inputMode0；K4+accepted | run_mode=1；X.rank=2且qsl≥2，K=4且accepted Tensor非空；本平台构建且缓存POD一致 | 单AIV launch，request×channel grid-stride | CausalConv1dUpdate\<T>继承CausalConv1d<T,1,0,0>；ProcessDefaultByWindowMode\<VARLEN>→RunSeq | UB188416B，ring/event；prefix2复制及X双buffer MTE2_MTE3/MTE3_MTE2；无workspace edge | 2+len>W只写最后3行；accepted边界需合法 |
 
 ### 隐藏性能 Guard
 
@@ -213,7 +213,7 @@ Host/Device共用结构；以下按int64_t 8B自然对齐推导sizeof2248B、ali
 | CausalConv1dTilingData | tokenTileEndSeq[128] | int64_t[128]，元素64位 | offset=1184B，extent1024B | request | memset全0 | update body不读取 | 本入口无活动consumer |
 | CausalConv1dTilingData | hasInitStateWorkspace | int64_t，元素64位 | offset=2208B | bool/int64 | 仍按initial Tensor存在写1 | update Init忽略workspace，不snapshot/SyncAll | Host可多分配但不是update交接边 |
 | CausalConv1dTilingData | dtypeKey | int64_t，元素64位 | offset=2216B | 枚举 | BF16=0；FP16=1 | router T=bfloat16_t/half | 缓存hash遗漏dtype，可读到旧POD |
-| CausalConv1dTilingData | runModeKey | int64_t，元素64位 | offset=2224B | 枚举 | 标准run_mode=1，经uint32写1 | router runModeKey==1→RunCausalConv1dUpdate<T> | 非1但低32位1的raw错配另列失败边界，不扩展支持域 |
+| CausalConv1dTilingData | runModeKey | int64_t，元素64位 | offset=2224B | 枚举 | 标准run_mode=1，经uint32写1 | router runModeKey==1→RunCausalConv1dUpdate\<T> | 非1但低32位1的raw错配另列失败边界，不扩展支持域 |
 | CausalConv1dTilingData | widthKey | int64_t，元素64位 | offset=2232B | 枚举 | K2→1,K3→2,K4→3 | update entry不按此选实例，width运行时读取 | K=2..4检查保留 |
 | CausalConv1dTilingData | fnPlanKey | int64_t，元素64位 | offset=2240B | 枚举 | INVALID=0 | Update<T,UPDATE,RUNTIME,INVALID>固定模板 | rolling恒禁用 |
 
@@ -221,10 +221,10 @@ Host/Device共用结构；以下按int64_t 8B自然对齐推导sizeof2248B、ali
 
 | Route | Key/selector | Host/Tiling producer | POD/参数 | Kernel entry/router 节点 | Kernel body/直接依赖 | 构建接线 |
 |---|---|---|---|---|---|---|
-| R-001 | run1,inputMode1,spec0,dtype0/1 | csrc/causal_conv1d/op_host/causal_conv1d.cpp::ComputeTilingData/ChooseUpdateBaseDimChoice | CausalConv1dTilingData | op_kernel/causal_conv1d.cpp::RunCausalConv1dUpdate<T> | causal_conv1d_update.h::Process；causal_conv1d.h::ProcessDefaultByWindowMode<BATCH>/InitRing/RunSeq/WriteBackState；common.h布局 | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
-| R-002 | run1,inputMode0,spec0,dtype0/1 | csrc/causal_conv1d/op_host/causal_conv1d.cpp::ComputeTilingData/ChooseUpdateBaseDimChoice | CausalConv1dTilingData | op_kernel/causal_conv1d.cpp::RunCausalConv1dUpdate<T> | causal_conv1d_update.h::Process；causal_conv1d.h::ProcessDefaultByWindowMode<VARLEN>/InitRing/RunSeq/WriteBackState；common.h布局 | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
-| R-003 | run1,inputMode1,spec1,dtype0/1 | csrc/causal_conv1d/op_host/causal_conv1d.cpp::ComputeTilingData/ChooseUpdateBaseDimChoice | CausalConv1dTilingData | op_kernel/causal_conv1d.cpp::RunCausalConv1dUpdate<T> | causal_conv1d_update.h::Process；causal_conv1d.h::ProcessDefaultByWindowMode<BATCH>/InitRing/RunSeq/WriteBackStateSpec；common.h布局 | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
-| R-004 | run1,inputMode0,spec1,dtype0/1 | csrc/causal_conv1d/op_host/causal_conv1d.cpp::ComputeTilingData/ChooseUpdateBaseDimChoice | CausalConv1dTilingData | op_kernel/causal_conv1d.cpp::RunCausalConv1dUpdate<T> | causal_conv1d_update.h::Process；causal_conv1d.h::ProcessDefaultByWindowMode<VARLEN>/InitRing/RunSeq/WriteBackStateSpec；common.h布局 | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
+| R-001 | run1,inputMode1,spec0,dtype0/1 | csrc/causal_conv1d/op_host/causal_conv1d.cpp::ComputeTilingData/ChooseUpdateBaseDimChoice | CausalConv1dTilingData | op_kernel/causal_conv1d.cpp::RunCausalConv1dUpdate\<T> | causal_conv1d_update.h::Process；causal_conv1d.h::ProcessDefaultByWindowMode\<BATCH>/InitRing/RunSeq/WriteBackState；common.h布局 | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
+| R-002 | run1,inputMode0,spec0,dtype0/1 | csrc/causal_conv1d/op_host/causal_conv1d.cpp::ComputeTilingData/ChooseUpdateBaseDimChoice | CausalConv1dTilingData | op_kernel/causal_conv1d.cpp::RunCausalConv1dUpdate\<T> | causal_conv1d_update.h::Process；causal_conv1d.h::ProcessDefaultByWindowMode\<VARLEN>/InitRing/RunSeq/WriteBackState；common.h布局 | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
+| R-003 | run1,inputMode1,spec1,dtype0/1 | csrc/causal_conv1d/op_host/causal_conv1d.cpp::ComputeTilingData/ChooseUpdateBaseDimChoice | CausalConv1dTilingData | op_kernel/causal_conv1d.cpp::RunCausalConv1dUpdate\<T> | causal_conv1d_update.h::Process；causal_conv1d.h::ProcessDefaultByWindowMode\<BATCH>/InitRing/RunSeq/WriteBackStateSpec；common.h布局 | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
+| R-004 | run1,inputMode0,spec1,dtype0/1 | csrc/causal_conv1d/op_host/causal_conv1d.cpp::ComputeTilingData/ChooseUpdateBaseDimChoice | CausalConv1dTilingData | op_kernel/causal_conv1d.cpp::RunCausalConv1dUpdate\<T> | causal_conv1d_update.h::Process；causal_conv1d.h::ProcessDefaultByWindowMode\<VARLEN>/InitRing/RunSeq/WriteBackStateSpec；common.h布局 | cmake/legacy_kernels.cmake::workspace_kernel→sgl_kernel_npu |
 
 ## Kernel 实现
 
@@ -245,8 +245,8 @@ entry读runModeKey1后选dtype T，调用Update Init。initialStateMode参数不
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode==1，inputMode=1，K2..4 | update baseDim/C，runModeKey1，fnPlan0 |
-| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d | runModeKey1，dtypeKey0/1 | RunCausalConv1dUpdate<T> |
-| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | ProcessDefault/IsUpdateSpecDecodingEnabled | inputMode1，!(K4 && accepted存在) | ProcessDefaultByWindowMode<BATCH>，普通分支 |
+| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d | runModeKey1，dtypeKey0/1 | RunCausalConv1dUpdate\<T> |
+| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | ProcessDefault/IsUpdateSpecDecodingEnabled | inputMode1，!(K4 && accepted存在) | ProcessDefaultByWindowMode\<BATCH>，普通分支 |
 
 #### Device 数据流
 
@@ -366,9 +366,9 @@ Y写量/任务 = len*d*2 B
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ChooseUpdateBaseDimChoice/ComputeTilingData | baseDim与C、dtype、run1与POD |
-| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | RunCausalConv1dUpdate<T> | dtype0/1对应BF16/FP16 |
-| Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_update.h | CausalConv1dUpdate<T>::Init/Process | initial与workspace忽略、资源/非法guard |
-| Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | ProcessDefaultByWindowMode<BATCH>/InitRing/RunSeq/WriteBackState | 上述task/window/address/同步/精度/state分支 |
+| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | RunCausalConv1dUpdate\<T> | dtype0/1对应BF16/FP16 |
+| Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_update.h | CausalConv1dUpdate\<T>::Init/Process | initial与workspace忽略、资源/非法guard |
+| Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | ProcessDefaultByWindowMode\<BATCH>/InitRing/RunSeq/WriteBackState | 上述task/window/address/同步/精度/state分支 |
 
 
 ### Route R-002：Packed 普通更新
@@ -382,8 +382,8 @@ Y写量/任务 = len*d*2 B
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode==1，inputMode=0，K2..4 | update baseDim/C，runModeKey1，fnPlan0 |
-| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d | runModeKey1，dtypeKey0/1 | RunCausalConv1dUpdate<T> |
-| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | ProcessDefault/IsUpdateSpecDecodingEnabled | inputMode0，!(K4 && accepted存在) | ProcessDefaultByWindowMode<VARLEN>，普通分支 |
+| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d | runModeKey1，dtypeKey0/1 | RunCausalConv1dUpdate\<T> |
+| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | ProcessDefault/IsUpdateSpecDecodingEnabled | inputMode0，!(K4 && accepted存在) | ProcessDefaultByWindowMode\<VARLEN>，普通分支 |
 
 #### Device 数据流
 
@@ -503,9 +503,9 @@ Y写量/任务 = len*d*2 B
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ChooseUpdateBaseDimChoice/ComputeTilingData | baseDim与C、dtype、run1与POD |
-| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | RunCausalConv1dUpdate<T> | dtype0/1对应BF16/FP16 |
-| Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_update.h | CausalConv1dUpdate<T>::Init/Process | initial与workspace忽略、资源/非法guard |
-| Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | ProcessDefaultByWindowMode<VARLEN>/InitRing/RunSeq/WriteBackState | 上述task/window/address/同步/精度/state分支 |
+| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | RunCausalConv1dUpdate\<T> | dtype0/1对应BF16/FP16 |
+| Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_update.h | CausalConv1dUpdate\<T>::Init/Process | initial与workspace忽略、资源/非法guard |
+| Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | ProcessDefaultByWindowMode\<VARLEN>/InitRing/RunSeq/WriteBackState | 上述task/window/address/同步/精度/state分支 |
 
 
 ### Route R-003：Dense K4 投机窗口更新
@@ -519,8 +519,8 @@ Y写量/任务 = len*d*2 B
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode==1，inputMode=1，K2..4 | update baseDim/C，runModeKey1，fnPlan0 |
-| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d | runModeKey1，dtypeKey0/1 | RunCausalConv1dUpdate<T> |
-| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | ProcessDefault/IsUpdateSpecDecodingEnabled | inputMode1，K4 && accepted存在 | ProcessDefaultByWindowMode<BATCH>，spec分支 |
+| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d | runModeKey1，dtypeKey0/1 | RunCausalConv1dUpdate\<T> |
+| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | ProcessDefault/IsUpdateSpecDecodingEnabled | inputMode1，K4 && accepted存在 | ProcessDefaultByWindowMode\<BATCH>，spec分支 |
 
 #### Device 数据流
 
@@ -657,9 +657,9 @@ Y写量/任务 = len*d*2 B
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ChooseUpdateBaseDimChoice/ComputeTilingData | baseDim与C、dtype、run1与POD |
-| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | RunCausalConv1dUpdate<T> | dtype0/1对应BF16/FP16 |
-| Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_update.h | CausalConv1dUpdate<T>::Init/Process | initial与workspace忽略、资源/非法guard |
-| Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | ProcessDefaultByWindowMode<BATCH>/InitRing/RunSeq/WriteBackStateSpec | 上述task/window/address/同步/精度/state分支 |
+| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | RunCausalConv1dUpdate\<T> | dtype0/1对应BF16/FP16 |
+| Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_update.h | CausalConv1dUpdate\<T>::Init/Process | initial与workspace忽略、资源/非法guard |
+| Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | ProcessDefaultByWindowMode\<BATCH>/InitRing/RunSeq/WriteBackStateSpec | 上述task/window/address/同步/精度/state分支 |
 
 
 ### Route R-004：Packed K4 投机窗口更新
@@ -673,8 +673,8 @@ Y写量/任务 = len*d*2 B
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode==1，inputMode=0，K2..4 | update baseDim/C，runModeKey1，fnPlan0 |
-| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d | runModeKey1，dtypeKey0/1 | RunCausalConv1dUpdate<T> |
-| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | ProcessDefault/IsUpdateSpecDecodingEnabled | inputMode0，K4 && accepted存在 | ProcessDefaultByWindowMode<VARLEN>，spec分支 |
+| Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d | runModeKey1，dtypeKey0/1 | RunCausalConv1dUpdate\<T> |
+| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | ProcessDefault/IsUpdateSpecDecodingEnabled | inputMode0，K4 && accepted存在 | ProcessDefaultByWindowMode\<VARLEN>，spec分支 |
 
 #### Device 数据流
 
@@ -811,9 +811,9 @@ Y写量/任务 = len*d*2 B
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ChooseUpdateBaseDimChoice/ComputeTilingData | baseDim与C、dtype、run1与POD |
-| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | RunCausalConv1dUpdate<T> | dtype0/1对应BF16/FP16 |
-| Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_update.h | CausalConv1dUpdate<T>::Init/Process | initial与workspace忽略、资源/非法guard |
-| Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | ProcessDefaultByWindowMode<VARLEN>/InitRing/RunSeq/WriteBackStateSpec | 上述task/window/address/同步/精度/state分支 |
+| Kernel entry/router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | RunCausalConv1dUpdate\<T> | dtype0/1对应BF16/FP16 |
+| Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d_update.h | CausalConv1dUpdate\<T>::Init/Process | initial与workspace忽略、资源/非法guard |
+| Device body/helper | csrc/causal_conv1d/op_kernel/causal_conv1d.h | ProcessDefaultByWindowMode\<VARLEN>/InitRing/RunSeq/WriteBackStateSpec | 上述task/window/address/同步/精度/state分支 |
 
 ## 算子特定优化
 
@@ -996,7 +996,7 @@ SDK9.1 GetUserWorkspace固定系统16MiB，update本身不读user空间，不应
 | header | [csrc/causal_conv1d/op_kernel/causal_conv1d_tiling_data.h](https://github.com/sgl-project/sgl-kernel-npu/blob/dda6d36b0cdb4081e102d14c0a2fb276fc416e69/csrc/causal_conv1d/op_kernel/causal_conv1d_tiling_data.h) | 正文对应声明/符号/target | 27个命名POD字段及数组 |
 | header | [csrc/causal_conv1d/op_kernel/causal_conv1d_tiling_key.h](https://github.com/sgl-project/sgl-kernel-npu/blob/dda6d36b0cdb4081e102d14c0a2fb276fc416e69/csrc/causal_conv1d/op_kernel/causal_conv1d_tiling_key.h) | 正文对应声明/符号/target | runtime/width/plan常量 |
 | implementation | [csrc/causal_conv1d/op_kernel/causal_conv1d.cpp](https://github.com/sgl-project/sgl-kernel-npu/blob/dda6d36b0cdb4081e102d14c0a2fb276fc416e69/csrc/causal_conv1d/op_kernel/causal_conv1d.cpp) | 正文对应声明/符号/target | AIV router及模板实例 |
-| implementation | [csrc/causal_conv1d/op_kernel/causal_conv1d_update.h](https://github.com/sgl-project/sgl-kernel-npu/blob/dda6d36b0cdb4081e102d14c0a2fb276fc416e69/csrc/causal_conv1d/op_kernel/causal_conv1d_update.h) | CausalConv1dUpdate<T>::Init/Process | 共享入口的update边界对照 |
+| implementation | [csrc/causal_conv1d/op_kernel/causal_conv1d_update.h](https://github.com/sgl-project/sgl-kernel-npu/blob/dda6d36b0cdb4081e102d14c0a2fb276fc416e69/csrc/causal_conv1d/op_kernel/causal_conv1d_update.h) | CausalConv1dUpdate\<T>::Init/Process | 共享入口的update边界对照 |
 | implementation | [csrc/causal_conv1d/op_kernel/causal_conv1d.h](https://github.com/sgl-project/sgl-kernel-npu/blob/dda6d36b0cdb4081e102d14c0a2fb276fc416e69/csrc/causal_conv1d/op_kernel/causal_conv1d.h) | ProcessDefaultByWindowMode/InitRing/RunSeq/WriteBackStateSpec | UB、事件、权重、ring、两种计算与状态回写 |
 | implementation | [csrc/causal_conv1d/op_kernel/causal_conv1d_common.h](https://github.com/sgl-project/sgl-kernel-npu/blob/dda6d36b0cdb4081e102d14c0a2fb276fc416e69/csrc/causal_conv1d/op_kernel/causal_conv1d_common.h) | 正文对应声明/符号/target | 5slot与calc物理子区 |
 | implementation | [csrc/utils/torch_helper.h](https://github.com/sgl-project/sgl-kernel-npu/blob/dda6d36b0cdb4081e102d14c0a2fb276fc416e69/csrc/utils/torch_helper.h) | 正文对应声明/符号/target | H2D pinned临时与raw pointer OpCommand |

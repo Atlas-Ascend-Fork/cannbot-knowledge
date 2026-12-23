@@ -31,7 +31,7 @@ platforms:
 
 enable_cache_compile=True时，GE用TorchAir cache_compile（dynamic=False、fullgraph=True、ge_cache=True）；npugraph_ex用torch.npu.npugraph_ex.inference.cache_compile，传自己的options和enable_dynamic_graph。关闭该开关时两者分别回到普通torch.compile。
 
-当前cache_dir为model_config.output_path/compile_cache，可追加decode_q_len_<N>命名空间。主模型用main_decode、draft用mtp_decode等独立callable，不能靠旧CASE_NAME/_spec后缀替代当前接口。旧acl_graph的reduce-overhead、clone_input和历史版本下限不作为当前使用条件。
+当前cache_dir为model_config.output_path/compile_cache，可追加decode_q_len_\<N>命名空间。主模型用main_decode、draft用mtp_decode等独立callable，不能靠旧CASE_NAME/_spec后缀替代当前接口。旧acl_graph的reduce-overhead、clone_input和历史版本下限不作为当前使用条件。
 
 ## 缓存与输入契约
 

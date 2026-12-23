@@ -25,7 +25,7 @@ platforms: []
 
 共享 FA 模板中，训练实例可正常运行，而推理特化首次启用时暴露未初始化状态。固定来源 EC-86 报告过 query/kv 行偏移随干净重建变化的案例；本轮读取其固定代码可确认字段声明和部分消费路径，未运行该模板，也不把历史“+1 行”当作全部未初始化读取的固定症状。
 
-`wp_util_regbase.h` 的 COMMON_RUN_INFO 声明 preTokensPerBatch、nextTokensPerBatch 时没有成员默认值；RunInfo<true> 另有无默认值的 queryLeftPaddingSize、kvLeftPaddingSize。另一个类型 RunParamStr<true> 虽为 pre/next 字段设置了 MAX_PRE_NEXT_TOKENS，并不自动初始化 RunInfo 的同名字段。结构体名相近与内存独立性不能混淆。
+`wp_util_regbase.h` 的 COMMON_RUN_INFO 声明 preTokensPerBatch、nextTokensPerBatch 时没有成员默认值；RunInfo\<true> 另有无默认值的 queryLeftPaddingSize、kvLeftPaddingSize。另一个类型 RunParamStr\<true> 虽为 pre/next 字段设置了 MAX_PRE_NEXT_TOKENS，并不自动初始化 RunInfo 的同名字段。结构体名相近与内存独立性不能混淆。
 
 固定 `wp_block_cube.h` 中，CalcS1Coord 在 isInfer 分支读取 queryLeftPaddingSize，并对负 nextTokensPerBatch 加相反数；CalcS2Coord 在 isInfer 分支读取 kvLeftPaddingSize。它们不再以 hasAtten 保护这些读取。EC-86 将四个字段都归于 CalcS1Coord 的说法过宽：当前查看的函数并未读取 preTokensPerBatch，KV padding 由 CalcS2Coord 读取；preTokens 的其他消费者需单独追踪。
 

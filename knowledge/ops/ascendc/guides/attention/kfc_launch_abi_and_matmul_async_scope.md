@@ -35,7 +35,7 @@ KFC混合入口需要按实际编译/runtime约定注册Matmul对象、系统wor
 
 MatmulApiTiling可推导类型、形状、bias及buffer设置，GetTiling状态必须检查；之后手改shareL1/L0C/depth可能破坏计算器结果，不能据“手填TCubeTiling挂死”宣称所有明确合法手工tiling都禁止。类型级transB与运行时SetTensorB的支持组合按实际实现验证，source类型级转置错值仅约束其配置。
 
-IterateAll<false>为异步，消费结果前使用匹配WaitIterateAll及End；已有API分别有GM和Local输出重载，不能因GM版本正确就直接替UB输出。单次输出容量至少singleCoreM*singleCoreN。Iterate/GetTensorC也有合法同步模型，来源慢4倍或数值错的尝试不能形成“唯一又快又对的调用形态”。
+IterateAll\<false>为异步，消费结果前使用匹配WaitIterateAll及End；已有API分别有GM和Local输出重载，不能因GM版本正确就直接替UB输出。单次输出容量至少singleCoreM*singleCoreN。Iterate/GetTensorC也有合法同步模型，来源慢4倍或数值错的尝试不能形成“唯一又快又对的调用形态”。
 
 同一对象先提交c+1再等待c需确认API允许并发请求和可区分结果；双GM槽不自动建立请求队列。AIV worker数应从真实核型/资源与task规划推导，固定min(40,tasks)不是跨平台值，闲worker也要遵循注册/同步参与协议。
 

@@ -368,7 +368,7 @@ scratch=4AE bytes + A32(4E)带来的末行padding
 |---|---|---|---|---|---|
 | topk输入 | S_MTE2、MTE2_S | GM输入DMA | scalar GetValue | topk TBuf | INT64原值，不经float |
 | 清零与读取 | MTE3_V、V_S、V_MTE3 | Duplicate | scalar计数/清GM | rank/expert/membership | 清到对齐长度，但只有效token参与循环 |
-| 前缀初始化 | PIPE_MTE3+SyncAll<true> | 每核清自己scratch行 | 所有核原子加 | notify[A,E] | inactive核也参加 |
+| 前缀初始化 | PIPE_MTE3+SyncAll\<true> | 每核清自己scratch行 | 所有核原子加 | notify[A,E] | inactive核也参加 |
 | 原子归约完成 | SetAtomicAdd/SetAtomicNone、PIPE_MTE3、SyncAll | 全部核计数 | prefix回读 | rank/expert/notify | INT32加，无浮点舍入；计数不得溢出INT32 |
 | prefix回读/序号 | MTE3_MTE2、MTE2_S | scratch DMA | 第二遍scalar | expert TBuf | 无效e跳过，但small槽位未置零 |
 | tail与输出 | S_MTE3 | scalar small | MTE3 CopyOut | 4mK输出 | 最后一轮缩m；无效核执行两次SyncAll后continue |
@@ -513,7 +513,7 @@ scratch=4AE bytes + A32(4E)带来的末行padding
 |---|---|---|---|---|---|
 | topk输入 | S_MTE2、MTE2_S | GM输入DMA | scalar GetValue | topk TBuf | INT64原值，不经float |
 | 清零与读取 | MTE3_V、V_S、V_MTE3 | Duplicate | scalar计数/清GM | rank/expert/membership | 清到对齐长度，但只有效token参与循环 |
-| 前缀初始化 | PIPE_MTE3+SyncAll<true> | 每核清自己scratch行 | 所有核原子加 | notify[A,E] | inactive核也参加 |
+| 前缀初始化 | PIPE_MTE3+SyncAll\<true> | 每核清自己scratch行 | 所有核原子加 | notify[A,E] | inactive核也参加 |
 | 原子归约完成 | SetAtomicAdd/SetAtomicNone、PIPE_MTE3、SyncAll | 全部核计数 | prefix回读 | rank/expert/notify | INT32加，无浮点舍入；计数不得溢出INT32 |
 | prefix回读/序号 | MTE3_MTE2、MTE2_S | scratch DMA | 第二遍scalar | expert TBuf | 无效e跳过，但small槽位未置零 |
 | tail与输出 | S_MTE3 | scalar small | MTE3 CopyOut | 4mK输出 | 最后一轮缩m；无效核执行两次SyncAll后continue |

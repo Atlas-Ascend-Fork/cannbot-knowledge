@@ -102,7 +102,7 @@ Removing redundant DataCopy and Cast operations → reduces aiv_vec_fops from 58
 
 ## 适用条件
 
-- When using LocalTensor<float> for intermediate calculations in non-float32 data type paths
+- When using LocalTensor\<float> for intermediate calculations in non-float32 data type paths
 - When DataCopy operations follow Cast operations with the same source and destination buffers
 - When temporary buffers are initialized with constants (e.g., Duplicate) then immediately overwritten
 - When vector floating point operations (aiv_vec_fops) are higher than expected for the algorithm

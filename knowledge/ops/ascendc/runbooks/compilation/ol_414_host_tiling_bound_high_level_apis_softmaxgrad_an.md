@@ -74,9 +74,9 @@ The reduction-to-scalar uses two `WholeReduceSum` passes + a scalar `GetValue(0)
 
 > This is the small, self-contained instance of the same structural reason FA-family arch35 kernels (which `#include` a multi-thousand-LOC shared-common library driven by host tiling) are infeasible on the pybind path (OL-159).
 
-> WholeReduceSum<float>(dot, yGrad_y, MASK, rep, 1, 1, 8); // pass 1: 1024 -> 16
+> WholeReduceSum\<float>(dot, yGrad_y, MASK, rep, 1, 1, 8); // pass 1: 1024 -> 16
 
-> WholeReduceSum<float>(dot, dot, rep, 1, 1, 1, 8); // pass 2: 16 -> 1
+> WholeReduceSum\<float>(dot, dot, rep, 1, 1, 1, 8); // pass 2: 16 -> 1
 
 > - log-softmax backward, cross-entropy / NLL backward (softmax-then-reduce grads) whose CANN reference uses a `*Grad` high-level API with a `TilingFunc`.
 

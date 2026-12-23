@@ -23,10 +23,10 @@ platforms:
 
 > **来源：A5 自由探索实测（lrlrls-softmax 2026-09-14；view_transpose 2026-09-17；matmul_bf16 2026-09-15；ltm 2026-09-14，107 裸机）**
 > direction_key: `sub-32-mblock-aic-underfill::adaptive-basem-occupancy-split::host-tiling-dispatch-granularity`（实例一）；`core-utilization::lsts-max-cores-20-to-32::launch-grid-tiling-constant`（实例二）；`cube-core-idle-waste::adaptive-mn-tile-size-tiering::host-tiling-grid`（实例三）；`aic-core-occupancy::shape-adaptive-mn-subtiling::host-tiling-gate`（实例四）
-> 证据：<AOA_ROOT>/campaigns/lrlrls-a5-107-20260912-opencode/framework/aoa_out/linear_relu_linear_relu_linear_softmax_custom/loop_<run-id>/explore/direction_004/
->       <AOA_ROOT>/campaigns/linear-sigmoid-view-transpose-kb-a5-107-20260917-opencode/framework/aoa_out/linear_sigmoid_view_transpose_custom/loop_<run-id>/explore/direction_002/
->       <AOA_ROOT>/campaigns/matmul-bf16-bf16-bias-ofp32-a5-107-20260915-opencode/framework/aoa_out/matmul_bf16_bf16_bias_ofp32_custom/loop_<run-id>/explore/direction_002/
->       <AOA_ROOT>/campaigns/linear-transpose-matmul-a5-107-20260912-opencode/framework/aoa_out/linear_transpose_matmul_custom/loop_<run-id>/explore/direction_004/
+> 证据：`<AOA_ROOT>/campaigns/lrlrls-a5-107-20260912-opencode/framework/aoa_out/linear_relu_linear_relu_linear_softmax_custom/loop_<run-id>/explore/direction_004/`
+>       `<AOA_ROOT>/campaigns/linear-sigmoid-view-transpose-kb-a5-107-20260917-opencode/framework/aoa_out/linear_sigmoid_view_transpose_custom/loop_<run-id>/explore/direction_002/`
+>       `<AOA_ROOT>/campaigns/matmul-bf16-bf16-bias-ofp32-a5-107-20260915-opencode/framework/aoa_out/matmul_bf16_bf16_bias_ofp32_custom/loop_<run-id>/explore/direction_002/`
+>       `<AOA_ROOT>/campaigns/linear-transpose-matmul-a5-107-20260912-opencode/framework/aoa_out/linear_transpose_matmul_custom/loop_<run-id>/explore/direction_004/`
 > 实测：实例一 1.7516 x（113.7502→64.9422us，15 个占用率提升 case 两对一致改善，满块 8 case 恒等）22/22；实例二 1.1509 x（18.7723→16.3116us，大 case 1.546~1.570x）25/25；实例三 1.0556 x（15.6716→14.8461us，14 case 零扰动）22/22；实例四 1.0435 x（9.9132→9.4999us，深饥饿人群 -4.5~-13.9%）22/22。
 
 ## 原理

@@ -18,7 +18,7 @@ aliases: ["CAND-NSA-4"]
 
 ## 适用场景
 
-- 适用平台与范围：any soc with public TBuf<TPosition::VECCALC> + GetWithOffset<T>; cann=9.0.0+; op_class=multi_phase_fused_op_with_disjoint_per_phase_ub_needs（卡内 applies_to 行）。
+- 适用平台与范围：any soc with public TBuf\<TPosition::VECCALC> + GetWithOffset\<T>; cann=9.0.0+; op_class=multi_phase_fused_op_with_disjoint_per_phase_ub_needs（卡内 applies_to 行）。
 - 验证来源：nsa_compress_attention (cann ops-transformer 2026-05) — softmax phase + scoring phase + topK phase share the same UB region（卡内 verified_on 行）；未验证范围：a5_ops（卡内 unverified_on 行）。
 
 ## 候选（未验证 —— 默认检索不返回，需 --status all 才可见）

@@ -244,7 +244,7 @@ static void RunInfershape(
 ### 复现增量验证信号
 
 - TensorList 多张量 trace：修复前 `make -j8` 报 `could not convert '<brace-enclosed initializer list>' to 'gert::StorageShape'`（多处）；改 MakeStorageShape（SetDimNum/SetDim 逐维填充）后 UT 编译通过并运行 21/21（含 listLen=2/4/8 多张量用例）（来源平台：950；证据等级：tool_observed）
-- 指数族 trace：修复前 `make` 在测试目标处失败，报 "could not convert '{{...begin(), ...end()}, ...}' from '<brace-enclosed initializer list>' to 'gert::StorageShape'"；头文件锚点确认 StorageShape 仅有默认构造与双 initializer_list 构造、Shape 提供 AppendDim/SetDim；改 AppendDim 辅助构造后 `[100%] Built target <op>_op_host_ut`，后续 tiling/infershape 用例可执行（来源平台：950 环境主机侧编译；证据等级：tool_observed）
+- 指数族 trace：修复前 `make` 在测试目标处失败，报 "could not convert '{{...begin(), ...end()}, ...}' from '\<brace-enclosed initializer list>' to 'gert::StorageShape'"；头文件锚点确认 StorageShape 仅有默认构造与双 initializer_list 构造、Shape 提供 AppendDim/SetDim；改 AppendDim 辅助构造后 `[100%] Built target <op>_op_host_ut`，后续 tiling/infershape 用例可执行（来源平台：950 环境主机侧编译；证据等级：tool_observed）
 - SwiGlu 类 trace：修复前 tiling/infershape 两个测试文件编译失败（迭代器对构造 + `initializer_list` 漏写 `std::` 前缀）；helper 形参改 initializer_list 直传 + infershape 输出留空后 `[100%] Built target <op>_op_host_ut`，InferShape 套件 11/11 全部 OK（覆盖 dim=-1/0/-2/1、fp32/bf16、4D，以及奇数 dim、rank=1、dim 越界 4 个预期失败用例）（来源平台：950；证据等级：tool_observed）
 
 ### 复现增量失效边界

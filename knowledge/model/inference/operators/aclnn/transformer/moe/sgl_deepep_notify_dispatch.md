@@ -195,8 +195,8 @@ Host申请`16MiB系统+1MiB kernel+1MiB A2参数=18MiB`；entry传入workspace�
 
 | 顺序 | Route | Key/模板 | 精确选择条件与优先级 | 不适用去向 |
 |---:|---|---|---|---|
-| 1 | R-001 A3 | 23 / NotifyDispatch<int> | ops活动A3，INT32 | A2用ops2；950另卡 |
-| 2 | R-002 A2单机 | 23 / NotifyDispatch<int> | root Ascend910B1→ops2，普通intranode caller | 跨机另入口NotifyDispatchA2 |
+| 1 | R-001 A3 | 23 / NotifyDispatch\<int> | ops活动A3，INT32 | A2用ops2；950另卡 |
+| 2 | R-002 A2单机 | 23 / NotifyDispatch\<int> | root Ascend910B1→ops2，普通intranode caller | 跨机另入口NotifyDispatchA2 |
 
 ```text
 A3 ops→23，b=(Q==1?1:L>=128?16:E>512?8:E<=256?32:16)
@@ -208,8 +208,8 @@ ops2宽dtype20/21/22不满足OpDef且entry无body；ops 910B产生123但entry无
 
 | Route | key/selector | dtype/shape/platform 完整命中条件 | 执行拓扑与 Kernel 节点 | 实际模板/body | 内存与同步特征 | tail/fallback |
 |---|---|---|---|---|---|---|
-| R-001 | 23/A3 | INT32 ND、前述有效域 | 单AIV_VECTOR/MTE | NotifyDispatch<int>及全部Build | Exp900KiBmagic、环境半片、batch/rawUB | actual b'、无资源fallback |
-| R-002 | 23/A2 | INT32 ND、单机 | 单AIV_VECTOR/MTE及SDK控制生命周期 | ops2 NotifyDispatch<int> | SDK窗口、末8MiB状态、b16/32 | actual b'，无跨机fallback |
+| R-001 | 23/A3 | INT32 ND、前述有效域 | 单AIV_VECTOR/MTE | NotifyDispatch\<int>及全部Build | Exp900KiBmagic、环境半片、batch/rawUB | actual b'、无资源fallback |
+| R-002 | 23/A2 | INT32 ND、单机 | 单AIV_VECTOR/MTE及SDK控制生命周期 | ops2 NotifyDispatch\<int> | SDK窗口、末8MiB状态、b16/32 | actual b'，无跨机fallback |
 
 ### 隐藏性能 Guard
 
@@ -269,7 +269,7 @@ entry读POD，只进INT32 body。core0先由counts组装sendData，并按目的r
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | ops/op_host/notify_dispatch_tiling.cc | NotifyDispatchTilingFuncImpl | A3活动build、OpDef INT32 ND | key23、AIV blockDim |
-| router | ops/op_kernel/notify_dispatch.cpp | notify_dispatch | TILING_KEY_IS(23) | NotifyDispatch<int>::Init/Process |
+| router | ops/op_kernel/notify_dispatch.cpp | notify_dispatch | TILING_KEY_IS(23) | NotifyDispatch\<int>::Init/Process |
 | batch | ops/op_kernel/notify_dispatch.h | Init | Q==1→1；否则L>=128→16；否则E>512→8；否则E<=256→32；其余16 | b决定所有主要TBuf，非另一个kernel |
 
 #### Device 数据流
@@ -383,7 +383,7 @@ Host未逐项比较所有TBuf/实际触达与UB上界；上式不是已通过的
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
 | Assemble | S_MTE2/MTE2_S与S_MTE3/MTE3_S 0 | DMA/Scalar | 下批/copy | counts/triple/offset | padding轮置零，N0但Q/P须有效 |
-| 阶段交接 | 两次SyncAll<true> | 组装/通信cores | 通信/Build | send/recvData | 闲核仍参加，A>=8 |
+| 阶段交接 | 两次SyncAll\<true> | 组装/通信cores | 通信/Build | send/recvData | 闲核仍参加，A>=8 |
 | 远端ready | magic*2+1，32B间隔内写8B，轮询MTE2_S | source payload完成 | 目的WaitSyncFlag | 对应发送片 | 高32匹配且>=，无通用超时 |
 | raw copy尾 | CpGM2UB/CpUB2GM，DataCopyExtParams(1,size,0,0,0) | GM↔UB | 对向DMA | 97280B双片 | size单位byte，INT32无cast/atomic |
 | total | Cast INT32→FP32 CAST_NONE，ReduceSum，标量转INT32 | raw counts | total输出 | float scratch | FP32精确整数与INT32溢出边界 |
@@ -401,7 +401,7 @@ BuildTotalRecvTokens的tmpBuf2_仅A32(4b)，Cast实际b'E个float。常见E>1会
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | ops/op_host/notify_dispatch_tiling.cc | GetAttrAndSetTilingData/CheckTensorDataType/TilingFuncImpl | 属性、窗口、key/AIV/18MiB |
-| entry/router | ops/op_kernel/notify_dispatch.cpp | notify_dispatch | key23→NotifyDispatch<int> |
+| entry/router | ops/op_kernel/notify_dispatch.cpp | notify_dispatch | key23→NotifyDispatch\<int> |
 | Device body/helper | ops/op_kernel/notify_dispatch.h | Init/Assemble/Process、八Build | 批次、输入改写、rawMTE交换、全部前缀 |
 | 搬运/flag | ops/op_kernel/notify_dispatch.h与ops/op_kernel/data_copy.h | CpGM2GMPingPong/CpGM2UB/CpUB2GM/WaitOneRankPartFlag | byte容量、双buffer事件与magic |
 
@@ -414,7 +414,7 @@ BuildTotalRecvTokens的tmpBuf2_仅A32(4b)，Cast实际b'E个float。常见E>1会
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | Host | ops2/op_host/notify_dispatch_tiling.cc | NotifyDispatchTilingFuncImpl | A2活动build、OpDef INT32 ND | key23、AIV blockDim |
-| router | ops2/op_kernel/notify_dispatch.cpp | notify_dispatch | TILING_KEY_IS(23) | NotifyDispatch<int>::Init/Process |
+| router | ops2/op_kernel/notify_dispatch.cpp | notify_dispatch | TILING_KEY_IS(23) | NotifyDispatch\<int>::Init/Process |
 | batch | ops2/op_kernel/notify_dispatch.h | Init | E>256→16，否则32；即使Q1不缩到1 | b决定所有主要TBuf，非另一个kernel |
 
 #### Device 数据流
@@ -528,14 +528,14 @@ Host未逐项比较所有TBuf/实际触达与UB上界；上式不是已通过的
 | 阶段 | primitive/机制 | producer | consumer/等待点 | 保护对象 | 精度/尾块 |
 |---|---|---|---|---|---|
 | Assemble | S_MTE2/MTE2_S与S_MTE3/MTE3_S 0 | DMA/Scalar | 下批/copy | counts/triple/offset | padding轮置零，N0但Q/P须有效 |
-| 阶段交接 | 两次SyncAll<true> | 组装/通信cores | 通信/Build | send/recvData | 闲核仍参加，A>=8 |
+| 阶段交接 | 两次SyncAll\<true> | 组装/通信cores | 通信/Build | send/recvData | 闲核仍参加，A>=8 |
 | 远端ready | magic*2+1，32B间隔内写8B，轮询MTE2_S | source payload完成 | 目的WaitSyncFlag | 对应发送片 | 高32匹配且>=，无通用超时 |
 | raw copy尾 | CpGM2UB/CpUB2GM，DataCopyExtParams(1,size,0,0,0) | GM↔UB | 对向DMA | 97280B双片 | size单位byte，INT32无cast/atomic |
 | total | Cast INT32→FP32 CAST_NONE，ReduceSum，标量转INT32 | raw counts | total输出 | float scratch | FP32精确整数与INT32溢出边界 |
 | prefix/其它 | Duplicate完整申请元素清0，Scalar累加，S_V/V_S/MTE3_* | Builder | 输出DMA | TBuf | b'有效输出，pair对齐触达另核 |
-| 生命周期 | Reset、DMA排空、A2 SDK Finalize<true> | 当前阶段 | 下一阶段/caller | UB/window/output | 不等于释放GM/全部远端消费完成 |
+| 生命周期 | Reset、DMA排空、A2 SDK Finalize\<true> | 当前阶段 | 下一阶段/caller | UB/window/output | 不等于释放GM/全部远端消费完成 |
 
-A2真实顺序：context0→hccl.InitV2(context,&栈tilingData)→SetCcTilingV2(offsetof(mc2CcTiling1))，然后GetWindowsInAddr。magic在WinIn(self)+W-3*STATE_SIZE+900KiB+core*256B，STATE_SIZE=2MiB；payload两个半片各(W-8MiB)/2。Process末Finalize<true>，没有BatchWrite/AlltoAll prepare。
+A2真实顺序：context0→hccl.InitV2(context,&栈tilingData)→SetCcTilingV2(offsetof(mc2CcTiling1))，然后GetWindowsInAddr。magic在WinIn(self)+W-3*STATE_SIZE+900KiB+core*256B，STATE_SIZE=2MiB；payload两个半片各(W-8MiB)/2。Process末Finalize\<true>，没有BatchWrite/AlltoAll prepare。
 
 固定SDK9.1.0 2201 AICPU实例：InitV2读取Mc2InitTilingInner的debugMode/queueNum/devType、存栈tiling基址、绑定context，InitInner将context.workSpace对齐512B，初始化handle位置与默认working core0。SetCcTilingV2读取base+offset的opType，将offset写入配置表。GetWindowsInAddr的910B分支：multiFlag0→windowsIn[rank]；否则self→data[rank].localInput.addr、remote→data[rank].remoteInput.addr；非法rank可nullptr。Finalize默认sync=true：有last handle时Query等待，发送Finalize控制消息，等finishedTurnCnt、复位计数；非working且queueNum0仅推进本地消息位置。服务端资源/控制消息执行为框架边界，本算子全部payload与ready数据仍是本地rawMTE；不拿通信调用名替代核心。
 
@@ -546,7 +546,7 @@ A2真实顺序：context0→hccl.InitV2(context,&栈tilingData)→SetCcTilingV2(
 | 阶段 | 文件 | 符号/模板实例 | 实现事实 |
 |---|---|---|---|
 | Host/Tiling producer | ops2/op_host/notify_dispatch_tiling.cc | GetAttrAndSetTilingData/CheckTensorDataType/TilingFuncImpl | 属性、窗口、key/AIV/18MiB |
-| entry/router | ops2/op_kernel/notify_dispatch.cpp | notify_dispatch | key23→NotifyDispatch<int> |
+| entry/router | ops2/op_kernel/notify_dispatch.cpp | notify_dispatch | key23→NotifyDispatch\<int> |
 | Device body/helper | ops2/op_kernel/notify_dispatch.h | Init/Assemble/Process、八Build | 批次、输入改写、rawMTE交换、全部前缀 |
 | 搬运/flag | ops2/op_kernel/notify_dispatch.h与ops2/op_kernel/data_copy.h | CpGM2GMPingPong/CpGM2UB/CpUB2GM/WaitOneRankPartFlag | byte容量、双buffer事件与magic |
 

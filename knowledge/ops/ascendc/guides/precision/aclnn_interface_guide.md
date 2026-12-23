@@ -1,7 +1,7 @@
 ---
 type: Guide
 title: "aclnn 接口调用指南"
-description: "aclnn 接口调用指南：精度验证必须经 torch_aclnn_helper.h 的 EXEC_NPU_CMD 宏构建 PyTorch C++ Extension，Python 侧用 torch.ops.npu.<op> 调用；不存在 torch.ops.aclnn 命名空间。"
+description: "aclnn 接口调用指南：精度验证必须经 torch_aclnn_helper.h 的 EXEC_NPU_CMD 宏构建 PyTorch C++ Extension，Python 侧用 torch.ops.npu.\\<op> 调用；不存在 torch.ops.aclnn 命名空间。"
 tags: [task.testing, topic.precision, topic.implementation.api_layer]
 status: stable
 sources:

@@ -402,7 +402,7 @@ for q in [0,ceil(M/P)):
   roundMagic^=1; SyncAll
 ```
 
-量化核心（950，当前Route完整实例）：DynamicQuant=true、IsMxQuant=true。QuantProcess调用QuantDynamicMx后Free输入并return，不进入scalar Abs/ReduceMaxInplace/alpha除法。M2=Align2(ceil(H/32))；maxExpAddr=tokenCastFloatBuf byte0；halfScaleAddr=float视图[Align32(M2)]即byte4Align32(M2)；mxScaleAddr=xOutQueue packet[A256(H)]。按ComputeMaxExp→ComputeScale<OutFP8>→ComputeFp8Data<XType,OutFP8,CAST_TRUNC,CAST_RINT>执行。
+量化核心（950，当前Route完整实例）：DynamicQuant=true、IsMxQuant=true。QuantProcess调用QuantDynamicMx后Free输入并return，不进入scalar Abs/ReduceMaxInplace/alpha除法。M2=Align2(ceil(H/32))；maxExpAddr=tokenCastFloatBuf byte0；halfScaleAddr=float视图[Align32(M2)]即byte4Align32(M2)；mxScaleAddr=xOutQueue packet[A256(H)]。按ComputeMaxExp→ComputeScale\<OutFP8>→ComputeFp8Data<XType,OutFP8,CAST_TRUNC,CAST_RINT>执行。
 
 ComputeMaxExp用V=VECTOR_REG_WIDTH bytes、VL=V/2个16bit元素，loop=ceil(H/(2VL))：DIST_DINTLV_B16双载，提取指数并Max合并，ReduceMaxWithDataBlock每32元素产一个指数，DataCopyUnAlign/Post每轮写V/32个uint16结果。UpdateMask处理H尾，第二mask虽生成但部分操作仍使用第一mask，保留实际语句边界。ComputeScale循环ceil(M2/(V/2))，按mask比较invalid/zero、clamp、Subtract/ShiftRight7；DIST_PACK_B16低字节打包E8M0；内部BF16因子写halfScale。ComputeFp8Data再次双载，DIST_E2B_B16把每因子广播到32B。FP16用RegLayout ZERO/ONE升FP32、乘、Interleave；BF16先BF16乘再升FP32；输出CastTrait ZERO/SAT/ZEROING/CAST_RINT，四次DIST_PACK4_B32每次64B片。mask3/4由H*2剩余量生成，覆盖有效lane。MicroAPI指令及寄存器物理分配是primitive边界，不虚构寄存器字节。
 
@@ -572,7 +572,7 @@ for q in [0,ceil(M/P)):
   roundMagic^=1; SyncAll
 ```
 
-量化核心（950，当前Route完整实例）：DynamicQuant=true、IsMxQuant=true。QuantProcess调用QuantDynamicMx后Free输入并return，不进入scalar Abs/ReduceMaxInplace/alpha除法。M2=Align2(ceil(H/32))；maxExpAddr=tokenCastFloatBuf byte0；halfScaleAddr=float视图[Align32(M2)]即byte4Align32(M2)；mxScaleAddr=xOutQueue packet[A256(H)]。按ComputeMaxExp→ComputeScale<OutFP8>→ComputeFp8Data<XType,OutFP8,CAST_TRUNC,CAST_RINT>执行。
+量化核心（950，当前Route完整实例）：DynamicQuant=true、IsMxQuant=true。QuantProcess调用QuantDynamicMx后Free输入并return，不进入scalar Abs/ReduceMaxInplace/alpha除法。M2=Align2(ceil(H/32))；maxExpAddr=tokenCastFloatBuf byte0；halfScaleAddr=float视图[Align32(M2)]即byte4Align32(M2)；mxScaleAddr=xOutQueue packet[A256(H)]。按ComputeMaxExp→ComputeScale\<OutFP8>→ComputeFp8Data<XType,OutFP8,CAST_TRUNC,CAST_RINT>执行。
 
 ComputeMaxExp用V=VECTOR_REG_WIDTH bytes、VL=V/2个16bit元素，loop=ceil(H/(2VL))：DIST_DINTLV_B16双载，提取指数并Max合并，ReduceMaxWithDataBlock每32元素产一个指数，DataCopyUnAlign/Post每轮写V/32个uint16结果。UpdateMask处理H尾，第二mask虽生成但部分操作仍使用第一mask，保留实际语句边界。ComputeScale循环ceil(M2/(V/2))，按mask比较invalid/zero、clamp、Subtract/ShiftRight7；DIST_PACK_B16低字节打包E8M0；内部BF16因子写halfScale。ComputeFp8Data再次双载，DIST_E2B_B16把每因子广播到32B。FP16用RegLayout ZERO/ONE升FP32、乘、Interleave；BF16先BF16乘再升FP32；输出CastTrait ZERO/SAT/ZEROING/CAST_RINT，四次DIST_PACK4_B32每次64B片。mask3/4由H*2剩余量生成，覆盖有效lane。MicroAPI指令及寄存器物理分配是primitive边界，不虚构寄存器字节。
 
@@ -804,7 +804,7 @@ workspace=16MiB+512A²；dynamic_ub=N/A
 - M=0直接不进入while、不写输出；N=0但其他rank M>0仍要参加空count状态通信；P=0的除法、负M/Q/P窄化、globalBs/offset溢出、Qreal超过metadata Q没有独立ACLNN保护。
 - 元数据指针shape/dtype等主要由OpDef和外层提供；Host未核各offset/count域、输出T/3T容量，非法count或prefix会进入未guard寻址。
 - UB按每phase实际InitBuffer累计；发送status追加、接收expert/source/round追加和core0广播追加均不能忽略。totalUbSize字段没有对应capability selector。
-- 可选诊断输出需预清零；padded atomic DMA长度可能超过逻辑R的最后元素，GetWithOffset<float>(Dstat)以byte数作元素view长度，不能只凭view长度推测物理写越界，仍须检查实际BlockReduce/atomic范围。
+- 可选诊断输出需预清零；padded atomic DMA长度可能超过逻辑R的最后元素，GetWithOffset\<float>(Dstat)以byte数作元素view长度，不能只凭view长度推测物理写越界，仍须检查实际BlockReduce/atomic范围。
 - A2 body在auto-sync关闭时SetRoundStatus缺少A3/950的显式V_MTE3，保留排序风险；ops2 Host412MiB保留估算与Device210MiB实际偏移不同，不能把两个公式强行统一。
 - 950固定context数组只有32项而Host允许R384，未检查context容量；不得把其它commit的64-rank数组ABI当作兼容证明。950 legacy Host容量公式未单独加4MiB前缀，Device数据半区实际扣除它；hybrid通过每半多2MiB计一次window级前缀。
 - Hybrid只隔离Normal/LL状态布局，payload仍共享数据区，不能据“hybrid”名称推导任意并发跨stream调用安全。所有rank需一致window大小、调用parity、Qreal和hybrid模式。

@@ -66,7 +66,7 @@ platforms: ["950"]
 ## 系统信息
 
 - 硬件/软件：Ascend950PR 单卡，CANN 9.2.0。
-- 相关文件：operators/<pkg>/op_kernel/arch35/bench_harness_engram_gate_fusion_kernel.h（连续 asc_vf_call 段与 PipeBarrier 插入处）（路径按语料脱敏策略泛化）。
+- 相关文件：operators/\<pkg>/op_kernel/arch35/bench_harness_engram_gate_fusion_kernel.h（连续 asc_vf_call 段与 PipeBarrier 插入处）（路径按语料脱敏策略泛化）。
 
 ## 验证信号
 

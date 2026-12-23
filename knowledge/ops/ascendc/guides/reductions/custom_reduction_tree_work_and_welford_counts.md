@@ -26,6 +26,6 @@ BatchNorm Welford可并行处理多个channel，源更新count=n、delta=x-mean_
 
 合并分块状态(n_a,mu_a,M2_a)、(n_b,mu_b,M2_b)时，delta=mu_b-mu_a，n=n_a+n_b，mu=mu_a+delta*n_b/n，M2=M2_a+M2_b+delta²*n_a*n_b/n；不能只相加M2而漏组间项。R0/R1切分与尾块计数要对应真实有效值，padding不能进入n。
 
-WelfordInitialize→多次Update→Finalize需处理welfordUpdateTail，示例只循环整tile不能证明任意N覆盖；Finalize<true>的具体rstd/variance和epsilon参数按接口，不从模板true补猜。统计一遍不代表整个归一化只读输入一遍：若未保留原数据仍需归一化输出pass，GM流量不会自动减50%。中心化two-pass也可稳定，Welford不是所有分布下无误差最优。
+WelfordInitialize→多次Update→Finalize需处理welfordUpdateTail，示例只循环整tile不能证明任意N覆盖；Finalize\<true>的具体rstd/variance和epsilon参数按接口，不从模板true补猜。统计一遍不代表整个归一化只读输入一遍：若未保留原数据仍需归一化输出pass，GM流量不会自动减50%。中心化two-pass也可稳定，Welford不是所有分布下无误差最优。
 
 Regbase BinaryAdd用LocalMemBar<VEC_STORE,VEC_LOAD>保障相应局部存取关系，不能替代跨核同步；uint16 loop计数须验证规模范围。Reduce/Brcb的64/128是来源dtype路径组织，广播scale需按quant block对应每元素，不能让多个块scale错配。Abs+Max有限值比较不因BF16低尾数自动丢相邻已表示值，选择FP32主要应依据实际指令支持与后续算术。

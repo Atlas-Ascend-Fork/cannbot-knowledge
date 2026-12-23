@@ -66,7 +66,4 @@ HMAP 集合通信操作在 Host 端编排；Mesh 参数通过 `hacc.arg_type = #
 
 ## 参考
 
-官方源码参考（链接已锁定 2026-08-17 上游 HEAD；行号锚点继承自源文档，上游演进后可能漂移）：
-
-- [HMAPOps.td](https://gitcode.com/Ascend/AscendNPU-IR/tree/d2a6661365ef65ca738cb66299449b2740c857eb/bishengir/include/bishengir/Dialect/HMAP/IR/HMAPOps.td)
-- [HMAPBase.td](https://gitcode.com/Ascend/AscendNPU-IR/tree/d2a6661365ef65ca738cb66299449b2740c857eb/bishengir/include/bishengir/Dialect/HMAP/IR/HMAPBase.td)
+当前登记的公开实现来源为 [HIVM DMA 操作定义](https://gitcode.com/Ascend/AscendNPU-IR/blob/47a0229060e37f92a49cfb82d81c756628e6c7ae/bishengir/include/bishengir/Dialect/HIVM/IR/HIVMDMAOps.td)。HMAP 方言和操作定义仍缺少可核验的公开源码引用。

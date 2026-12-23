@@ -21,9 +21,9 @@ platforms:
 
 > **来源：A5 自由探索实测（sequential_linear_cumsum，2026-09-12，device 7）**
 > direction_key: `aiv_vec::dtype-adaptive-naive-scan::vector-scan-loop`
-> 证据：<AOA_ROOT>/AOA/AOA_skill_run/aoa_out/sequential_linear_cumsum/loop_<run-id>/explore/direction_002/evidence_run/final/bench_paired.log
+> 证据：<AOA_ROOT>/AOA/AOA_skill_run/aoa_out/sequential_linear_cumsum/loop_\<run-id>/explore/direction_002/evidence_run/final/bench_paired.log
 >       （A=tests/base/_C_base.so（算子**冻结基线** .so，md5 b71d2d3b…），B=本方向改造后 .so，2 对平衡交替，23 case，B_over_A_geomean=0.443389）
-> 实测：2.2554 x（**相对算子冻结基线**；注意本方向改造前该算子已含策略轮 4 的 champion 改动，相对该 champion 状态的增量 ≈1.9163 x（B_over_A≈0.521841）系**比值分解推算**（0.443389 ÷ 0.849663），非直接配对复测——两条证据链分别测于不同卡（本方向 dev7；轮 4 见 loop_<run-id>/round_004/apply/bench_paired.log），无法头对头；2026-09-15 审计核实：原稿「经另一次平衡交替配对复测」无归档日志，已更正为推算值），精度 PASS（23/23，含 1 轮功能修复：初版漏跨行累计，改为逐行读上一行累计 + tile 尾 run 延续后全过），改动前 bad_ratio 情况如证据所述（基线 Kahan 链 23/23 PASS；朴素链仅 fp32 case 会超标，见红线）
+> 实测：2.2554 x（**相对算子冻结基线**；注意本方向改造前该算子已含策略轮 4 的 champion 改动，相对该 champion 状态的增量 ≈1.9163 x（B_over_A≈0.521841）系**比值分解推算**（0.443389 ÷ 0.849663），非直接配对复测——两条证据链分别测于不同卡（本方向 dev7；轮 4 见 loop_\<run-id>/round_004/apply/bench_paired.log），无法头对头；2026-09-15 审计核实：原稿「经另一次平衡交替配对复测」无归档日志，已更正为推算值），精度 PASS（23/23，含 1 轮功能修复：初版漏跨行累计，改为逐行读上一行累计 + tile 尾 run 延续后全过），改动前 bad_ratio 情况如证据所述（基线 Kahan 链 23/23 PASS；朴素链仅 fp32 case 会超标，见红线）
 
 ## 原理
 

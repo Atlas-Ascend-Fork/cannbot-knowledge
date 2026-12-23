@@ -165,7 +165,7 @@ pd_colocated_mooncake_multi_instance.md的实例是两台Atlas 800T A2、Qwen2.5
 
 ## lookup_key.py：端口0是IPC名字，失败与重置分别验收
 
-get_zmq_rpc_path_lookup先取lookup_rpc_port，否则兼容mooncake_rpc_port并告警，缺省0。实际地址是VLLM_RPC_BASE_PATH下的ipc://.../lookup_rpc_port_<值>_dp_rank<serving data_parallel_index>，不是向OS申请一个空闲TCP端口。DP serving index不等于dense引擎重置后的compute rank；共享目录的独立服务仍需不同标识。此隔离不保证V1 worker handshake/V2 scheduler TCP范围互斥。
+get_zmq_rpc_path_lookup先取lookup_rpc_port，否则兼容mooncake_rpc_port并告警，缺省0。实际地址是VLLM_RPC_BASE_PATH下的ipc://.../lookup_rpc_port_<值>_dp_rank\<serving data_parallel_index>，不是向OS申请一个空闲TCP端口。DP serving index不等于dense引擎重置后的compute rank；共享目录的独立服务仍需不同标识。此隔离不保证V1 worker handshake/V2 scheduler TCP范围互斥。
 
 LookupKeyClient独占ZMQ context，REQ接收RCVTIMEO=1000毫秒；ZMQError时记录、close(linger=0)、term context并返回0 hit，已closed的后续lookup也直接0。此分支会把探测失败表现成miss，不能只看命中率就下结论“数据已被逐出”。成功分支把响应字节转整数，不将它描述成所有错误都严格验证并返回0。server收到LOOKUP时用use_layerwise=false传给worker.lookup_scheduler，消息携带token_len、KV group、hbm_hit_tokens和hash hex；RESET调用reset_store，未知/处理异常返回RESP_ERR，接收失败则退出而不合成响应。
 
