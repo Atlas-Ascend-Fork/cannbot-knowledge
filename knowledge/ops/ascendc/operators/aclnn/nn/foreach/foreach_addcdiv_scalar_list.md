@@ -146,10 +146,10 @@ else: key=0 -> router 无分支（公开入口应先失败）
 |---|---|---|---|---|---|
 | 列表静态容量 | `Init` 仅循环 `i<MAX_TENSOR_CONT(50)` | POD 的逐 tensor 数组只有 50 项 | 全部 | 固定仓没有显式 `tensorCount>50` 错误；不得复用到更长列表 | `foreach_tiling_def.h::MAX_TENSOR_CONT`; `ForeachCommonTiling::Init` |
 | 核数上限 | `needCoreNum<=50` | POD 每核数组为 50 项 | 全部 | 截断到 50 核 | `RunBigKernelTiling` |
-| UB 分配 | FP32 `U=floor((UB-P)/8,32B)`；FP16/BF16 再先除 10，按 64 B 对齐 | 4 个双缓冲 Queue；BF16 还有扩展槽与 FP32 Queue | 全部，尤其 R-003 | 没有替代 Route；过小 `U` 的显式失败固定仓不可见 |
-| BF16 编译 guard | `__CCE_AICORE__>=220 && arch!=3003/3113` | 需要 BF16/FP32 Cast 特化 | R-003 | router 不编译 key 4 body |
-| 空域 | `needCoreNum` 至少 1 | Host 保证可 launch；950 有显式 skip，arch22 无全空专门分支 | 全部 | 全列表为空时 POD 零初始化会令核 0 的首尾均为 0，源码未证明安全的一元素访问规避 |
-| 尾 DMA | `valid_bytes % 32 != 0` | 普通 `DataCopy` 要求 block 对齐 | 全部 | 输入/输出改用 `DataCopyPad`; adapter 内部复制按元素向 32 B 上取整 |
+| UB 分配 | FP32 `U=floor((UB-P)/8,32B)`；FP16/BF16 再先除 10，按 64 B 对齐 | 4 个双缓冲 Queue；BF16 还有扩展槽与 FP32 Queue | 全部，尤其 R-003 | 没有替代 Route；过小 `U` 的显式失败固定仓不可见 | |
+| BF16 编译 guard | `__CCE_AICORE__>=220 && arch!=3003/3113` | 需要 BF16/FP32 Cast 特化 | R-003 | router 不编译 key 4 body | |
+| 空域 | `needCoreNum` 至少 1 | Host 保证可 launch；950 有显式 skip，arch22 无全空专门分支 | 全部 | 全列表为空时 POD 零初始化会令核 0 的首尾均为 0，源码未证明安全的一元素访问规避 | |
+| 尾 DMA | `valid_bytes % 32 != 0` | 普通 `DataCopy` 要求 block 对齐 | 全部 | 输入/输出改用 `DataCopyPad`; adapter 内部复制按元素向 32 B 上取整 | |
 
 ### POD/ABI
 

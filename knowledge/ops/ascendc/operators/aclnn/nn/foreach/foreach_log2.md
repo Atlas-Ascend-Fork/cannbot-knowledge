@@ -150,11 +150,11 @@ router: key 1 -> R-001; else key 2 -> R-002; else guarded key 4 -> R-003; else n
 |---|---|---|---|---|---|
 | TensorList 容量 | `Init` 循环上限 `MAX_TENSOR_CONT=50` | POD 的逐 Tensor 数组仅 50 项 | 全部 | 固定源码未显式拒绝第 51 项；不能安全外推支持 | `foreach_tiling_def.h::MAX_TENSOR_CONT`; `ForeachCommonTiling::Init` |
 | 核数容量 | `needCoreNum<=MAX_CORE_CONT=50` | POD 每核数组仅 50 项 | 全部 | 截断到 50 核 | `ForeachCommonTiling::RunBigKernelTiling` |
-| 32 B 分核 | `epb=32/B`，按 `ceil(N/epb)` 分配 | 全 tile 使用普通 `DataCopy`，两端需以元素 offset 描述 | 全部 | 尾 tile 转 `DataCopyPad` |
-| Log2 scratch | FP16/BF16 `E=8192`；FP32 `E=0` | `Log2` primitive 的半精度路径需要额外保留空间 | R-001/R-003 | 缩小 `U`；源码无显式失败回退 |
-| BF16 扩容/缩窗 | dtype BF16 时先把可用量除 10、`U` 向下 64 B 对齐 | data queue 每槽 `9U`，另有 FP32 queue `U` | R-003 | 非 BF16 不分配这些 buffer |
-| BF16 构建 guard | 非 `__NPU_ARCH__==3003/3113` | 这两个 NPU arch 不实例化 BF16 router 分支 | R-003 | 对应 Kirin 配置仅发布 FP16/FP32；A2/A3 配置发布 BF16 |
-| 空域 | `N==0` 时 `needCoreNum=1` | 保证合法 blockDim；分核表保持零初始化 | 全部 | Kernel 的 Tensor 循环不产生有效 tile/写出 |
+| 32 B 分核 | `epb=32/B`，按 `ceil(N/epb)` 分配 | 全 tile 使用普通 `DataCopy`，两端需以元素 offset 描述 | 全部 | 尾 tile 转 `DataCopyPad` | |
+| Log2 scratch | FP16/BF16 `E=8192`；FP32 `E=0` | `Log2` primitive 的半精度路径需要额外保留空间 | R-001/R-003 | 缩小 `U`；源码无显式失败回退 | |
+| BF16 扩容/缩窗 | dtype BF16 时先把可用量除 10、`U` 向下 64 B 对齐 | data queue 每槽 `9U`，另有 FP32 queue `U` | R-003 | 非 BF16 不分配这些 buffer | |
+| BF16 构建 guard | 非 `__NPU_ARCH__==3003/3113` | 这两个 NPU arch 不实例化 BF16 router 分支 | R-003 | 对应 Kirin 配置仅发布 FP16/FP32；A2/A3 配置发布 BF16 | |
+| 空域 | `N==0` 时 `needCoreNum=1` | 保证合法 blockDim；分核表保持零初始化 | 全部 | Kernel 的 Tensor 循环不产生有效 tile/写出 | |
 
 ### POD/ABI
 

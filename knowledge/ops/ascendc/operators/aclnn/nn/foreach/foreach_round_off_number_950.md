@@ -122,11 +122,11 @@ DT_BF16 -> key/schMode 2 -> Process<bfloat16_t> -> float+rintf+bf16
 
 | Guard | Host/Tiling 条件 | Device/资源原因 | 影响 Route | 不满足时去向 | 源码符号 |
 |---|---|---|---|---|---|
-| DCache 预留 | `ubSize>128KiB` | Host 从 local memory 配额扣除 DCache | 全部 | Tiling 失败 |
-| Tensor 数上限 | `tensorNum<=256` | POD `tensorElements[256]` | 全部 | Tiling 失败 |
-| 每核最低粒度 | `ceil(totalElements/1024)` | 与每 block 1024 threads 对应 | 全部 | 至少 1 block |
-| 空 Tensor | `count==0` | 防止地址解析/线程循环 | 全部 | continue |
-| 尾元素 | `idx<count` | grid-stride 最后一轮保护 | 全部 | thread 不写 |
+| DCache 预留 | `ubSize>128KiB` | Host 从 local memory 配额扣除 DCache | 全部 | Tiling 失败 | |
+| Tensor 数上限 | `tensorNum<=256` | POD `tensorElements[256]` | 全部 | Tiling 失败 | |
+| 每核最低粒度 | `ceil(totalElements/1024)` | 与每 block 1024 threads 对应 | 全部 | 至少 1 block | |
+| 空 Tensor | `count==0` | 防止地址解析/线程循环 | 全部 | continue | |
+| 尾元素 | `idx<count` | grid-stride 最后一轮保护 | 全部 | thread 不写 | |
 
 ### POD/ABI
 
