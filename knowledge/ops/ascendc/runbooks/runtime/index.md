@@ -152,11 +152,9 @@
 - [NS 配对双积（四 LoadData + 背靠背双 Mmad、共享 MTE1/M_S/S_MTE3）触发 AICore 异常](ns_paired_double_product_shared_wait_aicore_abnormal.md)：把两个无依赖 NS 子块积配对发射（四个 LoadData、背靠背双 Mmad、共享 MTE1/M_S/S_MTE3 等待）后，快道在 Lp=64 触发 AICore 异常，两台设备复现，旧路径也受影响；整条配对路线回退。候选根因（L0C 第二槽、共享 M_S、S_MTE3 与两次读出的先后、背靠背双 Mmad）未隔离。
 - [删 MTE2_MTE1 后的冗余 PIPE_ALL 引发非确定误差](pipe_all_removal_nondeterministic_error.md)：三 kernel 复合形态（FULL/NYST-A/NYST-B）里，DataCopy 后的全管屏障并非可删冗余；删掉后 case9 出现 0.145–0.568 的非确定误差，恢复后二进制与 6/6 通过版本逐字节一致。
 - [PSA softmax：SetValue 向量的未定因偏差](ub_scalar_setvalue_not_visible_to_vector.md)：56_PSA 的 softmax 用 SetValue 逐 lane 构造 UB 向量再 Exp，输出稳定偏 3%（行和仍为 1），加 PipeBarrier 无效；改用连续行 DataCopy 载入后误差降到 2.7e-8。根因未定，按本算子语境的 workaround 处理，不作平台级结论。
-
 - [Ascend 950 原子写回：32B 对齐、MTE3 栅栏与 L2 错峰](507035_atomic_add_datacopypad_32b_mte3_barrier_wave_l2_950.md)：针对 Ascend 950 多核 SetAtomicAdd<float>() 全局累加（如注意力反向 dQ 归约），给出三条实测契约：禁止对小于 32B 或非 32B 对齐尾块调用 DataCopyPad 否则触发 0x800000（507035）异常、SetAtomicNone 前必须插入 PipeBarrier<PIPE_MTE3>() 防原子态串扰、以及旋转 Q-tile 相位将 GQA 16:2 下 L2 写命中下限从 25.9% 提至 57.1%。
 - [DAV_3510 (Ascend 950) 手写同步保留区：TPipe 预置 M_MTE1 {0..2} 致 507015 L0A ECC 与 MIX_AIC_1_2 CrossCore mode=4 {#1, #15} / SyncAll 冲突挂死](dav3510_tpipe_mmte1_crosscore_sync_reservations.md)：Ascend 950DT (DAV_3510, CANN 9.2.3) AscendC C++ RegBase 算子手写 HardEvent::M_MTE1 或 MIX_AIC_1_2 CrossCore mode=4 同步时，TPipe::Init() 已在 AIC 入口隐式预置 M_MTE1 {0,1,2}，重复预置会双倍累加触发 507015（subErrType 0x4），复用 DataCopy 或 SSBUF/IBSHARE 占用的 flag 会静默挂死；安全区为 M_MTE1 严格 {3..7}。
 - [Ascend 950 E8M0 转置 0x2a 异常与分页逐输入视图守卫](mxfp8_e8m0_transpose_aicpu_0x2a_and_pa_per_input_view_stride_950.md)：在 Ascend 950（dav-c310）MXFP8 算子接入与分页注意力（PA_BNBD）中，定位并修复两类耦合陷阱：一是对 torch.float8_e8m0fnu 缩放张量直接调用 .permute(...).contiguous() 会落入 libtf_kernels.so 的 TF AICPU Transpose 算子并异步报错 errorCode=0x2a（ACL_ERROR_RT_AICPU_EXCEPTION），须先经 .view(torch.uint8) 零拷贝重解释字节视图（5D 分页块表建议在 CPU uint8 完成重排后再上卡）再恢复原 dtype；二是多输入 PA_BNBD Host Tiling 必须对 K、V、k_descale、v_descale 逐输入独立查询 InputIsView(idx) 并校验 GetInputStride(idx) != nullptr 与维度数，严禁将全部视图状态耦合于单一输入 K。
-
 - [adv_api激活在fuse核静默空返回](adv_api_aic_guard_silent_noop.md)：CANN9.0的Sigmoid/Tanh实现遇ASCEND_IS_AIC直接return；fuse核需基础原语展开。
 - [aicore 507015 — B 打包器 UB 足迹 324672B 超限](aicore_507015_b_packer_ub_footprint_overflow.md)：3D 大 N 形状的 fp32 打包器单件 UB 缓冲总足迹超过 253,952B 上限触发确定性 aicore 507015；按 NB tile 宽度分块并重算 ntFit 修复。
 - [dav-m300 DMA 参数边界：Nd2Nz 与 rightPadding](dav_m300_nd2nz_params_alignment_throughput.md)：dav-m300 GM→L1 硬件 Nd2Nz 的行距 32B 对齐/K≤65535/不补零与吞吐实测；以及 DataCopyPad rightPadding 安全上界 ≤8 个元素（pad=12 失败、pad=8 通过），给出参数构造、判别与守门代码。
@@ -168,7 +166,6 @@
 - [逐算子张量指纹二分定位首个分叉](per_op_tensor_fingerprint_first_divergence_bisect.md)：用 Proxy 包住 torch.ops，对每次调用后的每个张量参数记 numel/采样和/absmax/前 256 值；两个 DSO 各跑一次同一 case，按调用序找第一个分叉。
 - [静态sys-workspace缓存致间歇超时](static_matmul_sys_workspace_cross_call_timeout.md)：隔离调用通过而连续电池出现aicore timeout；跨调用静态Matmul工作区需改每次新建。
 - [错在打包器/读回还是 tile 体 — 双探针二分](wrong_result_wholeb_serial_probe_bisection.md)：环形路线全错时用两个切换探针（B 改为整张预拆 wholeB、pack 后加 PIPE_ALL 的 barrierSync）把故障圈在 TileKc 体内；并记下绑定分发 sym 下标写错让两探针实际跑同一路线的假阳性坑。
-
 - [310B 融合算子 aclnn 161001 与改写路径](aclnn_fused_op_161001_310b_native_rewrite.md)：torch_npu 融合算子在 310B + CANN 8.5.1 上调用 aclnn 返回 161001，全例失败；写 kernel 前用 ref 设备冒烟即可识别，命中后改写为数值等价小算子链并以改写后 ref 为基线。
 - [cache clone + index D2H 属合法 host 边界](cache_clone_index_d2h_legitimate_host_boundary.md)：out-of-place cache clone 与 index 的 CPU contiguous 读取是输出构造/排序决策的 host 边界，不是把算子语义搬到 host 的 composite 实现。
 - [DataCopy 通道部分和：cpad 需按元素宽度对齐 32B](datacopy_channel_partials_cpad_32b_element_width.md)：DataCopy 以 32B 为搬运粒度，按元素计数时 cpad 必须按 32/sizeof(T) 对齐；fp16/bf16 的 align8 在 ceil(C/8) 为奇数时不满足 32B，且 GlobalTensor 声明长度要覆盖实际拷贝宽度。
@@ -176,4 +173,5 @@
 - [m300 每行 V_S×MTE3 死锁 507014](per_row_vs_mte3_deadlock_507014.md)：dav-m300 上每行一次 set/wait<V_S> 标量交接与 VECOUT/MTE3 存储流交错，连续约 4 行后互锁，aicore 看门狗以 507014 超时；用两阶段行调度并把每 block 行数压到 ≤4 规避。
 - [rc=137 宿主OOM：设备内存=shmem 需逐例释放](rc137_device_memory_host_shmem_per_case_release.md)：本机 Ascend 设备内存由 host shmem 承载；单进程连跑多例大输出会把 shmem 累积到数 GB 被 OOM killer 杀（rc=137），需逐例释放并限制每进程用例数。
 - [57·H UB 超预算 -> 运行时 507015](ub_budget_507015_software_exp_57h.md)：软件 exp 新增多个 N 级临时缓冲后，按行 UB 估算的 chunk 越过 253952B，触发 AICore exception 507015。
+- [ASCENDC_DUMP 默认开启的 UB 预留与全 UB 预算冲突（设备端同 PC trap）](ascendc_dump_default_ubuf_reservation_conflict.md)：把 trap 外观（全核同 PC、无 fault_va）与编译宏/UB 预算对账，定位调试接口预留 UB 与全 UB tiling 的冲突，生产以 -DASCENDC_DUMP=0 关闭。
 - [向量写后标量读：V 与 S 之间需 V_S 事件](vector_write_scalar_read_needs_v_s_event.md)：Vector 指令写 UB 后由标量 GetValue/SetValue 读取时，PipeBarrier<PIPE_V> 只排 V 队列内部顺序，必须在 V 与 S 之间插 HardEvent::V_S，否则标量可能读到旧值。

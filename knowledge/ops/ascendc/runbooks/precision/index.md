@@ -552,10 +552,8 @@
 - [310P softmax 形状相关舍入 — 保持 golden 形状](vendor_softmax_shape_dependent_rounding.md)：vendor fp32 softmax 的舍入依赖输入形状：紧凑 (b,S,ci,1,1) 与 expand 后 (b,S,ci,h,w) 差 5.6e-3；合并广播/去广播的优化会改变数值。
 - [WholeReduceSum 多 repeat 且 dstRepStride=1 时输出紧凑 4B/项（f32）](wholereducesum_multi_repeat_compact_4b_output.md)：把 32 次逐行归约换成一次 WholeReduceSum(repeat=32, dstRepStride=1) 后整体数值错 0.4~0.6；m200 在 f32 输出且 dstRepStride=1 时多 repeat 结果为每项 4B 紧凑排列，压缩索引表步长必须按 4 而不是 32 生成。
 - [单次 WholeReduce 超 64 个 f32 覆盖不全，须分段](wholereducesum_single_call_64_element_cover.md)：channel-major BN 里一次 WholeReduceSum 对整幅 f32 求和不覆盖全部元素，多 batch 案例错 0.70；按每 batch、每 64 个 f32 分段归约再累加即恢复。
-
 - [Ascend 950 MXFP8：E8M0 尺度 NZ 方向与 L1 双缓冲](mxfp8_cube_load_l0_mx_scale_dn_nd_to_nz_double_buffer_950.md)：在 Ascend 950（arch35）MXFP8 Cube 矩阵乘（MmadMx）中，LoadDataToL0AMx 与 LoadDataToL0BMx 要求 L1 侧 E8M0 块尺度按规约轴方向精确配对 CopySingleMXScaleDNToNZ 或 CopySingleMXScaleNDToNZ（混用将静默产生 rel_l2 > 0.1 错位），并通过驻留 K/V 尺度外提与流式 P/dS 尺度双缓冲在 32K 反向中削减 1.6 ms 停顿。
 - [MXFP8 注意力前反向：FP32 LSE 与量化 P 行质量分母契约](mxfp8_fa_forward_row_sum_lse_vs_quant_p_mass_contract_950.md)：在 Ascend 950 MXFP8/FP8 量化 FlashAttention 前向 O = P_quant @ V_quant 与反向梯度联合对齐中，辨析量化前 FP32 row_sum（及 LSE = m + log(row_sum_fp32)）与量化后 P_quant 实际行质量两种归一化分母契约；跨约定混用前向 O 与反向 D = rowsum(dO * O) 会引入约 0.019 的因果 rel_l2 漂移。
-
 - [310b 环形 K 尾边界：chunksM 丢尾与 K%16≠0 尾块](chunksm_division_drops_k_tail_chunk.md)：310b 环形路线两类 K 尾错误：chunksM=K/KC 整除丢最后一段 k（确定性 mr≈0.0025，改 ceil）；K%16≠0 尾块需 kw=Ceil16(klen)、ZeroHalo 环槽补零与 A 右补零（K=2056/6888 PASS）。
 - [dav-m200 向量 repeat 步长与掩码陷阱](dav_m200_mixed_dtype_cast_repeat_stride.md)：dav-m200 repeat-form 向量指令的三类步长/掩码陷阱：混合 dtype Cast 的源/目的 repeat 步长、逐 lane Sub 的 src1BlkStride=1，以及 Duplicate 掩码位选 1.0 落错 lane 需每列一 repeat；均给出修复配方与实测信号。
 - [310P FP32 精度判定：rtol 主判据、K=1 探针与 fp16 指纹](eco_float32_rtol_main_criterion_single_limb_reject.md)：310P FP32 精度路线判定链：主判据是 rtol=2^-10（单 hi limb 必挂）、K=1 探针区分输入舍入与累加顺序、fp16 指纹/eager-parity 门判断单链是否足够、最终输出逐案引擎矩阵避免过度补偿。
@@ -563,7 +561,6 @@
 - [raw Mmad BMM 接通 ND2NZ 与 L0C 读出](raw_mmad_bmm_nd2nz_l0c_readout.md)：Ascend310P3 的 raw Mmad BMM 可按 GM→L1 ND2NZ、L1→L0、FP32 L0C 累加、UB→GM 组织；缓冲区须按 DataCopy 的实际传输单位分配。
 - [指针键staging缓存被地址回收污染](tensor_pointer_keyed_cache_address_reuse.md)：torch分配器跨调用复用data_ptr，ptr+shape+dtype或ptr+version缓存均可能命中旧内容；持源引用只是必要边界。
 - [hi/lo 高低位实现陷阱：UB 偏移单位与交叉项尺度](ub_offset_unit_half_float_mismatch_hi_lo_overlap.md)：hi/lo 双 limb 实现的两类高频错：UB 半字/浮字偏移单位混用致 lo limb 覆盖 hi limb 尾部（指纹只有 hi limb 错）；SQ 交叉项漏乘 2^-15 以 32768 倍进入累加，需在每次 Add 前复标。
-
 - [grad_var 归约输入：Σ(g·x_c) 而非 Σg](adain_bwd_grad_var_reduction_input_gx.md)：AdaIN 反向的 grad_var 需要 x_c 加权和 A=Σ(g·x_c)；误用 S1=Σg 会让所有含 std^-3 的项错位。CPU fp32-vs-fp64 预模拟在设备前即可捕获。
 - [grad_weight 的 Inf/NaN 语义：先积后缩 vs 逐元素](adain_bwd_grad_weight_inf_nan_per_element_scale.md)：std=0 时先 sum(g·x_c) 再乘 1/std 会把混合 ±Inf 变成带符号 Inf，而参考的逐元素乘后再归约会得到 NaN；需增加逐元素 g·x_c·inv 的第四个归约。
 - [norm_weight 为 bf16 时 binding 硬拒绝](bf16_norm_weight_binding_kernel_cast_contract.md)：用例集里有 5 例 norm_weight 是 bf16，binding 只收 fp32 直接抛 RuntimeError；kernel 增加 dtype 分支在 UB 内 Cast 到 fp32（bf16→fp32 精确）后通过。
@@ -595,5 +592,6 @@
 - [310B subnormal 实测：Div/Muls 路径无 FTZ](subnormal_no_ftz_div_muls_cast_310b.md)：在 dav-m300 上用 fp32/fp16/bf16 subnormal 输入跑 Cast/Sub/Muls/Div 路径，输出保持非零，未观察到 flush-to-zero；subnormal 不是 CAST_RINT errata 的一部分。
 - [F.silu 逐位是 x/(1+exp(-x))](torch_silu_bitwise_single_division.md)：torch 的 fp32 F.silu 等价于单次 x/(1+exp(-x))，不是 x*(1/(1+exp(-x)))，用倒数乘法会带来约 18% 的逐位差异。
 - [非对齐 H 回退先 narrow 导致越界写](unaligned_h_fallback_narrow_after_launch_oob.md)：非对齐 H 的 host 回退在 kernel 启动前就 narrow+contiguous 物化 rows×H 输出缓冲，而 kernel 按 rows×cols_pad 写，造成越界写；应先在完整 padded 缓冲上启动、返回前再 narrow。
+- [索引双缓冲预留不足致 MTE2 越界写入相邻 TBuf，污染原子目标地址造成丢更新](ub_index_buffer_underreservation_mte2_overrun_atomic_lost_update.md)：不对齐批次实际覆盖量按 ceil((r+L)/sliceSize)×rankSize 诊断（起点偏移 r、批长 L>0，相对对齐起点最多多 1 行；分配容量可用 +1 行保守上界），容量公式仅 +2，8 字节越界落入相邻 stride 表并与标量写竞争，原子目标地址算错导致固定比例丢更新。
 - [行归约 partial 缓冲未全清零污染 amax](whole_reducemax_partial_buffer_full_zero.md)：两级 WholeReduceMax 只在 AlignUp(body,8) 之后清零，body 与对齐点之间的 1~7 个 lane 是未初始化 UB，进入第二级 max 后污染行 amax 与 scale。
 - [WholeReduceMin有符号零平局与首下标语义](wholereduce_min_signed_zero_tie_break_v2201.md)：在Ascend 910B和CANN 9.0.0上区分有符号零平局现象与首下标语义，使用对照实验和显式索引不变量实现严格argmin。
