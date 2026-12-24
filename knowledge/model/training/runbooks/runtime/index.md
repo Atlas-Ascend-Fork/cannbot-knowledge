@@ -1,4 +1,4 @@
-# 运行问题（共 48 张知识卡）
+# 运行问题（共 49 张知识卡）
 
 - [ReTool RL 本地数据集加载失败：显式选择 parquet 与默认配置](retool_local_parquet_loading.md)：在 Qwen3 Tool Agent 的历史 veRL checkout 中，处理本地 parquet 推断错误和 AIME 多配置 schema 混入，保留数据选择的边界。
 
@@ -54,3 +54,4 @@
 - [torchtitan-npu quant_meta.json 写入 checkpoint 目录干扰初始权重加载（移至 dump_folder 修复）](write_quant_meta_for_trainer_quant_converter_quant_meta_checkpointer_folder_dump.md)：框架：torchtitan-npu QAT 训练（DSV4 mini1b yelp SFT QAT 场景，torchtitan checkpoint DCP 保存）。；任务：fake-quant MXFP8 converter 的 `quant_meta.json`（供离线导出/评测校验折叠配置，`--fake-quant auto` 依赖）落盘位置修复。
 
 - [torchtitan-npu 伪量化 QAT 移植（a8w8/a8w4/a4w4/a8w4_fp4fp8）：真 fp8 路径零改动、训练侧零环境变量](is_fake_recipe_config_recipe_name_simulated_precision_matmul.md)：框架/模型链路：torchtitan-npu-qat 仓（真 fp8 通路仅 Ascend950+/A5 可跑）面向910B兼容目标为 DSV4-mini-1B SFT QAT 移植参考仓纯 torch 伪量化体系：bf16 matmul + fake-quant 复现 fp8/fp4 数值误差。
+- [Engram Fetch 超时：异步报错、请求容量与配套版本隔离](engram_fetch_failure_isolation.md)：以公开 Fetch 超时案例说明如何从原始设备日志定位首个失败、构造不改变前反向时序的复现，并区分实际请求数、容量、拓扑与安装版本。

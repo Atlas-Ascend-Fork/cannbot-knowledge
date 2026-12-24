@@ -196,3 +196,4 @@
 - [GE批量更新转换：foreach标量、列表与整数别名](torchair_ge_foreach_lowering.md)：归并31组foreach实现的首元素类型选择、ScalarList差异、取整整数拆分及输出复用，限定准确重载与版本。
 - [GE损失函数：归约索引、权重与梯度类型](torchair_ge_loss_lowering.md)：核对MSE与NLL前反向的类型提升、归约枚举、INT32目标和缺失权重分支，区分文档约束与静态构图边界。
 - [Matmul训练分解：梯度布局、mask与类型替换](torchair_matmul_backward_decomposition_and_type_substitution.md)：说明matmul梯度的rank分支与contiguous成本、mask前置准备及类型替换参数缺口。
+- [Engram 训练接入](engram/index.md)：Host 稀疏优化器、MXFP8 查表、并行检查点与图编译。
