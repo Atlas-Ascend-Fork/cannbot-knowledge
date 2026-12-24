@@ -2989,5 +2989,39 @@ class ConflictMarkerCheckTests(unittest.TestCase):
                     self.assertEqual([], conflict_markers.check_repository(Contract(root)))
 
 
+class ProjectEnvAssignmentRegression(unittest.TestCase):
+    def test_last_assignment_wins_and_invalid_syntax_remains_an_error(self) -> None:
+        from runpy import run_path
+
+        root = Path(__file__).resolve().parents[1]
+        env_value = run_path(str(
+            root / ".agents/skills/knowledge-query/scripts/retrieval/root.py"
+        ))["_project_env_value"]
+        with tempfile.TemporaryDirectory() as directory:
+            env = Path(directory) / "knowledge.env"
+            env.write_text(
+                "CANNBOT_KNOWLEDGE_ROOT=/obsolete\n"
+                "export CANNBOT_KNOWLEDGE_ROOT='/actual root'\n"
+                "CANNBOT_KNOWLEDGE_PLATFORM=ascend950pr\n"
+                "CANNBOT_KNOWLEDGE_PLATFORM=ascend910b # newest\n",
+                encoding="utf-8",
+            )
+            self.assertEqual("/actual root", env_value(env))
+            self.assertEqual("ascend910b", env_value(env, "CANNBOT_KNOWLEDGE_PLATFORM"))
+            self.assertIsNone(env_value(env, "UNSET"))
+            env.write_text(
+                "export CANNBOT_KNOWLEDGE_ROOT=first CANNBOT_KNOWLEDGE_PLATFORM=a3\n"
+                "CANNBOT_KNOWLEDGE_ROOT='C:\\knowledge base'\n"
+                "echo CANNBOT_KNOWLEDGE_ROOT=/ignored\n"
+                "CANNBOT_KNOWLEDGE_PLATFORM=",
+                encoding="utf-8",
+            )
+            self.assertEqual(r"C:\knowledge base", env_value(env))
+            self.assertEqual("", env_value(env, "CANNBOT_KNOWLEDGE_PLATFORM"))
+            env.write_text("CANNBOT_KNOWLEDGE_ROOT=/ok\nVALUE='invalid", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "invalid shell syntax"):
+                env_value(env)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -12,7 +12,7 @@ Runtime API 推荐先按下节进入专用 Skill；下述普通 Query 路径继�
 ## 1. 定位任务与检索边界
 
 - 明确一个要回答的判断（decision），保留目标实体、准确 API 名或首发错误信号。复杂任务拆分判断，不把实现、调试和性能问题塞入一条 query。
-- 先确定**任务目标平台**，不是默认采用 Agent 所在机器。只有型号、SocVersion、架构宏或配置时，读取[平台识别](references/platform-identification.md)；存在歧义或冲突时先确认，不猜测或移除平台条件。安装项目可在 `.cannbot/knowledge.env` 配置 `CANNBOT_KNOWLEDGE_PLATFORM` 作为缺省平台，省略 `--platform` 时由脚本回退到该值；任务目标与缺省值不一致时必须显式传 `--platform`。
+- 先确定**任务目标平台**，不是默认采用 Agent 所在机器。只有型号、SocVersion、架构宏或配置时，读取[平台识别](references/platform-identification.md)；存在歧义或冲突时先确认，不猜测或移除平台条件。安装项目可在 `.cannbot/knowledge.env` 配置 `CANNBOT_KNOWLEDGE_PLATFORM` 作为缺省平台。同名变量以最后一次赋值为准。省略 `--platform` 时由脚本回退到该值；任务目标与缺省值不一致时必须显式传 `--platform`。
 - 明确必要的 domain、technology 与路径 Profile。只增加已知且有助区分的过滤项，不为了“最窄”叠满 task/tag；多个 tag 和 platform 都是 AND。共同适用知识用多平台过滤，平台差异分开查询。
 - domain/technology 是规范卡位置的精确过滤，不是问题意图的别名。只有“图编译”“工具链”等主题而未确认归属时，先不加这两项过滤，再据命中路径收窄；用户明确指定的领域或技术边界必须保留。框架知识的归属和补查示例见 [CLI 领域选择](references/cli.md#领域选择与归属补查)。
 - Scope 可选，按任务领域选择已注册 Schema，只填写已确认且有过滤价值的部分条件，不要求卡片或查询补齐所有维度，不套用其他领域字段；推断仅作文本线索，不静默构造硬过滤。Scope 只排除明确冲突，未知项仍可相关；选卡时核对返回的分支和待确认前提，不能把召回或 `match` 当成收益已验证。语法、否定条件的卡片/查询准入与返回解释见 CLI。

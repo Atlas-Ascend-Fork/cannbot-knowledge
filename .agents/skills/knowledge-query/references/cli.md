@@ -4,7 +4,7 @@
 
 ## 知识根
 
-Query 按 `--knowledge-root`、`CANNBOT_KNOWLEDGE_ROOT`、当前目录祖先中的 `.cannbot/knowledge.env`、仓内脚本位置依次解析知识仓。全局参数可以放在子命令前后；配置文件同时接受 `export CANNBOT_KNOWLEDGE_ROOT=...` 和不带 `export` 的形式。
+Query 按 `--knowledge-root`、`CANNBOT_KNOWLEDGE_ROOT`、当前目录祖先中的 `.cannbot/knowledge.env`、仓内脚本位置依次解析知识仓。全局参数可以放在子命令前后；配置文件同时接受 `export CANNBOT_KNOWLEDGE_ROOT=...` 和不带 `export` 的形式。同一变量存在多次赋值时，最后一次赋值生效，空值清除文件内的旧值。只读取行首或 `export` 后连续的赋值，普通命令参数不参与覆盖。含反斜杠的路径可用单引号包裹以保留原文。
 
 这是数据根解析规则，不是独立 Skill 打包接口。完整安装使用仓库 `init.sh` 保留到规范源的链接，脚本由此可找到同一 checkout 的 `governance/contracts/`。单独复制 Query 目录可能仍能做普通索引搜索，但索引构建、完整校验和依赖 Contract 的 API 阅读等流程不完整，不能据此宣称已安装可用的全部能力。
 

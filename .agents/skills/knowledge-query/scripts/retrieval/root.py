@@ -206,6 +206,7 @@ def _project_env_value(path: Path, key: str = ENV_KEY) -> str | None:
         lines = path.read_bytes().decode("utf-8", "surrogateescape").split("\n")
     except OSError as exc:
         raise ValueError(f"cannot read knowledge-root config {path}: {exc}") from exc
+    configured: str | None = None
     for raw in lines:
         stripped = raw.strip()
         if not stripped or stripped.startswith("#"):
@@ -217,9 +218,13 @@ def _project_env_value(path: Path, key: str = ENV_KEY) -> str | None:
         if tokens and tokens[0] == "export":
             tokens = tokens[1:]
         for token in tokens:
-            if token.startswith(f"{key}="):
-                return token.split("=", 1)[1]
-    return None
+            name, sep, value = token.partition("=")
+            # Only leading assignments count. Arguments to commands are not settings.
+            if not sep or not name.isascii() or not name.isidentifier():
+                break
+            if name == key:
+                configured = value
+    return configured
 
 
 def project_env_value(key: str) -> str | None:
