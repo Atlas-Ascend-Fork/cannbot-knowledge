@@ -241,7 +241,7 @@ CANNBOT_PYTHON=/path/to/venv/bin/python \
   bash install.sh claude /path/to/project consumer
 ```
 
-该变量选择安装器及其资源恢复步骤使用的 Python，不会把解释器路径写入项目配置。后续 Agent 查询也应使用装有这些依赖的 Python 环境；若安装时使用虚拟环境，启动客户端时也应确保查询可以使用该环境。
+该变量选择安装器及其资源恢复步骤使用的 Python，不会把解释器路径写入项目配置。`check.sh` 同样读取它来选择执行门禁脚本的解释器，并要求 Python 3.10 或更高版本；未设置时回退到 `PATH` 中的 `python3`，版本不足会直接给出提示并退出。后续 Agent 查询也应使用装有这些依赖的 Python 环境；若安装时使用虚拟环境，启动客户端时也应确保查询可以使用该环境。
 
 ### 离线安装
 

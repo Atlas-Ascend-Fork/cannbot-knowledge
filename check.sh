@@ -25,29 +25,42 @@ while IFS= read -r git_env_var; do
 done <<< "$git_local_env_vars"
 unset git_env_var git_local_env_vars
 
+# Prefer an explicit interpreter so multi-version environments can pin it;
+# CANNBOT_PYTHON follows the same contract as install.sh and get_resources.sh.
+PYTHON_BIN="${CANNBOT_PYTHON:-python3}"
+if ! python_version="$("$PYTHON_BIN" -V 2>&1)"; then
+  echo "Error: cannot execute Python interpreter: ${PYTHON_BIN} (${python_version})" >&2
+  exit 1
+fi
+if ! "$PYTHON_BIN" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null; then
+  echo "Error: check.sh requires Python 3.10 or newer; found ${python_version}" >&2
+  echo "  Activate a Python 3.10+ environment or point CANNBOT_PYTHON at one." >&2
+  exit 1
+fi
+
 # Vendored dependency copies are upstream-trimmed trees whose internal style
 # is owned by cann/cannbot-skills; syncing upstream replaces them wholesale,
 # so repository lint rules must not gate them.
-python3 .agents/skills/knowledge-lint/scripts/knowledge_lint.py \
+"$PYTHON_BIN" .agents/skills/knowledge-lint/scripts/knowledge_lint.py \
   --knowledge-root . --strict-navigation
-python3 .agents/skills/knowledge-ingest/scripts/knowledge_ingest.py \
+"$PYTHON_BIN" .agents/skills/knowledge-ingest/scripts/knowledge_ingest.py \
   --knowledge-root . sync-indexes --check
-python3 .agents/skills/knowledge-query/scripts/knowledge_index.py \
+"$PYTHON_BIN" .agents/skills/knowledge-query/scripts/knowledge_index.py \
   --knowledge-root . build
-python3 .agents/skills/knowledge-query/scripts/knowledge_index.py \
+"$PYTHON_BIN" .agents/skills/knowledge-query/scripts/knowledge_index.py \
   --knowledge-root . verify --level full
 # Gate recall/ranking by aggregate targets; query and filter contract errors still fail.
-python3 evals/run_retrieval.py --quality-gate
-python3 evals/run_retrieval.py --cases evals/model_inference_scope_cases.yaml
-python3 evals/run_retrieval.py --cases evals/inference_skill_migration_cases.yaml
-python3 evals/run_retrieval.py --cases evals/runtime_api_selection_cases.yaml
-python3 evals/run_retrieval.py --cases evals/bilingual_search_cases.yaml
-python3 evals/run_retrieval.py --cases evals/ascend_framework_version_cases.yaml \
+"$PYTHON_BIN" evals/run_retrieval.py --quality-gate
+"$PYTHON_BIN" evals/run_retrieval.py --cases evals/model_inference_scope_cases.yaml
+"$PYTHON_BIN" evals/run_retrieval.py --cases evals/inference_skill_migration_cases.yaml
+"$PYTHON_BIN" evals/run_retrieval.py --cases evals/runtime_api_selection_cases.yaml
+"$PYTHON_BIN" evals/run_retrieval.py --cases evals/bilingual_search_cases.yaml
+"$PYTHON_BIN" evals/run_retrieval.py --cases evals/ascend_framework_version_cases.yaml \
   --platform-overlays evals/ascend_framework_platform_evidence.yaml
-python3 -m unittest discover -s evals -p 'test_*.py'
-python3 -m unittest discover -s .agents/skills/ops-knowledge-trace-ingest/scripts -p 'test_*.py'
-python3 -m unittest discover -s .agents/skills/model-knowledge-trace-ingest/scripts -p 'test_*.py'
-python3 .agents/skills/ops-knowledge-trace-ingest/scripts/field_notes_lint.py
+"$PYTHON_BIN" -m unittest discover -s evals -p 'test_*.py'
+"$PYTHON_BIN" -m unittest discover -s .agents/skills/ops-knowledge-trace-ingest/scripts -p 'test_*.py'
+"$PYTHON_BIN" -m unittest discover -s .agents/skills/model-knowledge-trace-ingest/scripts -p 'test_*.py'
+"$PYTHON_BIN" .agents/skills/ops-knowledge-trace-ingest/scripts/field_notes_lint.py
 # ruff 的显式路径列表把 vendored 依赖副本（gitcode-issue-handler、gitcode-toolkit）
 # 排除在仓库风格门禁外：它们是上游裁剪副本，风格归上游仓所有，同步时整体替换。
 ruff_paths=(governance evals)
@@ -57,10 +70,10 @@ for skill_dir in .agents/skills/*/; do
     *) ruff_paths+=("$skill_dir") ;;
   esac
 done
-ruff check "${ruff_paths[@]}"
+"$PYTHON_BIN" -m ruff check "${ruff_paths[@]}"
 bash -n install.sh check.sh get_resources.sh
 
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  python3 .agents/skills/knowledge-ingest/scripts/fixed_archive_docs.py \
+  "$PYTHON_BIN" .agents/skills/knowledge-ingest/scripts/fixed_archive_docs.py \
     --knowledge-root . diff-check
 fi

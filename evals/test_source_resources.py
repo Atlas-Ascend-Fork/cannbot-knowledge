@@ -870,7 +870,6 @@ class CheckEntryGitEnvironmentTests(unittest.TestCase):
             git("init", "--bare", "--quiet", str(target))
             git("remote", "add", "origin", str(target))
             before = git("rev-parse", "HEAD").stdout.strip()
-            trace = directory / "trace.jsonl"
             tools = directory / "tools"
             tools.mkdir()
             context_names = git("rev-parse", "--local-env-vars").stdout.splitlines()
@@ -878,6 +877,11 @@ class CheckEntryGitEnvironmentTests(unittest.TestCase):
                 "#!" + sys.executable,
                 "import json, os, subprocess, sys",
                 "from pathlib import Path",
+                # Forward interpreter queries verbatim: entry scripts may probe the
+                # interpreter (e.g. `python3 -V`, `python3 -c ...`) before the first
+                # delegated gate, and those answers must come from the real Python.
+                "if len(sys.argv) >= 2 and sys.argv[1] in ('-c', '-V', '--version'):",
+                "    os.execv(sys.executable, [sys.executable, *sys.argv[1:]])",
                 "names = json.loads(os.environ['CHECK_PROBE_CONTEXT_NAMES'])",
                 "inherited = [name for name in names if name in os.environ]",
                 "result = subprocess.run([sys.executable, '-m', 'unittest', "
@@ -907,19 +911,32 @@ class CheckEntryGitEnvironmentTests(unittest.TestCase):
             hook = parent / ".git/hooks/pre-push"
             hook.write_text(chr(10).join(hook_lines) + chr(10))
             hook.chmod(0o755)
-            probe = dict(clean, PATH=str(tools) + os.pathsep + clean["PATH"],
-                         CHECK_PROBE_ENTRY=str(ROOT / "check.sh"),
-                         CHECK_PROBE_TRACE=str(trace),
-                         CHECK_PROBE_CONTEXT_NAMES=json.dumps(context_names))
-            pushed = git("push", "origin", "HEAD:refs/heads/probe", cwd=linked,
-                         environment=probe, check=False)
-            self.assertNotEqual(pushed.returncode, 0, "probe hook deliberately rejects publication")
-            events = [json.loads(line) for line in trace.read_text().splitlines()]
-            delegated = next(event for event in events if "delegate_exit" in event)
-            entry = next(event for event in events if "entry_exit" in event)
-            self.assertEqual(delegated["inherited_git_context"], [], pushed.stdout + pushed.stderr)
-            self.assertEqual(delegated["delegate_exit"], 0, pushed.stdout + pushed.stderr)
-            self.assertEqual(entry["entry_exit"], 172, pushed.stdout + pushed.stderr)
+            # The entry script resolves its interpreter from CANNBOT_PYTHON when
+            # that variable is present, so the stand-in has to stay reachable both
+            # through PATH and through the variable itself. Covering only PATH
+            # would let a caller that exports the variable skip the stand-in and
+            # re-enter the whole gate, leaving no trace record behind.
+            for label, python_bin in (("path-only", None), ("canbbot-python", str(child))):
+                with self.subTest(interpreter_injection=label):
+                    trace = directory / ("trace-" + label + ".jsonl")
+                    probe = dict(clean, PATH=str(tools) + os.pathsep + clean["PATH"],
+                                 CHECK_PROBE_ENTRY=str(ROOT / "check.sh"),
+                                 CHECK_PROBE_TRACE=str(trace),
+                                 CHECK_PROBE_CONTEXT_NAMES=json.dumps(context_names))
+                    probe.pop("CANNBOT_PYTHON", None)
+                    if python_bin:
+                        probe["CANNBOT_PYTHON"] = python_bin
+                    pushed = git("push", "origin", "HEAD:refs/heads/probe-" + label,
+                                 cwd=linked, environment=probe, check=False)
+                    self.assertNotEqual(pushed.returncode, 0,
+                                        "probe hook deliberately rejects publication")
+                    events = [json.loads(line) for line in trace.read_text().splitlines()]
+                    delegated = next(event for event in events if "delegate_exit" in event)
+                    entry = next(event for event in events if "entry_exit" in event)
+                    self.assertEqual(delegated["inherited_git_context"], [],
+                                     pushed.stdout + pushed.stderr)
+                    self.assertEqual(delegated["delegate_exit"], 0, pushed.stdout + pushed.stderr)
+                    self.assertEqual(entry["entry_exit"], 172, pushed.stdout + pushed.stderr)
             self.assertEqual(git("rev-parse", "HEAD").stdout.strip(), before)
             self.assertEqual(git("status", "--porcelain", cwd=linked).stdout, "")
 
