@@ -219,3 +219,5 @@
 - [npubench-precision/v1 比较器口径与临界值](npubench_precision_v1_gate_tri_criteria.md)：fp32 门同时卡 matched_ratio≥0.9、MERE<2^-13、cap violations=0；相对误差按 |ours| 归一、小值掩码取 |ours|<2^-14 且要 |diff|≤2^-30，临界例会在 MERE 第 4 位抖动。
 - [精度回归先逐 case 对比旧构建指标](precision_regression_same_generation_baseline.md)：优化后出现 16 个 npubench FAIL 时，用逐 case metric 与同代优化前日志对比，确认指标完全相同、失败集=既有 §2.3 集合。
 - [gamma=0 使精度门失效 — 需 gamma=1 结构自检](zero_init_gamma_precision_gate_blind_spot.md)：gamma=0 使 golden 输出恒等于 x，主精度门对注意力数学无鉴别力；用 gamma=1 结构自检独立验证注意力路径。
+
+- [mssanitizer对noinline设备函数的插桩覆盖核验](mssanitizer_noinline_device_function_false_pass.md)：在Ascend 910B和CANN 9.0.0上核对noinline设备函数的sanitizer插桩覆盖，避免把未覆盖函数的空报告当作通过。

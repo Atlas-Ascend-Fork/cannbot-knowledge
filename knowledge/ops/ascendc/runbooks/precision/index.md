@@ -596,3 +596,4 @@
 - [F.silu 逐位是 x/(1+exp(-x))](torch_silu_bitwise_single_division.md)：torch 的 fp32 F.silu 等价于单次 x/(1+exp(-x))，不是 x*(1/(1+exp(-x)))，用倒数乘法会带来约 18% 的逐位差异。
 - [非对齐 H 回退先 narrow 导致越界写](unaligned_h_fallback_narrow_after_launch_oob.md)：非对齐 H 的 host 回退在 kernel 启动前就 narrow+contiguous 物化 rows×H 输出缓冲，而 kernel 按 rows×cols_pad 写，造成越界写；应先在完整 padded 缓冲上启动、返回前再 narrow。
 - [行归约 partial 缓冲未全清零污染 amax](whole_reducemax_partial_buffer_full_zero.md)：两级 WholeReduceMax 只在 AlignUp(body,8) 之后清零，body 与对齐点之间的 1~7 个 lane 是未初始化 UB，进入第二级 max 后污染行 amax 与 scale。
+- [WholeReduceMin有符号零平局与首下标语义](wholereduce_min_signed_zero_tie_break_v2201.md)：在Ascend 910B和CANN 9.0.0上区分有符号零平局现象与首下标语义，使用对照实验和显式索引不变量实现严格argmin。
