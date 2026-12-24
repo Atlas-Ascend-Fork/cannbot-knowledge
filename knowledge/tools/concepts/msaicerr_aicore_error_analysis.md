@@ -3,7 +3,8 @@ type: Concept
 title: msaicerr AI Core Error 分析工具的三模式命令与约束
 description: msaicerr 用 -p 分析 AI Core Error 故障信息（输出 info.txt，运行内置算子样例检查环境）、-d 解析异常算子 Dump 为 .bin/.npy（输入/输出/workspace/tiling）、-dtype 做数据类型转换、-e 环境自检；仅支持本地分析、依赖 python3.7.5+、RC 形态不支持，通信与 Matmul 融合类算子暂不支持分析。
 tags: [task.debugging, topic.implementation.debugging, topic.precision]
-status: stable
+status: deprecated
+replaced_by: tools/concepts/msaicerr
 sources:
   - resource: https://gitcode.com/cann/cannbot-skills/blob/6b7d8fdf1f213c20f231688665879b5bffa7f9d6/tools/msaicerr-toolkit/SKILL.md
     role: primary
@@ -16,7 +17,7 @@ sources:
   - resource: https://gitcode.com/cann/cannbot-skills/blob/6b7d8fdf1f213c20f231688665879b5bffa7f9d6/tools/msaicerr-toolkit/references/dump-dtype-conversion.md
     role: supporting
 created_at: "2026-11-05T02:40:00Z"
-updated_at: "2026-11-05T02:40:00Z"
+updated_at: "2026-12-24T08:45:00Z"
 platforms: [a2, a3, "950"]
 aliases: [msaicerr, AI Core Error, info.txt, exception_info, dump 解析]
 ---

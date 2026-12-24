@@ -3,7 +3,8 @@ type: Concept
 title: asys 一键式故障信息收集工具的命令路由与使用约束
 description: asys 覆盖 collect（故障收集）/launch（复跑+收集）/stacktrace（卡死实时堆栈）/info/health/diagnose（硬件检测）/analyze（trace/coredump/stackcore/coretrace/UB/AI Core Error 六类解析）/config/profiling；六条使用约束（仅 EP 形态、不建议多进程并行、root 权限分层等）与按症状路由表。
 tags: [task.debugging, topic.implementation.debugging, topic.architecture]
-status: stable
+status: deprecated
+replaced_by: tools/concepts/asys
 sources:
   - resource: https://gitcode.com/cann/cannbot-skills/blob/6b7d8fdf1f213c20f231688665879b5bffa7f9d6/tools/asys-toolkit/SKILL.md
     role: primary
@@ -14,7 +15,7 @@ sources:
   - resource: https://gitcode.com/cann/cannbot-skills/blob/6b7d8fdf1f213c20f231688665879b5bffa7f9d6/tools/asys-toolkit/references/analyze-files.md
     role: supporting
 created_at: "2026-11-05T02:40:00Z"
-updated_at: "2026-11-10T02:00:00Z"
+updated_at: "2026-12-24T08:45:00Z"
 platforms: [a2, a3, "950"]
 aliases: [asys collect, asys launch, asys analyze, stacktrace, 堆栈导出]
 ---

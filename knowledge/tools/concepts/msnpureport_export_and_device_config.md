@@ -3,7 +3,8 @@ type: Concept
 title: msnpureport Device 侧维测信息导出与配置命令
 description: msnpureport（驱动内置，driver/tools 下）单次或常驻连续导出 Device 侧系统日志、黑匣子、stackcore、coretrace、Host 驱动内核日志等维测信息；config --get/--set 查询与设置日志级别、加速器自动复位、singlecommit（AI Core 内部多指令串行化控制，影响性能观测）、坏核屏蔽（aic_switch/aiv_switch）、icache 检验范围；仅 root 可执行，建议并发不超过 4 进程。
 tags: [task.debugging, topic.implementation.debugging, topic.architecture]
-status: stable
+status: deprecated
+replaced_by: tools/concepts/msnpureport
 sources:
   - resource: https://gitcode.com/cann/cannbot-skills/blob/6b7d8fdf1f213c20f231688665879b5bffa7f9d6/tools/msnpureport-toolkit/SKILL.md
     role: primary
@@ -15,8 +16,12 @@ sources:
     role: supporting
   - resource: https://gitcode.com/cann/cannbot-skills/blob/6b7d8fdf1f213c20f231688665879b5bffa7f9d6/tools/msnpureport-toolkit/references/output-layout.md
     role: supporting
+  - resource: https://gitcode.com/cann/cannbot-skills/blob/2053386677bb0ab96839782a5d0ce9ebc49e0588/tools/tool-msnpureport/references/export-permanent.md
+    role: supporting
+  - resource: https://gitcode.com/cann/cannbot-skills/blob/2053386677bb0ab96839782a5d0ce9ebc49e0588/tools/tool-msnpureport/references/auto-export-script.md
+    role: supporting
 created_at: "2026-11-05T02:40:00Z"
-updated_at: "2026-11-10T02:00:00Z"
+updated_at: "2026-12-24T08:45:00Z"
 platforms: [a2, a3, "950"]
 aliases: [msnpureport, 黑匣子, stackcore, slog, 坏核屏蔽]
 ---
@@ -38,14 +43,14 @@ msnpureport [options]            # 方式二
 - 支持多进程运行，**建议不超过 4 个**，不建议同路径同时刻并发（时间戳目录名冲突）；
 - 容器场景仅支持导出 Host 侧驱动内核日志（特权容器除外）。
 
-**常驻连续导出**：脚本方式连续导出，适合长时间监控；**工具自身维测日志**也可配置展示位置与级别；问题偶发难复现时用配置命令调大 Device 日志级别辅助捕获。
+**常驻连续导出**：两种形态——命令行 `msnpureport report --permanent` 连续导出（更推荐，任务启动前布防、避免日志老化），或 `msnpureport_auto_export.sh` 脚本按间隔连续导出并自动老化，后者适合需要自动容量管理的长时间监控；两种方式均仅 root 可用，普通容器均不支持（特权容器除外），详见 [msnpureport 设备维测手册](msnpureport.md)；**工具自身维测日志**也可配置展示位置与级别；问题偶发难复现时用配置命令调大 Device 日志级别辅助捕获。
 
 ## 导出目录结构解读
 
 ```
 ├── hisi_logs/device-id/          # 设备异常信息
 │   ├── <时间戳>/bin/vmcore       # vmcore，仅 Device OS 心跳丢失时产生
-│   ├── ub/                       # Unified Bus 维测信息
+│   ├── ub/                       # Unified Bus 维测信息（旧布局，为指向 ub_info/mami 的软链接，来源文档标注后续将废弃）
 │   └── history.log               # 各文件夹生成的异常场景信息
 ├── slog/dev-os-id/
 │   ├── debug/{device-id, device-app-pid, device-os}/   # Device 侧调试日志
