@@ -260,3 +260,12 @@
 - [310b 小形状专用 gmm_tiny_np 与两条被否路线](tiny_shape_gmm_tiny_np_ab_stream_k3_mad.md)：310b 小形状快路径：A‖B 连续流一次拆分、TPipe-free、Nd2Nz ndNum=2、K≤64 折 K3 单 mad（相对旧分发约 0.31×）；同轮纯向量外积（慢 1.3–39×）与 K3 重复 L1 布局（ev 7/8 例慢 1.03–1.78×）两条路线实测更慢，已否决。
 - [310b 令牌拆分器依赖修复与独立向量 launch 负结果](token_splitter_missing_v_mte2_mte3_mte2_dependency.md)：310b 令牌化 fp32→fp16 拆分器补齐 V→MTE2 / MTE3_V / MTE3_MTE2 槽位依赖后逐字节一致且探针吞吐约 39 GB/s；把拆分拆成独立向量 kernel 多段 launch 的路线相对同核路线慢 1.85–2.55×，判 banned。
 - [vendor 对比要分 kernel 与端到端（cast 占 79%）](vendor_compare_kernel_vs_operator_transdata_share.md)：只看 GEMM kernel 会误判 vendor 快约 2.6×；参考实现的 fp32 权重每 forward 都重做 fp16 拆分与 ND→NZ，转换占该参考总时间 79%，端到端反而更慢。占比只适用于该参考实现与 shape。
+
+- [bf16 zeros 病态慢：empty+清零 kernel](bf16_zeros_pathological_empty_custom_clear.md)：本栈上 bf16 torch.zeros/zero_ 初始化大输出缓冲比自定义向量清零 kernel 慢两个数量级，改为 at::empty + AscendC 清零 kernel。
+- [小 shape 算子用 env 探 blockDim（单算子单轮实测 4 核相对最优）](blockdim_env_sweep_small_launch_bound.md)：对 launch 开销主导的小 shape kernel，用 binding 的 IROPE_BLOCKDIM 环境变量做 1/2/4/8/12/16 墙钟扫描；本算子（interleave_rope）单轮实测在 310B 上 4 核相对最优，仅限该算子、不外推。
+- [清零主导算子 blockDim 扫描：越多核越慢](blockdim_over_sharding_fixed_cost_dominated_slower.md)：当单次调用成本由一遍全量缓冲清零主导时，加 blockDim 不缩短时延反而变慢；用 blockDim 扫描定位并保持小 blockDim。
+- [310B 融合 kernel vs eager：bf16 领先、fp32 打平](fused_vs_eager_310b_bf16_bandwidth_launch.md)：逐元素 Rope-backward 在 310B 上单融合 kernel 与原版 eager PyTorch 链对比：bf16 用例融合侧明显更快（eager bf16 路径退化），最大 fp32 用例接近打平（HBM 带宽受限），小 shape 融合侧更慢（launch/指令序列开销）。
+- [逐行标量 1/sum → Brcb 广播整块 Mul](per_row_softmax_scale_brcb_broadcast.md)：softmax 的 phase2 若逐行 GetValue+Muls/Cast，每行一次标量读与向量调用在 310B 上构成固定开销；cols 为 64 倍数时用两次 Brcb 构造 1/sum 广播向量，一次 Mul 覆盖整 chunk。
+- [逐行 TQue 往返 → 整 chunk 连续 DataCopy](per_row_tque_roundtrip_fixed_cost_chunk_datacopy.md)：逐行 DataCopy+EnQue/DeQue 的 MTE2/V/MTE3 事件链在 310B 上每行成本近似恒定；GM 行连续时改为每 chunk 一次连续 DataCopy/写出即可消除该固定成本。
+- [逐行向量 API 开销 → 整 chunk 批量化](per_row_vector_api_fixed_overhead_chunk_batch.md)：310B 上每个逐行 AscendC 向量/转换调用有固定开销与元素数基本无关；把 softcap/exp/Cast 从逐行改为整 chunk 一次，fp16 大 shape 由落后转为领先；bf16 仍受逐行 Cast 拖累，需配合 phase2 Brcb 广播。
+- [两阶段 errata 规避的代价：中间规模输给 ref 链](two_phase_errata_avoidance_midscale_regression.md)：为绕开 3002 的每行 V_S×MTE3 死锁而改用的两阶段行调度会二次读 h/r、串行化行相位并重复搬 weight，导致中间规模多行 shape 的 kernel 时间高于 ref 多 aclnn 链；单行大 H 仍明显获胜。

@@ -8,7 +8,7 @@ tags:
 status: draft
 sources: []
 created_at: "2026-09-16T00:00:00Z"
-updated_at: "2026-10-15T00:00:00Z"
+updated_at: "2026-12-14T06:52:17Z"
 platforms: ["310p"]
 aliases: ["FetchEventID", "TEventID"]
 ---
@@ -17,6 +17,8 @@ aliases: ["FetchEventID", "TEventID"]
 # EC-213 — EC-213: A5Ops additive extension
 
 > 关联：同一 EC-213 主题已由既有卡 [ec_213_on_the_cann_9_1_0_tikcfw_dav_m200_builds_fetchev.md](ec_213_on_the_cann_9_1_0_tikcfw_dav_m200_builds_fetchev.md) 收录；本卡不再声明该 alias，仅作补充证据。
+>
+> 310B（dav-m300 / CANN 8.5.1）上的同结论、同修法补充实证见 [fetch_event_id_returns_teventid_not_event_t.md](fetch_event_id_returns_teventid_not_event_t.md)；该卡与本卡是同一返回类型约束在不同平台/CANN 版本下的两次独立观测。
 
 ## 适用场景
 

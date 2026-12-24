@@ -168,3 +168,12 @@
 - [逐算子张量指纹二分定位首个分叉](per_op_tensor_fingerprint_first_divergence_bisect.md)：用 Proxy 包住 torch.ops，对每次调用后的每个张量参数记 numel/采样和/absmax/前 256 值；两个 DSO 各跑一次同一 case，按调用序找第一个分叉。
 - [静态sys-workspace缓存致间歇超时](static_matmul_sys_workspace_cross_call_timeout.md)：隔离调用通过而连续电池出现aicore timeout；跨调用静态Matmul工作区需改每次新建。
 - [错在打包器/读回还是 tile 体 — 双探针二分](wrong_result_wholeb_serial_probe_bisection.md)：环形路线全错时用两个切换探针（B 改为整张预拆 wholeB、pack 后加 PIPE_ALL 的 barrierSync）把故障圈在 TileKc 体内；并记下绑定分发 sym 下标写错让两探针实际跑同一路线的假阳性坑。
+
+- [310B 融合算子 aclnn 161001 与改写路径](aclnn_fused_op_161001_310b_native_rewrite.md)：torch_npu 融合算子在 310B + CANN 8.5.1 上调用 aclnn 返回 161001，全例失败；写 kernel 前用 ref 设备冒烟即可识别，命中后改写为数值等价小算子链并以改写后 ref 为基线。
+- [cache clone + index D2H 属合法 host 边界](cache_clone_index_d2h_legitimate_host_boundary.md)：out-of-place cache clone 与 index 的 CPU contiguous 读取是输出构造/排序决策的 host 边界，不是把算子语义搬到 host 的 composite 实现。
+- [DataCopy 通道部分和：cpad 需按元素宽度对齐 32B](datacopy_channel_partials_cpad_32b_element_width.md)：DataCopy 以 32B 为搬运粒度，按元素计数时 cpad 必须按 32/sizeof(T) 对齐；fp16/bf16 的 align8 在 ceil(C/8) 为奇数时不满足 32B，且 GlobalTensor 声明长度要覆盖实际拷贝宽度。
+- [ERR01002：设备侧 .double() golden 静默降 fp32](device_double_fp64_demoted_golden_err01002.md)：310B 不支持 fp64，设备张量上的 .double() 被静默替换为 fp32 且仍在设备上，导致 build 期 golden 既不是 fp64 也不是主机参考，reduction 抛 ERR01002 / device 不匹配。
+- [m300 每行 V_S×MTE3 死锁 507014](per_row_vs_mte3_deadlock_507014.md)：dav-m300 上每行一次 set/wait<V_S> 标量交接与 VECOUT/MTE3 存储流交错，连续约 4 行后互锁，aicore 看门狗以 507014 超时；用两阶段行调度并把每 block 行数压到 ≤4 规避。
+- [rc=137 宿主OOM：设备内存=shmem 需逐例释放](rc137_device_memory_host_shmem_per_case_release.md)：本机 Ascend 设备内存由 host shmem 承载；单进程连跑多例大输出会把 shmem 累积到数 GB 被 OOM killer 杀（rc=137），需逐例释放并限制每进程用例数。
+- [57·H UB 超预算 -> 运行时 507015](ub_budget_507015_software_exp_57h.md)：软件 exp 新增多个 N 级临时缓冲后，按行 UB 估算的 chunk 越过 253952B，触发 AICore exception 507015。
+- [向量写后标量读：V 与 S 之间需 V_S 事件](vector_write_scalar_read_needs_v_s_event.md)：Vector 指令写 UB 后由标量 GetValue/SetValue 读取时，PipeBarrier<PIPE_V> 只排 V 队列内部顺序，必须在 V 与 S 之间插 HardEvent::V_S，否则标量可能读到旧值。

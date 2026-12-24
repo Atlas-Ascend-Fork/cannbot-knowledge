@@ -1,23 +1,23 @@
 ---
 type: Runbook
 title: "Duplicate<uint8_t> is REJECTED on dav-m200 (SDK dtype whitelist: half/int16/uint16/int32/uint32/float only)"
-description: "dav-m200 `Duplicate<uint8_t>` 被拒（dtype 白名单）；u8 buffer 清零要走 int16 视图。"
+description: "dav-m200 `Duplicate<uint8_t>` 被拒（dtype 白名单），u8 清零走 int16 视图；310B/dav-m300/CANN 8.5.1 上 `Duplicate<bfloat16_t>` 能编过但运行时 trap，bf16 清零须按位型重解释为 int16。"
 tags: [task.debugging, topic.compute.elementwise.type_conversion, topic.compilation]
 status: stable
 sources: []
 created_at: "2026-09-15T16:00:00Z"
-updated_at: "2026-09-20T00:00:00Z"
-platforms: ["310p"]
+updated_at: "2026-12-23T02:04:00Z"
+platforms: ["310p", "310b"]
 aliases: ["PB-108"]
 ---
 
 # Duplicate<uint8_t> is REJECTED on dav-m200 (SDK dtype whitelist: half/int16/uint16/int32/uint32/float only)
 
-**PB-108** — `Duplicate<uint8_t>` is REJECTED on dav-m200 (SDK dtype whitelist: half/int16/uint16/int32/uint32/float only) — zero-fill a u8 buffer via its `ReinterpretCast<int16_t>` view (0x0000 = two zero bytes; constant `v` fills as `v
+**PB-108** — `Duplicate<uint8_t>` is REJECTED on dav-m200 (SDK dtype whitelist: half/int16/uint16/int32/uint32/float only) — zero-fill a u8 buffer via its `ReinterpretCast<int16_t>` view (0x0000 = two zero bytes; constant `v` fills the int16 view as `v | (v<<8)`).
 
-`applies_to: soc=Ascend310P3 (dav-m200, __CCE_AICORE__=200); cann=9.0.0; bisheng=n/a (API-surface whitelist); op_class=all`
-`verified_on: soc=Ascend310P3; cann=9.0.0 (logical_not 310p, 2026-08-09 — SDK static_assert at compile time)`
-`unverified_on: soc=Ascend310B, Ascend910, Ascend950PR (Duplicate dtype matrices differ per SoC — check the per-SoC impl header before relying)`
+`applies_to: soc=Ascend310P3 (dav-m200, __CCE_AICORE__=200); soc=Ascend310B1 (dav-m300 / DAV_3002); cann=9.0.0 / 8.5.1; bisheng=n/a (API-surface whitelist); op_class=all`
+`verified_on: soc=Ascend310P3; cann=9.0.0 (logical_not 310p, 2026-08-09 — SDK static_assert at compile time); soc=Ascend310B1 (dav-m300 / DAV_3002); cann=8.5.1 (Duplicate<bfloat16_t> compiles but traps at runtime; int16-view zero-fill clear kernel tool_observed)`
+`unverified_on: soc=Ascend910, Ascend950PR (Duplicate dtype matrices differ per SoC — check the per-SoC impl header before relying)`
 
 - **Severity**: LOW — compile-time static_assert (fails loud, not silent); costs one build iter if not known in advance.
 - **Symptom**: `Duplicate(LocalTensor<uint8_t>, ...)` fails to compile on dav-m200 with an SDK static_assert — the m200 `Duplicate` implementation supports **half / int16 / uint16 / int32 / uint32 / float only**; uint8 (and int8) are not in the whitelist.
@@ -42,9 +42,9 @@ aliases: ["PB-108"]
 
 **孪生卡 pb-161 合并的独有内容**（该卡为 PB-106 证据污染合并体，已删除）：
 
-> - **Mechanism**: per-SoC dtype whitelists in the SDK's vector-compute impl headers; same gap class as PB-105 (DataCopyPad absent) and the CAND-DAV-M200-VCONV matrix (P-P125) — dav-m200 narrows several VEC API dtype surfaces relative to 220x/351x.
+> - **Mechanism**: per-SoC dtype whitelists in the SDK's vector-compute impl headers; same gap class as PB-105 (DataCopyPad absent) and the CAND-DAV-M200-VCONV matrix ([`P-P203`](../performance/p_p203_predicate_mask_cast_chain_on_dav_m200.md)) — dav-m200 narrows several VEC API dtype surfaces relative to 220x/351x.
 
-> - **Other instances (predicted)**: any dav-m200 kernel zero-initializing or constant-filling a u8/int8 UB staging buffer (predicate masks, packed bool lanes, byte-domain scatter staging). Cross-ref [`PB-105`](pb_105_datacopypad_datacopyextparams_are_not_supported.md) (m200 missing-API class), P-P125 (per-SoC vconv matrix — same lookup-before-coding discipline), [`OL-80`](../precision/ol_80_api_existence_must_be_looked_up_in_the_catalog_nev.md)/[`OL-130`](ol_130_v220_libascendcl_soname_conflict.md) (grep the SDK headers first).
+> - **Other instances (predicted)**: any dav-m200 kernel zero-initializing or constant-filling a u8/int8 UB staging buffer (predicate masks, packed bool lanes, byte-domain scatter staging). Cross-ref [`PB-105`](pb_105_datacopypad_datacopyextparams_are_not_supported.md) (m200 missing-API class), [`P-P203`](../performance/p_p203_predicate_mask_cast_chain_on_dav_m200.md) (per-SoC vconv matrix — same lookup-before-coding discipline), [`OL-80`](../precision/ol_80_api_existence_must_be_looked_up_in_the_catalog_nev.md)/[`OL-130`](ol_130_v220_libascendcl_soname_conflict.md) (grep the SDK headers first).
 
 > - rms_norm_grad 310p (2026-08-09, Ascend310P3/dav-m200, CANN 9.0.0, port_a3_to_a5): a single untyped entry point `rms_norm_grad_kernel` (内部路径（不公开）rms_norm_grad_kernels.cpp:15-27) takes a host-passed `dtype_flag` scalar and internally dispatches `if (dtype_flag==1) KernelRmsNormGrad<half> else KernelRmsNormGrad<float>` — the legacy untyped-entry + cast-inside workaround, supporting both fp16 and fp32 from one launch symbol. 9/9 T1 PASS. (Compile/launch-symbol fact — `dtype_flag` is a host int64 packed into the launch args — independent of the branch's `device.runtime: NOT_RUN` provenance flag; the 9/9 PASS itself carries no confirmed device weight.)
 
@@ -98,7 +98,7 @@ aliases: ["PB-108"]
 
 > - foreach_non_finite_check_and_unscale 310p (2026-08-10, Ascend310P3/dav-m200, CANN 9.0.0, port_a3_to_a5, foreach optimizer-AMP unscale+finite-check, ACLRT_LAUNCH_KERNEL+pybind verify path) — **18th op — the fp16↔fp32 `Cast` "broken in kernel" RE-PROPOSAL (the swi_glu_grad / mse_loss_grad_v2 flavor), AND the proposed workaround itself IS this entry's race surface.** The worker reported "ANY Cast half↔float inside the kernel produces all-zero output" (7-iter bisection) and shipped the mitigation: move ALL fp16↔fp32 conversion to the pybind layer (`xC.to(at::kFloat)` at `代码片段 foreach_non_finite_check_and_unscale/pybind11.core.snippet.cpp（见文末）`, result cast back at `:42`). Two independent grounds this is NOT a `Cast` defect: (1) **evidence cross-check (skill 2.7) fails** — the shipped kernel operates **fp32-only** (no `Cast` instruction anywhere; `Muls`/`ReduceMax`/`GetValue` all on `float`, `target/ascendc/examples/foreach_non_finite_check_and_unscale/snippets.md,70,86,88`), so 9/9 T1 PASS validates the pybind-cast + fp32-kernel workaround, NOT the "Cast broken" claim — identical to the add_rms_norm_quant / group_norm_silu same-type-Cast non-promotions (CAND-DAV-M200-CAST-IDENTITY); (2) **the proposed workaround IS this entry's race surface** — `xC.to(at::kFloat)` is an NPU-side D2D cast on the SAME current stream as the raw launch (内部路径（不公开）pybind11.cpp:34-36) with NO `torch.npu.synchronize()` between cast and launch, i.e. the swi_glu / mat_mul_v3 `.to()` flavor, NOT the embedding_bag no-race flavor. The op passed deterministically (9/9, run-twice bit-exact) despite the unsynchronized cast — consistent with this entry's "ragged-shape-triggered" qualifier (this op's fp32 copies are 256B-aligned by construction, so the race window plausibly did not open), NOT evidence the race is absent. The bisection's "Cast always zeros" is therefore most parsimoniously this race (or an un-isolated V↔MTE3 fence gap), mis-attributed to a `Cast` primitive defect — the precise re-proposal pattern this Evidence list exists to head off. Truth source (内部路径（不公开）pass_a_runner.py:81-89 `_model_fp64`) is a clean fp64 `(x*inv_scale)`+isfinite golden — no reference mutation, so PASS is not masking via the `dynamic_quant` cheat class; it masks via the workaround. **Do NOT cite "Cast half↔float broken on dav-m200" as a constraint** — it is the next flavor of this entry's refuted/blocked dav-m200 primitive-defect misdiagnosis chain. **Provenance flag (unresolved, same as the 6th–17th ops)**: `verification.json` claims 9/9 device PASS, but [target_ascend310p](../../../../common/platforms/concepts/target_ascend310p.md) declares `device.runtime: NOT_RUN` / `compile_evidence_device_execution: FORBIDDEN`; the device PASS carries no confirmed weight. See `foreach_non_finite_check_and_unscale/kb_scan/regression_risk_20260810T025355Z.md`.
 
-> - 30_TimeDecayExponentialStabilization 310p (2026-09-06, benchmark, lane 3 / NPU 3, run records label it DEVICE-RUN; note [target_ascend310p](../../../../common/platforms/concepts/target_ascend310p.md) still declares `device.runtime: NOT_RUN`, so formal device provenance remains owner-unresolved — same flag as the 6th–18th ops) — **19th op — boundary instance: the bf16 path ships the unsynchronized NPU-side `.to(kFloat)` flavor and PASSED.** The pybind widens all 7 bf16 inputs via `td.to(at::kFloat)` etc. on NPU-resident tensors immediately before the raw launch, with NO explicit `torch.npu.synchronize()` between cast and launch (`代码片段 30_TimeDecayExponentialStabilization/pybind11.cpp.snippet.cpp（见文末）`) — the swi_glu / mat_mul_v3 / foreach_non_finite_check_and_unscale `.to()` flavor. Observed NO race: bit-exact vs the NPU reference on 11/50 benchmark + 26 edge bf16 cases, det 50/50 bit-identical ×3 reruns. Consistent with the entry's ragged/unaligned trigger qualifier — all 7 casts are full contiguous tensors, 32B-aligned by construction (H=2048-family shapes) — and with the 18th op's reading: a passing single op does NOT clear the surface; it is not evidence the race is absent. This instance is why `CAND-DAV-M200-BF16-LAUNCHER-WIDEN` carries an explicit PB-106 guard (prefer host-side cast `.cpu().to(kFloat).to(device)` or an explicit between-cast-and-launch synchronize in new kernels). Also note: the widening itself is NOT a workaround for a defect here — dav-m200 genuinely has no device-side bf16 cast route (zero bfloat16 tuples in the vconv matrix, PB-187/P-P125 family); PB-106 governs only WHERE the cast executes.
+> - 30_TimeDecayExponentialStabilization 310p (2026-09-06, benchmark, lane 3 / NPU 3, run records label it DEVICE-RUN; note [target_ascend310p](../../../../common/platforms/concepts/target_ascend310p.md) still declares `device.runtime: NOT_RUN`, so formal device provenance remains owner-unresolved — same flag as the 6th–18th ops) — **19th op — boundary instance: the bf16 path ships the unsynchronized NPU-side `.to(kFloat)` flavor and PASSED.** The pybind widens all 7 bf16 inputs via `td.to(at::kFloat)` etc. on NPU-resident tensors immediately before the raw launch, with NO explicit `torch.npu.synchronize()` between cast and launch (`代码片段 30_TimeDecayExponentialStabilization/pybind11.cpp.snippet.cpp（见文末）`) — the swi_glu / mat_mul_v3 / foreach_non_finite_check_and_unscale `.to()` flavor. Observed NO race: bit-exact vs the NPU reference on 11/50 benchmark + 26 edge bf16 cases, det 50/50 bit-identical ×3 reruns. Consistent with the entry's ragged/unaligned trigger qualifier — all 7 casts are full contiguous tensors, 32B-aligned by construction (H=2048-family shapes) — and with the 18th op's reading: a passing single op does NOT clear the surface; it is not evidence the race is absent. This instance is why `CAND-DAV-M200-BF16-LAUNCHER-WIDEN` carries an explicit PB-106 guard (prefer host-side cast `.cpu().to(kFloat).to(device)` or an explicit between-cast-and-launch synchronize in new kernels). Also note: the widening itself is NOT a workaround for a defect here — dav-m200 genuinely has no device-side bf16 cast route (zero bfloat16 tuples in the vconv matrix, PB-187/P-P203 family); PB-106 governs only WHERE the cast executes.
 
 > - 31_CausalConv1DUpdate 310p (2026-09-06, benchmark, lane 3 / NPU 3, run records label it DEVICE-RUN; [target_ascend310p](../../../../common/platforms/concepts/target_ascend310p.md) still declares `device.runtime: NOT_RUN` — formal device provenance owner-unresolved, same flag as the 6th–19th ops) — **20th op — the WITH-mitigation positive control, complementing the 19th op's unsynchronized-passed boundary point.** The pybind widens the bf16 inputs via NPU-side `.to(at::kFloat)` (`代码片段 31_CausalConv1DUpdate/pybind11.cpp.snippet.cpp（见文末）`) and then calls `c10_npu::npuSynchronizeDevice()` BEFORE the raw launch (`:101`) — exactly this entry's recommended safe form (explicit device sync between the dispatcher D2D cast and the launch; also PB-115's pre-launch discipline, cited in the file header comments). Clean: pass_a 53/53 + pass_b 220/220 T1, det 53/53 bit-identical ×3. Together with the 19th op this brackets the surface: same cast flavor, presence-vs-absence of the between-cast-and-launch sync is the only manipulated variable, and the verdict tracks the mitigation (deterministic clean with it; the unsynchronized flavor passed only on 32B-aligned-by-construction shapes).
 
@@ -106,7 +106,98 @@ aliases: ["PB-108"]
 
 ## 适用场景
 
-- **工程形态**：dav-m200 `Duplicate<uint8_t>` 被拒（dtype 白名单）。
-- **验证过的平台**：310p（以正文验证信号为准）。
+- **工程形态**：dav-m200 `Duplicate<uint8_t>` 被拒（dtype 白名单）；310B/dav-m300 `Duplicate<bfloat16_t>` 能编过但运行期 trap，须按位型重解释为 int16。
+- **验证过的平台**：310p、310b（以正文验证信号为准）。
 - **适用粒度**：`operator_family`——与该卡所述 API/机制/缺陷族相同的场景。
 - **不适用/未验证场景**：未在正文验证信号中列出的平台、dtype、shape 与该 API 变体；跨平台迁移须重新验证。
+
+## 310B (dav-m300) 补充实证 — Duplicate 不支持 bf16 → int16 重解释
+
+### 现象
+
+写"自研清零 kernel"时需要在 UB 里生成一段零再 `DataCopy` 到 GM。很自然会写 `Duplicate(z, (bfloat16_t)0, count)`（`z` 是 `LocalTensor<bfloat16_t>`）。查 `dav_m300` 的 Duplicate 实现头可以发现这条路不可用：
+
+```
+kernel_operator_vec_duplicate_impl.h:21
+template <typename T> constexpr __aicore__ inline void CheckDuplicateSupportedType()
+    static_assert(std::is_same<T, half>::value || std::is_same<T, int16_t>::value || std::is_same<T, uint16_t>::value ||
+                  ...,
+        "Duplicate instr only support half/int16_t/uint16_t/int32_t/uint32_t/float type on current device");
+
+kernel_operator_vec_duplicate_impl.h:271
+template <typename T>
+__aicore__ inline void DuplicateImpl(__ubuf__ T* dstLocal, const T& scalarValue, const int32_t& count)
+{
+    ASCENDC_ASSERT(false, { KERNEL_LOG(KERNEL_ERROR, "current data type is not supported on current device!"); });
+}
+```
+
+即 bf16 既不在 mask 版本的 `static_assert` 支持集里，count 版本的通用模板又是运行时 `ASCENDC_ASSERT(false)`——能编过，但跑到就是 trap。
+
+### 适用场景
+
+- 工程形态：任何 AscendC MemBase kernel 需要在 UB 里批量填常量，dtype 为 bf16（bf16 的隐式表达是 `bfloat16_t`）。
+- 平台：310B（Ascend310B1，dav-m300 / DAV_3002），CANN 8.5.1。
+- 粒度：单条 API 的 dtype 约束；适用于清零、padding、初始化 accumulator 等场景（本例只填 0）。
+- 路线优先级：`recommended_fastpath` = 按数值位型等价重解释为受支持 dtype 后调用（零 → `int16_t 0`）；`safety_fallback` = 先在 fp32/int32 上算好再 `Cast`；`banned` = 直接 `Duplicate<bfloat16_t>`（运行时 trap）。
+- 不适用：要填的不是位型等价常量（例如非零 bf16 值且需要按 bf16 舍入），此时应换算成对应的 int16 位型或走 `Cast`。
+
+### 根因
+
+`dav_m300` 的向量 Duplicate 指令只覆盖 16/32-bit 的 half/int/int32/uint32/float，bf16 不在其类型表中，count 版本对未特化类型直接落到 `ASCENDC_ASSERT(false)`，所以 bf16 缓冲不能直接 Duplicate，必须按位型重解释成受支持 dtype。
+
+推导：要把 bf16 清零，语义上只需要写入 16-bit 全 0（+0.0 的 bf16 位型就是 0x0000）。`LocalTensor<bfloat16_t>::ReinterpretCast<int16_t>()` 得到同地址、同元素宽度的 int16 视图，`Duplicate(视, (int16_t)0, count)` 就落到被特化的 int16 实现，位型与 bf16 零完全一致。
+
+### 解决配方
+
+修复前（在 bf16 张量上直接 Dup）：
+
+```cpp
+LocalTensor<bfloat16_t> z = b.Get<bfloat16_t>();
+Duplicate(z, static_cast<bfloat16_t>(0), static_cast<int32_t>(chunk));   // 运行时 trap
+```
+
+修复后（同地址 int16 视图）：
+
+```cpp
+LocalTensor<bfloat16_t> z = b.Get<bfloat16_t>();
+Duplicate(z.ReinterpretCast<int16_t>(), static_cast<int16_t>(0),
+          static_cast<int32_t>(chunk));
+SetFlag<HardEvent::V_MTE3>(0);
+WaitFlag<HardEvent::V_MTE3>(0);
+for (uint64_t off = start; off < end; off += chunk) {
+    DataCopy(g[off], z, cur);
+}
+```
+
+### 设计决策
+
+- 只对本例需要的"写 0"做 int16 重解释，不引入通用 bf16 Duplicate 包装（避免把位型假设扩散到非零常量）。
+- 写完立即可复用同一块 UB：`V_MTE3` 一次性同步后再循环 `DataCopy`，每个 chunk 不再重复同步。
+- 片段用 `b.Get<bfloat16_t>()` 的 TBuf/静态 Tensor 范式，事件 id 由开发者自管（本片段用 0）；[SetFlag/WaitFlag 卡](../../apis/simd_api/basic_api/sync_control/intra_core_sync/set_flag_wait_flag_isasi.md) 的 `AllocEventID/FetchEventID` 约束只针对 TPipe-TQue 范式，本片段写死 `SetFlag/WaitFlag<HardEvent::V_MTE3>(0)` 不违反该约束，两种范式的 id 管理不可混用。
+- 若换 dtype/换常数值，必须重新确认位型等价，而不是机械套 `ReinterpretCast`。
+
+### 系统信息
+
+- 平台 310B / Ascend310B1 / dav-m300，CANN 8.5.1（`tikcpp/tikcfw/impl/dav_m300/kernel_operator_vec_duplicate_impl.h`）。
+- 构建：`ascendc_library` + `cmake --build -j4`，`SOC_VERSION=Ascend310B1`。
+
+### 验证信号
+
+- 清零 kernel 跑完后对整块输出做 all-zero 校验为 True（`clear_kernel_check_zero`）。来源平台：310b；证据等级：tool_observed
+- 同一 kernel 的连续 `DataCopy` 写零后，算子精度回归 75/75 PASS，未出现零区污染（未映射行计数与 golden 一致）。来源平台：310b；证据等级：tool_observed
+
+### 失效边界
+
+- 未决项：**验证非零 bf16 常量走 int16 位型重解释的等价性**（本卡只覆盖 0）。
+- 如果 CANN 版本升级后 Duplicate 支持 bf16，本重解释仍成立但不再是必需，应按头文件为准。
+- 该结论只对 dav_m300（310B）验证；其它 dav 代际的支持集不同。
+- `Duplicate` 的 count 版本与 mask 版本支持集判定路径不同（前者运行时 assert，后者编译期 static_assert），排查时要分别确认。
+
+### 坏实践
+
+- 直接按"类型看起来是 16-bit 就应该支持"写 `Duplicate<bfloat16_t>`；这类"能编过、跑到 trap"的 API 约束应先 grep 实现头的 `static_assert`/`ASCENDC_ASSERT` 再动手。
+
+### 误诊
+
+- 起初以为会编译期报错，实际是 count 版本落到通用模板的运行时 assert；若只看编译结果会误判"bf16 可用"。

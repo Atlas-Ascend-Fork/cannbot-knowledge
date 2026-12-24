@@ -452,7 +452,7 @@
 - [torch_npu `.contiguous()` / `.copy_()` of a transpose-to-INNERMOST permute HANGS (wedges) the device — a permute that keeps the last dim is fine](pb_46_torch_npu_contiguous_copy_of_a_transpose_to_innerm.md)：<!-- applies_to_backend: all -->
 - [分块循环MTE2重载共享UB须V→MTE2边界栅栏](pb_47_chunk_loop_ub_write_after_read_hazard_a_per_tile_b.md)：多块循环每轮 MTE2 重载同一 UB staging、块内 V 消费时，迭代边界必须带 V→MTE2 栅栏，否则下一块重载抢在 V 读完前覆写；950「末块外全错」与 310P 非确定漂移两种表型同根。
 - [SIMT GM-scratch written then read ACROSS grid-stride iterations is not coherent even with `asc_threadfence` — prefer all-UB recompute-from-boundary over GM staging for cross-iteration carries](pb_48_simt_gm_scratch_written_then_read_across_grid_stri.md)：<!-- applies_to_backend: all -->
-- [chunk-loop CROSS-ROW UB write-after-read hazard — a SHARED per-tile buffer written by V in one grid-stride ROW and reloaded via MTE2 at the top of the NEXT row needs a `V→MTE2` fence at the ROW boundary (AscendC auto-syncs only MTE2→V)](pb_49_chunk_loop_cross_row_ub_write_after_read_hazard_a.md)：<!-- applies_to_backend: all -->
+- [chunk-loop CROSS-ROW UB write-after-read hazard — 手工复用裸 TBuf/静态 UB 缓冲路径下，grid-stride ROW 复用共享 per-tile 缓冲需在 ROW 边界加 `V→MTE2` 栅栏（AscendC 仅自动定序 MTE2→V）](pb_49_chunk_loop_cross_row_ub_write_after_read_hazard_a.md)：手工复用裸 TBuf/静态 UB 缓冲路径下，chunk-loop 的 grid-stride ROW 复用共享 per-tile 缓冲时，需在 ROW 边界加 V→MTE2 栅栏（AscendC 仅自动定序 MTE2→V）；TQue 队列复用同步是另一条路径。
 - [bf16 Scalar Cast Failure](pb_4_bf16_scalar_cast_failure.md)：bf16 Scalar Cast Failure
 - [Ascend950PR int8 `Cast` silently drops tail elements when count not multiple of 32 (VEC 32B width)](pb_50_ascend950pr_int8_cast_silently_drops_tail_elements.md)：applies_to: soc=Ascend950PR; cann=9.0.0; bisheng=n/a; op_class=quantization; dtype=int8
 - [msprof / torch_npu.profiler ANALYZE stage fails `Operation not permitted` (EPERM) in the `.171` npu_dev3 container despite Privileged=true → use NPU `aclrtEvent` elapsed_time device-time as the fallback](pb_51_msprof_torch_npu_profiler_analyze_stage_fails_oper.md)：applies_to: soc=Ascend950PR; cann=9.0.0; bisheng=n/a; op_class=all
@@ -942,7 +942,7 @@
 - [dav-m200 不支持 DataCopyPad/ExtParams](pb_105_datacopypad_datacopyextparams_are_not_supported.md)：dav-m200 双向不支持 `DataCopyPad`/`DataCopyExtParams`（SDK 头级 NOT_SUPPORT）——310P 搬运对齐问题的根。
 - [torch_npu dispatcher ops and a raw ACLRT_LAUNCH_KERNEL are NOT stream-ordered against each other](pb_106_torch_npu_dispatcher_ops_and_a_raw_aclrt_launch.md)：torch_npu dispatcher op 与裸 ACLRT_LAUNCH_KERNEL 不做流序——raw launch 前的 host 暂存（pad/narrow/copy_）会与其竞争，间歇产出全零；正确的解法是 kernel 内处理或显式同步
 - [fixpipe L0C(fp32)→UB(fp16) on dav-m200 SATURATES at ±65504, never inf](pb_107_fixpipe_l0c_fp32_ub_fp16_on_dav_m200_saturates_a.md)：dav-m200 上 fixpipe L0C(fp32)→UB(fp16) 在 ±65504 处饱和而非 inf——与 CPU .half() 的 inf 行为不同，比对时注意
-- [Duplicate<uint8_t> is REJECTED on dav-m200 (SDK dtype whitelist: half/int16/uint16/int32/uint32/float only)](pb_108_duplicate_uint8_t_is_rejected_on_dav_m200_sdk_dt.md)：dav-m200 `Duplicate<uint8_t>` 被拒（dtype 白名单）；u8 buffer 清零要走 int16 视图。
+- [Duplicate<uint8_t> is REJECTED on dav-m200 (SDK dtype whitelist: half/int16/uint16/int32/uint32/float only)](pb_108_duplicate_uint8_t_is_rejected_on_dav_m200_sdk_dt.md)：dav-m200 `Duplicate<uint8_t>` 被拒（dtype 白名单），u8 清零走 int16 视图；310B/dav-m300/CANN 8.5.1 上 `Duplicate<bfloat16_t>` 能编过但运行时 trap，bf16 清零须按位型重解释为 int16。
 - [CANN ARPESmall (apply_rotary_pos_emb_small.h) silently ignores rotary_mode — always half-mode rotation.](pb_110_cann_arpesmall_apply_rotary_pos_emb_small_h_sile.md)：CANN ARPESmall（apply_rotary_pos_emb_small.h）静默忽略 rotary_mode，永远做半量旋转——无 mode 分发
 - [310P Shift不支持：2^k用Muls替代](pb_113_shiftleft_shiftright_are_not_supported_on_dav_m2.md)：dav-m200 的 ShiftLeft/ShiftRight 静默 NOT_SUPPORT：编译通过但运行无操作；2^k 用 Muls(1<<s) 替代，右移无精确乘法替代。
 - [Ascend310P torch_npu F.gelu / aclnnGelu IGNORES the approximate flag — vendor 'none' is BITWISE the tanh appro](pb_114_ascend310p_torch_npu_f_gelu_aclnngelu_ignores_th.md)：Ascend310P torch_npu 的 F.gelu/aclnnGelu 忽略 approximate 参数：vendor 的 'none' 与 tanh 近似逐位相同——拿它当 erf 基准是错的
@@ -998,3 +998,10 @@
 
 - [MatmulApiTiling 选 baseK=128，压 K 到 64](matmul_tiling_selects_basek_128_e4_cap_k_64.md)：310P 上 MatmulApiTiling 对深 K 配置实测选 baseK=128（E4 要求≠128），须在 tiling 生成处无条件打印取证；规避路线是把送进 tiling 的 K 压到 64，代价是 fire 数大幅上升。
 - [raw-launch 新增 op 的四处接线](raw_launch_new_op_four_point_wiring.md)：torch-extension raw-launch 工程新增一个 kernel 要同时改 kernel 入口、ops.h 声明、host 的 EXEC_KERNEL_CMD 启动器与 register 的 m.def/m.impl，四者缺一不可且不动既有 schema。
+
+- [ShiftLeft/ShiftRight 移位量必须与张量同型](ascendc_shift_scalar_must_match_tensor_uint32.md)：LocalTensor<uint32_t> 上调 ShiftLeft/ShiftRight 时字面量移位量是 int，模板推导 unsigned int vs int 冲突报 no matching function，需 static_cast<uint32_t>。
+- [bf16 ConcatD（310B）报 E40021/500002，改用切片拼接](bf16_concatd_e40021_500002_rewrite.md)：310B（dav-m300 / CANN 8.5.1）TBE 编译器拒绝 bf16 ConcatD（E40021/500002），参考链含 bf16 torch.cat 时需改用 empty_like 加 narrow 切片赋值
+- [DataCopy 元素类型不匹配 → ReinterpretCast](datacopy_element_type_mismatch_reinterpretcast_view.md)：DataCopy 重载要求源与目的元素类型一致；把 fp32 GlobalTensor 搬进按 T 定型的队列 buffer 会编不过，需先 ReinterpretCast 为 float LocalTensor 视图
+- [event_t 不能由 FetchEventID 初始化](fetch_event_id_returns_teventid_not_event_t.md)：dav-m300 上 FetchEventID 返回 TEventID（signed char），直接用 event_t 声明会编译失败。
+- [1-D DataCopy 需 GlobalTensor 包装裸指针](one_d_datacopy_requires_globaltensor_not_gm_pointer.md)：CANN 8.5.1 asc 头文件里 1-D DataCopy 只接受 GlobalTensor<T>，直接传 reinterpret_cast<__gm__ T*> 会报 no matching function，需 SetGlobalBuffer 包装。
+- [3002 Sin/Cos 被 arch 守卫排除，改用 vendor 同源多项式](sincos_arch_guard_excludes_3002_vendor_polynomial.md)：AscendC Sin/Cos 的 lib/math 头把 __NPU_ARCH__ 白名单限定为不含 3002，dav_m300 无 vec sin/cos 实现；在 310B 上用基础 MemBase 向量 API 逐字搬运 CANN 8.5.1 vendor 同源有理逼近实现 sin/cos。
