@@ -49,7 +49,7 @@ Gather 搬运、合轴、barrier 和 reshape 的具体调整及75%来源观测�
 
 - [README.md](../../../../../cann-recipes-raw/cann-recipes-infer/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/README.md)（primary）
 - [deepseek_v3.2_exp_pypto_operator_guide.md](../../../../../cann-recipes-raw/cann-recipes-infer/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/docs/models/deepseek_v3_2_exp/deepseek_v3.2_exp_pypto_operator_guide.md)（supporting）
-- [deepseek_indexer_attention.md](../../../../../cann-recipes-raw/cann-recipes-infer/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/ops/pypto/docs/deepseek_indexer_attention.md)（constraint）
+- [deepseek_indexer_attention.md](https://gitcode.com/cann/cann-recipes-infer/blob/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/ops/pypto/docs/deepseek_indexer_attention.md)（constraint）
 
 ## Links
 
