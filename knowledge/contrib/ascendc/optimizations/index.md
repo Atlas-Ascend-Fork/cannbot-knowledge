@@ -10,3 +10,4 @@
 - [moe fused small batch](moe_fused_small_batch/index.md)：共 1 张知识卡（A 的有效搬运行高 ~191 行的反解模型已【撤回】；仍成立的是实测 aic_mte1 显著超出 A+B 的朴素字节预测，且缺口随 m 增大）。
 
 - [小批量 decode 固定开销削减](small_batch_decode_fixed_overhead/index.md)：小批量 decode 形态下 Cube+Vector 混合 kernel 缩减 launch 规模、单轮 K 驻留 L1 的实测经验，1 张知识卡（mhc_pre_sinkhorn，Ascend 910B3，两个 decode 样例时延 -33.5%、-36.6%）。
+- [SIMT 写穿 → AIV MTE 大块写重写](simt_write_to_mte/index.md)：写出段由 SIMT 逐元素 asc_stwt 写 GM 主导时，改写为 AIV MTE 大块写（片上转置 + chunk 级三级软件流水 + DataCopyPad），950 上同核数 A/B：写带宽约 1.7–2×、写出段 solo 约 −25%、端到端约 −17%。
