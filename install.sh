@@ -32,6 +32,9 @@ ALL_INSTALLABLE_SKILLS=(
   runtime-api-knowledge-query
   ops-knowledge-vv-ingest
   ops-knowledge-cv-ingest
+  query-ascendc-capi
+  # The former name is recognized only for cleanup of managed project links.
+  ascendc-devkit-search
 )
 managed_skill_removal_paths=()
 managed_skill_removal_targets=()
@@ -42,12 +45,15 @@ cannbot-knowledge project installer
 
 Usage:
   bash install.sh <codex|claude|opencode|trae|cursor|copilot> \
-    <project-path> [consumer|contributor] [options]
+    <project-path> [consumer|contributor|devkit] [options]
 
 Installation modes:
   consumer       Install knowledge-query and both API query skills (default).
   contributor    Install the three base skills, both API query skills and both operator ingest skills.
                  The repository-internal trace ingest skill is not installed.
+  devkit         Install only query-ascendc-capi for 950 Ascend C API search.
+                 Components are prepared on first use; knowledge resources and
+                 the knowledge-card index are not prepared by this mode.
 
 Options:
   --knowledge-root <path>
@@ -59,8 +65,8 @@ Options:
   --repository-ref <branch>
                   Override the branch used for a managed clone (default: master).
   --platform <platform>
-                  Set the default platform used by knowledge-query when a search
-                  omits --platform. Explicit search arguments still take precedence.
+                  Set the project's default target platform. Explicit search
+                  arguments still take precedence.
   --skip-repository-update
                   Reuse an existing --knowledge-root without fetching it. The
                   path must already be a valid knowledge repository.
@@ -76,12 +82,14 @@ Options:
                   repository MCP server (stdio via uv) and print equivalent
                   Claude Desktop, Cursor and remote HTTP configuration
                   snippets. Defaults to false; cannot be combined with
-                  --prompt-action.
+                  --prompt-action or devkit mode (MCP serves knowledge cards).
   --help          Show this help message.
 
 Standalone execution clones the repository or fast-forwards an existing managed
 clone before restoring resources. The installer then creates canonical links under
 .agents/skills; agent-specific directories contain adapter links to those entries.
+Only consumer/contributor restore knowledge resources and prepare the card index;
+devkit defers component preparation to its first Skill invocation.
 The knowledge root is written to .cannbot/knowledge.env; no shell startup file is
 changed. Missing Python runtime packages are installed from requirements.txt with
 the selected interpreter's pip; other configuration is not changed.
@@ -141,8 +149,23 @@ print(Path(sys.argv[1]).expanduser().resolve(strict=False))
 PY
 }
 
+skill_source_path() {
+  local root="$1"
+  local skill="$2"
+  case "$skill" in
+    query-ascendc-capi) printf '%s/.agents/skills/query/%s\n' "$root" "$skill" ;;
+    *) printf '%s/.agents/skills/%s\n' "$root" "$skill" ;;
+  esac
+}
+
 is_knowledge_root() {
   local root="$1"
+  if [[ "$profile" == "devkit" && \
+        -f "$root/governance/schemas/registries.yaml" && \
+        -f "$root/governance/schemas/component_search.yaml" && \
+        -f "$root/.agents/skills/query/query-ascendc-capi/SKILL.md" ]]; then
+    return 0
+  fi
   [[ -d "$root/knowledge" && \
      -f "$root/governance/schemas/registries.yaml" && \
      -f "$root/.agents/skills/knowledge-query/scripts/knowledge_index.py" ]]
@@ -348,7 +371,7 @@ plan_unselected_managed_skills() {
   managed_skill_removal_targets=()
   for skill in "${ALL_INSTALLABLE_SKILLS[@]}"; do
     skill_is_selected "$skill" && continue
-    source_path="$KNOWLEDGE_ROOT/.agents/skills/$skill"
+    source_path="$(skill_source_path "$KNOWLEDGE_ROOT" "$skill")"
     canonical_path_value="$canonical_root/$skill"
     # An adapter is managed only when its canonical link belongs to this
     # knowledge checkout. User directories and links to other sources are left
@@ -736,7 +759,7 @@ installed_profile() {
         value="${value%\"}"
         value="${value#\'}"
         value="${value%\'}"
-        if [[ "$value" == "consumer" || "$value" == "contributor" ]]; then
+        if [[ "$value" == "consumer" || "$value" == "contributor" || "$value" == "devkit" ]]; then
           printf '%s\n' "$value"
           return 0
         fi
@@ -746,14 +769,41 @@ installed_profile() {
   if [[ -f "$canonical_root/knowledge-ingest/SKILL.md" && \
         -f "$canonical_root/knowledge-lint/SKILL.md" ]]; then
     printf '%s\n' "contributor"
+  elif [[ -f "$canonical_root/query-ascendc-capi/SKILL.md" && \
+          ! -f "$canonical_root/knowledge-query/SKILL.md" ]]; then
+    printf '%s\n' "devkit"
   else
     printf '%s\n' "consumer"
   fi
 }
 
+generate_devkit_prompt() {
+  cat <<'EOF'
+## cannbot-knowledge 使用入口
+
+本项目已安装 Ascend C DevKit 组件检索入口。`query-ascendc-capi` 仅支持 950；950 Ascend C
+API 的契约、选型、头文件和示例问题使用 `.agents/skills/query-ascendc-capi/SKILL.md`。
+组件首次调用时由该 Skill 按需准备，安装过程不获取组件归档、知识来源或知识卡索引。
+
+先确认任务目标平台。`.cannbot/knowledge.env` 中已有或安装时显式配置的平台仍是项目缺省值，
+没有配置时不能猜测为 950；任务目标与项目缺省值不一致时显式指定实际平台。
+A2/A3 不调用 DevKit Skill，也不能改传 950 绕过平台范围。
+此类问题报告超出本 Skill 范围；原知识卡检索由独立 Skill 承担，组件入口不检测、安装或自动调用它。
+
+遵循本 Skill 的平台、准备、检索和证据核验规则，并按最终消费者交付结果。组件结果不等同于
+知识卡覆盖或其审计凭据，不用 DevKit 替代其他平台或其他技术的知识检索。
+组件准备只限该 Skill 声明的缓存范围；工程实验、编译、SDK 或全局环境修改须属于用户授权。
+用户明确要求不使用本入口时遵从该要求。
+EOF
+}
+
 generate_prompt() {
   local profile="$1"
   local knowledge_root="$2"
+  if [[ "$profile" == "devkit" ]]; then
+    generate_devkit_prompt
+    return
+  fi
   cat <<'EOF'
 ## cannbot-knowledge 使用入口
 
@@ -977,7 +1027,7 @@ skip_repository_update="false"
 if [[ -n "$knowledge_root_input" ]]; then
   knowledge_root_explicit="true"
 fi
-if [[ "${1:-}" == "consumer" || "${1:-}" == "contributor" ]]; then
+if [[ "${1:-}" == "consumer" || "${1:-}" == "contributor" || "${1:-}" == "devkit" ]]; then
   profile="$1"
   profile_explicit="true"
   shift
@@ -1155,16 +1205,24 @@ fi
 case "$profile" in
   consumer) skills=(knowledge-query ascendc-api-knowledge-query runtime-api-knowledge-query) ;;
   contributor) skills=(knowledge-ingest knowledge-query knowledge-lint ascendc-api-knowledge-query runtime-api-knowledge-query ops-knowledge-vv-ingest ops-knowledge-cv-ingest) ;;
+  devkit) skills=(query-ascendc-capi) ;;
   *) fail "unknown installation mode: $profile" ;;
 esac
+if [[ "$profile" == "devkit" && "$with_mcp" == "true" ]]; then
+  fail "devkit mode cannot use --with-mcp: MCP serves knowledge cards only"
+fi
 
 if [[ "$prompt_action" == "uninstall" ]]; then
   manage_prompt uninstall "$prompt_file" "$profile" "$prompt_kind" || fail "prompt uninstall failed"
   exit 0
 fi
 if [[ "$prompt_action" == "reinstall" ]]; then
-  [[ -f "$project_path/.agents/skills/knowledge-query/SKILL.md" ]] || \
-    fail "knowledge-query is not installed at $project_path/.agents/skills/knowledge-query"
+  prompt_required_skill="knowledge-query"
+  if [[ "$profile" == "devkit" ]]; then
+    prompt_required_skill="query-ascendc-capi"
+  fi
+  [[ -f "$canonical_root/$prompt_required_skill/SKILL.md" ]] || \
+    fail "$prompt_required_skill is not installed at $canonical_root/$prompt_required_skill"
   raw_prompt_root="$(read_project_env_key "$knowledge_env" CANNBOT_KNOWLEDGE_ROOT)" || \
     fail "cannot resolve the installed knowledge root from $knowledge_env"
   [[ -n "$raw_prompt_root" ]] || \
@@ -1180,16 +1238,22 @@ fi
 
 resolve_knowledge_root \
   "$knowledge_root_input" "$knowledge_root_explicit" "$skip_repository_update"
+if [[ "$profile" == "devkit" ]]; then
+  [[ -f "$KNOWLEDGE_ROOT/.agents/skills/query/query-ascendc-capi/SKILL.md" ]] || \
+    fail "missing skill source: $KNOWLEDGE_ROOT/.agents/skills/query/query-ascendc-capi/SKILL.md"
+fi
 if [[ "$with_mcp" == "true" ]]; then
   [[ -f "$KNOWLEDGE_ROOT/mcp-server/server.py" ]] || \
     fail "MCP server not found in knowledge root: $KNOWLEDGE_ROOT/mcp-server/server.py"
 fi
 check_runtime
 preflight_destination "$knowledge_env"
-[[ -d "$KNOWLEDGE_ROOT/knowledge" ]] || fail "invalid knowledge root: $KNOWLEDGE_ROOT"
-[[ -f "$KNOWLEDGE_ROOT/governance/schemas/registries.yaml" ]] || \
-  fail "invalid knowledge root: $KNOWLEDGE_ROOT"
-[[ -f "$INDEX_TOOL" ]] || fail "missing index tool: $INDEX_TOOL"
+if [[ "$profile" != "devkit" ]]; then
+  [[ -d "$KNOWLEDGE_ROOT/knowledge" ]] || fail "invalid knowledge root: $KNOWLEDGE_ROOT"
+  [[ -f "$KNOWLEDGE_ROOT/governance/schemas/registries.yaml" ]] || \
+    fail "invalid knowledge root: $KNOWLEDGE_ROOT"
+  [[ -f "$INDEX_TOOL" ]] || fail "missing index tool: $INDEX_TOOL"
+fi
 if [[ -n "$knowledge_platform_input" ]] && ! "$PYTHON_BIN" - \
     "$KNOWLEDGE_ROOT/governance/schemas/registries.yaml" "$knowledge_platform_input" <<'PY'
 import sys
@@ -1224,7 +1288,7 @@ for prompt_index in "${!managed_prompt_files[@]}"; do
   fi
 done
 for skill in "${skills[@]}"; do
-  source_path="$KNOWLEDGE_ROOT/.agents/skills/$skill"
+  source_path="$(skill_source_path "$KNOWLEDGE_ROOT" "$skill")"
   canonical_path="$canonical_root/$skill"
   preflight_link "$source_path" "$canonical_path"
   if [[ -n "$adapter_root" ]]; then
@@ -1234,10 +1298,12 @@ done
 plan_unselected_managed_skills
 preflight_managed_skill_removals
 
-if [[ "$skip_resources" != "true" ]]; then
-  CANNBOT_PYTHON="$PYTHON_BIN" bash "$KNOWLEDGE_ROOT/get_resources.sh"
+if [[ "$profile" != "devkit" ]]; then
+  if [[ "$skip_resources" != "true" ]]; then
+    CANNBOT_PYTHON="$PYTHON_BIN" bash "$KNOWLEDGE_ROOT/get_resources.sh"
+  fi
+  prepare_search_index
 fi
-prepare_search_index
 
 # Format every assignment before adding or removing project Skill links.
 root_replacement="export CANNBOT_KNOWLEDGE_ROOT=$(quote_shell_word "$KNOWLEDGE_ROOT")" || \
@@ -1252,7 +1318,7 @@ fi
 preflight_managed_skill_removals
 remove_unselected_managed_skills
 for skill in "${skills[@]}"; do
-  source_path="$KNOWLEDGE_ROOT/.agents/skills/$skill"
+  source_path="$(skill_source_path "$KNOWLEDGE_ROOT" "$skill")"
   canonical_path="$canonical_root/$skill"
   install_link "$source_path" "$canonical_path"
   if [[ -n "$adapter_root" ]]; then

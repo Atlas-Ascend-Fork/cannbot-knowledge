@@ -8,16 +8,21 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------------------------------------
 
-# 组件机器检索注册表：knowledge-query 只消费注册为 active 的组件；机器 skill 由组件
+# 独立组件机器检索注册表：只消费注册为 active 的组件；机器 skill 由组件
 # 在官方 raw 归档中发布，本仓的通用 provisioner 负责下载、校验、解压和建索引。
 schema: component-search/1
 archive:
-  url: https://ascend.devcloud.huaweicloud.com/artifactory/cann-run-mirror/cann-docs/master/latest/
+  url: https://ascend.devcloud.huaweicloud.com/artifactory/cann-run-mirror/cann-docs/master/
+  selection: newest_date
   checksums: checksums.txt
   download_cache: artifacts/component-search/downloads
 components:
   ascendc-devkit:
     status: active
+    mcp:
+      tool: component_mcp_tools/ascendc-devkit.yaml
+      entrypoint: .agents/skills/query/query-ascendc-capi/scripts/component_search.py
+    supported_platforms: ["950"]
     label: devkit
     machine_name: asc-search
     cache_dir: artifacts/ascendc-devkit
@@ -126,6 +131,19 @@ components:
         - "{cann_version}"
         - "--repository"
         - "{repository}"
+      # Gap records belong to the prepared index, but have no per-document
+      # version metadata. Keep the target index/platform without --version.
+      gap_command:
+        - "{python}"
+        - "{search_script}"
+        - "--root"
+        - "{data_root}"
+        - "--index-dir"
+        - "{index_dir}"
+        - "--platform"
+        - "{platform}"
+        - "--repository"
+        - "{repository}"
       env:
         ASC_SEARCH_NO_LLM: "0"
     coverage:
@@ -133,6 +151,17 @@ components:
       pending_no_okf: [meta, pending_no_okf]
       product_markers: [views, by_product]
       require_products: true
+      validation_command:
+        - "{python}"
+        - "{skill_dir}/scripts/target_coverage.py"
+        - "--data-root"
+        - "{data_root}"
+        - "--machine-dir"
+        - "{machine_dir}"
+        - "--index-dir"
+        - "{index_dir}"
+        - "--product"
+        - "950"
       messages:
         empty: "official archive has no usable C API knowledge heads"
         pending: "official archive documents lack usable knowledge heads ({pending_no_okf} pending)"

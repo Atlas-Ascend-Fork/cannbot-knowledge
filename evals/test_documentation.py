@@ -417,6 +417,7 @@ class DocumentationContractTests(unittest.TestCase):
             ".cannbot/knowledge.env",
             "knowledge-query",
             "ascendc-api-knowledge-query",
+            "query-ascendc-capi",
             "knowledge/common/platforms/concepts/ascend_910_95.md",
         ):
             self.assertIn(required, guide)
@@ -646,8 +647,9 @@ class DocumentationContractTests(unittest.TestCase):
 
     def test_each_skill_links_its_references(self) -> None:
         failures: list[str] = []
-        for skill in sorted((self.root / ".agents/skills").iterdir()):
-            if not skill.is_dir() or skill.name in VENDORED_SKILLS:
+        for skill_file in sorted((self.root / ".agents/skills").rglob("SKILL.md")):
+            skill = skill_file.parent
+            if skill.name in VENDORED_SKILLS:
                 continue
             skill_text = (skill / "SKILL.md").read_text(encoding="utf-8")
             references = skill / "references"
@@ -661,8 +663,9 @@ class DocumentationContractTests(unittest.TestCase):
 
     def test_skill_frontmatter_contract(self) -> None:
         failures: list[str] = []
-        for skill in sorted((self.root / ".agents/skills").iterdir()):
-            if not skill.is_dir() or skill.name in VENDORED_SKILLS:
+        for skill_file in sorted((self.root / ".agents/skills").rglob("SKILL.md")):
+            skill = skill_file.parent
+            if skill.name in VENDORED_SKILLS:
                 continue
             text = (skill / "SKILL.md").read_text(encoding="utf-8")
             parts = text.split("---", 2)
@@ -705,6 +708,7 @@ class DocumentationContractTests(unittest.TestCase):
             "knowledge-lint",
             "knowledge-issue-handler",
             "ascendc-api-knowledge-query",
+            "query-ascendc-capi",
             "runtime-api-knowledge-query",
             "ops-knowledge-trace-ingest",
             "model-knowledge-trace-ingest",
@@ -713,7 +717,7 @@ class DocumentationContractTests(unittest.TestCase):
             "gitcode-issue-handler",
             "gitcode-toolkit",
         }
-        actual = {path.name for path in (self.root / ".agents/skills").iterdir() if path.is_dir()}
+        actual = {path.parent.name for path in (self.root / ".agents/skills").rglob("SKILL.md")}
         self.assertEqual(expected, actual)
         for relative in (
             "README.md",
@@ -727,6 +731,7 @@ class DocumentationContractTests(unittest.TestCase):
             self.assertIn("ops-knowledge-trace-ingest", text, relative)
             self.assertIn("model-knowledge-trace-ingest", text, relative)
             self.assertIn("ascendc-api-knowledge-query", text, relative)
+            self.assertIn("query-ascendc-capi", text, relative)
         skills_spec = (self.root / "governance/specs/skills.md").read_text(encoding="utf-8")
         self.assertIn("仓内 trace producer", skills_spec)
         for relative in ("README.md", "governance/specs/skills.md"):
@@ -888,7 +893,7 @@ class DocumentationContractTests(unittest.TestCase):
     def test_skill_sources_do_not_contain_agent_vendor_metadata(self) -> None:
         vendor_metadata = sorted(
             path.relative_to(self.root).as_posix()
-            for path in (self.root / ".agents/skills").glob("*/agents/*")
+            for path in (self.root / ".agents/skills").rglob("agents/*")
             if path.is_file()
         )
         self.assertEqual([], vendor_metadata)
@@ -1264,10 +1269,6 @@ class DocumentationContractTests(unittest.TestCase):
                         "build_parser",
                     ),
                     (
-                        self.root / ".agents/skills/knowledge-query/scripts/component_search.py",
-                        "build_parser",
-                    ),
-                    (
                         self.root / ".agents/skills/knowledge-query/scripts/knowledge_index.py",
                         "parser",
                     ),
@@ -1281,6 +1282,14 @@ class DocumentationContractTests(unittest.TestCase):
                     ),
                 ),
                 self.root / ".agents/skills/knowledge-query",
+            ),
+            (
+                "devkit",
+                (
+                    (self.root / ".agents/skills/query/query-ascendc-capi/scripts/component_search.py", "build_parser"),
+                    (self.root / ".agents/skills/query/query-ascendc-capi/scripts/target_coverage.py", "build_parser"),
+                ),
+                self.root / ".agents/skills/query/query-ascendc-capi",
             ),
             (
                 "ascendc_api",

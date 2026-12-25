@@ -32,10 +32,11 @@ import tarfile
 import tempfile
 import threading
 import unittest
+import urllib.parse
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = ROOT / ".agents/skills/knowledge-query/scripts"
+SCRIPTS = ROOT / ".agents/skills/query/query-ascendc-capi/scripts"
 ARCHIVE_NAME = "components-fixture.tar.gz"
 OFFLINE_PROXY = {"no_proxy": "127.0.0.1,localhost", "NO_PROXY": "127.0.0.1,localhost"}
 
@@ -270,12 +271,12 @@ components:
 """
 
 
-def lock_worker(cache, connection):
+def lock_worker(cache, connection, shared=False):
     """Run the real platform lock in a separate, spawned interpreter."""
     try:
         connection.send("waiting")
         try:
-            with component_search.preparation_lock(Path(cache)):
+            with component_search.preparation_lock(Path(cache), shared=shared):
                 connection.send("acquired")
                 if connection.recv() == "raise":
                     raise RuntimeError("body failed")
@@ -292,9 +293,9 @@ class PreparationLockTests(unittest.TestCase):
         self.cache = Path(temporary.name) / "cache"
         self.context = multiprocessing.get_context("spawn")
 
-    def worker(self, cache):
+    def worker(self, cache, shared=False):
         parent, child = self.context.Pipe()
-        process = self.context.Process(target=lock_worker, args=(str(cache), child))
+        process = self.context.Process(target=lock_worker, args=(str(cache), child, shared))
         process.start()
         child.close()
 
@@ -337,6 +338,20 @@ class PreparationLockTests(unittest.TestCase):
         self.receive(second, "acquired")
         self.finish(other, second)
         self.finish(owner, first)
+
+    @unittest.skipUnless(os.name == "posix", "shared cache reads use POSIX flock")
+    def test_readers_share_the_cache_but_block_preparation(self):
+        owner, first = self.worker(self.cache, shared=True)
+        self.receive(first, "acquired")
+        reader, second = self.worker(self.cache, shared=True)
+        self.receive(second, "acquired")
+        writer, third = self.worker(self.cache)
+        self.assertFalse(third.poll(0.2))
+        self.finish(owner, first)
+        self.assertFalse(third.poll(0.2), "preparation ignored a remaining active reader")
+        self.finish(reader, second)
+        self.receive(third, "acquired")
+        self.finish(writer, third)
 
     def test_exception_releases_the_lock(self):
         owner, first = self.worker(self.cache)
@@ -468,6 +483,127 @@ class ComponentSearchCase(unittest.TestCase):
     def archive_requests(self):
         return [path for path in self.server.requests if path.endswith(".tar.gz")]
 
+    def date_catalog(self, dates=("20261130", "20261215")):
+        for date in dates:
+            shutil.copytree(self.publish, self.publish.parent / date)
+        url = self.server.url.removesuffix("latest/")
+        data = component_search.yaml.safe_load(self.registry.read_text(encoding="utf-8"))
+        data["archive"].update(url=url, selection="newest_date")
+        self.registry.write_text(component_search.yaml.safe_dump(data), encoding="utf-8")
+        return url
+
+    def request_paths(self):
+        return [urllib.parse.urlsplit(path).path for path in self.server.requests]
+
+    def test_date_catalog_selects_newest_valid_child_without_using_latest(self):
+        url = self.date_catalog()
+        (self.publish.parent / "index.html").write_text(
+            '<a href="latest/">latest</a><a href="20261215/">new</a>'
+            '<a href="20261130/">old</a><a href="20260230/">invalid day</a>'
+            '<a href="99999999/">invalid date</a>'
+            '<a href="https://example.invalid/20990101/">external</a>'
+            '<a href="../20990102/">parent</a>'
+            '<a href="20990103/?x=1">query</a>'
+            '<a href="20990104.tar.gz">file</a>', encoding="utf-8",
+        )
+        (self.publish / "checksums.txt").write_text("broken latest\n", encoding="utf-8")
+        result = self.prepare("alpha")
+        self.assertEqual(result["status"], "ready", result)
+        self.assertEqual(result["archive_url"], url + "20261215/")
+        self.assertEqual(result["archive_sha256"], self.digest)
+        self.assertEqual(self.request_paths(), ["/", "/20261215/checksums.txt", f"/20261215/{ARCHIVE_NAME}"])
+
+    def test_date_catalog_without_valid_dates_fails_without_latest_fallback(self):
+        self.date_catalog(dates=())
+        result = self.prepare("alpha")
+        self.assertEqual(result["status"], "error", result)
+        self.assertEqual(result["error_kind"], "integrity")
+        self.assertIn("date", result["error"])
+        self.assertEqual(self.request_paths(), ["/"])
+
+    def test_date_catalog_checksum_mismatch_does_not_use_older_or_latest(self):
+        self.date_catalog()
+        (self.publish.parent / "20261215/checksums.txt").write_text(
+            f"{'0' * 64}  {ARCHIVE_NAME}\n", encoding="utf-8",
+        )
+        result = self.prepare("alpha")
+        self.assertEqual(result["status"], "error", result)
+        self.assertEqual(result["error_kind"], "integrity")
+        self.assertIn("SHA-256", result["error"])
+        self.assertEqual(self.request_paths(), ["/", "/20261215/checksums.txt", f"/20261215/{ARCHIVE_NAME}"])
+        self.assertFalse(list((self.knowledge_root / "artifacts/alpha").glob("sessions/*.json")))
+
+    def test_date_catalog_missing_newest_manifest_does_not_silently_roll_back(self):
+        self.date_catalog()
+        (self.publish.parent / "20261215/checksums.txt").unlink()
+        result = self.prepare("alpha")
+        self.assertEqual(result["status"], "error", result)
+        self.assertEqual(self.request_paths(), ["/", "/20261215/checksums.txt"])
+
+    def test_date_catalog_refresh_and_new_session_reselect_date(self):
+        url = self.date_catalog()
+        first = component_search.prepare(self.knowledge_root, component="alpha", session_id="dates")
+        self.assertEqual(first["status"], "ready", first)
+        count = len(self.server.requests)
+        shutil.copytree(self.publish, self.publish.parent / "20261216")
+        cached = component_search.prepare(self.knowledge_root, component="alpha", session_id="dates")
+        self.assertEqual(cached["archive_url"], url + "20261215/")
+        self.assertEqual(len(self.server.requests), count)
+        refreshed = component_search.prepare(
+            self.knowledge_root, component="alpha", session_id="dates", refresh=True,
+        )
+        self.assertEqual(refreshed["status"], "ready", refreshed)
+        self.assertEqual(refreshed["archive_url"], url + "20261216/")
+        self.assertEqual(self.request_paths()[count:], ["/", "/20261216/checksums.txt"])
+        shutil.copytree(self.publish, self.publish.parent / "20261217")
+        renewed = component_search.prepare(self.knowledge_root, component="alpha", session_id="other")
+        self.assertEqual(renewed["archive_url"], url + "20261217/")
+        self.assertEqual(len(self.archive_requests()), 1)
+
+    def test_date_selection_change_invalidates_same_session_ready(self):
+        url = self.date_catalog()
+        for name in (ARCHIVE_NAME, "checksums.txt"):
+            shutil.copyfile(self.publish / name, self.publish.parent / name)
+        data = component_search.yaml.safe_load(self.registry.read_text(encoding="utf-8"))
+        data["archive"]["selection"] = "direct"
+        self.registry.write_text(component_search.yaml.safe_dump(data), encoding="utf-8")
+        first = component_search.prepare(self.knowledge_root, component="alpha", session_id="policy")
+        self.assertEqual(first["status"], "ready", first)
+        self.assertEqual(first["archive_url"], url)
+        data["archive"]["selection"] = "newest_date"
+        self.registry.write_text(component_search.yaml.safe_dump(data), encoding="utf-8")
+        changed = component_search.prepare(self.knowledge_root, component="alpha", session_id="policy")
+        self.assertEqual(changed["status"], "ready", changed)
+        self.assertEqual(changed["archive_url"], url + "20261215/")
+
+    def test_explicit_archive_and_environment_keep_fixed_snapshot(self):
+        url = self.date_catalog()
+        fixed = url + "20261130/"
+        for source in (fixed, fixed + ARCHIVE_NAME):
+            with self.subTest(source=source):
+                result = component_search.prepare(self.knowledge_root, component="alpha", archive_url=source)
+                self.assertEqual(result["status"], "ready", result)
+                self.assertEqual(result["archive_url"], fixed)
+        data = component_search.yaml.safe_load(self.registry.read_text(encoding="utf-8"))
+        data["components"]["alpha"]["archive_env"] = "CANNBOT_TEST_DATE_ARCHIVE"
+        self.registry.write_text(component_search.yaml.safe_dump(data), encoding="utf-8")
+        with patch.dict(os.environ, {"CANNBOT_TEST_DATE_ARCHIVE": fixed}):
+            result = self.prepare("alpha")
+        self.assertEqual(result["status"], "ready", result)
+        self.assertEqual(result["archive_url"], fixed)
+        self.assertNotIn("/", self.request_paths())
+        self.assertTrue(all(path.startswith("/20261130/") for path in self.request_paths()))
+
+    def test_date_catalog_rejects_oversized_listing(self):
+        self.date_catalog()
+        (self.publish.parent / "index.html").write_text("x" * 1025, encoding="utf-8")
+        with patch.object(component_search, "MAX_DIRECTORY_BYTES", 1024, create=True):
+            result = self.prepare("alpha")
+        self.assertEqual(result["status"], "error", result)
+        self.assertEqual(result["error_kind"], "integrity")
+        self.assertIn("large", result["error"])
+        self.assertEqual(self.request_paths(), ["/"])
+
     def test_extraction_directory_cannot_escape_staging(self):
         entry = component_search.component_entry(self.knowledge_root, "alpha")
         entry["extraction"]["data_dir"] = "../outside"
@@ -502,7 +638,7 @@ class ComponentSearchCase(unittest.TestCase):
                     component_search.load_registry(self.knowledge_root)
                 result = component_search.prepare(self.knowledge_root, component="alpha")
                 self.assertEqual(result["status"], "error")
-                self.assertEqual(result["fallback"], "knowledge-query")
+                self.assertNotIn("fallback", result)
         self.write_registry()
 
     def test_registry_nested_errors_identify_fields_before_network(self):
@@ -524,6 +660,9 @@ class ComponentSearchCase(unittest.TestCase):
             (("components", "alpha", "index", "validation_command"), [], "index.validation_command"),
             (("archive", "checksums"), "other.txt", "archive.checksums"),
             (("archive", "env"), "UNUSED_ARCHIVE_URL", "archive.env"),
+            (("archive", "selection"), "latest", "archive.selection"),
+            (("archive", "selection"), None, "archive.selection"),
+            (("archive", "selection"), [], "archive.selection"),
         ]
         for keys, value, expected in cases:
             with self.subTest(field=expected):
@@ -601,7 +740,7 @@ class ComponentSearchCase(unittest.TestCase):
         self.write_registry(beta_status="pending")
         result = self.prepare("beta")
         self.assertEqual(result["status"], "unavailable")
-        self.assertEqual(result["fallback"], "knowledge-query")
+        self.assertNotIn("fallback", result)
         self.assertEqual(self.server.requests, [])
 
     def test_search_returns_native_json_and_maps_filters(self):
@@ -637,11 +776,11 @@ class ComponentSearchCase(unittest.TestCase):
         self.assertIn("--reverse", argv)
         self.assertEqual(argv[argv.index("--limit") + 1], "3")
 
-    def test_protocol_mismatch_returns_structured_fallback(self):
+    def test_protocol_mismatch_returns_structured_error(self):
         self.write_registry(alpha_schema="other-results/1")
         payload = component_search.search(self.knowledge_root, component="alpha")
         self.assertEqual(payload["status"], "error")
-        self.assertEqual(payload["fallback"], "knowledge-query")
+        self.assertNotIn("fallback", payload)
         self.assertIn("other-results/1", payload["error"])
 
 

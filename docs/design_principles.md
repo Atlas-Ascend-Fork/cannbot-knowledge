@@ -68,16 +68,17 @@ Query 会先按平台和技术范围过滤，再返回最相关的知识卡。�
 
 索引缺失、损坏或过期时，Query 会直接停止。没有搜索结果时，也只能说明“当前条件下没有找到”，不能说明相关技术不存在。
 
-组件机器检索是显式选择的补充入口：knowledge-query 按独立注册表准备官方归档中的机器 skill 与白名单资源，并校验其原生 JSON。下载、解压、缓存和索引属于通用 provisioner，组件负责检索语义；准备产物只进入 ignored 的 `artifacts/`。该入口不改变普通 Query 或安装器，不把外部结果写成 Concept 或纳入知识卡审计链。设计与边界见[组件搜索接入](component_search_integration.md)。
+组件机器检索由独立 `query-ascendc-capi` 承担，当前支持 950（3510）的 C API。它按注册表准备官方机器 skill 与白名单资源，复用组件的检索语义并校验原生 JSON；缓存和索引只进入 ignored 的 `artifacts/`。知识卡 Query 保持原职责，A2/A3 C API 仍用现有卡片，两者不自动互调。组件证据不进入知识卡审计链，`devkit` 模式可单独安装该入口。设计与边界见[组件搜索接入](component_search_integration.md)。
 
 ## 7. 查询、写入和检查分开处理
 
-仓库维护三项基础 Skill、Ascend C API 与 Runtime API 两项专用消费流程、两项仓内 trace producer 和两项源码级 Operator producer：
+仓库维护三项基础 Skill、Ascend C API 与 Runtime API 两项专用消费流程、独立 DevKit 检索、两项仓内 trace producer 和两项源码级 Operator producer：
 
 | Skill | 用途 |
 |---|---|
 | `knowledge-query` | 查看覆盖情况、搜索知识卡 |
 | `ascendc-api-knowledge-query` | 复用 Query 按平台查询 API，阅读全文并按需核验相关卡和本地头文件 |
+| `query-ascendc-capi` | 独立准备和检索950 C API 组件证据，复用官方机器核心 |
 | `runtime-api-knowledge-query` | 复用 Query 推荐 Runtime API，区分原生契约、CUDA 映射候选与目标产品/版本证据 |
 | `knowledge-ingest` | 根据来源创建候选知识卡 |
 | `knowledge-lint` | 检查知识卡、导航、链接和日志 |

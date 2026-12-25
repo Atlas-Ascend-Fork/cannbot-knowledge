@@ -33,7 +33,7 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-COMPONENT_SEARCH = ROOT / ".agents/skills/knowledge-query/scripts/component_search.py"
+COMPONENT_SEARCH = ROOT / ".agents/skills/query/query-ascendc-capi/scripts/component_search.py"
 REGISTRY = ROOT / "governance/schemas/component_search.yaml"
 
 ARCHIVE_ROOT = "asc-devkit"
@@ -135,7 +135,8 @@ STUB_BUILD_INDEX = textwrap.dedent(
         root = Path(args.root)
         docs = sorted((root / "docs").rglob("*.md"))
         by_product = {
-            "product-%d" % (index + 1): [str(path.relative_to(root)) for path in docs]
+            ("950" if index == 0 else "product-%d" % (index + 1)): [str(path.relative_to(root)) for path in docs
+                if path.read_text(encoding="utf-8").startswith("---")]
             for index in range(_int("STUB_PRODUCT_COUNT", 1))
         }
         index = {
@@ -302,6 +303,12 @@ FIXTURE_FILES = {
     MACHINE_SEARCH: STUB_SEARCH,
     MACHINE_SCRIPTS + "/ensure_index.py": STUB_ENSURE_INDEX,
     MACHINE_SCRIPTS + "/query.py": STUB_QUERY,
+    MACHINE_SCRIPTS + "/derive/__init__.py": "",
+    MACHINE_SCRIPTS + "/derive/gate.py": "def load_product_map(path): return {}\n",
+    MACHINE_SCRIPTS + "/derive/docparse.py":
+        "import json\ndef doc_product_support(body, product_map): return json.loads(body) if body.startswith('{') else {}\n",
+    MACHINE_SCRIPTS + "/derive/slim_header.py":
+        "def split_front_matter(text): return ({'okftype': 'reference.api'} if text.startswith('---') else {}, '', text)\n",
     DEMO_DOC: '---\nokf_type: "reference.api"\n---\n\n# demo\n',
     # 知识头 dependency 目标可能位于 docs/zh 下 C API 目录之外。
     "docs/zh/guide/programming_guide/language_extension/simd_builtin_keywords.md": "# stub guide\n",
@@ -487,7 +494,7 @@ class PreparationTests(DevkitOfflineCase):
         self.assertEqual(result["arch"], "3510")
         self.assertEqual(
             result["resources"],
-            {"machine": 8, "docs": 2, "include": 1, "examples": 1},
+            {"machine": 12, "docs": 2, "include": 1, "examples": 1},
         )
         for relative in (
             MACHINE_ROOT + "/SKILL.md",
@@ -679,7 +686,7 @@ class PreparationTests(DevkitOfflineCase):
                     checksums_path.write_text(checksums, encoding="utf-8")
                 result = self.prepare(session="checksum-" + name)
                 self.assert_status(result, "error")
-                self.assertEqual(result.get("fallback"), "knowledge-query")
+                self.assertNotIn("fallback", result)
                 self.assertIn(fragment, result.get("error", ""))
                 self.assertFalse((self.cache / "snapshots").exists())
                 self.assertFalse((self.cache / "indices").exists())
@@ -704,7 +711,7 @@ class PreparationTests(DevkitOfflineCase):
                 digest = self.publish_archive(omit=omit)
                 result = self.prepare(session="machine-" + name)
                 self.assert_status(result, "unsupported")
-                self.assertEqual(result.get("fallback"), "knowledge-query")
+                self.assertNotIn("fallback", result)
                 self.assertEqual(result.get("archive_sha256"), digest)
                 self.assertIn("machine", result.get("reason", ""))
                 self.assertFalse((self.cache / "snapshots" / digest).exists())
@@ -727,7 +734,7 @@ class PreparationTests(DevkitOfflineCase):
                 with patch.dict(os.environ, environment):
                     result = self.prepare(session=name)
                 self.assert_status(result, "unsupported")
-                self.assertEqual(result.get("fallback"), "knowledge-query")
+                self.assertNotIn("fallback", result)
                 self.assertEqual(result.get("archive_sha256"), digest)
                 self.assertIn(fragment, result.get("reason", ""))
                 coverage = result.get("coverage", {})
@@ -738,7 +745,7 @@ class PreparationTests(DevkitOfflineCase):
         with patch.dict(os.environ, {"STUB_CONTEXT_EMPTY": "1"}):
             result = self.prepare(session="needs-context", platform=None, version=None)
         self.assert_status(result, "needs_context")
-        self.assertEqual(result.get("fallback"), "knowledge-query")
+        self.assertNotIn("fallback", result)
         self.assertIn("platform or CANN version", result.get("reason", ""))
         self.assertEqual(
             result.get("context"),
@@ -749,7 +756,7 @@ class PreparationTests(DevkitOfflineCase):
     def test_conflicting_explicit_arch_is_error(self):
         result = self.prepare(session="arch-conflict", arch="2201")
         self.assert_status(result, "error")
-        self.assertEqual(result.get("fallback"), "knowledge-query")
+        self.assertNotIn("fallback", result)
         self.assertIn("architecture", result.get("error", ""))
 
     def test_entries_outside_archive_prefix_are_ignored(self):
@@ -809,7 +816,7 @@ class PreparationTests(DevkitOfflineCase):
                 digest = self.publish_archive(extra_members=(member,))
                 result = self.prepare(session="unsafe-" + name)
                 self.assert_status(result, "error")
-                self.assertEqual(result.get("fallback"), "knowledge-query")
+                self.assertNotIn("fallback", result)
                 self.assertIn(fragment, result.get("error", ""))
                 self.assertFalse((self.cache / "snapshots" / digest).exists())
                 self.assertTrue(
@@ -819,7 +826,7 @@ class PreparationTests(DevkitOfflineCase):
         self.assertEqual(list(self.base.rglob("cannbot-escape.txt")), [])
         self.assertEqual(list(self.knowledge_root.rglob("evil_link")), [])
 
-    def test_new_archive_prunes_old_snapshot_cache(self):
+    def test_new_archive_retains_recent_snapshot_cache(self):
         first = self.prepare(session="cleanup-first")
         self.assert_status(first, "ready")
         first_digest = first["archive_sha256"]
@@ -838,7 +845,7 @@ class PreparationTests(DevkitOfflineCase):
         self.assert_status(second, "ready")
         self.assertEqual(second["archive_sha256"], second_digest)
         for path in stale:
-            self.assertFalse(path.exists(), path)
+            self.assertTrue(path.exists(), path)
         fresh = (
             self.cache / "downloads" / f"{second_digest}.tar.gz",
             self.cache / "snapshots" / second_digest,
@@ -852,7 +859,7 @@ class PreparationTests(DevkitOfflineCase):
         )
         self.assertEqual(
             sorted(path.name for path in (self.cache / "downloads").iterdir()),
-            [f"{second_digest}.tar.gz"],
+            sorted([f"{first_digest}.tar.gz", f"{second_digest}.tar.gz"]),
         )
 
     def _publish_corrupt_archive(self, payload):
@@ -867,7 +874,7 @@ class PreparationTests(DevkitOfflineCase):
         with patch.dict(os.environ, {"STUB_BAD_META": "1"}):
             result = self.prepare(session="bad-meta")
         self.assert_status(result, "error")
-        self.assertEqual(result.get("fallback"), "knowledge-query")
+        self.assertNotIn("fallback", result)
         self.assertNotIn("traceback", json.dumps(result).lower())
 
     def test_checksum_matched_corrupt_archive_is_a_structured_error(self):
@@ -884,7 +891,7 @@ class PreparationTests(DevkitOfflineCase):
                 before = self.files(self.knowledge_root)
                 result = self.prepare(session="corrupt-" + name)
                 self.assert_status(result, "error")
-                self.assertEqual(result.get("fallback"), "knowledge-query")
+                self.assertNotIn("fallback", result)
                 self.assertNotIn("traceback", json.dumps(result).lower())
                 self.assert_stays_in_artifacts(before)
                 self.assertFalse((self.cache / "snapshots").exists())

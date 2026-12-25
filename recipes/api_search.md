@@ -4,6 +4,10 @@
 
 通过 Ascend C API 专用查询 Skill 找到与目标硬件匹配的接口说明，并依据完整正文和来源回答问题。
 
+本 Recipe 描述知识卡查询路径，A2/A3（2201）的 C API 继续按此执行。950（3510）的 C API
+组件证据使用独立 [query-ascendc-capi](../.agents/skills/query/query-ascendc-capi/SKILL.md)；
+明确要求查询950知识卡时仍可使用本路径，两种入口不自动互调。
+
 ## 适用场景
 
 - 开发 Ascend C 算子时，需要确认 API 签名、参数、约束或平台支持情况；

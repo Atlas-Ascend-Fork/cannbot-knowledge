@@ -9,6 +9,8 @@ description: 专门检索 Ascend C API。先确认硬件平台，由脚本返回
 
 下文 `<api-skill-dir>` 是本 Skill 根目录，`<query-skill-dir>` 是相邻 `knowledge-query` 目录。查询优先使用环境变量 `CANNBOT_KNOWLEDGE_ROOT` / `CANNBOT_KNOWLEDGE_PLATFORM`，未设置时自动从项目 `.cannbot/knowledge.env` 定位知识仓；仅在明确覆盖时传 `--knowledge-root <知识仓根>`。参数/配置错误查 [CLI](../knowledge-query/references/cli.md)，不要遍历目录找脚本。
 
+950（3510）的 C API 组件证据由独立 `query-ascendc-capi` 提供；需要该检索面时在项目级选择并安装该 Skill。本流程继续提供知识卡检索，A2/A3（2201）的 C API 沿用下述 Query 路径。两者不自动互调；同名接口必须按平台和完整声明区分。
+
 ## 1. 确认平台
 
 按[平台识别](../knowledge-query/references/platform-identification.md)把用户的目标产品规范化为 Registry 平台 ID（如 `a2`、`a3`、`950`、`310p`、`310b`，不传 `Ascend950PR_957b` 等原始 SoC 字符串）。只有架构宏、兼容枚举或其他歧义信号且未确认平台时，询问精确产品后结束，不猜测平台、改求交集或补搜草稿。用户明确要求多平台共同适用才使用多个 `--platform`（AND）；比较差异则分别查询。

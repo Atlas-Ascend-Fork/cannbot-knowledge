@@ -23,12 +23,6 @@ Runtime API 推荐先按下节进入专用 Skill；下述普通 Query 路径继�
 
 使用安装器保留完整知识仓中的规范源与 Contract 依赖；仅配置数据根不能使独立复制的 Skill 获得全部能力。安装边界与维护者的索引准备入口均见 CLI。本地查询只使用基础索引，保留原有逐次校验。只读 MCP 在独立发布目录中构建单个 SQLite 文件，可在文件内启用 FTS5。
 
-## 1.1 显式组件机器检索
-
-需要直接消费已注册组件的机器 JSON 时，可显式调用 `scripts/component_search.py` 的 capabilities、prepare 或 search。当前组件 `ascendc-devkit` 只覆盖其归档中可用的 Ascend C C API 证据，不代表全部 AscendC C++/SIMT API。该入口依赖完整 checkout 与注册表，不新增独立 Skill，也不由普通 Query 或安装器自动调用。
-
-capabilities 只读取注册状态；prepare 可联网并写 ignored 的 `artifacts/`；search 会按需执行同一准备流程。组件搜索不读知识卡索引，无须为它运行 discover；进入普通 Query 时仍按上节执行。成功返回组件原生 JSON，失败仅返回结构化状态和回退提示，不自动执行原知识卡 search。具体参数、状态、权限与调用例子见[组件机器检索](references/devkit-enhancement.md)。组件证据不进入原 receipt/state/outcome 链。
-
 ## 2. 选择流程，只加载需要的参考
 
 单 API、单错误码或窄概念问答走轻量路径：检索、读卡、补齐必要证据后直接回答，不强制创建审计文件。完整实现、多 API 选型、复杂故障、性能优化或正式交接走[查询与证据工作流](references/query-workflows.md)。

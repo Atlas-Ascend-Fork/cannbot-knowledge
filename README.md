@@ -40,12 +40,13 @@ CANN 领域知识库面向 [CANN](https://hiascend.com/software/cann) 社区，�
           CANNBot 读取正文并核对来源
 ```
 
-本仓维护十项 Skill：七项可安装到业务项目，`ops-knowledge-trace-ingest`、`model-knowledge-trace-ingest` 与 `knowledge-issue-handler` 只在本知识仓内使用。另有两个 vendored 依赖副本 `gitcode-issue-handler` 与 `gitcode-toolkit`（来源 `cann/cannbot-skills` 的裁剪版，仅新增 Windows `fcntl` shim，裁剪口径见各自 `VENDORED.md`；供仓内 Issue 处理使用，不计入十项、不由安装器链接）。
+本仓维护十一项 Skill：八项可安装到业务项目，`ops-knowledge-trace-ingest`、`model-knowledge-trace-ingest` 与 `knowledge-issue-handler` 只在本知识仓内使用。另有两个 vendored 依赖副本 `gitcode-issue-handler` 与 `gitcode-toolkit`（来源 `cann/cannbot-skills` 的裁剪版，仅新增 Windows `fcntl` shim，裁剪口径见各自 `VENDORED.md`；供仓内 Issue 处理使用，不计入十一项、不由安装器链接）。
 
 | Skill | 作用 | 是否修改知识仓 |
 |---|---|---|
 | `knowledge-query` | 查看实际知识覆盖，检索知识卡，并可保存不可覆盖的审计 receipt | 除指定 receipt 外只读 |
 | `ascendc-api-knowledge-query` | 复用 Query 按硬件平台检索 Ascend C API，阅读全文并按需追踪相关卡片和本地 CANN 头文件 | 否 |
+| `query-ascendc-capi` | 独立检索 950（3510）的 Ascend C C API，按需准备官方组件资源并核验文档、声明与样例 | 仅写 Git 忽略的组件缓存与索引 |
 | `runtime-api-knowledge-query` | 复用 Query 推荐和比较 CANN Runtime API，核验 CUDA 候选替代、差异与证据边界 | 否 |
 | `knowledge-ingest` | 统一路由新来源、增量、版本升级和通用建卡，支持按需链接图谱 | 创建候选卡；构图只读正文，产物始终由 Git 忽略 |
 | `knowledge-lint` | 检查目录、Frontmatter、来源、正文、导航和日志；整理 Issue 材料 | 否 |
@@ -92,7 +93,7 @@ Operator 卡按 `operators/<aclnn|direct>/<cv|math|nn|transformer>/<category>/<o
 | `governance/schemas/` | 机器可读的字段、路径 Profile 和受控值规则 |
 | `governance/specs/` | 对治理规则的完整文字说明 |
 | `governance/contracts/` | Ingest、Query、Lint 和图谱共同使用的校验实现 |
-| `.agents/skills/` | 三项基础 Skill、Ascend C/Runtime API 专用消费流程、仓内 trace producer 与两项源码级 Operator producer 的规范源 |
+| `.agents/skills/` | 三项基础 Skill、Ascend C/Runtime API 专用消费流程、独立 DevKit 检索、仓内 trace producer 与两项源码级 Operator producer 的规范源 |
 | `mcp-server/` | 检索契约的 MCP 适配层：discover/search/read_card 三只读工具，stdio 与 HTTP 双传输（严格只读） |
 | `docs/` | 知识库设计原则、安装与使用指南 |
 | `recipes/` | 面向具体任务的知识库最佳实践 |
@@ -144,7 +145,9 @@ bash check.sh
 
 ## 组件机器检索
 
-`knowledge-query` 提供可显式调用的通用组件机器检索入口，以注册表连接官方归档中的组件机器 skill。当前接入 Ascend C C API 的 `asc-search`；资源准备、校验、白名单解压与索引只写入 Git 忽略的 `artifacts/`，搜索输出组件原生 JSON。普通 Query CLI 和安装器保持原流程，不自动准备组件资源。入口与返回状态见 [Query Skill](.agents/skills/knowledge-query/SKILL.md)，架构与注册边界见[组件搜索接入](docs/component_search_integration.md)。
+`query-ascendc-capi` 是独立的组件检索 Skill，当前支持 Ascend 950（3510）的 C API，使用官方归档中的 `asc-search`。它按需准备资源和组件索引，仅写 Git 忽略的 `artifacts/`，不依赖知识卡或 Query 索引。
+
+A2/A3（2201）的 C API 继续由 `ascendc-api-knowledge-query` / `knowledge-query` 检索现有知识卡；950 的其他知识仍可使用知识卡 Query。两者是独立 Skill，按任务分别安装和调用，不自动互调。`devkit` 安装模式只安装独立组件入口，`consumer` / `contributor` 保持既有知识卡 Skill 集合，见[安装与使用](docs/installation_and_usage.md)。工作流见 [DevKit Skill](.agents/skills/query/query-ascendc-capi/SKILL.md)，职责和覆盖边界见[组件搜索接入](docs/component_search_integration.md)。
 
 ## 🤝联系我们
 

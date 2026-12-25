@@ -1,0 +1,114 @@
+# ----------------------------------------------------------------------------------------------------------
+# Copyright (c) 2026 Huawei Technologies Co., Ltd.
+# This program is free software, you can redistribute it and/or modify it under the terms and conditions of
+# CANN Open Software License Agreement Version 2.0 (the "License").
+# Please refer to the License for details. You may not use this file except in compliance with the License.
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED,
+# INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
+# See LICENSE in the root of the software repository for the full text of the License.
+# ----------------------------------------------------------------------------------------------------------
+
+# 参数以 query-ascendc-capi 的 search CLI 为准；不新增 search.filters 注册表字段。
+# 服务端绑定 ascendc-devkit，复用现有参数校验、机器检索和结果视图，不改变候选或排序。
+# 查询字符串沿用 CLI 的实际校验，不增加独立的长度或枚举限制；分类值由归档机器 Skill 定义。
+# 声明不启用 MCP 服务；注册、参数转发与只读调用适配由 MCP 服务端实现。
+name: query_ascendc_capi
+description: >-
+  查询 Ascend 950（3510）的 Ascend C C API，支持已知接口查询、未知接口名时按操作和关键词选型，
+  以及数据类型、参数、关系、版本变更和已登记缺口查询。api 可选，不知道接口名不阻断检索。
+  沿用同一任务已经确认的平台与完整 CANN 版本；未确认时先由调用方确认，不能使用服务器环境替代用户目标。
+  已知接口首次按 api 查询，不叠加猜测的筛选项；未知接口可用 operation、kw 或 keywords。
+  返回组件机器 JSON，full/summary 只控制结果详略。人类问答还需按 Skill 阅读并核验证据。
+  枚举头文件反查和公共依赖查询有上游已知限制，零命中不能证明枚举或依赖不存在。
+  A2/A3（2201）、C++ 和 SIMT 不在本工具范围内，按任务选择相应知识卡入口。
+inputSchema:
+  type: object
+  additionalProperties: false
+  required: [platform, cann_version]
+  properties:
+    platform:
+      type: string
+      enum: ["950"]
+      description: 已确认的目标产品型号，当前仅支持950，不以服务端设备代替用户目标
+    cann_version:
+      type: string
+      minLength: 1
+      description: 已确认的完整目标CANN版本；同任务追问沿用，9.2.0仅为示例，保留beta/RC等后缀
+    arch:
+      type: string
+      enum: ["3510"]
+      description: 可选目标架构号，必须与950对应；通常由目标平台确定
+    api:
+      type: string
+      description: 可选API名称，例如asc_abs；未知名称时使用操作或关键词选型
+    operation:
+      type: string
+      description: 按归档声明的操作类型筛选，例如copy，不猜测分类枚举
+    kw:
+      type: string
+      description: 按标题或描述做字面关键词匹配，不自动扩展同义词
+    keywords:
+      type: array
+      minItems: 1
+      items:
+        type: string
+      description: 关键词数组，多个词采用AND联合匹配，例如[GM, UB]
+    stage:
+      type: string
+      description: 按归档定义的阶段筛选，具体值以同一归档机器Skill为准
+    category:
+      type: string
+      description: 按归档定义的分类筛选，具体值以同一归档机器Skill为准
+    api_class:
+      type: string
+      description: 按接口类别筛选，对应CLI的--api-class
+    dtype:
+      type: string
+      description: 按归档定义的数据类型筛选，已知接口初查不叠加猜测的类型
+    feature:
+      type: string
+      description: 按归档声明的特性筛选
+    changed_in:
+      type: string
+      description: 查询指定版本中的变更，对应--changed-in，不替代目标cann_version
+    convert:
+      type: array
+      minItems: 2
+      maxItems: 2
+      items:
+        type: string
+      description: 数据类型转换条件，按[源类型, 目标类型]顺序传入，对应--convert SRC DST
+    deps_of:
+      type: string
+      description: 查询指定接口的关系或依赖，对应--deps-of；公共依赖页过滤存在上游已知限制
+    kind:
+      type: string
+      enum: ["", requires, configures, constrained_by, related, replaced_by]
+      description: 关系类型，配合deps_of；空字符串与CLI一致表示不增加此条件
+    reverse:
+      type: boolean
+      default: false
+      description: 是否反向查询关系，对应--reverse
+    param:
+      type: string
+      description: 按参数查询，对应--param
+    enum:
+      type: string
+      description: 枚举查询，对应--enum；头文件候选过滤存在上游已知限制，空结果不能证明枚举不存在
+    gap:
+      type: string
+      minLength: 1
+      pattern: '\S'
+      description: >-
+        按非空关键词查询已登记资料或关系缺口，不搜索API正文。
+        仍传目标平台、版本和可选架构；查询条件仅可与limit及view组合，不能混用其他筛选或reverse=true。
+        非兼容组合由现有脚本返回invalid_request；零命中不表示资料完整。
+    limit:
+      type: integer
+      minimum: 1
+      description: 可选返回数量，正整数；未传时沿用机器核心默认值，不增加服务端截断
+    view:
+      type: string
+      enum: [full, summary]
+      default: full
+      description: full返回完整机器JSON；summary复用现有摘要视图，候选顺序、数量、版本和证据身份不变

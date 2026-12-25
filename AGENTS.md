@@ -83,9 +83,14 @@ Schema、Profile、Registry、Contract、Spec、Skill 或测试若互相矛盾�
 
 ## 修改 Skill
 
-- 当前维护 `knowledge-ingest`、`knowledge-query`、`knowledge-lint` 三项基础 Skill、复用 Query 的只读专用消费流程 `ascendc-api-knowledge-query` 与 `runtime-api-knowledge-query`、知识仓内的 `ops-knowledge-trace-ingest` 与 `model-knowledge-trace-ingest`（分别生产算子与模型 Runbook）、`knowledge-issue-handler`（Issue 分诊、知识取证与回复拟稿），以及 `ops-knowledge-vv-ingest`、`ops-knowledge-cv-ingest` 两项源码级 Operator producer；新增其他 Skill 仍需证明现有职责无法承载并完成架构评审。
+- 当前维护 `knowledge-ingest`、`knowledge-query`、`knowledge-lint` 三项基础 Skill、复用 Query 的只读专用消费流程 `ascendc-api-knowledge-query` 与 `runtime-api-knowledge-query`、独立的 `query-ascendc-capi`（950 C API 组件检索）、知识仓内的 `ops-knowledge-trace-ingest` 与 `model-knowledge-trace-ingest`（分别生产算子与模型 Runbook）、`knowledge-issue-handler`（Issue 分诊、知识取证与回复拟稿），以及 `ops-knowledge-vv-ingest`、`ops-knowledge-cv-ingest` 两项源码级 Operator producer；新增其他 Skill 仍需证明现有职责无法承载并完成架构评审。
 - `.agents/skills/` 是本仓 Skill 的规范源。Skill 的实现、说明、参考资料和测试都在本仓维护与验证。其中 `gitcode-issue-handler` 与 `gitcode-toolkit` 是 vendored 依赖副本（来源 `cann/cannbot-skills` 的裁剪版，仅保留 Issue 处理实际使用的闭包并新增 Windows `fcntl` shim，裁剪清单见各自 `VENDORED.md`），不计入本仓治理 Skill，也不在仓内改写其内部实现；更新它们须先合入上游再按保留集同步副本。
-- 组件机器检索按 `governance/schemas/component_search.yaml` 注册，并通过 knowledge-query 的独立通用入口显式调用。通用 provisioner 负责官方归档下载、SHA-256 校验、白名单解压、缓存与索引准备；组件机器 skill 及其文档、include、示例资源不随本仓提交。准备及按需准备只写 ignored 的 `artifacts/`，不修改 tracked 文件、知识卡或 SDK。组件结果不进入原 Concept 的 receipt/state/outcome 链；普通 Query 与安装器不自动调用该入口。
+- 组件机器检索按 `governance/schemas/component_search.yaml` 注册，由独立 `query-ascendc-capi` 拥有入口与证据消费工作流，当前限定 950（3510）的 C API；A2/A3（2201）继续沿用现有 API 知识卡和 Query，不自动互调。通用 provisioner 负责官方归档下载、SHA-256 校验、白名单解压、缓存与索引准备；组件机器 skill 及其文档、include、示例资源不随本仓提交。准备及按需准备只写 ignored 的 `artifacts/`，不修改 tracked 文件、知识卡或 SDK。组件结果不进入原 Concept 的 receipt/state/outcome 链；普通 Query 与安装器不自动调用该入口。
+- DevKit 默认从官方父目录选择日期最新的快照，raw 包与校验清单来自同一日期，不使用 `latest/`。来源选择由组件注册表定义；同会话有效缓存可继续复用，新会话或刷新时重新选择日期，失败不自动改用旧日期。
+- 组件可显式准备并发布目标索引供服务部署；只读请求按已发布的平台、完整版本和架构选择并校验索引，正文绑定原快照身份。就绪发现、只读查询和正文读取不得联网、探测服务端环境、更新缓存或隐式修复，目标不可用时返回尚未就绪。已发布快照引用不因会话过期而回收；本地默认按需准备流程保持独立。
+- DevKit 的准备、刷新和回收须避开正在使用快照的搜索或证据读取；有效会话引用或近期使用的旧快照继续保留，过期且无引用时再回收。同一任务的追问由调用方继续显式传入已确认的平台和版本，用户明确切换时再更新；本机环境不覆盖明确目标。仍依赖本机探测的平台与版本分别在复用前确认，指定版本不免除推断平台的确认；无法确认时不沿用旧目标。消费摘要须保留依赖条件、范围标记等决定候选语义的证据字段。
+- DevKit 按最终消费者区分输出：Agent 直接消费真实机器 JSON，Human 根据 JSON 阅读并核验证据后接收可读回答；人类经由 Agent 提问仍属于 Human，不按发起者或执行者身份分流。两种消费共用机器检索契约，具体交付与停止条件由 Skill 维护。
+- DevKit 本地热查询可复用同会话准备结果的外层验证，新会话或刷新时完整验证。只读服务须先确认组件已启用，可跨进程复用与发布目标、原快照和组件契约绑定的外层验证。文件变化或缺少可信变更记录时必须完整验证，不能跳过机器核心自身的新鲜度检查。消费摘要只投影官方候选和证据位置，不复制检索语义、不修改候选顺序或归档索引。证据消费可显式批读所选页面及指定标题的一跳本地链接，核对来源和内容指纹；不自动扩大依赖阅读范围，输出截断不能当作已读完整证据。
 - `model-knowledge-trace-ingest` 接收来自各类 Agent 的一批本地运行轨迹，先归一化为统一事件，再以多轨迹窗口挖掘模型及框架知识、跨来源归并和策展。归一化、证据与审查绑定工具在本 Skill 内维护；未知结构保留原文，可用声明式字段映射接入。全量远端获取、筛选和客户端调度属于外层，不逐轨迹派子任务。
 - 模型轨迹的存储包与阅读视图分开：开发事件保持连续正文，系统消息与 reasoning 可显式单列为未审阅上下文；错误和未知事件仍保留。产物可按调用方指定以文件包返回，按固定合同展开落盘与校验，不自动修正来源编号或改写知识文本；传输成功不授予语义覆盖或发布批准。
 - 项目安装通过本仓安装器链接到完整 checkout，保持 Skill、相邻依赖和 `governance/contracts/` 同版本可用；配置知识根不等于支持独立复制 Skill 目录。
@@ -93,12 +98,14 @@ Schema、Profile、Registry、Contract、Spec、Skill 或测试若互相矛盾�
 - 官方文档归档持续更新，不校验归档或内容树 SHA-256；完成标记记录来源 URL 与准备时间，刷新来源不自动更新知识卡。Git 源码继续固定到登记的 40 位 commit。
 - `cann-recipes-raw/` 下登记的模型 Recipes 及其依赖仓的本地来源位于 ignored 的 `cann-recipes-raw/<仓库名>/<40位commit>/`，由统一资源入口恢复。每仓仅登记一个在升级时核验的默认分支最新提交；`knowledge/model/` 的来源、正文源码链接和图片统一绑定该提交。升级必须逐页核对当前文档和实现、更新失效结论并补充新知识，不能只替换 commit；历史版本只保留在 Git 历史、日志和审计材料中。PR、Issue 继续使用规范远程工作项 URL。
 - Ascend 框架来源使用 ignored 的 `cann-frameworks-raw/<仓库名>/<40位commit>/`，只登记知识卡实际引用的发布与主线提交，复用现有 Git 来源恢复和校验能力。每张卡在正文说明版本与配套证据；多个提交不表示软件组合兼容，也不改变其他来源的单版本策略。
-- 统一安装入口是根目录 `install.sh`。远程执行时默认自动克隆或仅快进更新托管知识仓；更新已有托管仓前必须确认当前分支与请求分支一致，从已有本地知识仓执行时复用当前 checkout，不自动切换或更新当前分支。安装器按 `requirements.txt` 补齐缺失的 Python 运行依赖，随后默认恢复登记的文档归档与固定版本源码，再准备 Query 索引；显式离线模式可以跳过仓库更新和资源获取，且不要求本地 checkout 的 origin 匹配默认远端。Query/Lint 本身不得自动联网。资源只放在 ignored 来源根，不执行上游源码或覆盖有本地修改的 checkout。
+- 统一安装入口是根目录 `install.sh`。远程执行时默认自动克隆或仅快进更新托管知识仓；更新已有托管仓前必须确认当前分支与请求分支一致，从已有本地知识仓执行时复用当前 checkout，不自动切换或更新当前分支。安装器按 `requirements.txt` 补齐缺失的 Python 运行依赖；`consumer` / `contributor` 默认恢复登记的文档归档与固定版本源码，再准备 Query 索引，`devkit` 仅安装独立组件 Skill，不恢复知识卡来源或构建卡片索引；显式离线模式可以跳过仓库更新和资源获取，且不要求本地 checkout 的 origin 匹配默认远端。Query/Lint 本身不得自动联网。资源只放在 ignored 来源根，不执行上游源码或覆盖有本地修改的 checkout。
 - Skill 保存生产、查询和治理知识的工作流、工具及必要的小型参考资料；可被复用的技术事实必须写入 `knowledge/`。Ingest 按需构图只读取现有链接，不回写知识正文。
-- `consumer` 和 `contributor` 是安装模式，不是路径 Profile、OKF `type` 或知识分类。
+- `consumer`、`contributor` 和 `devkit` 是安装模式，不是路径 Profile、OKF `type` 或知识分类。
+- DevKit 与知识卡 Query 是独立 Skill，分别安装和调用；组件入口不要求安装知识卡 Skill，也不增加绑定两者的安装选项。保持各安装模式的职责边界。
 - `ascendc-api-knowledge-query` 与 `knowledge-query` 一起安装，复用同一索引、平台识别和审计契约；API 头文件线索以已确认的 AscendC 包根解析，不能按知识仓根拼接或跨版本猜测。相关链接只帮助按需补齐证据，不要求遍历全部邻接卡片。
 - `runtime-api-knowledge-query` 与 Query 同装，复用检索与审计，只读消费 Runtime API；具体推荐流程与证据规则由该 Skill 维护，同族选型召回与接口层过滤由 `evals/runtime_api_selection_cases.yaml` 在统一门禁中回归。
 - 修改 Skill 时同步更新其 `SKILL.md`、`references/`、确定性实现和测试。规范源保持 Agent 平台中立，不在 Skill 内保存 `agents/openai.yaml` 等单一客户端元数据；客户端适配由本仓安装器在 Skill 外处理。
+- `.agents/skills/query/` 是组件查询 Skill 的分类目录，不是独立 Skill；各子 Skill 自带 `SKILL.md`。安装器将选中的子 Skill 按自身名称链接到项目 `.agents/skills/`，保留完整 checkout 的依赖关系。
 
 ## 日志
 

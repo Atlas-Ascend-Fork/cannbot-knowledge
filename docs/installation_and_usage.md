@@ -141,7 +141,7 @@ printf '%s\n' "$CANNBOT_KNOWLEDGE_ROOT/knowledge/common/platforms/concepts/ascen
 
 ### 方式三：查询 Ascend C API
 
-Ascend C API 查询使用 `ascendc-api-knowledge-query`，示例见[验证安装](#验证安装)。需要本机声明或实现证据时，补充工程实际使用的 CANN 版本和 Ascend C 组件包路径，Agent 再按问题需要核验头文件。仅阅读知识卡不要求安装本机 SDK。
+950（3510）的 C API 组件查询使用独立 `query-ascendc-capi`；A2/A3（2201）及明确的知识卡查询继续使用 `ascendc-api-knowledge-query`。原卡片示例见[验证安装](#验证安装)。需要本机声明或实现证据时，补充工程实际使用的 CANN 版本和 Ascend C 组件包路径，Agent 再按问题需要核验头文件。仅阅读知识卡不要求安装本机 SDK。
 
 ACLNN 查询和完整算子实现分析使用 `knowledge-query`。更多场景见[查询 API](../recipes/api_search.md)。
 
@@ -165,11 +165,28 @@ ACLNN 查询和完整算子实现分析使用 `knowledge-query`。更多场景�
 | 需求 | 模式 | 安装内容 |
 |---|---|---|
 | 查询知识、回答技术问题 | `consumer`（默认） | `knowledge-query`、`ascendc-api-knowledge-query`、`runtime-api-knowledge-query` |
+| 只查询950（3510）C API 组件证据 | `devkit` | `query-ascendc-capi`，组件资源按需准备，不构建知识卡索引 |
 | 新增或修改知识 | `contributor` | 上述三项，以及 `knowledge-ingest`、`knowledge-lint`、`ops-knowledge-vv-ingest`、`ops-knowledge-cv-ingest` |
 
 ```bash
 bash install.sh claude /path/to/project contributor
 ```
+
+独立组件检索安装示例（从包含该 Skill 的 checkout 执行）：
+
+```bash
+bash install.sh codex /path/to/project devkit --platform 950
+```
+
+`devkit` 跳过知识卡来源恢复与 SQLite 索引准备；查询工作流见 [DevKit Skill](../.agents/skills/query/query-ascendc-capi/SKILL.md)。
+规范源位于 `.agents/skills/query/query-ascendc-capi/`；安装器在项目内创建
+`.agents/skills/query-ascendc-capi` 链接，客户端适配链接使用相同 Skill 名。
+从旧版更新后重新执行安装命令，会移除本 checkout 托管的 `ascendc-devkit-search` 旧链接，
+并更新项目入口；同名用户目录或指向其他来源的链接予以保留。
+A2/A3 C API 继续使用 consumer/contributor 的原知识卡入口，950 的其他知识也可用普通 Query。
+两者是独立 Skill，按任务分别选择安装模式和调用入口，不要求同时安装。
+切换安装模式会移除安装器托管的未选 Skill 链接；用户自行维护的链接不会被清理。
+`devkit` 不支持仅服务知识卡的 `--with-mcp`。
 
 为项目设置普通检索的缺省平台：
 
