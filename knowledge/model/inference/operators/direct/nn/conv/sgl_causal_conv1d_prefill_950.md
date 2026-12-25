@@ -710,7 +710,7 @@ K=2，D≤4096且A>0，bias或accepted Tensor至少一个非空，实际POD与�
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=2，plan=1 | dtypeKey0/1、widthKey1、token/channel参数 |
 | Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=1，plan=1 | CausalConv1dFn<T,1,1> |
-| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias || hasNumAcceptedTokens | RunSeq通用循环 |
+| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias \|\| hasNumAcceptedTokens | RunSeq通用循环 |
 
 #### Device 数据流
 
@@ -846,7 +846,7 @@ K=3，D≤4096且A>0，bias或accepted Tensor至少一个非空，实际POD与�
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=3，plan=1 | dtypeKey0/1、widthKey2、token/channel参数 |
 | Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=2，plan=1 | CausalConv1dFn<T,2,1> |
-| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias || hasNumAcceptedTokens | RunSeq通用循环 |
+| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias \|\| hasNumAcceptedTokens | RunSeq通用循环 |
 
 #### Device 数据流
 
@@ -982,7 +982,7 @@ K=4，D≤4096且A>0，bias或accepted Tensor至少一个非空，实际POD与�
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=4，plan=1 | dtypeKey0/1、widthKey3、token/channel参数 |
 | Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=3，plan=1 | CausalConv1dFn<T,3,1> |
-| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias || hasNumAcceptedTokens | RunSeq通用循环 |
+| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias \|\| hasNumAcceptedTokens | RunSeq通用循环 |
 
 #### Device 数据流
 
@@ -1529,7 +1529,7 @@ K=2，不满足D≤4096且A>0，bias或accepted Tensor至少一个非空，实�
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=2，plan=2 | dtypeKey0/1、widthKey1、token/channel参数 |
 | Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=1，plan=2 | CausalConv1dFn<T,1,2> |
-| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias || hasNumAcceptedTokens | RunSeq通用循环 |
+| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias \|\| hasNumAcceptedTokens | RunSeq通用循环 |
 
 #### Device 数据流
 
@@ -1665,7 +1665,7 @@ K=3，不满足D≤4096且A>0，bias或accepted Tensor至少一个非空，实�
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=3，plan=2 | dtypeKey0/1、widthKey2、token/channel参数 |
 | Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=2，plan=2 | CausalConv1dFn<T,2,2> |
-| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias || hasNumAcceptedTokens | RunSeq通用循环 |
+| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias \|\| hasNumAcceptedTokens | RunSeq通用循环 |
 
 #### Device 数据流
 
@@ -1801,7 +1801,7 @@ K=4，不满足D≤4096且A>0，bias或accepted Tensor至少一个非空，实�
 |---|---|---|---|---|
 | Host | csrc/causal_conv1d/op_host/causal_conv1d.cpp | ComputeTilingData | 原run_mode≠1，width=4，plan=2 | dtypeKey0/1、widthKey3、token/channel参数 |
 | Router | csrc/causal_conv1d/op_kernel/causal_conv1d.cpp | causal_conv1d/DispatchFn\<T> | uint32(runModeKey)≠1，widthKey=3，plan=2 | CausalConv1dFn<T,3,2> |
-| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias || hasNumAcceptedTokens | RunSeq通用循环 |
+| Body | csrc/causal_conv1d/op_kernel/causal_conv1d.h | IsFnRollingFastPathEnabled/RunSeq | hasBias \|\| hasNumAcceptedTokens | RunSeq通用循环 |
 
 #### Device 数据流
 

@@ -1280,7 +1280,7 @@ Device L1/L0/UB/GM DMA = 不存在可绑定的固定SEL实例，不能给成功�
 | Device Process | swa_kernel.h/csa_kernel.h | Process | FA(core,0)==0 | Init已执行，Process直接return，不写O/LSE |
 | SWA/HCA | swa_kernel.h | ProcessBalance | !IS_DSPARK且qLen>oriLen | 前qLen−oriLen行InitAllZeroOutput，O0/LSE0 |
 | SWA/HCA/DSpark | swa_kernel.h | ProcessBalance/CalcParams | curActSeqLenIsZero，或DSpark topkLength=0导致s2LoopTimes0 | 非末任务可continue；末任务只额外preload2轮drain，不凭空创建当前PV |
-| CSA | csa_kernel.h | ProcessBalance | (actCmp==0&&actOri==0)||actQ==0 | 逐query InitAllZeroOutput；非末continue，末任务drain |
+| CSA | csa_kernel.h | ProcessBalance | (actCmp==0&&actOri==0)\|\|actQ==0 | 逐query InitAllZeroOutput；非末continue，末任务drain |
 | SDK | impl/basic_api/kernel_operator_common_intf_impl.h | InitOutput | AIV、所传extent | PopStack→Duplicate0→V_MTE3→DataCopyPad；AIC直接return |
 
 #### Device 数据流

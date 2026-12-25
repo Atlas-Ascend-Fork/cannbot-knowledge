@@ -290,7 +290,7 @@ F=(C64 && K128 && V128)，dense=(!isVarLen && T%C==0)，Gfuse=(gFP32 && hasALog 
 | 顺序 | Route | Key/模板 | 精确选择条件与优先级 | 不适用去向 |
 |---:|---|---|---|---|
 | 1 | R-001 raw Gate 与 PostWU 融入 FwdH | key0；SAFE=true；COMPILE=64,128,128 | F && dense && safeGate && HV%2==0 && Gfuse && !storeQG && !storeVNew && !storeH | 下一互斥行；无效接口参数失败 |
-| 2 | R-002 raw Gate 与 Prepare 内 PostWU | key0；SAFE=true；COMPILE=64,128,128 | F && dense && safeGate && HV%2==0 && Gfuse && (storeQG || storeVNew || storeH) | 下一互斥行；无效接口参数失败 |
+| 2 | R-002 raw Gate 与 Prepare 内 PostWU | key0；SAFE=true；COMPILE=64,128,128 | F && dense && safeGate && HV%2==0 && Gfuse && (storeQG \|\| storeVNew \|\| storeH) | 下一互斥行；无效接口参数失败 |
 | 3 | R-003 独立 Gate 与 Prepare 内 PostWU | key0；SAFE=true；COMPILE=64,128,128 | F && dense && safeGate && HV%2==0 && !Gfuse | 下一互斥行；无效接口参数失败 |
 | 4 | R-004 raw Gate 与奇数头独立 PostWU | key0；SAFE=true；COMPILE=64,128,128 | F && dense && safeGate && HV%2!=0 && Gfuse | 下一互斥行；无效接口参数失败 |
 | 5 | R-005 独立 Gate 与奇数头独立 PostWU | key0；SAFE=true；COMPILE=64,128,128 | F && dense && safeGate && HV%2!=0 && !Gfuse | 下一互斥行；无效接口参数失败 |
@@ -323,7 +323,7 @@ F=(C64 && K128 && V128)，dense=(!isVarLen && T%C==0)，Gfuse=(gFP32 && hasALog 
 | Route | key/selector | dtype/shape/platform 完整命中条件 | 执行族与 kernel 节点 | 实际模板/body | 内存与同步特征 | tail/fallback |
 |---|---|---|---|---|---|---|
 | R-001 raw Gate 与 PostWU 融入 FwdH | key0；F/SAFE/融合位 | 950；F && dense && safeGate && HV%2==0 && Gfuse && !storeQG && !storeVNew && !storeH；QKV BF16；g/beta各自FP32/BF16，G/B子表保持 | 单MIX_CV；Prepare内Gate→Prepare AIC/AIV→FwdH内Post→专属FwdH含out | COMPILE64,128,128；SAFE=true；ChunkKdaFwdFwdH | solveDepth4；direct UB/L1 flags8/9；逐route资源表 | Host拒绝此路线tail/varlen，改generic |
-| R-002 raw Gate 与 Prepare 内 PostWU | key0；F/SAFE/融合位 | 950；F && dense && safeGate && HV%2==0 && Gfuse && (storeQG || storeVNew || storeH)；QKV BF16；g/beta各自FP32/BF16，G/B子表保持 | 单MIX_CV；Prepare内Gate→Prepare AIC/AIV→Prepare内Post→专属FwdH含out | COMPILE64,128,128；SAFE=true；ChunkKdaFwdFwdH | solveDepth4；direct UB/L1 flags8/9；逐route资源表 | Host拒绝此路线tail/varlen，改generic |
+| R-002 raw Gate 与 Prepare 内 PostWU | key0；F/SAFE/融合位 | 950；F && dense && safeGate && HV%2==0 && Gfuse && (storeQG \|\| storeVNew \|\| storeH)；QKV BF16；g/beta各自FP32/BF16，G/B子表保持 | 单MIX_CV；Prepare内Gate→Prepare AIC/AIV→Prepare内Post→专属FwdH含out | COMPILE64,128,128；SAFE=true；ChunkKdaFwdFwdH | solveDepth4；direct UB/L1 flags8/9；逐route资源表 | Host拒绝此路线tail/varlen，改generic |
 | R-003 独立 Gate 与 Prepare 内 PostWU | key0；F/SAFE/融合位 | 950；F && dense && safeGate && HV%2==0 && !Gfuse；QKV BF16；g/beta各自FP32/BF16，G/B子表保持 | 单MIX_CV；AIV Gate→Prepare AIC/AIV→Prepare内Post→专属FwdH含out | COMPILE64,128,128；SAFE=true；ChunkKdaFwdFwdH | solveDepth4；direct UB/L1 flags8/9；逐route资源表 | Host拒绝此路线tail/varlen，改generic |
 | R-004 raw Gate 与奇数头独立 PostWU | key0；F/SAFE/融合位 | 950；F && dense && safeGate && HV%2!=0 && Gfuse；QKV BF16；g/beta各自FP32/BF16，G/B子表保持 | 单MIX_CV；Prepare内Gate→Prepare AIC/AIV→PostWU→专属FwdH含out | COMPILE64,128,128；SAFE=true；ChunkKdaFwdFwdH | solveDepth4；direct UB/L1 flags8/9；逐route资源表 | Host拒绝此路线tail/varlen，改generic |
 | R-005 独立 Gate 与奇数头独立 PostWU | key0；F/SAFE/融合位 | 950；F && dense && safeGate && HV%2!=0 && !Gfuse；QKV BF16；g/beta各自FP32/BF16，G/B子表保持 | 单MIX_CV；AIV Gate→Prepare AIC/AIV→PostWU→专属FwdH含out | COMPILE64,128,128；SAFE=true；ChunkKdaFwdFwdH | solveDepth4；direct UB/L1 flags8/9；逐route资源表 | Host拒绝此路线tail/varlen，改generic |
@@ -513,7 +513,7 @@ ChunkKdaFwdHRuntimeTiling带dtype/useG/useGk等字段的旧Init(GM tiling)结构
 | Route | Key/selector | Host/Tiling producer | POD/参数 | Kernel entry/router | Kernel body/直接依赖 | 构建接线 |
 |---|---|---|---|---|---|---|
 | R-001 raw Gate 与 PostWU 融入 FwdH | F && dense && safeGate && HV%2==0 && Gfuse && !storeQG && !storeVNew && !storeH；key0 | torch_adapter.cpp / op_host/chunk_kda_fwd_tiling.cpp / arch35 options | ChunkKdaFwdTilingData、GateRuntimeTiling、FwdHTilingView、Addresses；按本Route活跃位 | sgl_chunk_kda_fwd→arch35::Run | arch35三阶段body＋ChunkKdaFwdFwdH＋Gate＋vendored TLA/CATLASS当前实例 | chunk_kda_fwd/CMakeLists.txt→sgl_register_operator/variant→cann_ops生成ACLNN/host/kernel；3510 |
-| R-002 raw Gate 与 Prepare 内 PostWU | F && dense && safeGate && HV%2==0 && Gfuse && (storeQG || storeVNew || storeH)；key0 | torch_adapter.cpp / op_host/chunk_kda_fwd_tiling.cpp / arch35 options | ChunkKdaFwdTilingData、GateRuntimeTiling、FwdHTilingView、Addresses；按本Route活跃位 | sgl_chunk_kda_fwd→arch35::Run | arch35三阶段body＋ChunkKdaFwdFwdH＋Gate＋vendored TLA/CATLASS当前实例 | chunk_kda_fwd/CMakeLists.txt→sgl_register_operator/variant→cann_ops生成ACLNN/host/kernel；3510 |
+| R-002 raw Gate 与 Prepare 内 PostWU | F && dense && safeGate && HV%2==0 && Gfuse && (storeQG \|\| storeVNew \|\| storeH)；key0 | torch_adapter.cpp / op_host/chunk_kda_fwd_tiling.cpp / arch35 options | ChunkKdaFwdTilingData、GateRuntimeTiling、FwdHTilingView、Addresses；按本Route活跃位 | sgl_chunk_kda_fwd→arch35::Run | arch35三阶段body＋ChunkKdaFwdFwdH＋Gate＋vendored TLA/CATLASS当前实例 | chunk_kda_fwd/CMakeLists.txt→sgl_register_operator/variant→cann_ops生成ACLNN/host/kernel；3510 |
 | R-003 独立 Gate 与 Prepare 内 PostWU | F && dense && safeGate && HV%2==0 && !Gfuse；key0 | torch_adapter.cpp / op_host/chunk_kda_fwd_tiling.cpp / arch35 options | ChunkKdaFwdTilingData、GateRuntimeTiling、FwdHTilingView、Addresses；按本Route活跃位 | sgl_chunk_kda_fwd→arch35::Run | arch35三阶段body＋ChunkKdaFwdFwdH＋Gate＋vendored TLA/CATLASS当前实例 | chunk_kda_fwd/CMakeLists.txt→sgl_register_operator/variant→cann_ops生成ACLNN/host/kernel；3510 |
 | R-004 raw Gate 与奇数头独立 PostWU | F && dense && safeGate && HV%2!=0 && Gfuse；key0 | torch_adapter.cpp / op_host/chunk_kda_fwd_tiling.cpp / arch35 options | ChunkKdaFwdTilingData、GateRuntimeTiling、FwdHTilingView、Addresses；按本Route活跃位 | sgl_chunk_kda_fwd→arch35::Run | arch35三阶段body＋ChunkKdaFwdFwdH＋Gate＋vendored TLA/CATLASS当前实例 | chunk_kda_fwd/CMakeLists.txt→sgl_register_operator/variant→cann_ops生成ACLNN/host/kernel；3510 |
 | R-005 独立 Gate 与奇数头独立 PostWU | F && dense && safeGate && HV%2!=0 && !Gfuse；key0 | torch_adapter.cpp / op_host/chunk_kda_fwd_tiling.cpp / arch35 options | ChunkKdaFwdTilingData、GateRuntimeTiling、FwdHTilingView、Addresses；按本Route活跃位 | sgl_chunk_kda_fwd→arch35::Run | arch35三阶段body＋ChunkKdaFwdFwdH＋Gate＋vendored TLA/CATLASS当前实例 | chunk_kda_fwd/CMakeLists.txt→sgl_register_operator/variant→cann_ops生成ACLNN/host/kernel；3510 |
@@ -551,7 +551,7 @@ entry参数顺序为 q,k,v,g,beta,a_log,dt_bias,initial_state,cu_seqlens,chunk_i
 | H128 | V<=128 | FwdH tile L1/L0=128,128,128 |
 | H256 | V>128 | FwdH L1=128,256,128；L0=128,256,64；UB epilogue按16行分块 |
 | H950-direct | 950 generic；workspace float && C<=64 && K=V=128 && effectiveTaskCount=(isVariedLen?tokenBatch:shapeBatch)*vNumHead >= GetBlockNum() | L0C直接FP32 UB；mode4 free=1+slot+16*sub，ready=6+slot+16*sub；2slots |
-| H950-bounded | 950 generic && !direct && (isVarLen || T%C!=0) | Multi UNIT=true,L0C1，每task独立preSet/drain，clearL1Padding=true |
+| H950-bounded | 950 generic && !direct && (isVarLen \|\| T%C!=0) | Multi UNIT=true,L0C1，每task独立preSet/drain，clearL1Padding=true |
 | H950-multi | 950 generic && !direct && !bounded | Multi UNIT=false,L0C2；两stream C1/C2分阶段批次，显式M_FIX/FIX_M |
 | H950-dense | 950 F && !isVarLen && T%C==0 | 专属ChunkKdaFwdFwdH；FP32 state在UB跨块保留，融合最终输出；不会再走generic Finalize |
 
@@ -780,7 +780,7 @@ F && dense && safeGate && HV%2==0 && Gfuse && (storeQG || storeVNew || storeH)�
 | 层级 | 文件 | 符号 | 源码谓词/参数 | 结果/下一跳 |
 |---|---|---|---|---|
 | API/Host | torch_adapter.cpp | chunk_kda_fwd | QKV BF16、C64/128、K/V16..256、HV%H=0 | 生成业务属性，错误TORCH_CHECK终点 |
-| Tiling | op_host/chunk_kda_fwd_tiling.cpp | TilingChunkKdaFwd/ConfigureChunkKdaFwdArch35 | F && dense && safeGate && HV%2==0 && Gfuse && (storeQG || storeVNew || storeH) | key0与328B POD；D按平台定义 |
+| Tiling | op_host/chunk_kda_fwd_tiling.cpp | TilingChunkKdaFwd/ConfigureChunkKdaFwdArch35 | F && dense && safeGate && HV%2==0 && Gfuse && (storeQG \|\| storeVNew \|\| storeH) | key0与328B POD；D按平台定义 |
 | Router | op_kernel/chunk_kda_fwd.cpp | DispatchArch35SafeGate→arch35::Run | <true,bfloat16_t,ChunkKdaFwdTilingData,64,128,128> | Prepare::MaterializeRawGateChunkArch35（独立Gate省略）→Prepare→Prepare::ProcessPreparedHeadPairBatchArch35→ChunkKdaFwdFwdH::ProcessAic/ProcessAiv（状态＋最终out） |
 | Device子选择 | arch35/chunk_kda_fwd_prepare_arch35.h / arch35/fwd_h/gemm/kernel/kda_fwd_h_kernel_arch35.hpp | ProcessPreAic/ProcessPreAiv / KdaFwdHKernel | m、V、pair、direct/bounded/multi保留原顺序 | 各自实际body；空range跳过；不补安全fallback |
 

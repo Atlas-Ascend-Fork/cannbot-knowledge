@@ -289,7 +289,7 @@ Device显式alignas(8)POD是本仓可见真实结构，含size static_assert；H
 | SparseFlashAttentionBaseParamsMla | sparseBlockCount | uint32/32 | offsetof=88 | index槽 | FillTilingBaseParamsMla: indices末轴 | 稀疏循环/前缀容量 | 顶层base+0；公开shape/attr域；字段窄化见限制 |
 | SparseFlashAttentionBaseParamsMla | isActualLenDimsNull | uint32/32 | offsetof=92 | bool flag | FillTilingBaseParamsMla: actualQ tensor ?0:1 | 950缺省长度路径；A2实际看dims | 顶层base+0；公开shape/attr域；字段窄化见限制 |
 | SparseFlashAttentionBaseParamsMla | isActualLenDimsKVNull | uint32/32 | offsetof=96 | bool flag | FillTilingBaseParamsMla: actualKV tensor ?0:1 | 950缺省KV路径 | 顶层base+0；公开shape/attr域；字段窄化见限制 |
-| SparseFlashAttentionBaseParamsMla | dispatchKey | uint32/32 | offsetof=100 | bitfield | FillTilingBaseParamsMla: DoOpTiling:低16 key | BF16<<16 | entry完整dispatch | 顶层base+0；公开shape/attr域；字段窄化见限制 |
+| SparseFlashAttentionBaseParamsMla | dispatchKey | uint32/32 | offsetof=100 | bitfield | FillTilingBaseParamsMla: DoOpTiling:低16 key \| BF16<<16 | entry完整dispatch | 顶层base+0；公开shape/attr域；字段窄化见限制 |
 | SparseFlashAttentionSplitKVParamsMla | s2 | uint32/32 | offsetof=0 | 份数 | FillTilingSplitKVMla: splitKVFlag=false→0 | FD消费者inactive | 顶层104+本偏移；必须保留0，不生成FD route |
 | SparseFlashAttentionSplitKVParamsMla | accumOutSize | uint32/32 | offsetof=4 | FP32元素 | FillTilingSplitKVMla: AIC*2*N2*128*512 | 仅FD分支 | 顶层104+本偏移；非零预算字段但FD不读 |
 | SparseFlashAttentionSplitKVParamsMla | logSumExpSize | uint32/32 | offsetof=8 | FP32元素 | FillTilingSplitKVMla: 2*AIC*2*N2*128*(32/4) | 仅FD分支 | 顶层104+本偏移；同上 |

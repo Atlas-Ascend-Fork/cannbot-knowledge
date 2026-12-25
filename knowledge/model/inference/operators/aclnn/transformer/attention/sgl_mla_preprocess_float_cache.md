@@ -276,7 +276,7 @@ Host `MlaTilingData tilingData;`与Device local POD的字段均有声明默认�
 
 | 结构 | 字段 | 类型/位宽 | ABI 布局 | 单位 | Host/launcher producer | Device consumer | 边界 |
 |---|---|---|---|---|---|---|---|
-| MlaTilingData | tilingKey | uint32_t/32 | A offset0；见自然ABI前提 | selector | SetTilingKey: (isBF16<<8)|cache|(qmode<<3) | entry copy→switch | 仅6个qmode0case，本卡4支持+1文档冲突；outer CANN key0独立 |
+| MlaTilingData | tilingKey | uint32_t/32 | A offset0；见自然ABI前提 | selector | SetTilingKey: (isBF16<<8)\|cache\|(qmode<<3) | entry copy→switch | 仅6个qmode0case，本卡4支持+1文档冲突；outer CANN key0独立 |
 | MlaTilingData | userWorkspaceSize | uint64_t/64 | A offset8；见自然ABI前提 | bytes | SetMlapoWorkSpace: FP16 3W/BF16 4W+8N | Host query；entry不复制，local默认0且body不读 | 与libapi只加一次 |
 | MlaTilingData | s1Offset | uint64_t/64 | A offset16；见自然ABI前提 | bytes | SetMlapoWorkSpace: 0*W | entry copy→userWorkspace+offset→Init s1 | stage alias，见资源/边 |
 | MlaTilingData | s2Offset | uint64_t/64 | A offset24；见自然ABI前提 | bytes | SetMlapoWorkSpace: 1*W | entry copy→userWorkspace+offset→Init s2 | stage alias，见资源/边 |

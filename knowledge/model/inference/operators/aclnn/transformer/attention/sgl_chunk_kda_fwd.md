@@ -502,7 +502,7 @@ entry参数顺序为 q,k,v,g,beta,a_log,dt_bias,initial_state,cu_seqlens,chunk_i
 | H128 | V<=128 | FwdH tile L1/L0=128,128,128 |
 | H256 | V>128 | FwdH L1=128,256,128；L0=128,256,64；UB epilogue按16行分块 |
 | H950-direct | 950 generic；workspace float && C<=64 && K=V=128 && effectiveTaskCount=(isVariedLen?tokenBatch:shapeBatch)*vNumHead >= GetBlockNum() | L0C直接FP32 UB；mode4 free=1+slot+16*sub，ready=6+slot+16*sub；2slots |
-| H950-bounded | 950 generic && !direct && (isVarLen || T%C!=0) | Multi UNIT=true,L0C1，每task独立preSet/drain，clearL1Padding=true |
+| H950-bounded | 950 generic && !direct && (isVarLen \|\| T%C!=0) | Multi UNIT=true,L0C1，每task独立preSet/drain，clearL1Padding=true |
 | H950-multi | 950 generic && !direct && !bounded | Multi UNIT=false,L0C2；两stream C1/C2分阶段批次，显式M_FIX/FIX_M |
 | H950-dense | 950 F && !isVarLen && T%C==0 | 专属ChunkKdaFwdFwdH；FP32 state在UB跨块保留，融合最终输出；不会再走generic Finalize |
 
