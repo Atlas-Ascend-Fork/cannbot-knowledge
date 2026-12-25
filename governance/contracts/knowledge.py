@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,6 +28,43 @@ from .scope import ScopeRegistry
 
 
 ID_RE = re.compile(r"^[a-z0-9_-]+$")
+BUNDLE_DIR_NAMES = frozenset({"hardware_bundle", "wiki_bundle"})
+BUNDLE_RELATIVE_ROOTS = frozenset(
+    {
+        ("knowledge", "common", "hardware_bundle"),
+        ("knowledge", "ops", "ascendc", "wiki_bundle"),
+    }
+)
+
+
+def is_bundle_path(path: Path, root: Path | None = None) -> bool:
+    """Return True only when path lies inside a registered vertical *_bundle/ root."""
+    if root is not None:
+        resolved_root = root.resolve()
+        candidate = path.resolve() if path.is_absolute() else (resolved_root / path).resolve()
+        try:
+            rel = candidate.relative_to(resolved_root)
+        except ValueError:
+            return False
+        parts = rel.parts
+        return any(
+            len(parts) >= len(prefix) and parts[: len(prefix)] == prefix
+            for prefix in BUNDLE_RELATIVE_ROOTS
+        )
+
+    normalized = Path(os.path.normpath(str(path)))
+    parts = normalized.parts
+    if not normalized.is_absolute():
+        return any(
+            len(parts) >= len(prefix) and parts[: len(prefix)] == prefix
+            for prefix in BUNDLE_RELATIVE_ROOTS
+        )
+    for prefix in BUNDLE_RELATIVE_ROOTS:
+        plen = len(prefix)
+        for index in range(len(parts) - plen + 1):
+            if parts[index : index + plen] == prefix:
+                return True
+    return False
 
 
 class UniqueKeySafeLoader(yaml.SafeLoader):

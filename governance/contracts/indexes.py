@@ -16,7 +16,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from .knowledge import markdown_targets, split_frontmatter
+from .knowledge import is_bundle_path, markdown_targets, split_frontmatter
 
 
 DIRECT_ENTRY_RE = re.compile(
@@ -57,13 +57,15 @@ def _summary_card(directory: Path) -> Path | None:
     return None
 
 
-def summarize_subdir(directory: Path) -> str:
+def summarize_subdir(directory: Path, root: Path | None = None) -> str:
     """Lead with a curated overview card, then describe the collection itself."""
     direct_cards = sorted(
         path for path in directory.glob("*.md") if path.name != "index.md"
     )
     descendants = sorted(
-        path for path in directory.rglob("*.md") if path.name != "index.md"
+        path
+        for path in directory.rglob("*.md")
+        if path.name != "index.md" and not is_bundle_path(path, root)
     )
     count = len(descendants)
     if count == 0:
@@ -120,10 +122,10 @@ def markdown_link_label(value: str) -> str:
     return value.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
 
 
-def desired_entries(directory: Path) -> list[tuple[str, str]]:
+def desired_entries(directory: Path, root: Path | None = None) -> list[tuple[str, str]]:
     result: list[tuple[str, str]] = []
     for item in sorted(directory.iterdir()):
-        if item.name == "index.md":
+        if item.name == "index.md" or is_bundle_path(item, root):
             continue
         if item.is_dir() and (
             (item / "index.md").is_file()
@@ -133,7 +135,7 @@ def desired_entries(directory: Path) -> list[tuple[str, str]]:
             result.append(
                 (
                     target,
-                    f"- [{markdown_link_label(section_title(item))}]({target})：{summarize_subdir(item)}",
+                    f"- [{markdown_link_label(section_title(item))}]({target})：{summarize_subdir(item, root)}",
                 )
             )
         elif item.is_file() and item.suffix == ".md":
@@ -205,7 +207,7 @@ def synchronized_index(directory: Path, knowledge_root: Path) -> str:
         if index.is_file() and index.read_text(encoding="utf-8").strip()
         else initial_index(directory, knowledge_root)
     )
-    entries = desired_entries(directory)
+    entries = desired_entries(directory, knowledge_root.parent)
     desired = dict(entries)
     lines = existing.rstrip().splitlines()
     reference_definitions = "\n".join(
@@ -255,7 +257,11 @@ def index_updates(root: Path) -> tuple[int, list[IndexUpdate]]:
     knowledge_root = (root / "knowledge").resolve()
     directories = [
         knowledge_root,
-        *sorted(path for path in knowledge_root.rglob("*") if path.is_dir()),
+        *sorted(
+            path
+            for path in knowledge_root.rglob("*")
+            if path.is_dir() and not is_bundle_path(path, root)
+        ),
     ]
     stale: list[IndexUpdate] = []
     for directory in directories:

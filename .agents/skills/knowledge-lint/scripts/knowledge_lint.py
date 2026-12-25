@@ -212,17 +212,21 @@ def main() -> int:
         if args.sample is not None and args.sample < 1:
             raise ValueError("--sample must be greater than zero")
         linter = Linter(root, args.strict_navigation)
+        is_bundle_path = importlib.import_module(
+            linter.contract.__class__.__module__
+        ).is_bundle_path
         if args.card:
             cards = [(root / value).resolve() for value in args.card]
             for card in cards:
                 if not card.is_file() or root / "knowledge" not in card.parents:
                     raise ValueError(f"invalid --card path: {card}")
+            cards = [card for card in cards if not is_bundle_path(card, root)]
             full_tree = False
         elif args.sample is not None:
             all_cards = sorted(
                 path
                 for path in (root / "knowledge").rglob("*.md")
-                if path.name != "index.md"
+                if path.name != "index.md" and not is_bundle_path(path, root)
             )
             cards = sorted(
                 all_cards,
@@ -232,7 +236,11 @@ def main() -> int:
             )[: args.sample]
             full_tree = False
         else:
-            cards = sorted((root / "knowledge").rglob("*.md"))
+            cards = sorted(
+                path
+                for path in (root / "knowledge").rglob("*.md")
+                if not is_bundle_path(path, root)
+            )
             full_tree = True
         linter.run(cards, full_tree)
         result = {

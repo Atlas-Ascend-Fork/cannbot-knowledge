@@ -335,22 +335,8 @@ def searchable_body(body: str) -> str:
     return body.strip()
 
 
-def load_contract(root: Path):
-    """Load this Skill's Contract after comparing the target copy without executing it."""
+def _load_knowledge_module():
     source = Path(__file__).resolve().parents[5] / "governance/contracts"
-    target = root / "governance/contracts"
-    if not (target / "knowledge.py").is_file():
-        raise ValueError(f"not a governed cannbot-knowledge root: {root}")
-    if source.resolve() != target.resolve():
-        for source_file in sorted(source.rglob("*.py")):
-            target_file = target / source_file.relative_to(source)
-            if (
-                not target_file.is_file()
-                or source_file.read_bytes() != target_file.read_bytes()
-            ):
-                raise ValueError(
-                    "target governance contract does not match this knowledge-query version"
-                )
     package_name = "_cannbot_knowledge_query_contracts"
     package = sys.modules.get(package_name)
     package_file = source / "__init__.py"
@@ -367,13 +353,35 @@ def load_contract(root: Path):
         spec.loader.exec_module(package)
     elif Path(package.__file__).resolve() != package_file.resolve():
         raise ValueError("governance contract source changed in the current process")
-    module = importlib.import_module(f"{package_name}.knowledge")
+    return importlib.import_module(f"{package_name}.knowledge")
+
+
+def load_contract(root: Path):
+    """Load this Skill's Contract after comparing the target copy without executing it."""
+    source = Path(__file__).resolve().parents[5] / "governance/contracts"
+    target = root / "governance/contracts"
+    if not (target / "knowledge.py").is_file():
+        raise ValueError(f"not a governed cannbot-knowledge root: {root}")
+    if source.resolve() != target.resolve():
+        for source_file in sorted(source.rglob("*.py")):
+            target_file = target / source_file.relative_to(source)
+            if (
+                not target_file.is_file()
+                or source_file.read_bytes() != target_file.read_bytes()
+            ):
+                raise ValueError(
+                    "target governance contract does not match this knowledge-query version"
+                )
+    module = _load_knowledge_module()
     return module.Contract(root), module.split_frontmatter
 
 
 def _card_files(root: Path) -> list[Path]:
+    is_bundle_path = _load_knowledge_module().is_bundle_path
     return sorted(
-        path for path in (root / "knowledge").rglob("*.md") if path.name != "index.md"
+        path
+        for path in (root / "knowledge").rglob("*.md")
+        if path.name != "index.md" and not is_bundle_path(path, root)
     )
 
 

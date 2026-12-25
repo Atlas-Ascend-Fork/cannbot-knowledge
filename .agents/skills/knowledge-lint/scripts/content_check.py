@@ -230,6 +230,18 @@ def load_config(
     return settings, checks
 
 
+def _is_exempt_bundle_page(repo_root: Path, candidate: Path) -> bool:
+    contracts_root = repo_root / "governance/contracts"
+    if not (contracts_root / "knowledge.py").is_file():
+        return False
+    repo_str = str(repo_root)
+    if repo_str not in sys.path:
+        sys.path.insert(0, repo_str)
+    from governance.contracts.knowledge import is_bundle_path
+
+    return is_bundle_path(candidate, repo_root)
+
+
 def _normalize_page(repo_root: Path, raw: str) -> str | None:
     path = Path(raw.strip())
     if path.is_absolute():
@@ -247,7 +259,9 @@ def _normalize_page(repo_root: Path, raw: str) -> str | None:
         return None
 
     candidate = repo_root / path
-    return path.as_posix() if candidate.is_file() else None
+    if not candidate.is_file() or _is_exempt_bundle_page(repo_root, candidate):
+        return None
+    return path.as_posix()
 
 
 def select_pages(repo_root: Path, changed_files: list[str]) -> list[str]:

@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import ast
+import hashlib
 import importlib.util
 import json
 import os
@@ -40,6 +41,7 @@ sys.path.insert(0, str(ROOT))
 
 from governance.contracts.knowledge import (  # noqa: E402
     Contract,
+    is_bundle_path,
     markdown_targets,
     relative_markdown_links,
 )
@@ -440,7 +442,7 @@ class DocumentationContractTests(unittest.TestCase):
 
         failures: list[str] = []
         for card in sorted((self.root / "knowledge").rglob("*.md")):
-            if card.name == "index.md":
+            if card.name == "index.md" or is_bundle_path(card, self.root):
                 continue
             frame = re.match(
                 r"\A---\n(?P<metadata>.*?)\n---\n",
@@ -477,8 +479,9 @@ class DocumentationContractTests(unittest.TestCase):
     def test_knowledge_cards_have_no_managed_graph_blocks(self) -> None:
         failures = [str(path.relative_to(self.root))
                     for path in (self.root / "knowledge").rglob("*.md")
-                    if "cannbot:related" in path.read_text(encoding="utf-8")
-                    or "cannbot:api-operator" in path.read_text(encoding="utf-8")]
+                    if not is_bundle_path(path, self.root)
+                    and ("cannbot:related" in path.read_text(encoding="utf-8")
+                         or "cannbot:api-operator" in path.read_text(encoding="utf-8"))]
         self.assertEqual([], failures)
 
     def test_fixed_archive_uses_indexes_as_its_only_navigation_documents(self) -> None:
@@ -640,6 +643,8 @@ class DocumentationContractTests(unittest.TestCase):
     def test_knowledge_index_entries_have_descriptions(self) -> None:
         failures: list[str] = []
         for index in sorted((self.root / "knowledge").rglob("index.md")):
+            if is_bundle_path(index, self.root):
+                continue
             for number, line in enumerate(index.read_text(encoding="utf-8").splitlines(), start=1):
                 if line.startswith("- [") and ")：" not in line:
                     failures.append(f"{index.relative_to(self.root)}:{number}")
@@ -789,6 +794,8 @@ class DocumentationContractTests(unittest.TestCase):
     def test_knowledge_does_not_refer_to_retired_a5_card_suffix(self) -> None:
         failures: list[str] = []
         for card in sorted((self.root / "knowledge").rglob("*.md")):
+            if is_bundle_path(card, self.root):
+                continue
             text = card.read_text(encoding="utf-8")
             for number, _ in retired_a5_card_references(text, card, self.root / "knowledge"):
                 failures.append(f"{card.relative_to(self.root)}:{number}")
@@ -1359,6 +1366,186 @@ class DocumentationContractTests(unittest.TestCase):
         agents = (self.root / "AGENTS.md").read_text(encoding="utf-8")
         claude = (self.root / "CLAUDE.md").read_text(encoding="utf-8")
         self.assertEqual(agents, claude)
+
+    def test_is_bundle_path_only_exempts_registered_ascendc_bundles(self) -> None:
+        self.assertTrue(
+            is_bundle_path(self.root / "knowledge/common/hardware_bundle", self.root)
+        )
+        self.assertTrue(
+            is_bundle_path(self.root / "knowledge/common/hardware_bundle/README.md", self.root)
+        )
+        self.assertTrue(
+            is_bundle_path(self.root / "knowledge/ops/ascendc/wiki_bundle/cards/demo.md", self.root)
+        )
+        self.assertFalse(
+            is_bundle_path(self.root / "knowledge/ops/ascendc/hardware_bundle/README.md", self.root)
+        )
+        self.assertFalse(
+            is_bundle_path(self.root / "knowledge/common/platforms/hardware_bundle/guide.md", self.root)
+        )
+        self.assertFalse(
+            is_bundle_path(Path("/tmp/hardware_bundle/other/guide.md"), self.root)
+        )
+        self.assertFalse(
+            is_bundle_path(Path("/tmp/hardware_bundle/other/guide.md"))
+        )
+        self.assertFalse(
+            is_bundle_path(
+                self.root / "knowledge/ops/ascendc/apis/wiki_bundle/guide.md",
+                self.root,
+            )
+        )
+        self.assertFalse(
+            is_bundle_path(Path("knowledge/ops/ascendc/apis/wiki_bundle/guide.md"))
+        )
+
+    def test_ascendc_bundles_exempted_across_all_consumers(self) -> None:
+        query_scripts = self.root / ".agents/skills/knowledge-query/scripts"
+        if str(query_scripts) not in sys.path:
+            sys.path.insert(0, str(query_scripts))
+        from retrieval.index import _card_files
+
+        lint_scripts = self.root / ".agents/skills/knowledge-lint/scripts"
+        if str(lint_scripts) not in sys.path:
+            sys.path.insert(0, str(lint_scripts))
+        import content_check as cc
+
+        cards = _card_files(self.root)
+        self.assertGreater(len(cards), 10000, "expected full governed corpus to remain indexed")
+        leaked = [
+            path.relative_to(self.root).as_posix()
+            for path in cards
+            if is_bundle_path(path, self.root)
+            or "hardware_bundle" in path.parts
+            or "wiki_bundle" in path.parts
+        ]
+        self.assertEqual(leaked, [], f"bundle files leaked into retrieval index: {leaked[:5]}")
+
+        lint_script = self.root / ".agents/skills/knowledge-lint/scripts/knowledge_lint.py"
+        ingest_script = self.root / ".agents/skills/knowledge-ingest/scripts/knowledge_ingest.py"
+
+        # Synthetic repo test ensures all 4 consumers exempt registered bundles
+        # even before the bundle contents are materialized in PR 2/2.
+        with tempfile.TemporaryDirectory() as td:
+            fake_root = Path(td)
+            shutil.copytree(self.root / "governance", fake_root / "governance")
+            (fake_root / "artifacts/graphs").mkdir(parents=True, exist_ok=True)
+            hw_readme = fake_root / "knowledge/common/hardware_bundle/README.md"
+            wiki_readme = fake_root / "knowledge/ops/ascendc/wiki_bundle/README.md"
+            hw_readme.parent.mkdir(parents=True, exist_ok=True)
+            wiki_readme.parent.mkdir(parents=True, exist_ok=True)
+            hw_readme.write_text("# Hardware Bundle\n\nNo OKF frontmatter.\n", encoding="utf-8")
+            wiki_readme.write_text("# Wiki Bundle\n\nNo OKF frontmatter.\n", encoding="utf-8")
+
+            self.assertEqual(_card_files(fake_root), [])
+
+            lint_proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(lint_script),
+                    "--knowledge-root",
+                    str(fake_root),
+                    "--card",
+                    "knowledge/common/hardware_bundle/README.md",
+                ],
+                cwd=str(self.root),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(
+                lint_proc.returncode,
+                0,
+                f"knowledge_lint failed to exempt hardware_bundle README: {lint_proc.stdout}{lint_proc.stderr}",
+            )
+
+            selected = cc.select_pages(
+                fake_root,
+                [
+                    "knowledge/common/hardware_bundle/README.md",
+                    "knowledge/ops/ascendc/wiki_bundle/README.md",
+                ],
+            )
+            self.assertEqual(selected, [], f"content_check selected exempt bundle pages: {selected}")
+
+            graph_proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(ingest_script),
+                    "--knowledge-root",
+                    str(fake_root),
+                    "build-graph",
+                ],
+                cwd=str(self.root),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(
+                graph_proc.returncode,
+                0,
+                f"knowledge_ingest build-graph failed on exempt bundles: {graph_proc.stdout}{graph_proc.stderr}",
+            )
+            self.assertTrue((fake_root / "artifacts/graphs/graph.json").is_file())
+
+        # Also verify GraphCheck on the live repository root.
+        graph_script = self.root / ".gitcode/scripts/graph_check.py"
+        with tempfile.TemporaryDirectory() as td:
+            graph_out = Path(td) / "graph.json"
+            graph_proc = subprocess.run(
+                [sys.executable, str(graph_script), "--repo-root", str(self.root), "--output", str(graph_out)],
+                cwd=str(self.root),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(
+                graph_proc.returncode,
+                0,
+                f"GraphCheck failed (bundle exemption drift?): {graph_proc.stdout}{graph_proc.stderr}",
+            )
+            self.assertTrue(graph_out.is_file())
+
+    def test_ascendc_bundle_admission_gate(self) -> None:
+        bundle_specs = (
+            ("hardware_bundle", self.root / "knowledge/common/hardware_bundle"),
+            ("wiki_bundle", self.root / "knowledge/ops/ascendc/wiki_bundle"),
+        )
+        if not any(
+            (path / "bundle.json").is_file() or (path / "check_bundle.py").is_file()
+            for _, path in bundle_specs
+        ):
+            self.skipTest("Registered bundles not materialized yet")
+        shared_spec = self.root / "knowledge/common/skill-spec.json"
+        self.assertTrue(shared_spec.is_file(), f"missing shared skill spec: {shared_spec}")
+        expected_sha = hashlib.sha256(shared_spec.read_bytes()).hexdigest()
+        spec_shas: dict[str, str] = {}
+        seen_skills: set[str] = set()
+        for bundle_name, bundle_dir in bundle_specs:
+            self.assertFalse(
+                (bundle_dir / "skill-spec.json").exists(),
+                f"duplicate skill-spec.json must not exist inside {bundle_name}/; use shared knowledge/common/skill-spec.json",
+            )
+            gate = bundle_dir / "check_bundle.py"
+            self.assertTrue(gate.is_file(), f"missing bundle admission gate: {gate}")
+            result = subprocess.run(
+                [sys.executable, str(gate), "--json"],
+                cwd=str(self.root),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            payload = json.loads(result.stdout)
+            self.assertTrue(payload.get("ok"), payload)
+            self.assertEqual(payload.get("issue_count"), 0, payload)
+            spec_shas[bundle_name] = str(payload.get("spec_sha256") or "")
+            self.assertEqual(spec_shas[bundle_name], expected_sha, f"{bundle_name} did not load shared skill-spec.json")
+            bundle_skills = set(payload.get("skills") or [])
+            self.assertTrue(bundle_skills, f"{bundle_name} must declare at least one query skill")
+            self.assertEqual(seen_skills & bundle_skills, set(), f"duplicate skill across bundles: {seen_skills & bundle_skills}")
+            seen_skills |= bundle_skills
+        self.assertEqual(set(spec_shas.values()), {expected_sha}, f"skill-spec.json drift across bundles: {spec_shas}")
 
 
 if __name__ == "__main__":

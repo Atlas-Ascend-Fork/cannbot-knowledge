@@ -109,6 +109,23 @@ knowledge/runtime/runbooks/<area>/<runbook>.md
 - Domain 根和 `ops`/`model` 的预建 route 允许只有说明文字的 index；其他目录必须包含合法直接卡或带合法 index 的直接子目录，普通占位文件不算知识内容。
 - Index-only 入口只保证结构可浏览，不表示存在 Concept、来源覆盖或摄入 watermark。
 
+## 自包含垂域 Bundle 豁免
+
+仓库中已登记的两个自包含垂域 Bundle 目录受独立门禁治理，不纳入通用 OKF 卡片与 `index.md` 导航树：
+
+- `knowledge/common/hardware_bundle/`：跨组件共享的昇腾 NPU 硬件事实与核内指令吞吐统一库（47 张规范化窄表、24 个只读视图、SQLite 构建/查询引擎与原子 Query Skill），准入门禁为 `knowledge/common/hardware_bundle/check_bundle.py`；
+- `knowledge/ops/ascendc/wiki_bundle/`：Ascend C 官方认证精品知识卡、算子族专题、本地缓存检索引擎与原子 Query Skill，准入门禁为 `knowledge/ops/ascendc/wiki_bundle/check_bundle.py`。
+
+两个 Bundle 共用同一份声明式 Skill 准入规范 `knowledge/common/skill-spec.json`。唯一豁免真源为 `governance/contracts/knowledge.py` 的 `BUNDLE_RELATIVE_ROOTS` 与根绑定判定函数 `is_bundle_path(path, root)`。仓库内全部消费者均通过 `is_bundle_path()` 保持豁免一致：
+
+- `governance/contracts/checks/navigation.py`、`governance/contracts/indexes.py`：导航检查与 `index.md` 同步跳过已登记 Bundle；
+- `knowledge-lint` 校验器与内容选页检查：OKF Frontmatter 全量/单卡校验及变更页内容选页跳过已登记 Bundle；
+- `knowledge-ingest` 与 CI `GraphCheck` 构图：跳过已登记 Bundle；
+- `knowledge-query` 检索建库（同时服务于 `mcp-server/` 检索引擎）：全量检索建库跳过已登记 Bundle，杜绝非 OKF 文档漏入全量检索索引；
+- `check.sh` 与 `evals/test_documentation.py`：在 Bundle 落盘后执行各自的 `check_bundle.py` 与单测，并持续执行跨消费者豁免负向回归测试。
+
+任何未登记在 `BUNDLE_RELATIVE_ROOTS` 中的路径（例如放置在其他域下的同名目录）均**不享受豁免**。
+
 ## 示例
 
 合法路径：

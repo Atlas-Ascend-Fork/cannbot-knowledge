@@ -255,7 +255,7 @@ def graph_data(root: Path) -> tuple[list[dict[str, object]], list[dict[str, str]
     nodes: list[dict[str, object]] = []
     edge_keys: set[tuple[str, str]] = set()
     for path in sorted(knowledge_root.rglob("*.md")):
-        if path.name == "index.md":
+        if path.name == "index.md" or module.is_bundle_path(path, contract.root):
             continue
         text = path.read_text(encoding="utf-8")
         metadata, body = module.split_frontmatter(text)

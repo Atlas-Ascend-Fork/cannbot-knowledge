@@ -16,7 +16,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from ..knowledge import Contract, Issue
+from ..knowledge import Contract, Issue, is_bundle_path
 from .links import links_in_text
 from .path import FREELY_NESTED_PROFILES, ID_RE, validate_topic_sections
 
@@ -196,7 +196,9 @@ def validate_index_tree(contract: Contract) -> list[tuple[Path, Issue]]:
                 )
             )
     for directory in sorted(
-        path for path in knowledge_root.rglob("*") if path.is_dir()
+        path
+        for path in knowledge_root.rglob("*")
+        if path.is_dir() and not is_bundle_path(path, contract.root)
     ):
         index = directory / "index.md"
         if not index.is_file():
@@ -263,6 +265,8 @@ def has_knowledge_content(contract: Contract, directory: Path) -> bool:
     """Return whether a directory has a valid direct card or child index."""
 
     for child in directory.iterdir():
+        if is_bundle_path(child, contract.root):
+            continue
         if child.is_file() and child.suffix == ".md" and child.name != "index.md":
             try:
                 contract.derive_card_path(child.relative_to(contract.root))
@@ -288,7 +292,7 @@ def validate_index_links(contract: Contract, index: Path) -> list[Issue]:
     knowledge_root = (contract.root / "knowledge").resolve()
     expected: set[Path] = set()
     for child in index.parent.iterdir():
-        if child.name == "index.md":
+        if child.name == "index.md" or is_bundle_path(child, contract.root):
             continue
         if child.is_dir() and (child / "index.md").is_file():
             expected.add((child / "index.md").resolve())

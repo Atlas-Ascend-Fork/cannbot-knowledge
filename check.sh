@@ -58,6 +58,14 @@ fi
 "$PYTHON_BIN" evals/run_retrieval.py --cases evals/ascend_framework_version_cases.yaml \
   --platform-overlays evals/ascend_framework_platform_evidence.yaml
 "$PYTHON_BIN" -m unittest discover -s evals -p 'test_*.py'
+if [[ -f knowledge/common/hardware_bundle/check_bundle.py ]]; then
+  "$PYTHON_BIN" knowledge/common/hardware_bundle/check_bundle.py --json >/dev/null
+  "$PYTHON_BIN" -m unittest discover -s knowledge/common/hardware_bundle/tests -p 'test_*.py'
+fi
+if [[ -f knowledge/ops/ascendc/wiki_bundle/check_bundle.py ]]; then
+  "$PYTHON_BIN" knowledge/ops/ascendc/wiki_bundle/check_bundle.py --json >/dev/null
+  "$PYTHON_BIN" -m unittest discover -s knowledge/ops/ascendc/wiki_bundle/tests -p 'test_*.py'
+fi
 "$PYTHON_BIN" -m unittest discover -s .agents/skills/ops-knowledge-trace-ingest/scripts -p 'test_*.py'
 "$PYTHON_BIN" -m unittest discover -s .agents/skills/model-knowledge-trace-ingest/scripts -p 'test_*.py'
 "$PYTHON_BIN" .agents/skills/ops-knowledge-trace-ingest/scripts/field_notes_lint.py
