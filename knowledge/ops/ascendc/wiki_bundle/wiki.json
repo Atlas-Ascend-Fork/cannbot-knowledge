@@ -1,0 +1,774 @@
+{
+  "schema_version": 1,
+  "title": "Ascend C 算子开发知识 wikis",
+  "description": "面向用 Ascend C C API 开发、调试和优化算子时遇到的具体问题，按任务分类逐层导航的精选知识卡。",
+  "categories": [
+    {
+      "id": "environment",
+      "title": "环境与构建",
+      "summary": "SDK、编译器、运行库和算子包安装方面的问题：路径与环境变量、链接缺库、vendor 安装布局、重装后行为异常。",
+      "subcategories": [
+        {
+          "id": "toolchain",
+          "title": "工具链与环境",
+          "summary": "CANN/驱动安装路径、环境变量、编译器可执行文件、运行库加载不到或缺依赖。"
+        },
+        {
+          "id": "build-and-package",
+          "title": "构建与算子包",
+          "summary": "CMake 与构建规则、链接选项、算子包安装布局、vendors 目录与重装残留。"
+        }
+      ]
+    },
+    {
+      "id": "design",
+      "title": "算子设计与 Tiling",
+      "summary": "写代码前的方案选型：Host Tiling 分核分块路由、SIMT 访存机理与数据通路决策。",
+      "subcategories": [
+        {
+          "id": "tiling-principles",
+          "title": "Tiling 策略与路由",
+          "summary": "按算子族合轴、分核切分、全载与分载分界、对齐长度与 Buffer 预算规则。"
+        },
+        {
+          "id": "simt-programming",
+          "title": "SIMT 访存与编程模型",
+          "summary": "SIMT 128B Data Cache 扇区读放大机理、GM 直读与 UB 中转选型边界。"
+        }
+      ]
+    },
+    {
+      "id": "debugging",
+      "title": "问题排查",
+      "summary": "已经报错或结果不对时来这里：按编译报错、运行期故障、aclnn 接入故障分流，也有通用的定位方法。",
+      "subcategories": [
+        {
+          "id": "compile-errors",
+          "title": "编译与链接报错",
+          "summary": "设备侧或主机侧编译不过、模板匹配失败、宏展开报错、undefined symbol。"
+        },
+        {
+          "id": "runtime-faults",
+          "title": "运行期故障",
+          "summary": "kernel 运行时报错、挂起、超时、崩溃、越界、结果非确定，以及对应的设备错误码。"
+        },
+        {
+          "id": "host-and-tiling",
+          "title": "aclnn 接入与 tiling 传递故障",
+          "summary": "GetWorkspaceSize、TilingFunc、TilingData 传递和 workspace 声明引起的报错或结果异常。"
+        },
+        {
+          "id": "diagnosis-methods",
+          "title": "定位方法",
+          "summary": "读 plog、kernel 侧打印、二分与探针、证据保存顺序等通用排查手段。"
+        }
+      ]
+    },
+    {
+      "id": "implementation",
+      "title": "实现方法",
+      "summary": "写 kernel 和 host 代码时怎么做：搬运、内存规划、同步与流水、计算写法、tiling 与启动。",
+      "subcategories": [
+        {
+          "id": "data-movement",
+          "title": "数据搬运",
+          "summary": "DataCopy、DataCopyPad、NDDMA 的用法，非对齐与补齐，GM 到 UB 的中转。"
+        },
+        {
+          "id": "memory-layout",
+          "title": "内存规划与布局",
+          "summary": "UB/L1 容量规划、缓冲复用与常驻、对齐与 bank、ND/NZ 布局。"
+        },
+        {
+          "id": "sync-and-pipeline",
+          "title": "同步与流水",
+          "summary": "SetFlag/WaitFlag、PipeBarrier、SyncAll、TQue/TBuf 的正确用法与双缓冲结构。"
+        },
+        {
+          "id": "compute",
+          "title": "计算写法",
+          "summary": "向量指令组织、repeat/mask、归约与广播，SIMT 与 RegBase 的写法要点。"
+        },
+        {
+          "id": "tiling-and-launch",
+          "title": "tiling 与启动",
+          "summary": "TilingData 的定义与传递、tiling 输入 shape 与 stride、kernel 启动配置。"
+        }
+      ]
+    },
+    {
+      "id": "precision",
+      "title": "精度与验证",
+      "summary": "结果精度不对或验收不过时来这里：类型转换与舍入、特殊值、golden 与比较器口径。",
+      "subcategories": [
+        {
+          "id": "conversion-and-rounding",
+          "title": "转换与舍入",
+          "summary": "Cast 的舍入与饱和、量化边界、手写位级转换、fp32 中间精度。"
+        },
+        {
+          "id": "special-values",
+          "title": "特殊值与溢出",
+          "summary": "NaN/Inf 的产生与传播、subnormal 与 FTZ、exp/sigmoid 的溢出。"
+        },
+        {
+          "id": "verification",
+          "title": "golden 与比较器",
+          "summary": "golden 与 kernel 精度模型不一致、相对误差口径、阈值选择、假通过与假失败。"
+        }
+      ]
+    },
+    {
+      "id": "optimization",
+      "title": "性能优化",
+      "summary": "结果正确但不够快时来这里：先测量和判定瓶颈，再按搬运、流水、计算、分核找做法。",
+      "subcategories": [
+        {
+          "id": "profiling",
+          "title": "测量与瓶颈判定",
+          "summary": "计时方法、msprof 指标怎么读、单核与核间瓶颈的判定规则。"
+        },
+        {
+          "id": "memory-and-cache",
+          "title": "搬运与缓存",
+          "summary": "L2/L1 缓存 hints、搬运放大与合批、UB 布局对带宽的影响。"
+        },
+        {
+          "id": "pipeline",
+          "title": "流水与同步开销",
+          "summary": "双缓冲、搬运与计算重叠、细粒度同步、头开销。"
+        },
+        {
+          "id": "compute-efficiency",
+          "title": "计算效率",
+          "summary": "标量代码向量化、repeat/mask 组织、寄存器驻留、SIMT 与 RegBase 的收益边界。"
+        },
+        {
+          "id": "tiling-and-dispatch",
+          "title": "分核与负载",
+          "summary": "切核数量、尾块均衡、多核负载不均、launch 次数与分派。"
+        }
+      ]
+    },
+    {
+      "id": "migration",
+      "title": "迁移与平台差异",
+      "summary": "跨架构或跨版本移植时来这里：接口与行为差异、平台能力边界、代码隔离方式。",
+      "subcategories": [
+        {
+          "id": "arch-differences",
+          "title": "架构与接口差异",
+          "summary": "2201 到 3510 等架构之间的 API、单位、同步和数据类型差异及改法。"
+        },
+        {
+          "id": "platform-capabilities",
+          "title": "平台能力边界",
+          "summary": "某平台不支持的指令、数据类型或库，以及对应的替代做法与工程隔离。"
+        }
+      ]
+    }
+  ],
+  "platforms": [
+    "950",
+    "a2",
+    "a3",
+    "310p",
+    "310b",
+    "910",
+    "agnostic"
+  ],
+  "platform_aliases": {
+    "3510": "950",
+    "dav-3510": "950",
+    "dav-c310": "950",
+    "dav_c310": "950",
+    "arch35": "950",
+    "arch3510": "950",
+    "a5": "950",
+    "ascend950": "950",
+    "ascend950pr": "950",
+    "ascend950dt": "950",
+    "950pr": "950",
+    "950dt": "950",
+    "910b": "a2",
+    "910b1": "a2",
+    "910b2": "a2",
+    "910b3": "a2",
+    "910b4": "a2",
+    "ascend910b": "a2",
+    "a2": "a2",
+    "a3": "a3",
+    "910_93": "a3",
+    "ascend910_93": "a3",
+    "910c": "a3",
+    "ascend910c": "a3",
+    "310p": "310p",
+    "310p1": "310p",
+    "310p3": "310p",
+    "ascend310p": "310p",
+    "dav-m200": "310p",
+    "dav_m200": "310p",
+    "310b": "310b",
+    "ascend310b": "310b",
+    "dav-m300": "310b",
+    "910": "910",
+    "ascend910": "910",
+    "dav-c100": "910",
+    "agnostic": "agnostic"
+  },
+  "platform_prefixes": [
+    [
+      "ascend950",
+      "950"
+    ],
+    [
+      "ascend910b",
+      "a2"
+    ],
+    [
+      "ascend910_93",
+      "a3"
+    ],
+    [
+      "ascend910c",
+      "a3"
+    ],
+    [
+      "ascend310b",
+      "310b"
+    ],
+    [
+      "ascend310p",
+      "310p"
+    ],
+    [
+      "ascend910",
+      "910"
+    ],
+    [
+      "950pr",
+      "950"
+    ],
+    [
+      "950dt",
+      "950"
+    ],
+    [
+      "910b",
+      "a2"
+    ],
+    [
+      "910_93",
+      "a3"
+    ],
+    [
+      "910c",
+      "a3"
+    ],
+    [
+      "310b",
+      "310b"
+    ],
+    [
+      "310p",
+      "310p"
+    ]
+  ],
+  "ambiguous_platforms": {
+    "2201": [
+      "a2",
+      "a3"
+    ],
+    "arch22": [
+      "a2",
+      "a3"
+    ],
+    "dav-2201": [
+      "a2",
+      "a3"
+    ],
+    "dav-c220": [
+      "a2",
+      "a3"
+    ],
+    "dav_2201": [
+      "a2",
+      "a3"
+    ],
+    "arch2201": [
+      "a2",
+      "a3"
+    ]
+  },
+  "exec_models": {
+    "simd": "SIMD 基础 API 与 C API：数据在 UB 中组织，按 vector 指令执行。",
+    "simt": "SIMT VF：以 __simt_vf__ 编写，线程与 warp 模型。",
+    "regbase": "RegBase/MicroAPI：数据在寄存器（RegTensor）中计算，以 __simd_vf__ 编写。",
+    "cube": "Cube/Matmul：矩阵计算单元及其搬运通路。"
+  },
+  "scopes": {
+    "host": "主机侧代码：tiling、workspace、aclnn 接入、启动。",
+    "kernel": "设备侧 kernel 内部。",
+    "cross-core": "AI Core 之间的同步、通信与协作。",
+    "toolchain": "编译器、链接器、构建脚本与运行环境。"
+  },
+  "tag_facets": {
+    "domain": "知识所属的技术领域，每张卡 1 到 2 个。",
+    "symptom": "触发卡片的问题表现，排查类卡片必填。",
+    "mechanism": "问题或做法背后的机制。",
+    "technique": "解决或定位问题的手法。",
+    "api": "正文出现的 C API、宏或环境变量名，原样书写。",
+    "tool": "用到的工具或日志。",
+    "error": "正文出现的错误码，原样书写。"
+  },
+  "tag_rules": {
+    "domain": [
+      1,
+      2
+    ],
+    "symptom": [
+      0,
+      3
+    ],
+    "mechanism": [
+      1,
+      3
+    ],
+    "technique": [
+      0,
+      3
+    ],
+    "api": [
+      0,
+      8
+    ],
+    "tool": [
+      0,
+      4
+    ],
+    "error": [
+      0,
+      4
+    ]
+  },
+  "tag_values": {
+    "domain": {
+      "data-movement": "GM、UB、L1、L0 之间的搬运指令与参数。",
+      "synchronization": "流水间与核间的同步、事件、屏障。",
+      "memory-layout": "片上内存规划、缓冲复用、对齐与数据布局。",
+      "tiling": "切分与分核的计算。",
+      "kernel-launch": "kernel 启动配置与 block 数。",
+      "tiling-data": "TilingData 的定义、注册与传递。",
+      "aclnn-integration": "aclnn 接入层代码。",
+      "workspace": "workspace 的大小、布局与使用。",
+      "build": "编译、链接与构建规则。",
+      "env-toolchain": "SDK 安装、路径、环境变量与运行库。",
+      "package-install": "算子包安装布局与 vendor 加载。",
+      "verification": "功能与精度验证。",
+      "profiling": "性能测量与瓶颈判定。",
+      "compute-vector": "向量指令的组织与写法。",
+      "compute-simt": "SIMT VF 编写。",
+      "compute-regbase": "RegBase/MicroAPI 编写。",
+      "compute-cube": "Cube 与 Matmul。",
+      "precision": "数值精度。",
+      "migration": "跨架构、跨版本移植。"
+    },
+    "symptom": {
+      "compile-error": "编译报错。",
+      "link-error": "链接报错或 undefined symbol。",
+      "build-failure": "构建系统或打包失败。",
+      "install-failure": "算子包安装或校验失败。",
+      "env-error": "找不到可执行文件或运行库，环境脚本出错。",
+      "hang": "运行挂住不返回。",
+      "crash": "进程崩溃或段错误。",
+      "device-error": "设备侧异常并返回错误码。",
+      "oob": "越界访问。",
+      "wrong-result": "结果错误。",
+      "precision-mismatch": "精度比对不过。",
+      "nondeterministic": "多次运行结果不一致。",
+      "perf-regression": "改动后变慢。",
+      "test-false-pass": "验证假通过或假失败。"
+    },
+    "mechanism": {
+      "async-fault-surfacing": "设备侧异常异步上报，报错位置与出错指令分离。",
+      "dma-alignment": "搬运的 32 字节对齐与粒度。",
+      "dma-stride": "搬运的 stride、步长及其单位。",
+      "event-counting": "事件按计数消费，SetFlag 与 WaitFlag 要配平。",
+      "pipe-dependency": "跨流水的数据依赖需要显式同步。",
+      "cross-iteration-race": "跨迭代或跨 chunk 的读写竞争。",
+      "read-modify-write": "非对齐写回的读改写覆盖相邻数据。",
+      "double-buffer": "搬运与计算重叠。",
+      "sync-overhead": "同步与屏障本身的耗时。",
+      "deadlock": "同步配对缺失或参与方不一致。",
+      "ub-capacity": "UB 分配超过容量。",
+      "buffer-reuse": "缓冲复用与别名。",
+      "uninitialized-memory": "读到未初始化或补齐区数据。",
+      "bank-conflict": "UB bank 访问冲突。",
+      "tiling-data-layout": "TilingData 结构体布局、偏移与大小。",
+      "stale-artifact": "残留的旧二进制、旧库或缓存。",
+      "workspace-reserved": "系统保留 workspace 与用户 workspace 的偏移。",
+      "executor-cache": "aclnn 执行器缓存导致 tiling 未重新执行。",
+      "vendor-shadowing": "同名库或同名算子被另一份实现遮蔽。",
+      "attr-type-mismatch": "按错误的数据类型读取属性。",
+      "cache-thrashing": "多核竞争使 L2 缓存反复失效。",
+      "cache-reuse": "片上缓存与缓冲的复用。",
+      "launch-overhead": "启动与初始化的固定开销。",
+      "scalar-bound": "标量路径主导耗时。",
+      "repeat-mask": "向量指令的 repeat 与 mask 组织。",
+      "register-residency": "中间结果驻留寄存器。",
+      "vf-context": "函数只能在特定 VF 调用上下文内使用。",
+      "address-space": "GM 与 UB 的地址空间及指针类型。",
+      "integer-width": "整除、取模等运算的位宽限制。",
+      "macro-expansion": "宏展开带来的语法问题。",
+      "namespace-lookup": "命名空间或链接属性引起的名字查找问题。",
+      "type-punning": "按另一种类型重新解释存储。",
+      "rounding-mode": "舍入模式。",
+      "saturation": "饱和截断。",
+      "ftz": "subnormal 被清零。",
+      "nan-propagation": "NaN 的产生与传播。",
+      "overflow": "指数溢出为 inf。",
+      "cancellation": "相近数相减丢失有效位。",
+      "accumulator-precision": "累加类型与累加顺序。",
+      "cast-chain": "多级类型转换的误差。",
+      "relative-error": "相对误差的分母与阈值口径。",
+      "distribution-test": "随机样本的目标分布与统计检验。",
+      "core-imbalance": "核间负载不均。",
+      "kernel-serialization": "kernel 被串行多次启动。",
+      "bandwidth-bound": "搬运带宽是上限。",
+      "instruction-throughput": "不同向量指令的吞吐差异。",
+      "compile-support": "编译器对某些写法或数据类型的支持边界。",
+      "platform-capability": "平台缺少某种指令、类型或库。",
+      "api-difference": "接口名、参数或单位随架构变化。"
+    },
+    "technique": {
+      "bisect": "二分定位到最小复现。",
+      "probe": "用独立探针 kernel 或探针输出取得证据。",
+      "read-plog": "从 plog 提取 errorStr 与错误码。",
+      "printf-dump": "kernel 侧 printf 或 Dump 输出。",
+      "dtype-stratify": "按数据类型分层统计失败。",
+      "ab-compare": "同条件成对对照测量。",
+      "guard-check": "进入计算前显式检查前提。",
+      "prefill-identity": "预先填入归约恒等元。",
+      "explicit-sync": "用细粒度事件同步替代粗粒度屏障。",
+      "align-tile": "让切块边界按对齐粒度取整。",
+      "batch-copy": "合并多次小搬运。",
+      "vectorize-scalar": "把逐元素标量循环改为向量指令。",
+      "keep-resident": "把复用的数据留在片上。",
+      "reuse-buffer": "按生命周期复用缓冲。",
+      "evict-cache": "用 cache hint 控制数据的缓存去向。",
+      "balance-tail": "把余数均摊到各核。",
+      "regtensor-chain": "计算链全程驻留寄存器。",
+      "rebuild-clean": "清理旧产物后全量重建。",
+      "pin-path": "显式指定库或头文件路径。",
+      "bit-exact-compare": "按位模式比较特殊值。"
+    },
+    "tool": {
+      "msprof": [
+        "msprof",
+        "profiler",
+        "op_summary"
+      ],
+      "plog": [
+        "plog"
+      ],
+      "printf": [
+        "PRINTF",
+        "printf",
+        "DumpTensor",
+        "ASCENDC_DUMP"
+      ],
+      "bisheng": [
+        "bisheng",
+        "ccec"
+      ],
+      "cmake": [
+        "cmake",
+        "CMake"
+      ],
+      "ld": [
+        "LD_LIBRARY_PATH",
+        "LD_DEBUG",
+        "ld.lld",
+        "rpath",
+        "RUNPATH",
+        "链接"
+      ],
+      "opbuild": [
+        "opbuild",
+        "op_host",
+        "op_kernel"
+      ],
+      "msprobe": [
+        "msprobe",
+        "精度比对工具"
+      ],
+      "acl": [
+        "aclrt",
+        "aclnn",
+        "aclOp"
+      ]
+    },
+    "error": {}
+  },
+  "evidence_facets": {
+    "api": "正文必须原样出现该标识符。",
+    "tool": "正文必须出现该工具名或其别名。",
+    "error": "正文必须原样出现该错误码。"
+  },
+  "statuses": [
+    "stable",
+    "draft",
+    "deprecated"
+  ],
+  "limits": {
+    "card_count": [
+      200,
+      500
+    ],
+    "category_count": [
+      1,
+      150
+    ],
+    "max_card_bytes": 14000,
+    "max_card_lines": 200,
+    "min_card_lines": 25,
+    "max_title_chars": 70,
+    "min_title_chars": 8,
+    "max_summary_chars": 240,
+    "min_summary_chars": 50,
+    "max_use_when": 4,
+    "min_use_when": 2,
+    "max_use_when_chars": 110,
+    "min_use_when_chars": 6,
+    "max_tags": 12,
+    "min_tags": 3,
+    "max_tag_share": 0.5,
+    "use_when_overlap": 0.5,
+    "summary_overlap": 0.75
+  },
+  "summary_prefix_stoplist": [
+    "定位或优化",
+    "实现算子遇到",
+    "排查相关",
+    "处理精度",
+    "环境或构建配置出现问题",
+    "迁移或兼容相关",
+    "解决问题时使用",
+    "时使用：",
+    "相关问题时使用"
+  ],
+  "template_patterns": [
+    "相关问题",
+    "需要作出相应取舍",
+    "遇到「",
+    "相关问题或需要",
+    "适用于解决",
+    "本卡"
+  ],
+  "banned_patterns": [
+    "证据等级",
+    "tool_observed",
+    "artifact_verified",
+    "toolchain_observed",
+    "路线优先级",
+    "recommended_fastpath",
+    "本轨迹",
+    "本 trace",
+    "trace 内",
+    "verbatim",
+    "operator_family",
+    "platform_wide",
+    "issue 文件",
+    "manifest provenance",
+    "kw_brief",
+    "kernel-worker",
+    "Playbook",
+    "LLM 前置问题",
+    "检索卡",
+    "未决项",
+    "Original optimization",
+    "Original summary",
+    "Original root mechanism",
+    "Original causal chain",
+    "port_a3_to_a5",
+    "banned 路线",
+    "路线 banned",
+    "该路线 banned",
+    "子 agent",
+    "sub-agent"
+  ],
+  "banned_regexes": [
+    "/Users/",
+    "/home/[a-z]",
+    "[A-Za-z]:\\\\Users",
+    "(?i)api[_-]?key",
+    "(?i)password\\s*[:=]",
+    "Bearer [A-Za-z0-9]",
+    "\\bP\\d{2,3}\\b",
+    "形态\\s*[α-ω]",
+    "\\bF\\d{1,2}[:：]",
+    "\\bX\\d{1,3}[:：]"
+  ],
+  "min_prose_chars": {
+    "适用条件": 60,
+    "要点": 400,
+    "验证与边界": 80
+  },
+  "card_naming": {
+    "description": "正式知识卡路径与文件名准入规范（N1-N7）：强制两级受控目录、精炼短词干、禁虚词与冗余分类词、禁架构别名、统一 err-/op-/plat-/diff- 语义前缀及全局 stem 唯一。",
+    "require_subcategory_for_shipped": true,
+    "stem_regex": "^[a-z][a-z0-9]*(?:-[a-z0-9]+){1,4}$",
+    "min_stem_chars": 8,
+    "max_stem_chars": 44,
+    "min_segments": 2,
+    "max_segments": 5,
+    "forbidden_words": [
+      "and",
+      "or",
+      "the",
+      "a",
+      "an",
+      "of",
+      "for",
+      "with",
+      "in",
+      "on",
+      "to",
+      "by",
+      "from",
+      "at",
+      "as",
+      "is",
+      "are",
+      "be",
+      "via",
+      "into",
+      "onto",
+      "about",
+      "how",
+      "when",
+      "why",
+      "what",
+      "which",
+      "that",
+      "this",
+      "card",
+      "wiki",
+      "doc",
+      "docs",
+      "note",
+      "notes",
+      "guide",
+      "tips",
+      "tip",
+      "misc",
+      "other",
+      "temp",
+      "tmp",
+      "demo",
+      "example",
+      "pitfall",
+      "pitfalls",
+      "issue",
+      "issues",
+      "problem",
+      "problems",
+      "strategy",
+      "method",
+      "methods",
+      "summary",
+      "overview",
+      "general"
+    ],
+    "category_banned_words": {
+      "debugging": [
+        "debugging",
+        "debug",
+        "fault",
+        "faults",
+        "error",
+        "errors"
+      ],
+      "design": [
+        "design",
+        "principle",
+        "principles"
+      ],
+      "environment": [
+        "environment",
+        "env"
+      ],
+      "implementation": [
+        "implementation",
+        "implement"
+      ],
+      "migration": [
+        "migration",
+        "migrate"
+      ],
+      "optimization": [
+        "optimization",
+        "optimize"
+      ],
+      "precision": [
+        "precision"
+      ]
+    },
+    "subcategory_banned_words": {
+      "design/simt-programming": [
+        "simt"
+      ],
+      "design/tiling-principles": [
+        "tiling"
+      ]
+    },
+    "banned_platform_aliases": [
+      "arch35",
+      "arch3510",
+      "arch22",
+      "arch2201",
+      "3510",
+      "2201",
+      "2002",
+      "3002",
+      "a5",
+      "dav",
+      "c310",
+      "c220",
+      "c100",
+      "m200",
+      "m300",
+      "910b",
+      "910b1",
+      "910b2",
+      "910b2c",
+      "910b3",
+      "910b4",
+      "910c",
+      "910_93",
+      "ascend950",
+      "ascend910b",
+      "ascend910",
+      "ascend310p",
+      "ascend310b",
+      "950pr",
+      "950dt"
+    ],
+    "canonical_platforms_allowed_categories": [
+      "migration"
+    ],
+    "error_prefix": "err",
+    "error_code_regex": "^(?:\\d{4,8}|e[a-z]?\\d{3,6})$",
+    "error_prefix_categories": [
+      "debugging"
+    ],
+    "error_prefix_exempt_subcategories": [
+      "diagnosis-methods"
+    ],
+    "family_prefix": "op",
+    "migration_prefixes": [
+      "plat",
+      "diff"
+    ]
+  }
+}

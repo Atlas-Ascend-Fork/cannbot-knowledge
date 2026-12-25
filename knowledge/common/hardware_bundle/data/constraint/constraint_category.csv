@@ -1,0 +1,19 @@
+category,name,description
+memory-alignment,内存访问对齐,各存储单元的地址对齐与最小访问粒度。
+memory-ub,内存访问（UB）,UB 的 bank 冲突等访问效率问题。
+memory-gm,内存访问（GM）,GM 的单次搬运长度、搬运粒度、多核同地址访问等。
+memory-capacity,存储容量,存储单元的容量上限说明。
+data-move,数据搬运,搬运数据大小与 DataBlock、分形、格式之间的匹配要求。
+cube-data-move,Cube 数据搬运,Cube 侧搬入搬出通路与搬运接口的限制。
+cube-compute,Cube 计算,Cube 计算的数据类型、算力特点与随路量化。
+vector-compute,Vector 计算,Vector 计算的数据类型与性能特点。
+queue-depth,指令队列深度,指令队列满时阻塞指令下发。
+sync-event,事件同步（核内）,EventID 与 SetFlag/WaitFlag 的使用规则。
+sync-inter-core,流水同步（核间）,CrossCoreSetFlag 与 CrossCoreWaitFlag 的使用规则。
+api-general,API 通用约束,使用 Ascend C 接口的通用限制，例如操作数地址重叠。
+scalar,Scalar,标量访存与缓存一致性。
+icache,ICache,指令缓存的容量与多核取指。
+dcache,DCache,数据缓存的容量与一致性。
+aipp,AIPP,图像预处理相关接口。
+debug,调测,调测接口的可用性。
+language,语言约束,编程语言层面的限制，例如全局变量与寻址空间。

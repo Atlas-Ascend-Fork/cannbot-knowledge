@@ -1,0 +1,23 @@
+unit,name,dimension,scale_to_base,is_base,aliases
+B,字节,data_size,,1,Byte
+KB,千字节,data_size,1024,0,KiB;kB
+MB,兆字节,data_size,1048576,0,MiB
+GB,吉字节,data_size,1073741824,0,GiB
+B/cycle,字节每拍,data_rate_per_cycle,,1,Bytes/cycle
+B/s,字节每秒,data_rate,,1,
+GB/s,吉字节每秒,data_rate,1000000000.0,0,
+TB/s,太字节每秒,data_rate,1000000000000.0,0,
+Hz,赫兹,frequency,,1,
+MHz,兆赫兹,frequency,1000000.0,0,
+GHz,吉赫兹,frequency,1000000000.0,0,
+op/s,次操作每秒,compute_rate,,1,FLOPS;OPS
+TFLOPS,万亿次浮点操作每秒,compute_rate,1000000000000.0,0,
+TOPS,万亿次操作每秒,compute_rate,1000000000000.0,0,
+count,个,count,,1,
+core,个核,count,,0,
+thread,个线程,count,,0,
+register,个寄存器,count,,0,
+DataBlock,个数据块,count,,0,32 字节
+s,秒,time,,1,
+cycle,拍,time,,0,
+ops/cycle,次操作每拍,rate_per_cycle,,1,reg/cycle;VL/cycle;slots/cycle;issue/cycle

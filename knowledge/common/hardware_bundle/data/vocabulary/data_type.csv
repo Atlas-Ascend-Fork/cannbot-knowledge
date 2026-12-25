@@ -1,0 +1,26 @@
+data_type,name,category,bit_width,element_bytes,lanes,exponent_bits,mantissa_bits,shorthand,description
+bool,bool,bool,8,1,,,,,全 0 为 false，其余为 true。
+int4b_t,S4,integer,4,,,,,S4,4 位有符号整数的逻辑类型，打包存放在 int4x2_t 中。
+uint4b_t,U4,integer,4,,,,,U4,4 位无符号整数的逻辑类型；Fixpipe 通道合并时用到。
+int4x2_t,INT4x2,integer,8,1,2,,,,由两个 4 位整型数打包成一个 8 比特存储单元。
+int8_t,S8,integer,8,1,,,,S8,
+uint8_t,U8,integer,8,1,,,,U8,
+fp4x2_e2m1_t,FP4_E2M1,float,8,1,2,2,1,FP4_E2M1,两个 FP4（1 位符号、2 位阶码、1 位尾数）打包。
+fp4x2_e1m2_t,FP4_E1M2,float,8,1,2,1,2,FP4_E1M2,两个 FP4（1 位符号、1 位阶码、2 位尾数）打包。
+hifloat8_t,HiF8,float,8,1,,,,HiF8,阶码与尾数位数随配置变化。
+fp8_e8m0_t,FP8_E8M0,float,8,1,,8,0,FP8_E8M0,没有符号位与尾数的 8 位缩放指数类型，MX 格式中用作 scale。
+fp8_e5m2_t,FP8_E5M2,float,8,1,,5,2,FP8_E5M2,
+fp8_e4m3fn_t,FP8_E4M3,float,8,1,,4,3,FP8_E4M3,
+int16_t,S16,integer,16,2,,,,S16,
+uint16_t,U16,integer,16,2,,,,U16,
+half,FP16,float,16,2,,5,10,FP16,
+bfloat16_t,BF16,float,16,2,,8,7,BF16,
+int32_t,S32,integer,32,4,,,,S32,
+uint32_t,U32,integer,32,4,,,,U32,
+float,FP32,float,32,4,,8,23,FP32,
+hf32,HF32,float,32,4,,,10,,以 float 容器承载的截断精度格式，Mmad 开启 HF32 后把 FP32 舍入为 HF32 再计算；尾数位数按昇腾 950 的说明。
+complex32,Complex32,complex,32,4,,,,,两个 half 组成的复数，只在 950 上支持。
+int64_t,S64,integer,64,8,,,,S64,
+uint64_t,U64,integer,64,8,,,,U64,
+double,FP64,float,64,8,,11,52,,
+complex64,Complex64,complex,64,8,,,,,两个 float 组成的复数，只在 950 上支持。

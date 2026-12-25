@@ -1,0 +1,5 @@
+rule,series,pattern,evidence,source,source_line,notes
+950pr-suffix,atlas-a5-inference,^Ascend950PR_95(?P<core>[0-9A-Za-z])[0-9A-Za-z]$,partial,ir-target-spec,291,从编译器目标表归纳：95 是代际位，core 是核数档位，末位是子型号位。末位与片上内存容量的对应没有公开来源，规则不解析内存档。早期名称 Ascend910_95xx 的位段含义相同，但对应 950PR 还是 950DT 没有登记，不设规则。
+950dt-suffix,atlas-a5-training,^Ascend950DT_95(?P<core>[0-9A-Za-z])[0-9A-Za-z]$,partial,ir-target-spec,375,从编译器目标表归纳：95 是代际位，core 是核数档位，末位是子型号位。末位的含义没有公开来源，规则不解析内存档。
+a2-suffix,atlas-a2,^Ascend910B(?P<core>[1-4])(?P<variant>C|-1)?$,partial,ir-target-spec,85,从编译器目标表归纳：core 是核数档位，1、2 为 24 核，3、4 为 20 核；variant 是子型号位。
+a3-suffix,atlas-a3,^Ascend910_93(?P<core>[0-9])[0-9A-Za-z]$,partial,ir-target-spec,177,从编译器目标表归纳：93 是代际位，core 是每个 Die 的核数档位，末位是子型号位。

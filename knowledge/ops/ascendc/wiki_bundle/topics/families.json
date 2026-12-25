@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "description": "Ascend C 算子族与性能诊断统一专题路由清单：聚合原子知识卡（families）与深度分册（handbooks：optimization/tiling/diagnosis），运行期编译至本地缓存 topics/topics.json 与 topics/index.md。",
+  "families": {
+    "reduce": [
+      {
+        "aspect": "tiling",
+        "card_id": "design/tiling-principles/op-reduce-colsplit-routing"
+      },
+      {
+        "aspect": "optimization",
+        "card_id": "optimization/pipeline/op-reduce-state-residency"
+      }
+    ]
+  },
+  "handbooks": {
+    "broadcast": [
+      {"aspect": "optimization", "title": "Broadcast 族性能优化选型指南", "path": "optimization/references/broadcast/broadcast_design.md", "platforms": ["950"]},
+      {"aspect": "tiling", "title": "Broadcast 族 Tiling 模式与切分设计", "path": "tiling/broadcast/patterns.md", "platforms": ["a2", "a3", "950"]},
+      {"aspect": "tiling", "title": "Broadcast 族 Tiling 索引与 Fallback", "path": "tiling/tiling/broadcast/index.md", "platforms": ["a2", "a3", "950"]}
+    ],
+    "conv": [
+      {"aspect": "optimization", "title": "Convolution 族性能优化指南", "path": "optimization/references/conv/guide.md", "platforms": ["950"]},
+      {"aspect": "tiling", "title": "Convolution 族 Tiling 索引与 Fallback", "path": "tiling/tiling/convolution/index.md", "platforms": ["a2", "a3", "950"]}
+    ],
+    "conversion": [
+      {"aspect": "optimization", "title": "Conversion 数据转换族性能优化指南", "path": "optimization/references/conversion/guide.md", "platforms": ["950"]},
+      {"aspect": "optimization", "title": "Transpose 融合优化设计", "path": "optimization/references/conversion/transpose_fusion_design.md", "platforms": ["950"]},
+      {"aspect": "tiling", "title": "Conversion 族 Tiling 模式与索引", "path": "tiling/conversion/patterns.md", "platforms": ["a2", "a3", "950"]}
+    ],
+    "elementwise": [
+      {"aspect": "optimization", "title": "Elementwise 双缓冲设计指南", "path": "optimization/references/elementwise/double_buffer_design.md", "platforms": ["950"]},
+      {"aspect": "optimization", "title": "Elementwise 向量化效率优化", "path": "optimization/references/elementwise/vector_efficiency_design.md", "platforms": ["950"]},
+      {"aspect": "tiling", "title": "Elementwise Tiling 策略与模式", "path": "tiling/elewise/patterns.md", "platforms": ["a2", "a3", "950"]}
+    ],
+    "flash_attention": [
+      {"aspect": "optimization", "title": "FlashAttention A5 性能优化总览", "path": "optimization/references/flash_attention/arch35/guide.md", "platforms": ["950"]},
+      {"aspect": "optimization", "title": "FlashAttention CANNBot-DSL 最佳实践库", "path": "optimization/references/flash_attention/arch35/cannbot-dsl/index.md", "platforms": ["950"]},
+      {"aspect": "tiling", "title": "FlashAttention 四层 Tiling 推导索引", "path": "tiling/tiling/fa/index.md", "platforms": ["a2", "a3", "950"]},
+      {"aspect": "tiling", "title": "FlashAttention 执行与资源设计", "path": "tiling/flashattention/design/execution.md", "platforms": ["950"]}
+    ],
+    "gather": [
+      {"aspect": "optimization", "title": "Gather 索引族实现与优化指南", "path": "optimization/references/gather/guide.md", "platforms": ["950"]},
+      {"aspect": "tiling", "title": "Index/Gather 族 Tiling 设计指南", "path": "tiling/index/gather.md", "platforms": ["a2", "a3", "950"]},
+      {"aspect": "tiling", "title": "Gather 族 Fallback Tiling 索引", "path": "tiling/tiling/gather/index.md", "platforms": ["a2", "a3", "950"]}
+    ],
+    "matmul": [
+      {"aspect": "optimization", "title": "MatMul A5 性能优化指南", "path": "optimization/references/matmul/arch35/guide.md", "platforms": ["950"]},
+      {"aspect": "optimization", "title": "MatMul A5 性能建模与基本块设计", "path": "optimization/references/matmul/arch35/performance_modeling.md", "platforms": ["950"]},
+      {"aspect": "tiling", "title": "MatMul / GMM Tiling 模式与公式", "path": "tiling/matmul/patterns.md", "platforms": ["a2", "a3", "950"]},
+      {"aspect": "diagnosis", "title": "MatMul 性能诊断与验收核对", "path": "diagnosis/matmul-validation.md", "platforms": ["950"]}
+    ],
+    "mc2": [
+      {"aspect": "optimization", "title": "MC2 通算融合性能优化指南", "path": "optimization/references/mc2/guide.md", "platforms": ["950"]},
+      {"aspect": "tiling", "title": "MC2 通算融合 Tiling 索引", "path": "tiling/tiling/mc2/index.md", "platforms": ["a2", "a3", "950"]},
+      {"aspect": "diagnosis", "title": "MC2 通算流水抖动与瓶颈诊断", "path": "diagnosis/comm-compute/index.md", "platforms": ["a2", "a3", "950"]}
+    ],
+    "reduce": [
+      {"aspect": "optimization", "title": "Reduction 归约族实现与优化索引", "path": "optimization/references/reduce/guide.md", "platforms": ["950"]},
+      {"aspect": "optimization", "title": "Reduction State Resident 模板设计", "path": "optimization/references/reduce/templates/state_resident_design.md", "platforms": ["950"]},
+      {"aspect": "tiling", "title": "Reduction 归约算法与分块选型", "path": "tiling/reduction/algorithms.md", "platforms": ["a2", "a3", "950"]},
+      {"aspect": "tiling", "title": "Reduction Fallback Tiling 索引", "path": "tiling/tiling/reduction/fallback/index.md", "platforms": ["a2", "a3", "950"]}
+    ],
+    "regbase": [
+      {"aspect": "optimization", "title": "RegBase 开发实践与范式总索引", "path": "optimization/references/regbase/index.md", "platforms": ["950"]},
+      {"aspect": "optimization", "title": "Reg VF 范例库与机器可读目录", "path": "optimization/references/common/arch35/regbase/README.md", "platforms": ["950"]}
+    ],
+    "scan": [
+      {"aspect": "optimization", "title": "Scan / Cum 前缀扫描优化指南", "path": "optimization/references/scan/guide.md", "platforms": ["950"]},
+      {"aspect": "tiling", "title": "Scan 族 Tiling 索引与 Fallback", "path": "tiling/tiling/scan/index.md", "platforms": ["a2", "a3", "950"]}
+    ],
+    "scatter": [
+      {"aspect": "optimization", "title": "Scatter 按轴散射 SIMT 优化设计", "path": "optimization/references/scatter/scatter_design.md", "platforms": ["950"]},
+      {"aspect": "tiling", "title": "Scatter 族 Tiling 模式", "path": "tiling/scatter/patterns.md", "platforms": ["a2", "a3", "950"]}
+    ],
+    "simt": [
+      {"aspect": "optimization", "title": "SIMT 进阶性能优化指南", "path": "optimization/references/common/arch35/simt/optimization-guide.md", "platforms": ["950"]},
+      {"aspect": "tiling", "title": "SIMT 分核与线程数分档 Tiling 索引", "path": "tiling/simt/index.md", "platforms": ["950"]},
+      {"aspect": "tiling", "title": "SIMT Tiling 实践指南", "path": "tiling/simt/guide.md", "platforms": ["950"]}
+    ],
+    "sort": [
+      {"aspect": "optimization", "title": "RadixSort / TopK A5 模板与优化指南", "path": "optimization/references/sort/arch35/templates/usage_guide.md", "platforms": ["950"]},
+      {"aspect": "tiling", "title": "Sort / TopK Tiling 模式", "path": "tiling/sort/patterns.md", "platforms": ["a2", "a3", "950"]}
+    ],
+    "common": [
+      {"aspect": "optimization", "title": "按算子族查询优化范式总目录", "path": "optimization/index.md", "platforms": ["950"]},
+      {"aspect": "optimization", "title": "CV 融合（Cube-Vector 协同）设计指南", "path": "optimization/references/common/arch35/cv_fusion_design.md", "platforms": ["950"]},
+      {"aspect": "optimization", "title": "小 Shape 时延主导优化指南", "path": "optimization/references/common/arch35/small_shape/index.md", "platforms": ["950"]},
+      {"aspect": "optimization", "title": "数据依赖写与重复目标归约通用选路", "path": "optimization/references/common/indexed_write_reduction.md", "platforms": ["a2", "a3", "950"]},
+      {"aspect": "tiling", "title": "面向性能的通用 Tiling 设计原则", "path": "tiling/performance-tiling.md", "platforms": ["a2", "a3", "950"]}
+    ],
+    "diagnosis": [
+      {"aspect": "diagnosis", "title": "性能诊断架构路由总表", "path": "diagnosis/architecture-routing.md", "platforms": ["a2", "a3", "950"]},
+      {"aspect": "diagnosis", "title": "单核流水瓶颈诊断指南（MTE/VEC/Scalar/NoBound）", "path": "diagnosis/single-core-pipeline/index.md", "platforms": ["a2", "a3", "950"]},
+      {"aspect": "diagnosis", "title": "核间负载均衡与通信瓶颈诊断", "path": "diagnosis/inter-core-pipeline/index.md", "platforms": ["a2", "a3", "950"]},
+      {"aspect": "diagnosis", "title": "msprof 真机采集指标与瓶颈判定", "path": "diagnosis/profiling/msprof-bound.md", "platforms": ["a2", "a3", "950"]},
+      {"aspect": "diagnosis", "title": "npusim 仿真摘要与流水空洞诊断", "path": "diagnosis/simulator/summary-diagnosis.md", "platforms": ["a2", "a3", "950"]}
+    ]
+  }
+}

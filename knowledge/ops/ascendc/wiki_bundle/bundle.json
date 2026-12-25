@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "bundle_id": "ascendc-wikis",
+  "provider_id": "cannbot-knowledge",
+  "role": "knowledge_bundle",
+  "contract_version": "wikis.v1",
+  "repository": "https://gitcode.com/cann/cannbot-knowledge.git",
+  "subpath": "knowledge/ops/ascendc/wiki_bundle",
+  "license": "CANN Open Software License Agreement Version 2.0",
+  "description": "Ascend C 官方认证精品知识卡、算子族统一专题、只读检索引擎与原子 Query Skill（运行期按指纹构建本地 catalog.json / topics.json 缓存，零提交派生索引）",
+  "cache_namespace": "wikis",
+  "build_cache": [
+    ["python3", "build_wiki_index.py"]
+  ],
+  "fallback": {
+    "kind": "remote_mcp",
+    "name": "cannbot-knowledge",
+    "url_env": "CANNBOT_MCP_URL"
+  },
+  "skills": {
+    "asc-harness-query-find-wikis": {
+      "category": "query",
+      "module": "wikis",
+      "contract_version": "wikis.v1",
+      "path": "skills/asc-harness-query-find-wikis"
+    }
+  }
+}

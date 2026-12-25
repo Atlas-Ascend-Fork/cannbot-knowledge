@@ -1,0 +1,19 @@
+product,series,unified_call_name,enum_name,positioning,evidence,source,source_line,notes
+Ascend910,atlas-training-1001,ascend910,ASCEND910,,verified,devkit-facts-json,6,
+Ascend310P1,atlas-inference-2002,ascend310p,ASCEND310P,,verified,devkit-arch-guide,63,统一调用名 ascend310p 覆盖 Ascend310P1 与 Ascend310P3。
+Ascend310P3,atlas-inference-2002,ascend310p,ASCEND310P,,verified,devkit-arch-guide,63,统一调用名 ascend310p 覆盖 Ascend310P1 与 Ascend310P3。
+Ascend310P5,atlas-inference-2002,,,,partial,platform-config-ini,18,只在 platform_config 产品映射表中出现，没有登记统一调用名。
+Ascend310P7,atlas-inference-2002,,,,partial,platform-config-ini,18,只在 platform_config 产品映射表中出现，没有登记统一调用名。
+Ascend610,atlas-inference-2002,ascend610,ASCEND610,,verified,devkit-facts-json,24,
+Ascend910B1,atlas-a2,ascend910b1,ASCEND910B1,,verified,devkit-facts-json,12,统一调用名 ascend910b1 覆盖 Ascend910B1~B4 与 Ascend910B2C 一族。
+Ascend910B2,atlas-a2,ascend910b1,,,verified,devkit-arch-guide,62,与 Ascend910B1 共用统一调用名 ascend910b1。
+Ascend910B3,atlas-a2,ascend910b1,,,verified,devkit-arch-guide,62,与 Ascend910B1 共用统一调用名 ascend910b1。
+Ascend910B4,atlas-a2,ascend910b1,,,verified,devkit-arch-guide,62,与 Ascend910B1 共用统一调用名 ascend910b1。
+Ascend910B2C,atlas-a2,ascend910b1,,,verified,devkit-arch-guide,62,与 Ascend910B1 共用统一调用名 ascend910b1。
+Ascend910_93,atlas-a3,,,,verified,devkit-arch-guide,84,没有单独登记统一调用名；SocVersion 字符串在运行时映射到 ASCEND910B。
+Ascend310B1,atlas-200i-500-a2,ascend310b1,ASCEND310B1,,verified,devkit-facts-json,30,统一调用名 ascend310b1 覆盖 Ascend310B1~B4 一族。
+Ascend310B2,atlas-200i-500-a2,ascend310b1,,,verified,devkit-arch-guide,65,与 Ascend310B1 共用统一调用名 ascend310b1。
+Ascend310B3,atlas-200i-500-a2,ascend310b1,,,verified,devkit-arch-guide,65,与 Ascend310B1 共用统一调用名 ascend310b1。
+Ascend310B4,atlas-200i-500-a2,ascend310b1,,,verified,devkit-arch-guide,65,与 Ascend310B1 共用统一调用名 ascend310b1。
+Ascend950PR,atlas-a5-inference,ascend950pr_9599,ASCEND950PR_9599,面向高性能推荐系统、大模型 Prefill（预填充）阶段及多模态推理场景，兼顾高吞吐与低延迟。,verified,devkit-facts-json,36,定位描述出自昇腾950白皮书第 10 页。
+Ascend950DT,atlas-a5-training,,,面向大模型全生命周期，覆盖预训练、后训练及推理（含 Decode 与 Prefill）全流程，尤其适用于生成式大模型的训练与推理任务。,verified,devkit-arch-guide,85,没有单独登记统一调用名；定位描述出自昇腾950白皮书第 10 页。

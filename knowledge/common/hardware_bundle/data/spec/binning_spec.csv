@@ -1,0 +1,139 @@
+spec_key,arch,binning,metric,value_numeric,value_text,value_kind,bound,unit,derivation,evidence,source,source_line,source_table,source_quote,notes,conditions
+950pr-cube32-cube-core-count,3510,950pr-cube32,cube_core_count,32,,declared,exact,count,,verified,whitepaper-ascend950,13,表3-1,Cube Core数量32/28 36/32/28,,
+950pr-cube32-vector-core-count,3510,950pr-cube32,vector_core_count,64,,declared,exact,count,,verified,whitepaper-ascend950,13,表3-1,Vector Core数量64/56 72/64/56,,
+950pr-cube32-ai-core-count,3510,950pr-cube32,ai_core_count,32,,derived,exact,count,等于 Cube Core 数量,verified,devkit-basic-architecture,49,,AI Core的核数以Cube Core为准,,
+950pr-cube28-cube-core-count,3510,950pr-cube28,cube_core_count,28,,declared,exact,count,,verified,whitepaper-ascend950,13,表3-1,Cube Core数量32/28 36/32/28,,
+950pr-cube28-vector-core-count,3510,950pr-cube28,vector_core_count,56,,declared,exact,count,,verified,whitepaper-ascend950,13,表3-1,Vector Core数量64/56 72/64/56,,
+950pr-cube28-ai-core-count,3510,950pr-cube28,ai_core_count,28,,derived,exact,count,等于 Cube Core 数量,verified,devkit-basic-architecture,49,,AI Core的核数以Cube Core为准,,
+950dt-cube36-cube-core-count,3510,950dt-cube36,cube_core_count,36,,declared,exact,count,,verified,whitepaper-ascend950,13,表3-1,Cube Core数量32/28 36/32/28,,
+950dt-cube36-vector-core-count,3510,950dt-cube36,vector_core_count,72,,declared,exact,count,,verified,whitepaper-ascend950,13,表3-1,Vector Core数量64/56 72/64/56,,
+950dt-cube36-ai-core-count,3510,950dt-cube36,ai_core_count,36,,derived,exact,count,等于 Cube Core 数量,verified,devkit-basic-architecture,49,,AI Core的核数以Cube Core为准,,
+950dt-cube32-cube-core-count,3510,950dt-cube32,cube_core_count,32,,declared,exact,count,,verified,whitepaper-ascend950,13,表3-1,Cube Core数量32/28 36/32/28,,
+950dt-cube32-vector-core-count,3510,950dt-cube32,vector_core_count,64,,declared,exact,count,,verified,whitepaper-ascend950,13,表3-1,Vector Core数量64/56 72/64/56,,
+950dt-cube32-ai-core-count,3510,950dt-cube32,ai_core_count,32,,derived,exact,count,等于 Cube Core 数量,verified,devkit-basic-architecture,49,,AI Core的核数以Cube Core为准,,
+950dt-cube28-cube-core-count,3510,950dt-cube28,cube_core_count,28,,declared,exact,count,,verified,whitepaper-ascend950,13,表3-1,Cube Core数量32/28 36/32/28,,
+950dt-cube28-vector-core-count,3510,950dt-cube28,vector_core_count,56,,declared,exact,count,,verified,whitepaper-ascend950,13,表3-1,Vector Core数量64/56 72/64/56,,
+950dt-cube28-ai-core-count,3510,950dt-cube28,ai_core_count,28,,derived,exact,count,等于 Cube Core 数量,verified,devkit-basic-architecture,49,,AI Core的核数以Cube Core为准,,
+950pr-cube32-total-fmt_mxfp4,3510,950pr-cube32,total_compute_rate,1784000000000000.0,1784 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,MXFP4 1784/1561 2007/1784/1561,,fmt_mxfp4
+950pr-cube28-total-fmt_mxfp4,3510,950pr-cube28,total_compute_rate,1561000000000000.0,1561 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,MXFP4 1784/1561 2007/1784/1561,,fmt_mxfp4
+950dt-cube36-total-fmt_mxfp4,3510,950dt-cube36,total_compute_rate,2007000000000000.0,2007 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,MXFP4 1784/1561 2007/1784/1561,,fmt_mxfp4
+950dt-cube32-total-fmt_mxfp4,3510,950dt-cube32,total_compute_rate,1784000000000000.0,1784 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,MXFP4 1784/1561 2007/1784/1561,,fmt_mxfp4
+950dt-cube28-total-fmt_mxfp4,3510,950dt-cube28,total_compute_rate,1561000000000000.0,1561 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,MXFP4 1784/1561 2007/1784/1561,,fmt_mxfp4
+950pr-cube32-total-fmt_fp8,3510,950pr-cube32,total_compute_rate,919000000000000.0,919 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,HiF8/MXFP8/FP 919/804 1034/919/804 8（TFLOPS）,,fmt_fp8
+950pr-cube28-total-fmt_fp8,3510,950pr-cube28,total_compute_rate,804000000000000.0,804 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,HiF8/MXFP8/FP 919/804 1034/919/804 8（TFLOPS）,,fmt_fp8
+950dt-cube36-total-fmt_fp8,3510,950dt-cube36,total_compute_rate,1034000000000000.0,1034 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,HiF8/MXFP8/FP 919/804 1034/919/804 8（TFLOPS）,,fmt_fp8
+950dt-cube32-total-fmt_fp8,3510,950dt-cube32,total_compute_rate,919000000000000.0,919 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,HiF8/MXFP8/FP 919/804 1034/919/804 8（TFLOPS）,,fmt_fp8
+950dt-cube28-total-fmt_fp8,3510,950dt-cube28,total_compute_rate,804000000000000.0,804 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,HiF8/MXFP8/FP 919/804 1034/919/804 8（TFLOPS）,,fmt_fp8
+950pr-cube32-total-fmt_int8,3510,950pr-cube32,total_compute_rate,919000000000000.0,919 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,INT8（TOPS）919/804 1034/919/804,,fmt_int8
+950pr-cube28-total-fmt_int8,3510,950pr-cube28,total_compute_rate,804000000000000.0,804 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,INT8（TOPS）919/804 1034/919/804,,fmt_int8
+950dt-cube36-total-fmt_int8,3510,950dt-cube36,total_compute_rate,1034000000000000.0,1034 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,INT8（TOPS）919/804 1034/919/804,,fmt_int8
+950dt-cube32-total-fmt_int8,3510,950dt-cube32,total_compute_rate,919000000000000.0,919 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,INT8（TOPS）919/804 1034/919/804,,fmt_int8
+950dt-cube28-total-fmt_int8,3510,950dt-cube28,total_compute_rate,804000000000000.0,804 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,INT8（TOPS）919/804 1034/919/804,,fmt_int8
+950pr-cube32-total-fmt_fp16_bf16,3510,950pr-cube32,total_compute_rate,486000000000000.0,486 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,BF16/FP16 486/425 547/486/425,,fmt_fp16_bf16
+950pr-cube28-total-fmt_fp16_bf16,3510,950pr-cube28,total_compute_rate,425000000000000.0,425 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,BF16/FP16 486/425 547/486/425,,fmt_fp16_bf16
+950dt-cube36-total-fmt_fp16_bf16,3510,950dt-cube36,total_compute_rate,547000000000000.0,547 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,BF16/FP16 486/425 547/486/425,,fmt_fp16_bf16
+950dt-cube32-total-fmt_fp16_bf16,3510,950dt-cube32,total_compute_rate,486000000000000.0,486 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,BF16/FP16 486/425 547/486/425,,fmt_fp16_bf16
+950dt-cube28-total-fmt_fp16_bf16,3510,950dt-cube28,total_compute_rate,425000000000000.0,425 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,BF16/FP16 486/425 547/486/425,,fmt_fp16_bf16
+950pr-cube32-total-fmt_tf32,3510,950pr-cube32,total_compute_rate,243000000000000.0,243 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,TF32 243/212 273/243/212,,fmt_tf32
+950pr-cube28-total-fmt_tf32,3510,950pr-cube28,total_compute_rate,212000000000000.0,212 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,TF32 243/212 273/243/212,,fmt_tf32
+950dt-cube36-total-fmt_tf32,3510,950dt-cube36,total_compute_rate,273000000000000.0,273 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,TF32 243/212 273/243/212,,fmt_tf32
+950dt-cube32-total-fmt_tf32,3510,950dt-cube32,total_compute_rate,243000000000000.0,243 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,TF32 243/212 273/243/212,,fmt_tf32
+950dt-cube28-total-fmt_tf32,3510,950dt-cube28,total_compute_rate,212000000000000.0,212 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,13,表3-1,TF32 243/212 273/243/212,,fmt_tf32
+950pr-cube32-cube-fmt_mxfp4,3510,950pr-cube32,cube_compute_rate,1730000000000000.0,1730 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,MXFP4 1730/1513 1946/1730/1513,,fmt_mxfp4
+950pr-cube28-cube-fmt_mxfp4,3510,950pr-cube28,cube_compute_rate,1513000000000000.0,1513 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,MXFP4 1730/1513 1946/1730/1513,,fmt_mxfp4
+950dt-cube36-cube-fmt_mxfp4,3510,950dt-cube36,cube_compute_rate,1946000000000000.0,1946 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,MXFP4 1730/1513 1946/1730/1513,,fmt_mxfp4
+950dt-cube32-cube-fmt_mxfp4,3510,950dt-cube32,cube_compute_rate,1730000000000000.0,1730 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,MXFP4 1730/1513 1946/1730/1513,,fmt_mxfp4
+950dt-cube28-cube-fmt_mxfp4,3510,950dt-cube28,cube_compute_rate,1513000000000000.0,1513 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,MXFP4 1730/1513 1946/1730/1513,,fmt_mxfp4
+950pr-cube32-cube-fmt_fp8,3510,950pr-cube32,cube_compute_rate,865000000000000.0,865 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,HiF8/MXFP8/FP 865/756 973/865/756 8（TFLOPS）,,fmt_fp8
+950pr-cube28-cube-fmt_fp8,3510,950pr-cube28,cube_compute_rate,756000000000000.0,756 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,HiF8/MXFP8/FP 865/756 973/865/756 8（TFLOPS）,,fmt_fp8
+950dt-cube36-cube-fmt_fp8,3510,950dt-cube36,cube_compute_rate,973000000000000.0,973 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,HiF8/MXFP8/FP 865/756 973/865/756 8（TFLOPS）,,fmt_fp8
+950dt-cube32-cube-fmt_fp8,3510,950dt-cube32,cube_compute_rate,865000000000000.0,865 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,HiF8/MXFP8/FP 865/756 973/865/756 8（TFLOPS）,,fmt_fp8
+950dt-cube28-cube-fmt_fp8,3510,950dt-cube28,cube_compute_rate,756000000000000.0,756 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,HiF8/MXFP8/FP 865/756 973/865/756 8（TFLOPS）,,fmt_fp8
+950pr-cube32-cube-fmt_int8,3510,950pr-cube32,cube_compute_rate,865000000000000.0,865 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT8（TOPS）865/756 973/865/756,,fmt_int8
+950pr-cube28-cube-fmt_int8,3510,950pr-cube28,cube_compute_rate,756000000000000.0,756 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT8（TOPS）865/756 973/865/756,,fmt_int8
+950dt-cube36-cube-fmt_int8,3510,950dt-cube36,cube_compute_rate,973000000000000.0,973 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT8（TOPS）865/756 973/865/756,,fmt_int8
+950dt-cube32-cube-fmt_int8,3510,950dt-cube32,cube_compute_rate,865000000000000.0,865 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT8（TOPS）865/756 973/865/756,,fmt_int8
+950dt-cube28-cube-fmt_int8,3510,950dt-cube28,cube_compute_rate,756000000000000.0,756 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT8（TOPS）865/756 973/865/756,,fmt_int8
+950pr-cube32-cube-fmt_fp16_bf16,3510,950pr-cube32,cube_compute_rate,432000000000000.0,432 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,BF16/FP16 432/378 486/432/378,,fmt_fp16_bf16
+950pr-cube28-cube-fmt_fp16_bf16,3510,950pr-cube28,cube_compute_rate,378000000000000.0,378 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,BF16/FP16 432/378 486/432/378,,fmt_fp16_bf16
+950dt-cube36-cube-fmt_fp16_bf16,3510,950dt-cube36,cube_compute_rate,486000000000000.0,486 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,BF16/FP16 432/378 486/432/378,,fmt_fp16_bf16
+950dt-cube32-cube-fmt_fp16_bf16,3510,950dt-cube32,cube_compute_rate,432000000000000.0,432 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,BF16/FP16 432/378 486/432/378,,fmt_fp16_bf16
+950dt-cube28-cube-fmt_fp16_bf16,3510,950dt-cube28,cube_compute_rate,378000000000000.0,378 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,BF16/FP16 432/378 486/432/378,,fmt_fp16_bf16
+950pr-cube32-cube-fmt_tf32,3510,950pr-cube32,cube_compute_rate,216000000000000.0,216 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,TF32 216/189 243/216/189,,fmt_tf32
+950pr-cube28-cube-fmt_tf32,3510,950pr-cube28,cube_compute_rate,189000000000000.0,189 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,TF32 216/189 243/216/189,,fmt_tf32
+950dt-cube36-cube-fmt_tf32,3510,950dt-cube36,cube_compute_rate,243000000000000.0,243 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,TF32 216/189 243/216/189,,fmt_tf32
+950dt-cube32-cube-fmt_tf32,3510,950dt-cube32,cube_compute_rate,216000000000000.0,216 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,TF32 216/189 243/216/189,,fmt_tf32
+950dt-cube28-cube-fmt_tf32,3510,950dt-cube28,cube_compute_rate,189000000000000.0,189 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,TF32 216/189 243/216/189,,fmt_tf32
+950pr-cube32-vector-fmt_fp16_bf16,3510,950pr-cube32,vector_compute_rate,54000000000000.0,54 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,FP16/BF16 54/47 60/54/47,,fmt_fp16_bf16
+950pr-cube28-vector-fmt_fp16_bf16,3510,950pr-cube28,vector_compute_rate,47000000000000.0,47 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,FP16/BF16 54/47 60/54/47,,fmt_fp16_bf16
+950dt-cube36-vector-fmt_fp16_bf16,3510,950dt-cube36,vector_compute_rate,60000000000000.0,60 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,FP16/BF16 54/47 60/54/47,,fmt_fp16_bf16
+950dt-cube32-vector-fmt_fp16_bf16,3510,950dt-cube32,vector_compute_rate,54000000000000.0,54 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,FP16/BF16 54/47 60/54/47,,fmt_fp16_bf16
+950dt-cube28-vector-fmt_fp16_bf16,3510,950dt-cube28,vector_compute_rate,47000000000000.0,47 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,FP16/BF16 54/47 60/54/47,,fmt_fp16_bf16
+950pr-cube32-vector-fmt_fp32,3510,950pr-cube32,vector_compute_rate,27000000000000.0,27 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,FP32 27/23 30/27/23,,fmt_fp32
+950pr-cube28-vector-fmt_fp32,3510,950pr-cube28,vector_compute_rate,23000000000000.0,23 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,FP32 27/23 30/27/23,,fmt_fp32
+950dt-cube36-vector-fmt_fp32,3510,950dt-cube36,vector_compute_rate,30000000000000.0,30 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,FP32 27/23 30/27/23,,fmt_fp32
+950dt-cube32-vector-fmt_fp32,3510,950dt-cube32,vector_compute_rate,27000000000000.0,27 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,FP32 27/23 30/27/23,,fmt_fp32
+950dt-cube28-vector-fmt_fp32,3510,950dt-cube28,vector_compute_rate,23000000000000.0,23 TFLOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,FP32 27/23 30/27/23,,fmt_fp32
+950pr-cube32-vector-fmt_int8,3510,950pr-cube32,vector_compute_rate,54000000000000.0,54 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT8（TOPS）54/47 60/54/47,,fmt_int8
+950pr-cube28-vector-fmt_int8,3510,950pr-cube28,vector_compute_rate,47000000000000.0,47 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT8（TOPS）54/47 60/54/47,,fmt_int8
+950dt-cube36-vector-fmt_int8,3510,950dt-cube36,vector_compute_rate,60000000000000.0,60 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT8（TOPS）54/47 60/54/47,,fmt_int8
+950dt-cube32-vector-fmt_int8,3510,950dt-cube32,vector_compute_rate,54000000000000.0,54 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT8（TOPS）54/47 60/54/47,,fmt_int8
+950dt-cube28-vector-fmt_int8,3510,950dt-cube28,vector_compute_rate,47000000000000.0,47 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT8（TOPS）54/47 60/54/47,,fmt_int8
+950pr-cube32-vector-fmt_int16,3510,950pr-cube32,vector_compute_rate,27000000000000.0,27 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT16（TOPS）27/23 30/27/23,,fmt_int16
+950pr-cube28-vector-fmt_int16,3510,950pr-cube28,vector_compute_rate,23000000000000.0,23 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT16（TOPS）27/23 30/27/23,,fmt_int16
+950dt-cube36-vector-fmt_int16,3510,950dt-cube36,vector_compute_rate,30000000000000.0,30 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT16（TOPS）27/23 30/27/23,,fmt_int16
+950dt-cube32-vector-fmt_int16,3510,950dt-cube32,vector_compute_rate,27000000000000.0,27 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT16（TOPS）27/23 30/27/23,,fmt_int16
+950dt-cube28-vector-fmt_int16,3510,950dt-cube28,vector_compute_rate,23000000000000.0,23 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT16（TOPS）27/23 30/27/23,,fmt_int16
+950pr-cube32-vector-fmt_int32,3510,950pr-cube32,vector_compute_rate,13000000000000.0,13 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT32（TOPS）13/11 15/13/11,,fmt_int32
+950pr-cube28-vector-fmt_int32,3510,950pr-cube28,vector_compute_rate,11000000000000.0,11 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT32（TOPS）13/11 15/13/11,,fmt_int32
+950dt-cube36-vector-fmt_int32,3510,950dt-cube36,vector_compute_rate,15000000000000.0,15 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT32（TOPS）13/11 15/13/11,,fmt_int32
+950dt-cube32-vector-fmt_int32,3510,950dt-cube32,vector_compute_rate,13000000000000.0,13 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT32（TOPS）13/11 15/13/11,,fmt_int32
+950dt-cube28-vector-fmt_int32,3510,950dt-cube28,vector_compute_rate,11000000000000.0,11 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT32（TOPS）13/11 15/13/11,,fmt_int32
+950pr-cube32-vector-fmt_int64,3510,950pr-cube32,vector_compute_rate,6000000000000.0,6 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT64（TOPS）6/5 7/6/5,,fmt_int64
+950pr-cube28-vector-fmt_int64,3510,950pr-cube28,vector_compute_rate,5000000000000.0,5 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT64（TOPS）6/5 7/6/5,,fmt_int64
+950dt-cube36-vector-fmt_int64,3510,950dt-cube36,vector_compute_rate,7000000000000.0,7 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT64（TOPS）6/5 7/6/5,,fmt_int64
+950dt-cube32-vector-fmt_int64,3510,950dt-cube32,vector_compute_rate,6000000000000.0,6 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT64（TOPS）6/5 7/6/5,,fmt_int64
+950dt-cube28-vector-fmt_int64,3510,950dt-cube28,vector_compute_rate,5000000000000.0,5 TOPS,declared,exact,op/s,,verified,whitepaper-ascend950,14,表3-1,INT64（TOPS）6/5 7/6/5,,fmt_int64
+950pr-mem128-hbm-capacity,3510,950pr-mem128,hbm_capacity,137438953472,128GB,declared,typical,B,,verified,whitepaper-ascend950,14,表3-1,Memory容量（GB）128/112 144/96,厂商以 GB 标称，按二进制换算记录为字节。,
+950pr-mem112-hbm-capacity,3510,950pr-mem112,hbm_capacity,120259084288,112GB,declared,typical,B,,verified,whitepaper-ascend950,14,表3-1,Memory容量（GB）128/112 144/96,厂商以 GB 标称，按二进制换算记录为字节。,
+950dt-mem144-hbm-capacity,3510,950dt-mem144,hbm_capacity,154618822656,144GB,declared,typical,B,,verified,whitepaper-ascend950,14,表3-1,Memory容量（GB）128/112 144/96,表 3-1 按 144/96 两个内存档列出容量；CANN 9.2.2 platform_config 确认 Ascend950DT_9571/9581/9591/95A1（memory_size=154618822656）归属本档；按二进制换算记录为字节。,
+950dt-mem96-hbm-capacity,3510,950dt-mem96,hbm_capacity,103079215104,96GB,declared,typical,B,,verified,whitepaper-ascend950,14,表3-1,Memory容量（GB）128/112 144/96,表 3-1 按 144/96 两个内存档列出容量；CANN 9.2.2 platform_config 及 Ascend950DT_9582 实机回读（GetCoreMemSize(HBM)=103079215104、npu-smi 98304 MB）确认 Ascend950DT_9572/9575/9582/9585/9592/9595/95A2 归属本档；按二进制换算记录为字节。,
+950pr-mem84-hbm-capacity,3510,950pr-mem84,hbm_capacity,90194313216,84 GiB,measured,exact,B,,partial,card-950-mixed-die,27,,0/7=84 GiB、2–6=112 GiB、1=128 GiB,原取自社区 8 卡主机两张 Ascend950PR_957c 读数，现已由 CANN 9.2.2 Ascend950PR_957c.ini memory_size=90194313216（84 GiB）确认；白皮书表 3-1 未列出。,
+950pr-mem128-hbm-bandwidth,3510,950pr-mem128,hbm_bandwidth,1600000000000.0,1.6TB/s,declared,exact,B/s,,partial,whitepaper-ascend950,14,表3-1,Memory带宽（TB/s）1.6/1.4 4,白皮书表 3-1 按高低两个档位列出带宽，没有写明与哪条规格轴对应。按表内排列顺序，以及设备读数（128 GB 的 Ascend950PR_9589 配置读数与 Ascend950PR_9579 平台卡都是 1.6 TB/s，112 GB 的 Ascend950PR_957b 是 1.4 TB/s）归到各自的内存档。,
+950pr-mem112-hbm-bandwidth,3510,950pr-mem112,hbm_bandwidth,1400000000000.0,1.4TB/s,declared,exact,B/s,,partial,whitepaper-ascend950,14,表3-1,Memory带宽（TB/s）1.6/1.4 4,白皮书表 3-1 按高低两个档位列出带宽，没有写明与哪条规格轴对应。按表内排列顺序，以及设备读数（112 GB 的 Ascend950PR_957b 是 1.4 TB/s）归到各自的内存档。,
+950pr-mem128-l2-cache-capacity,3510,950pr-mem128,l2_cache_capacity,134217728,128MB,declared,exact,B,,partial,whitepaper-ascend950,15,表3-1,L2 Cache容量（MB）128/112 128,白皮书表 3-1 按高低两个档位列出L2 容量，没有写明与哪条规格轴对应。按表内排列顺序，以及设备读数（128 GB 的 Ascend950PR_9589 配置读数是 128 MB，Ascend950PR_9579 的平台卡记每个 Die 64 MB，112 GB 的 Ascend950PR_957b 是 112 MB）归到各自的内存档；按二进制换算；CANN 9.2.2 确认 9579/9589/9599 均为 l2_size=134217728（128 MiB）。,
+950pr-mem112-l2-cache-capacity,3510,950pr-mem112,l2_cache_capacity,117440512,112MB,declared,exact,B,,partial,whitepaper-ascend950,15,表3-1,L2 Cache容量（MB）128/112 128,白皮书表 3-1 按高低两个档位列出L2 容量，没有写明与哪条规格轴对应。按表内排列顺序，以及设备读数（112 GB 的 Ascend950PR_957b 配置读数是 112 MB）归到 112 GB 档；按二进制换算；CANN 9.2.2 确认 957b/958b 均为 l2_size=117440512（112 MiB）。,
+950pr-cube36-cube-core-count,3510,950pr-cube36,cube_core_count,36,,declared,exact,count,,verified,ir-target-spec,359,,let CubeCoreCount = 36;,编译器目标表登记的核数。,
+950pr-cube36-vector-core-count,3510,950pr-cube36,vector_core_count,72,,declared,exact,count,,verified,ir-target-spec,360,,let VectorCoreCount = 72;,编译器目标表登记的核数。,
+950pr-cube36-ai-core-count,3510,950pr-cube36,ai_core_count,36,,derived,exact,count,等于 Cube Core 数量,verified,devkit-basic-architecture,49,,AI Core的核数以Cube Core为准,,
+950pr-cube4-cube-core-count,3510,950pr-cube4,cube_core_count,4,,declared,exact,count,,verified,ir-target-spec,293,,let CubeCoreCount = 4;,编译器目标表登记的核数。,
+950pr-cube4-vector-core-count,3510,950pr-cube4,vector_core_count,8,,declared,exact,count,,verified,ir-target-spec,294,,let VectorCoreCount = 8;,编译器目标表登记的核数。,
+950pr-cube4-ai-core-count,3510,950pr-cube4,ai_core_count,4,,derived,exact,count,等于 Cube Core 数量,verified,devkit-basic-architecture,49,,AI Core的核数以Cube Core为准,,
+950dt-cube8-cube-core-count,3510,950dt-cube8,cube_core_count,8,,declared,exact,count,,verified,ir-target-spec,377,,let CubeCoreCount = 8;,编译器目标表登记的核数。,
+950dt-cube8-vector-core-count,3510,950dt-cube8,vector_core_count,16,,declared,exact,count,,verified,ir-target-spec,378,,let VectorCoreCount = 16;,编译器目标表登记的核数。,
+950dt-cube8-ai-core-count,3510,950dt-cube8,ai_core_count,8,,derived,exact,count,等于 Cube Core 数量,verified,devkit-basic-architecture,49,,AI Core的核数以Cube Core为准,,
+a2-cube24-cube-core-count,2201,a2-cube24,cube_core_count,24,,declared,exact,count,,verified,ir-target-spec,87,,let CubeCoreCount = 24;,编译器目标表登记的核数。,
+a2-cube24-vector-core-count,2201,a2-cube24,vector_core_count,48,,declared,exact,count,,verified,ir-target-spec,88,,let VectorCoreCount = 48;,编译器目标表登记的核数。,
+a2-cube24-ai-core-count,2201,a2-cube24,ai_core_count,24,,derived,exact,count,等于 Cube Core 数量,verified,devkit-basic-architecture,49,,AI Core的核数以Cube Core为准,,
+a2-cube20-cube-core-count,2201,a2-cube20,cube_core_count,20,,declared,exact,count,,verified,ir-target-spec,99,,let CubeCoreCount = 20;,编译器目标表登记的核数。,
+a2-cube20-vector-core-count,2201,a2-cube20,vector_core_count,40,,declared,exact,count,,verified,ir-target-spec,100,,let VectorCoreCount = 40;,编译器目标表登记的核数。,
+a2-cube20-ai-core-count,2201,a2-cube20,ai_core_count,20,,derived,exact,count,等于 Cube Core 数量,verified,devkit-basic-architecture,49,,AI Core的核数以Cube Core为准,,
+a3-cube20-cube-core-count,2201,a3-cube20,cube_core_count,20,,declared,exact,count,,verified,ir-target-spec,179,,let CubeCoreCount = 20;,编译器目标表登记的核数。核数按封装内的单个 Die 计。,per_die
+a3-cube20-vector-core-count,2201,a3-cube20,vector_core_count,40,,declared,exact,count,,verified,ir-target-spec,180,,let VectorCoreCount = 40;,编译器目标表登记的核数。,per_die
+a3-cube20-ai-core-count,2201,a3-cube20,ai_core_count,20,,derived,exact,count,等于 Cube Core 数量,verified,devkit-basic-architecture,49,,AI Core的核数以Cube Core为准,,per_die
+a3-cube24-cube-core-count,2201,a3-cube24,cube_core_count,24,,declared,exact,count,,verified,ir-target-spec,197,,let CubeCoreCount = 24;,编译器目标表登记的核数。核数按封装内的单个 Die 计。,per_die
+a3-cube24-vector-core-count,2201,a3-cube24,vector_core_count,48,,declared,exact,count,,verified,ir-target-spec,198,,let VectorCoreCount = 48;,编译器目标表登记的核数。,per_die
+a3-cube24-ai-core-count,2201,a3-cube24,ai_core_count,24,,derived,exact,count,等于 Cube Core 数量,verified,devkit-basic-architecture,49,,AI Core的核数以Cube Core为准,,per_die
+a2-mem64-hbm-capacity,2201,a2-mem64,hbm_capacity,68719476736,64GB,declared,typical,B,,partial,card-910b-target,64,Memory (per chip),**HBM capacity** | 64 GB | 32 GB (B4) / 64 GB | HAMi guide,社区知识卡按型号给出 Ascend910B2、Ascend910B3 都是 64 GB，另一张卡对 Ascend910B3 写 64GB (910B3)；按二进制换算记录为字节。,
+a2-mem32-hbm-capacity,2201,a2-mem32,hbm_capacity,34359738368,32GB,declared,typical,B,,partial,card-910b-target,64,Memory (per chip),32 GB (B4) / 64 GB,社区知识卡给出的标称值，没有读到设备或配置文件；按二进制换算记录为字节。,
+a3-mem64-hbm-capacity,2201,a3-mem64,hbm_capacity,68719476736,64GB,declared,typical,B,,partial,card-a3-die-memory,61,,八块双die卡共16芯片、每芯片64GB,设备读数：每个 Die（运行环境里的每个芯片）64 GB；Ascend910_9362 上另有同样的读数。按二进制换算记录为字节。,per_die
+950pr-mem96-hbm-capacity,3510,950pr-mem96,hbm_capacity,103079215104,96 GiB,declared,exact,B,,partial,cann922-platform-config-950,25,SoCInfo,memory_size=103079215104,CANN 9.2.2 Ascend950PR_957d.ini 配置值（96 GiB）。,
+950pr-mem96-l2-cache-capacity,3510,950pr-mem96,l2_cache_capacity,100663296,96 MiB,declared,exact,B,,partial,cann922-platform-config-950,27,SoCInfo,l2_size=100663296,CANN 9.2.2 Ascend950PR_957d.ini 配置值（96 MiB）。,
+950pr-mem24-hbm-capacity,3510,950pr-mem24,hbm_capacity,25769803776,24 GiB,declared,exact,B,,partial,cann922-platform-config-950,25,SoCInfo,memory_size=25769803776,CANN 9.2.2 Ascend950PR_950z.ini 配置值（24 GiB，4 核开发目标）。,
+950pr-mem24-l2-cache-capacity,3510,950pr-mem24,l2_cache_capacity,16777216,16 MiB,declared,exact,B,,partial,cann922-platform-config-950,27,SoCInfo,l2_size=16777216,CANN 9.2.2 Ascend950PR_950z.ini 配置值（16 MiB，4 核开发目标）。,
+950dt-mem126-hbm-capacity,3510,950dt-mem126,hbm_capacity,135291469824,126 GiB,declared,exact,B,,partial,cann922-platform-config-950,25,SoCInfo,memory_size=135291469824,CANN 9.2.2 Ascend950DT_9583.ini 精确值 126 GiB（Ascend950DT_9573.ini 写 135291569824，多 100000 B）。,
+950dt-mem84-hbm-capacity,3510,950dt-mem84,hbm_capacity,90194313216,84 GiB,declared,exact,B,,partial,cann922-platform-config-950,25,SoCInfo,memory_size=90194313216,CANN 9.2.2 Ascend950DT_9574/9577/9584/9587.ini 配置值（84 GiB）。,
+950dt-mem64-hbm-capacity,3510,950dt-mem64,hbm_capacity,68719476736,64 GiB,declared,exact,B,,partial,cann922-platform-config-950,25,SoCInfo,memory_size=68719476736,CANN 9.2.2 Ascend950DT_9576/9586/9596.ini 配置值（64 GiB）。,
+950dt-mem56-hbm-capacity,3510,950dt-mem56,hbm_capacity,60129542144,56 GiB,declared,exact,B,,partial,cann922-platform-config-950,25,SoCInfo,memory_size=60129542144,CANN 9.2.2 Ascend950DT_9578/9588.ini 配置值（56 GiB）。,
+950dt-mem24-hbm-capacity,3510,950dt-mem24,hbm_capacity,25769803776,24 GiB,declared,exact,B,,partial,cann922-platform-config-950,25,SoCInfo,memory_size=25769803776,CANN 9.2.2 Ascend950DT_950x.ini 配置值（24 GiB，8 核开发目标）。,
+950dt-mem16-hbm-capacity,3510,950dt-mem16,hbm_capacity,17179869184,16 GiB,declared,exact,B,,partial,cann922-platform-config-950,25,SoCInfo,memory_size=17179869184,CANN 9.2.2 Ascend950DT_950y.ini 配置值（16 GiB，8 核开发目标）。,

@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "spec_version": "skill-spec.v1",
+  "description": "Shared declarative Skill admission specification enforced identically by asc-devkit/.asc_harness/scripts/check_layering.py, cannbot-knowledge/knowledge/common/hardware_bundle/check_bundle.py, and cannbot-knowledge/knowledge/ops/ascendc/wiki_bundle/check_bundle.py.",
+  "categories": {
+    "base": ["query", "tools"],
+    "upper": ["design", "debug", "optimize", "test", "evaluate"]
+  },
+  "naming": {
+    "prefix_template": "asc-harness-{category}-",
+    "id_regex": "^[a-z0-9][a-z0-9-]*$",
+    "min_segments_after_category": 2,
+    "category_verb_categories": ["evaluate"],
+    "legacy_name_exceptions": [
+      "evaluate/asc-harness-evaluate-session"
+    ],
+    "forbidden_prepositions": [
+      "about", "above", "across", "after", "against", "along", "among", "around", "at",
+      "before", "behind", "below", "beneath", "beside", "between", "beyond", "by",
+      "despite", "down", "during", "except", "for", "from", "in", "inside", "into",
+      "like", "near", "of", "off", "on", "onto", "out", "outside", "over", "past",
+      "per", "since", "through", "throughout", "till", "to", "toward", "under",
+      "underneath", "until", "up", "upon", "via", "with", "within", "without"
+    ],
+    "forbidden_stopwords": [
+      "a", "an", "and", "are", "as", "be", "been", "being", "but", "by", "can", "do",
+      "does", "for", "from", "had", "has", "have", "if", "in", "into", "is", "it",
+      "its", "no", "not", "of", "on", "or", "such", "than", "that", "the", "their",
+      "then", "there", "these", "they", "this", "to", "was", "were", "will", "with"
+    ],
+    "allowed_verbs": [
+      "analyze", "apply", "archive", "assert", "attach", "audit",
+      "bench", "benchmark", "bind", "build",
+      "cache", "calculate", "calibrate", "capture", "check", "clean", "clone", "collect", "compare", "compile", "compute", "config", "configure", "convert", "create",
+      "debug", "decode", "deliver", "deploy", "dequantize", "deserialize", "design", "detach", "detect", "diagnose", "diff", "disassemble", "discover", "dispatch", "dump",
+      "enforce", "estimate", "eval", "evaluate", "execute", "explain", "export", "extract",
+      "fetch", "filter", "find", "fix", "format", "fuse",
+      "generate", "guard", "guide",
+      "host",
+      "import", "index", "init", "inspect", "install",
+      "launch", "link", "lint", "list", "lock", "lookup",
+      "manage", "map", "match", "measure", "merge", "migrate", "model", "monitor", "mount",
+      "optimize", "overlap",
+      "pack", "parallelize", "parse", "patch", "plan", "prefetch", "prepare", "probe", "profile", "protect", "prove", "prune", "publish", "pull", "push",
+      "quantize", "query",
+      "rank", "read", "rebase", "record", "register", "release", "render", "replay", "report", "reproduce", "requantize", "reset", "resolve", "restore", "review", "rollback", "route", "run",
+      "scaffold", "scan", "search", "select", "serialize", "setup", "shard", "ship", "simulate", "snapshot", "sort", "specialize", "split", "stage", "start", "stop", "submit", "summarize", "sweep", "switch", "sync",
+      "teach", "test", "tile", "trace", "transform", "triage", "tune",
+      "unlock", "unpack", "unroll", "update", "use",
+      "validate", "vectorize", "verify",
+      "watch"
+    ]
+  },
+  "frontmatter": {
+    "required_keys": ["name", "description"],
+    "name_must_match_dir": true,
+    "min_description_length": 12
+  },
+  "sections": {
+    "handoff_heading": "## 交接契约",
+    "handoff_keys": ["输入字段", "输出字段", "公共契约来源", "契约版本"],
+    "metric_handoff_keys": ["输入字段", "输出字段", "指标说明来源", "工具版本"],
+    "metric_skills": [
+      "asc-harness-optimize-diagnose-performance",
+      "asc-harness-tools-profile-npu",
+      "asc-harness-tools-simulate-npu"
+    ],
+    "acceptance_heading": "## 独立验收",
+    "acceptance_keys": ["输入", "交付", "缺项", "边界"],
+    "forbidden_placeholders": [
+      "todo", "tbd", "n/a", "none", "null", "latest",
+      "待定", "待补充", "未知", "无", "最新", "不适用"
+    ]
+  },
+  "budgets": {
+    "max_upper_skill_lines": 100,
+    "max_upper_ref_docs": 0,
+    "max_upper_ref_bytes": 0,
+    "max_upper_scripts": 0,
+    "forbidden_upper_dirs": ["patterns", "references", "scripts", "workflows"]
+  },
+  "coupling": {
+    "forbidden_workflow_patterns": [
+      "modules/workflow/",
+      "operator_dev_opt/",
+      ".asc_harness/workflow",
+      ".asc_harness/run.py",
+      ".asc_harness/resources/workflow",
+      "from workspace_layout import",
+      "import workspace_layout"
+    ],
+    "legacy_workflow_coupling_exceptions": [
+      "evaluate/asc-harness-evaluate-session/scripts/publish_analysis.py",
+      "evaluate/asc-harness-evaluate-session/scripts/read_evidence.py"
+    ],
+    "forbidden_non_query_sqlite_imports": [
+      "import sqlite3",
+      "from sqlite3 import"
+    ],
+    "allowed_external_tool_sqlite_readers": [
+      "tools/asc-harness-tools-profile-npu/scripts/msprof_perf_summary.py"
+    ],
+    "forbidden_non_query_db_patterns": [
+      "hardware-*.sqlite3",
+      "ASC_HARDWARE_DB",
+      "FROM v_sku",
+      "FROM v_spec",
+      "FROM v_instruction_throughput",
+      "FROM v_constraint",
+      "api_index.sqlite3"
+    ],
+    "forbidden_committed_suffixes": [".sqlite3", ".db"],
+    "forbidden_committed_filenames": ["modules-lock.json", "catalog.json", "topics.json"],
+    "forbidden_devkit_paths": [
+      "modules/facts",
+      "modules/wikis",
+      "modules/skills/query/asc-harness-query-find-hardware-facts",
+      "modules/skills/query/asc-harness-query-find-wikis"
+    ],
+    "allowed_knowledge_bundle_skill_categories": ["query"]
+  }
+}

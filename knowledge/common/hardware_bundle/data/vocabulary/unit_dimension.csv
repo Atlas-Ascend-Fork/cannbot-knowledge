@@ -1,0 +1,9 @@
+dimension,name,description
+data_size,存储容量,数据量的大小，规范单位为字节。
+data_rate_per_cycle,每拍处理量,一个时钟周期内计算或搬运的数据量，规范单位为字节/拍。
+data_rate,带宽,单位时间内传输的数据量，规范单位为字节/秒。
+frequency,频率,时钟频率，规范单位为赫兹。
+compute_rate,算力,理论峰值计算能力，规范单位为次操作/秒。
+count,数量,个数。
+time,时间,时长，规范单位为秒。
+rate_per_cycle,每拍操作速率,单个时钟周期内核内端口、发射槽或访存单元的操作次数上限，规范单位为次操作/拍（ops/cycle）。

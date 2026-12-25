@@ -1,0 +1,163 @@
+spec_key,arch,component,metric,value_numeric,value_text,value_kind,bound,unit,symbol,symbol_expr,derivation,evidence,source,source_line,source_table,source_quote,notes,conditions
+3510-ub-capacity,3510,AI_CORE/AIV/UB,capacity,262144,256KB,declared,exact,B,ASC_UB_SIZE,248 × 1024 + BISHENG_VF_STACK + ASC_UB_RESERVE,,verified,devkit-arch-3510,86,各存储单元的参数规格,256KB,,per_aiv
+3510-ub-alignment,3510,AI_CORE/AIV/UB,alignment,32,32Byte对齐,declared,exact,B,,,,verified,devkit-arch-3510,86,各存储单元的参数规格,32Byte对齐,,per_aiv
+3510-l1-capacity,3510,AI_CORE/AIC/L1,capacity,524288,512KB,declared,exact,B,ASC_L1_SIZE,512 * 1024,,verified,devkit-arch-3510,87,各存储单元的参数规格,512KB,,per_aic
+3510-l1-alignment,3510,AI_CORE/AIC/L1,alignment,32,32Byte对齐,declared,exact,B,,,,verified,devkit-arch-3510,87,各存储单元的参数规格,32Byte对齐,,per_aic
+3510-l0a-capacity,3510,AI_CORE/AIC/L0A,capacity,65536,64KB,declared,exact,B,ASC_L0A_SIZE,64 * 1024,,verified,devkit-arch-3510,88,各存储单元的参数规格,64KB,,per_aic
+3510-l0a-alignment,3510,AI_CORE/AIC/L0A,alignment,512,512Byte对齐,declared,exact,B,,,,verified,devkit-arch-3510,88,各存储单元的参数规格,512Byte对齐,,per_aic
+3510-l0b-capacity,3510,AI_CORE/AIC/L0B,capacity,65536,64KB,declared,exact,B,ASC_L0B_SIZE,64 * 1024,,verified,devkit-arch-3510,89,各存储单元的参数规格,64KB,,per_aic
+3510-l0b-alignment,3510,AI_CORE/AIC/L0B,alignment,512,512Byte对齐,declared,exact,B,,,,verified,devkit-arch-3510,89,各存储单元的参数规格,512Byte对齐,,per_aic
+3510-l0c-capacity,3510,AI_CORE/AIC/L0C,capacity,262144,256KB,declared,exact,B,ASC_L0C_SIZE,256 * 1024,,verified,devkit-arch-3510,90,各存储单元的参数规格,256KB,,per_aic
+3510-l0c-alignment,3510,AI_CORE/AIC/L0C,alignment,64,64Byte对齐,declared,exact,B,,,,verified,devkit-arch-3510,90,各存储单元的参数规格,64Byte对齐,,per_aic
+3510-biastable-capacity,3510,AI_CORE/AIC/BIAS_TABLE,capacity,4096,4KB,declared,exact,B,ASC_BT_SIZE,4 * 1024,,verified,devkit-arch-3510,91,各存储单元的参数规格,4KB,,per_aic
+3510-biastable-alignment,3510,AI_CORE/AIC/BIAS_TABLE,alignment,64,64Byte对齐,declared,exact,B,,,,verified,devkit-arch-3510,91,各存储单元的参数规格,64Byte对齐,,per_aic
+3510-fixpipebuffer-capacity,3510,AI_CORE/AIC/FIXPIPE_BUFFER,capacity,4096,4KB,declared,exact,B,,,,verified,devkit-arch-3510,92,各存储单元的参数规格,4KB,,per_aic
+3510-fixpipebuffer-alignment,3510,AI_CORE/AIC/FIXPIPE_BUFFER,alignment,64,64Byte对齐,declared,exact,B,,,,verified,devkit-arch-3510,92,各存储单元的参数规格,64Byte对齐,,per_aic
+3510-gm-alignment,3510,GM,alignment,1,1Byte对齐,declared,exact,B,,,,verified,devkit-arch-3510,85,各存储单元的参数规格,1Byte对齐,,
+3510-l0a-layout,3510,AI_CORE/AIC/L0A,layout,,FRACTAL_NZ,declared,exact,,,,,verified,devkit-arch-3510,138,各存储单元推荐使用的数据排布格式,L0A Buffer：FRACTAL_NZ,,
+3510-l0b-layout,3510,AI_CORE/AIC/L0B,layout,,FRACTAL_ZN,declared,exact,,,,,verified,devkit-arch-3510,139,各存储单元推荐使用的数据排布格式,L0B Buffer：FRACTAL_ZN,,
+3510-l0c-layout,3510,AI_CORE/AIC/L0C,layout,,FRACTAL_NZ,declared,exact,,,,,verified,devkit-arch-3510,140,各存储单元推荐使用的数据排布格式,L0C Buffer：FRACTAL_NZ,,
+3510-l1-layout,3510,AI_CORE/AIC/L1,layout,,FRACTAL_NZ,declared,exact,,,,,verified,devkit-arch-3510,144,各存储单元推荐使用的数据排布格式,L1 Buffer缓存推荐使用FRACTAL_NZ,,
+3510-ub-layout,3510,AI_CORE/AIV/UB,layout,,没有要求,declared,exact,,,,,verified,devkit-arch-3510,145,各存储单元推荐使用的数据排布格式,UB对数据格式没有要求,,
+3510-ub-usable-default,3510,AI_CORE/AIV/UB,usable_capacity,253952,248KB,derived,max,B,ASC_UB_SIZE,,248 × 1024 + BISHENG_VF_STACK(0) + ASC_UB_RESERVE(0),verified,devkit-arch-3510,86,各存储单元的参数规格,默认值为0，开启编译选项后分别为6K和2K,默认编译选项下；248 × 1024 = 253952 字节。,per_aiv
+3510-ub-usable-both-options-simd,3510,AI_CORE/AIV/UB,usable_capacity,262144,256KB,declared,max,B,,,,verified,devkit-arch-3510,115,编译选项与编程场景,用户可使用的实际UB空间大小为,,simd_only+disable_vf_stack_reserved_ubuf+disable_asc_reserved_ubuf
+3510-ub-usable-both-options-mix,3510,AI_CORE/AIV/UB,usable_capacity,229376,224KB,declared,max,B,,,,verified,devkit-arch-3510,117,编译选项与编程场景,需要从UB中划分32KB到128KB作为Data Cache,,simd_simt_mix+disable_vf_stack_reserved_ubuf+disable_asc_reserved_ubuf
+3510-ub-reserved-vf-stack,3510,AI_CORE/AIV/UB,reserved_capacity,6144,6KB,declared,exact,B,BISHENG_VF_STACK,,,verified,devkit-arch-3510,110,编译选项,原本预留的6KB SIMD VF栈空间可作为普通UB空间使用,用于编译器缓存寄存器溢出数据。,per_aiv+reserve_vf_stack
+3510-ub-reserved-asc,3510,AI_CORE/AIV/UB,reserved_capacity,2048,2KB,declared,exact,B,ASC_UB_RESERVE,,,verified,devkit-arch-3510,111,编译选项,原本用于支持部分Ascend C API的2KB UB空间可作为普通UB空间使用,默认预留；开启 --cce-disable-asc-reserved-ubuf 后这部分 API 不可用。,per_aiv+reserve_asc_api
+3510-ub-capacity-per-ai-core,3510,AI_CORE/AIV/UB,capacity,524288,512KB per AI Core,declared,exact,B,,,,verified,whitepaper-ascend950,25,表4-2,Unified Buffer（UB）512KB per AI Core,白皮书按 AI Core 计：一个 AI Core 含 2 个 AIV，各 256 KiB；按单个 AIV 计见 3510-ub-capacity。,per_ai_core
+3510-ub-bank-group,3510,AI_CORE/AIV/UB,bank_group_count,8,,declared,exact,count,,,,verified,devkit-migration-2201-3510,53,表3 存储单元变更,3510架构上UB分为8个bank group，每个bank group包含2个bank，每个bank大小为16KB,,
+3510-ub-bank-per-group,3510,AI_CORE/AIV/UB,banks_per_group,2,,declared,exact,count,,,,verified,devkit-migration-2201-3510,53,表3 存储单元变更,3510架构上UB分为8个bank group，每个bank group包含2个bank，每个bank大小为16KB,,
+3510-ub-bank-bank,3510,AI_CORE/AIV/UB,bank_capacity,16384,,declared,exact,B,,,,verified,devkit-migration-2201-3510,53,表3 存储单元变更,3510架构上UB分为8个bank group，每个bank group包含2个bank，每个bank大小为16KB,,
+3510-l0c-alignment-mmad,3510,AI_CORE/AIC/L0C,alignment,1024,1024Byte,declared,exact,B,,,,verified,devkit-constraints-3510,13,表1 硬件约束以及解决方案建议,针对L0C Buffer，Mmad计算时以1024B对齐,,per_aic+mmad_write_l0c
+3510-fp-alignment-relu,3510,AI_CORE/AIC/FIXPIPE_BUFFER,alignment,64,64Byte,declared,exact,B,,,,verified,devkit-constraints-3510,13,表1 硬件约束以及解决方案建议,针对Fixpipe Buffer，relu场景下以64B对齐,,per_aic+fixpipe_relu
+3510-fp-alignment-quant,3510,AI_CORE/AIC/FIXPIPE_BUFFER,alignment,128,128Byte,declared,exact,B,,,,verified,devkit-constraints-3510,13,表1 硬件约束以及解决方案建议,quant场景以128B对齐,,per_aic+fixpipe_quant
+3510-l0amx-capacity,3510,AI_CORE/AIC/L0A_MX,capacity,4096,4KB,declared,exact,B,,,,verified,devkit-dtype-summary-3510,469,MX配置方式,量化系数矩阵以32字节分形为单位搬入专用的L0A_MX/L0B_MX Buffer（各4KB）。,MXFP8/MXFP4 模式下用于存放量化系数矩阵（32 字节分形）；由 asc-devkit 官方数据类型汇总文档确认 4KB，并与 CANN 9.2.2 include/pto/cpu/NPUMemoryModel.hpp（kA5MemorySizes L0A_MX=4*1024）一致。,per_aic
+3510-l0bmx-capacity,3510,AI_CORE/AIC/L0B_MX,capacity,4096,4KB,declared,exact,B,,,,verified,devkit-dtype-summary-3510,469,MX配置方式,量化系数矩阵以32字节分形为单位搬入专用的L0A_MX/L0B_MX Buffer（各4KB）。,MXFP8/MXFP4 模式下用于存放量化系数矩阵（32 字节分形）；由 asc-devkit 官方数据类型汇总文档确认 4KB，并与 CANN 9.2.2 include/pto/cpu/NPUMemoryModel.hpp（kA5MemorySizes L0B_MX=4*1024）一致。,per_aic
+3510-vector-throughput,3510,AI_CORE/AIV/VECTOR,byte_throughput,256,256字节/拍,declared,exact,B/cycle,,,,verified,devkit-arch-3510,55,Vector计算单元,Vector计算单元每拍可处理256字节的数据,,per_aiv
+3510-core-ratio,3510,AI_CORE,core_ratio,,AIC:AIV = 1:2,declared,exact,,,,,verified,devkit-arch-3510,7,,AIC核与AIV核配比为1：2,,
+3510-simtregisterfile-capacity,3510,AI_CORE/AIV/SIMT_REGISTER_FILE,capacity,131072,128KB,declared,exact,B,,,,verified,devkit-arch-3510,39,SIMT相关硬件单元,为SIMT应用程序提供的总容量为128KB的超大容量寄存器,,per_aiv
+3510-simtregisterfile-regs-per-thread-1025,3510,AI_CORE/AIV/SIMT_REGISTER_FILE,registers_per_thread_max,16,,declared,exact,count,,,,verified,devkit-arch-3510,40,SIMT相关硬件单元,1025~2048条Thread：16个Register,,threads_1025_2048
+3510-simtregisterfile-regs-per-thread-513,3510,AI_CORE/AIV/SIMT_REGISTER_FILE,registers_per_thread_max,32,,declared,exact,count,,,,verified,devkit-arch-3510,40,SIMT相关硬件单元,513~1024条Thread：32个Register,,threads_513_1024
+3510-simtregisterfile-regs-per-thread-257,3510,AI_CORE/AIV/SIMT_REGISTER_FILE,registers_per_thread_max,64,,declared,exact,count,,,,verified,devkit-arch-3510,40,SIMT相关硬件单元,257~512条Thread：64个Register,,threads_257_512
+3510-simtregisterfile-regs-per-thread-1,3510,AI_CORE/AIV/SIMT_REGISTER_FILE,registers_per_thread_max,127,,declared,exact,count,,,,verified,devkit-arch-3510,40,SIMT相关硬件单元,1~256条Thread：127个Register,,threads_1_256
+3510-aiv-warp-scheduler-count,3510,AI_CORE/AIV,warp_scheduler_count,4,,declared,exact,count,,,,verified,devkit-arch-3510,34,SIMT相关硬件单元,SIMT每个AIV有4个Warp Scheduler,,per_aiv
+3510-simtdcache-capacity,3510,AI_CORE/AIV/SIMT_DCACHE,cache_capacity,131072,128KB,declared,max,B,,,,verified,devkit-arch-3510,28,SIMT相关硬件单元,SIMT支持最大128KB Data Cache，Data Cache直接复用UB作为Cache Line,,
+3510-simtdcache-granularity,3510,AI_CORE/AIV/SIMT_DCACHE,access_granularity,128,128B,declared,exact,B,,,,verified,devkit-arch-3510,28,SIMT相关硬件单元,SIMT所有对外访存都是以128B为粒度,,
+3510-vectorregister-size,3510,AI_CORE/AIV/SIMD_REGISTER_FILE/VECTOR_REGISTER,register_size,256,256B,declared,exact,B,,,,verified,devkit-arch-3510,98,寄存器,矢量数据寄存器 |,,
+3510-vectorregister-count,3510,AI_CORE/AIV/SIMD_REGISTER_FILE/VECTOR_REGISTER,register_count,32,,declared,exact,count,,,,verified,devkit-arch-3510,98,寄存器,矢量数据寄存器,,
+3510-maskregister-size,3510,AI_CORE/AIV/SIMD_REGISTER_FILE/MASK_REGISTER,register_size,32,32B,declared,exact,B,,,,verified,devkit-arch-3510,99,寄存器,掩码寄存器 |,,
+3510-maskregister-count,3510,AI_CORE/AIV/SIMD_REGISTER_FILE/MASK_REGISTER,register_count,8,,declared,exact,count,,,,verified,devkit-arch-3510,99,寄存器,掩码寄存器,,
+3510-addrregister-size,3510,AI_CORE/AIV/SIMD_REGISTER_FILE/ADDR_REGISTER,register_size,4,4B,declared,exact,B,,,,verified,devkit-arch-3510,100,寄存器,地址寄存器 |,,
+3510-addrregister-count,3510,AI_CORE/AIV/SIMD_REGISTER_FILE/ADDR_REGISTER,register_count,8,,declared,exact,count,,,,verified,devkit-arch-3510,100,寄存器,地址寄存器,,
+3510-unalignloadregister-size,3510,AI_CORE/AIV/SIMD_REGISTER_FILE/UNALIGN_LOAD_REGISTER,register_size,32,32B,declared,exact,B,,,,verified,devkit-arch-3510,101,寄存器,非对齐搬入寄存器 |,,
+3510-unalignloadregister-count,3510,AI_CORE/AIV/SIMD_REGISTER_FILE/UNALIGN_LOAD_REGISTER,register_count,4,,declared,exact,count,,,,verified,devkit-arch-3510,101,寄存器,非对齐搬入寄存器,,
+3510-unalignstoreregister-size,3510,AI_CORE/AIV/SIMD_REGISTER_FILE/UNALIGN_STORE_REGISTER,register_size,32,32B,declared,exact,B,,,,verified,devkit-arch-3510,102,寄存器,非对齐搬出寄存器 |,,
+3510-unalignstoreregister-count,3510,AI_CORE/AIV/SIMD_REGISTER_FILE/UNALIGN_STORE_REGISTER,register_count,4,,declared,exact,count,,,,verified,devkit-arch-3510,102,寄存器,非对齐搬出寄存器,,
+3510-maskregister-vector-length,3510,AI_CORE/AIV/SIMD_REGISTER_FILE/MASK_REGISTER,vector_length,32,,derived,exact,B,,,VL / 8 = 256 / 8,verified,devkit-arch-3510,166,Register寄存器,宽度为RegTensor的八分之一（VL/8）,,
+3510-aic-icache-capacity,3510,AI_CORE/AIC/ICACHE,cache_capacity,32768,,declared,exact,B,,,,verified,devkit-constraints-3510,37,表1 硬件约束以及解决方案建议,AIC ICache硬件规格限制32KB,,per_aic
+3510-aiv-icache-capacity,3510,AI_CORE/AIV/ICACHE,cache_capacity,16384,,declared,exact,B,,,,verified,devkit-constraints-3510,37,表1 硬件约束以及解决方案建议,AIV ICache硬件规格限制16KB,,per_aiv
+3510-aiv-dcache-capacity,3510,AI_CORE/AIV/DCACHE,cache_capacity,32768,,declared,exact,B,,,,verified,devkit-constraints-3510,39,表1 硬件约束以及解决方案建议,SIMD DCache硬件规格限制32KB,SIMD 侧（Scalar 单元）的数据缓存。,per_aiv
+3510-aic-dcache-capacity,3510,AI_CORE/AIC/DCACHE,cache_capacity,32768,,declared,exact,B,,,,partial,card-950pr-target,99,,"Scalar D-cache | AIC 32KB, AIV 32KB",官方约束没有按核区分，该取值来自社区知识卡。,per_aic
+3510-aic-flag-id-count-012,3510,AI_CORE/AIC,flag_id_count,16,,declared,exact,count,,,,verified,devkit-api-crosscore-setflag,144,约束说明,每个AIC和每个AIV都各自有16个flagId,,mode_0_1_2+per_aic
+3510-aic-flag-id-count-4,3510,AI_CORE/AIC,flag_id_count,32,,declared,exact,count,,,,verified,devkit-api-crosscore-setflag,146,约束说明,AIC有32个flagId,,mode_4+per_aic
+3510-aic-flag-counter-max,3510,AI_CORE/AIC,flag_counter_max,15,,declared,exact,count,,,,verified,devkit-arch-3510,337,同步控制,同一flagId的计数器最多可以设置15次,,per_aic
+3510-aiv-flag-id-count-012,3510,AI_CORE/AIV,flag_id_count,16,,declared,exact,count,,,,verified,devkit-api-crosscore-setflag,144,约束说明,每个AIC和每个AIV都各自有16个flagId,,mode_0_1_2+per_aiv
+3510-aiv-flag-id-count-4,3510,AI_CORE/AIV,flag_id_count,16,,declared,exact,count,,,,verified,devkit-api-crosscore-setflag,146,约束说明,AIV有16个flagId,"模式 4（__mix__(1, 2)）下 AIV0 的 flagId/sync_id 0-15 对应 AIC 的 0-15，AIV1 的 0-15 对应 AIC 的 16-31。",mode_4+per_aiv
+3510-aiv-flag-counter-max,3510,AI_CORE/AIV,flag_counter_max,15,,declared,exact,count,,,,verified,devkit-arch-3510,337,同步控制,同一flagId的计数器最多可以设置15次,,per_aiv
+3510-l2-cache-line-size,3510,L2,cache_line_size,512,512B Cache Line,declared,exact,B,,,,verified,whitepaper-ascend950,26,4.3.2 L2 Cache 特性,Cache Line粒度512B,支持 128B Sector Cache。,
+3510-cpul1cache-capacity,3510,AI_CPU_CLUSTER/AI_CPU_CORE/CPU_L1_CACHE,capacity,65536,CPU L1 Cache 64KB per CPU Core,declared,exact,B,,,,verified,whitepaper-ascend950,25,表4-2,CPU L1 Cache 64KB per CPU Core,,
+3510-cpul2cache-capacity,3510,AI_CPU_CLUSTER/AI_CPU_CORE/CPU_L2_CACHE,capacity,1048576,CPU L2 Cache 1MB per CPU Core,declared,exact,B,,,,verified,whitepaper-ascend950,25,表4-2,CPU L2 Cache 1MB per CPU Core,,
+3510-l3cache-capacity,3510,AI_CPU_CLUSTER/L3_CACHE,capacity,4194304,L3 Cache 4MB per CPU Cluster,declared,exact,B,,,,verified,whitepaper-ascend950,25,表4-2,L3 Cache 4MB per CPU Cluster,,
+3510-aicpucore-threads,3510,AI_CPU_CLUSTER/AI_CPU_CORE,thread_count_per_core,2,,declared,exact,count,,,,verified,whitepaper-ascend950,24,4.2 AI CPU 子系统,每个Linx816 CPU Core支持两个独立线程,,
+2201-ub-capacity,2201,AI_CORE/AIV/UB,capacity,196608,192KB,declared,exact,B,ASC_UB_SIZE,192 * 1024 - 256,,verified,devkit-arch-2201,43,各存储单元的参数规格,192KB,,per_aiv
+2201-ub-alignment,2201,AI_CORE/AIV/UB,alignment,32,32Byte对齐,declared,exact,B,,,,verified,devkit-arch-2201,43,各存储单元的参数规格,32Byte对齐,,per_aiv
+2201-l1-capacity,2201,AI_CORE/AIC/L1,capacity,524288,512KB,declared,exact,B,ASC_L1_SIZE,512 * 1024 - 256,,verified,devkit-arch-2201,44,各存储单元的参数规格,512KB,,per_aic
+2201-l1-alignment,2201,AI_CORE/AIC/L1,alignment,32,32Byte对齐,declared,exact,B,,,,verified,devkit-arch-2201,44,各存储单元的参数规格,32Byte对齐,,per_aic
+2201-l0a-capacity,2201,AI_CORE/AIC/L0A,capacity,65536,64KB,declared,exact,B,ASC_L0A_SIZE,64 * 1024,,verified,devkit-arch-2201,45,各存储单元的参数规格,64KB,,per_aic
+2201-l0a-alignment,2201,AI_CORE/AIC/L0A,alignment,512,512Byte对齐,declared,exact,B,,,,verified,devkit-arch-2201,45,各存储单元的参数规格,512Byte对齐,,per_aic
+2201-l0b-capacity,2201,AI_CORE/AIC/L0B,capacity,65536,64KB,declared,exact,B,ASC_L0B_SIZE,64 * 1024,,verified,devkit-arch-2201,46,各存储单元的参数规格,64KB,,per_aic
+2201-l0b-alignment,2201,AI_CORE/AIC/L0B,alignment,512,512Byte对齐,declared,exact,B,,,,verified,devkit-arch-2201,46,各存储单元的参数规格,512Byte对齐,,per_aic
+2201-l0c-capacity,2201,AI_CORE/AIC/L0C,capacity,131072,128KB,declared,exact,B,ASC_L0C_SIZE,128 * 1024,,verified,devkit-arch-2201,47,各存储单元的参数规格,128KB,,per_aic
+2201-l0c-alignment,2201,AI_CORE/AIC/L0C,alignment,64,64Byte对齐,declared,exact,B,,,,verified,devkit-arch-2201,47,各存储单元的参数规格,64Byte对齐,,per_aic
+2201-biastable-capacity,2201,AI_CORE/AIC/BIAS_TABLE,capacity,1024,1KB,declared,exact,B,ASC_BT_SIZE,1 * 1024,,verified,devkit-arch-2201,48,各存储单元的参数规格,1KB,,per_aic
+2201-biastable-alignment,2201,AI_CORE/AIC/BIAS_TABLE,alignment,64,64Byte对齐,declared,exact,B,,,,verified,devkit-arch-2201,48,各存储单元的参数规格,64Byte对齐,,per_aic
+2201-fixpipebuffer-capacity,2201,AI_CORE/AIC/FIXPIPE_BUFFER,capacity,2048,2KB,declared,exact,B,,,,verified,devkit-arch-2201,49,各存储单元的参数规格,2KB,,per_aic
+2201-fixpipebuffer-alignment,2201,AI_CORE/AIC/FIXPIPE_BUFFER,alignment,64,64Byte对齐,declared,exact,B,,,,verified,devkit-arch-2201,49,各存储单元的参数规格,64Byte对齐,,per_aic
+2201-gm-alignment,2201,GM,alignment,1,1Byte对齐,declared,exact,B,,,,verified,devkit-arch-2201,42,各存储单元的参数规格,1Byte对齐,,
+2201-l0a-layout,2201,AI_CORE/AIC/L0A,layout,,FRACTAL_ZZ,declared,exact,,,,,verified,devkit-arch-2201,72,各存储单元推荐使用的数据排布格式,L0A Buffer：FRACTAL_ZZ,,
+2201-l0b-layout,2201,AI_CORE/AIC/L0B,layout,,FRACTAL_ZN,declared,exact,,,,,verified,devkit-arch-2201,73,各存储单元推荐使用的数据排布格式,L0B Buffer：FRACTAL_ZN,,
+2201-l0c-layout,2201,AI_CORE/AIC/L0C,layout,,FRACTAL_NZ,declared,exact,,,,,verified,devkit-arch-2201,74,各存储单元推荐使用的数据排布格式,L0C Buffer：FRACTAL_NZ,,
+2201-l1-layout,2201,AI_CORE/AIC/L1,layout,,FRACTAL_NZ,declared,exact,,,,,verified,devkit-arch-2201,78,各存储单元推荐使用的数据排布格式,L1 Buffer缓存推荐使用FRACTAL_NZ,,
+2201-ub-layout,2201,AI_CORE/AIV/UB,layout,,没有要求,declared,exact,,,,,verified,devkit-arch-2201,79,各存储单元推荐使用的数据排布格式,UB对数据格式没有要求,,
+2201-ub-usable-default,2201,AI_CORE/AIV/UB,usable_capacity,188160,192KB - 256B - 8KB,derived,max,B,ASC_UB_SIZE,,192KB - 256B - 8KB = 188160 字节,verified,devkit-arch-2201,57,编译选项说明,用户可使用的实际UB空间大小为192KB - 256B - 8KB,默认编译选项（不开启 --cce-disable-asc-reserved-ubuf）。,per_aiv
+2201-ub-usable-disable-asc-reserved,2201,AI_CORE/AIV/UB,usable_capacity,196352,192KB - 256B,derived,max,B,ASC_UB_SIZE,,192KB - 256B = 196352 字节,verified,devkit-arch-2201,55,编译选项说明,用户可使用的实际UB空间大小为192KB - 256B,,per_aiv+disable_asc_reserved_ubuf
+2201-ub-reserved-fusion,2201,AI_CORE/AIV/UB,reserved_capacity,256,256B,declared,exact,B,,,,verified,devkit-arch-2201,53,编译选项说明,Ascend C框架和编译器会在Cube和Vector融合算子开发场景预留256B空间,,per_aiv+reserve_cv_fusion
+2201-ub-reserved-asc,2201,AI_CORE/AIV/UB,reserved_capacity,8192,8KB,declared,exact,B,,,,verified,devkit-arch-2201,55,编译选项说明,Ascend C不再预留用于支持部分Ascend C API的8KB UB空间,默认预留；开启 --cce-disable-asc-reserved-ubuf 后这部分 API 不可用。,per_aiv+reserve_asc_api
+2201-l1-usable-default,2201,AI_CORE/AIC/L1,usable_capacity,524032,512KB - 256B,declared,max,B,ASC_L1_SIZE,,,verified,devkit-arch-2201,59,编译选项说明,用户最多可使用512KB - 256B的L1 Buffer空间,,per_aic
+2201-ub-bank-group,2201,AI_CORE/AIV/UB,bank_group_count,16,,declared,exact,count,,,,verified,devkit-migration-2201-3510,53,表3 存储单元变更,2201架构上UB分为16个bank group，每个bank group包含3个bank，每个bank大小为4KB,,
+2201-ub-bank-per-group,2201,AI_CORE/AIV/UB,banks_per_group,3,,declared,exact,count,,,,verified,devkit-migration-2201-3510,53,表3 存储单元变更,2201架构上UB分为16个bank group，每个bank group包含3个bank，每个bank大小为4KB,,
+2201-ub-bank-bank,2201,AI_CORE/AIV/UB,bank_capacity,4096,,declared,exact,B,,,,verified,devkit-migration-2201-3510,53,表3 存储单元变更,2201架构上UB分为16个bank group，每个bank group包含3个bank，每个bank大小为4KB,,
+2201-fixpipebuffer-alignment-constraints,2201,AI_CORE/AIC/FIXPIPE_BUFFER,alignment,128,128Byte,declared,exact,B,,,,verified,devkit-constraints-2201,16,表1 硬件约束以及解决方案建议,Fixpipe Buffer：128Byte对齐,约束表没有写明场景，这里按量化场景登记；与架构说明中的 64Byte 不一致，见文档分歧登记。,per_aic+fixpipe_quant
+2201-core-ratio,2201,AI_CORE,core_ratio,,AIC:AIV = 1:2,declared,exact,,,,,verified,devkit-arch-2201,14,,AIC核与AIV核配比为1：2,,
+2201-aic-icache-capacity,2201,AI_CORE/AIC/ICACHE,cache_capacity,32768,,declared,exact,B,,,,verified,devkit-constraints-2201,23,表1 硬件约束以及解决方案建议,ICache硬件规格限制32KB,约束表没有区分 AIC 与 AIV，两核按同一上限登记。,per_aic
+2201-aic-dcache-capacity,2201,AI_CORE/AIC/DCACHE,cache_capacity,32768,,declared,exact,B,,,,verified,devkit-constraints-2201,25,表1 硬件约束以及解决方案建议,DCache硬件规格限制32KB,约束表没有区分 AIC 与 AIV，两核按同一上限登记。,per_aic
+2201-aiv-icache-capacity,2201,AI_CORE/AIV/ICACHE,cache_capacity,32768,,declared,exact,B,,,,verified,devkit-constraints-2201,23,表1 硬件约束以及解决方案建议,ICache硬件规格限制32KB,约束表没有区分 AIC 与 AIV，两核按同一上限登记。,per_aiv
+2201-aiv-dcache-capacity,2201,AI_CORE/AIV/DCACHE,cache_capacity,32768,,declared,exact,B,,,,verified,devkit-constraints-2201,25,表1 硬件约束以及解决方案建议,DCache硬件规格限制32KB,约束表没有区分 AIC 与 AIV，两核按同一上限登记。,per_aiv
+2201-l1-data-block-gap-max,2201,AI_CORE/AIC/L1,data_block_gap_max,65535,,declared,exact,DataBlock,,,,verified,devkit-constraints-2201,20,表1 硬件约束以及解决方案建议,不要超出65535，单位为DataBlock（32字节）,GM 到 L1 的 DataCopy 中，源操作数相邻数据块的间隔上限。,per_aic+gm_to_l1_copy
+2201-aic-flag-id-count-012,2201,AI_CORE/AIC,flag_id_count,16,,declared,exact,count,,,,verified,devkit-api-crosscore-setflag,144,约束说明,每个AIC和每个AIV都各自有16个flagId,,mode_0_1_2+per_aic
+2201-aic-flag-counter-max,2201,AI_CORE/AIC,flag_counter_max,15,,declared,exact,count,,,,verified,devkit-arch-2201,219,同步控制,同一flagId的计数器最多可以设置15次,,per_aic
+2201-aiv-flag-id-count-012,2201,AI_CORE/AIV,flag_id_count,16,,declared,exact,count,,,,verified,devkit-api-crosscore-setflag,144,约束说明,每个AIC和每个AIV都各自有16个flagId,,mode_0_1_2+per_aiv
+2201-aiv-flag-counter-max,2201,AI_CORE/AIV,flag_counter_max,15,,declared,exact,count,,,,verified,devkit-arch-2201,219,同步控制,同一flagId的计数器最多可以设置15次,,per_aiv
+3002-ub-alignment,3002,AI_CORE/AIV/UB,alignment,32,32Byte,declared,exact,B,,,,verified,devkit-arch-3002,47,各存储单元的最小访问粒度（对齐要求）,32Byte对齐,,per_ai_core
+3002-l1-alignment,3002,AI_CORE/AIC/L1,alignment,32,32Byte,declared,exact,B,,,,verified,devkit-arch-3002,54,各存储单元的最小访问粒度（对齐要求）,32Byte对齐,,per_ai_core
+3002-l0a-alignment,3002,AI_CORE/AIC/L0A,alignment,512,512Byte,declared,exact,B,,,,verified,devkit-arch-3002,59,各存储单元的最小访问粒度（对齐要求）,512Byte对齐,,per_ai_core
+3002-l0b-alignment,3002,AI_CORE/AIC/L0B,alignment,512,512Byte,declared,exact,B,,,,verified,devkit-arch-3002,64,各存储单元的最小访问粒度（对齐要求）,512Byte对齐,,per_ai_core
+3002-l0c-alignment,3002,AI_CORE/AIC/L0C,alignment,64,64Byte,declared,exact,B,,,,verified,devkit-arch-3002,69,各存储单元的最小访问粒度（对齐要求）,64Byte对齐,,per_ai_core
+3002-biastable-alignment,3002,AI_CORE/AIC/BIAS_TABLE,alignment,64,64Byte,declared,exact,B,,,,verified,devkit-arch-3002,74,各存储单元的最小访问粒度（对齐要求）,64Byte对齐,,per_ai_core
+3002-fixpipebuffer-alignment,3002,AI_CORE/AIC/FIXPIPE_BUFFER,alignment,64,64Byte,declared,exact,B,,,,verified,devkit-arch-3002,79,各存储单元的最小访问粒度（对齐要求）,64Byte对齐,,per_ai_core
+3002-l0a-layout,3002,AI_CORE/AIC/L0A,layout,,FRACTAL_ZZ,declared,exact,,,,,verified,devkit-arch-3002,89,各存储单元推荐使用的数据排布格式,L0A Buffer：FRACTAL_ZZ,,
+3002-l0b-layout,3002,AI_CORE/AIC/L0B,layout,,FRACTAL_ZN,declared,exact,,,,,verified,devkit-arch-3002,90,各存储单元推荐使用的数据排布格式,L0B Buffer：FRACTAL_ZN,,
+3002-l0c-layout,3002,AI_CORE/AIC/L0C,layout,,FRACTAL_NZ,declared,exact,,,,,verified,devkit-arch-3002,91,各存储单元推荐使用的数据排布格式,L0C Buffer：FRACTAL_NZ,,
+3002-l1-layout,3002,AI_CORE/AIC/L1,layout,,FRACTAL_NZ,declared,exact,,,,,verified,devkit-arch-3002,95,各存储单元推荐使用的数据排布格式,L1 Buffer缓存推荐使用FRACTAL_NZ,,
+3002-ub-layout,3002,AI_CORE/AIV/UB,layout,,没有要求,declared,exact,,,,,verified,devkit-arch-3002,96,各存储单元推荐使用的数据排布格式,UB对数据格式没有要求,,
+2002-ub-alignment,2002,AI_CORE/UB,alignment,32,32Byte,declared,exact,B,,,,verified,devkit-arch-2002,44,各存储单元的最小访问粒度（对齐要求）,32Byte对齐,,per_ai_core
+2002-l1-alignment,2002,AI_CORE/L1,alignment,32,32Byte,declared,exact,B,,,,verified,devkit-arch-2002,49,各存储单元的最小访问粒度（对齐要求）,32Byte对齐,,per_ai_core
+2002-l0a-alignment,2002,AI_CORE/L0A,alignment,512,512Byte,declared,exact,B,,,,verified,devkit-arch-2002,54,各存储单元的最小访问粒度（对齐要求）,512Byte对齐,,per_ai_core
+2002-l0b-alignment,2002,AI_CORE/L0B,alignment,512,512Byte,declared,exact,B,,,,verified,devkit-arch-2002,59,各存储单元的最小访问粒度（对齐要求）,512Byte对齐,,per_ai_core
+2002-l0c-alignment,2002,AI_CORE/L0C,alignment,64,64Byte,declared,exact,B,,,,verified,devkit-arch-2002,64,各存储单元的最小访问粒度（对齐要求）,64Byte对齐,,per_ai_core
+2002-l0a-layout,2002,AI_CORE/L0A,layout,,FRACTAL_ZZ,declared,exact,,,,,verified,devkit-arch-2002,74,各存储单元推荐使用的数据排布格式,L0A Buffer：FRACTAL_ZZ,,
+2002-l0b-layout,2002,AI_CORE/L0B,layout,,FRACTAL_ZN,declared,exact,,,,,verified,devkit-arch-2002,75,各存储单元推荐使用的数据排布格式,L0B Buffer：FRACTAL_ZN,,
+2002-l0c-layout,2002,AI_CORE/L0C,layout,,FRACTAL_NZ,declared,exact,,,,,verified,devkit-arch-2002,76,各存储单元推荐使用的数据排布格式,L0C Buffer：FRACTAL_NZ,,
+2002-l1-layout,2002,AI_CORE/L1,layout,,FRACTAL_NZ,declared,exact,,,,,verified,devkit-arch-2002,80,各存储单元推荐使用的数据排布格式,L1 Buffer缓存推荐使用FRACTAL_NZ,,
+2002-ub-layout,2002,AI_CORE/UB,layout,,没有要求,declared,exact,,,,,verified,devkit-arch-2002,81,各存储单元推荐使用的数据排布格式,UB对数据格式没有要求,,
+3002-l1-config-capacity,3002,AI_CORE/AIC/L1,config_capacity,1048576,1 MB (1048576),declared,exact,B,,,,partial,platform-config-ini,121,芯片配置汇总,1 MB (1048576),取自 platform_config 的容量字段；官方架构文档没有给出容量，运行时以 GetCoreMemSize 的返回值为准。,per_ai_core
+3002-l0c-config-capacity,3002,AI_CORE/AIC/L0C,config_capacity,131072,128 KB (131072),declared,exact,B,,,,partial,platform-config-ini,122,芯片配置汇总,128 KB (131072),取自 platform_config 的容量字段；官方架构文档没有给出容量，运行时以 GetCoreMemSize 的返回值为准。,per_ai_core
+3002-ub-config-capacity,3002,AI_CORE/AIV/UB,config_capacity,253952,248 KB (253952),declared,exact,B,,,,partial,platform-config-ini,123,芯片配置汇总,248 KB (253952),取自 platform_config 的容量字段；官方架构文档没有给出容量，运行时以 GetCoreMemSize 的返回值为准。,per_ai_core
+3002-biastable-config-capacity,3002,AI_CORE/AIC/BIAS_TABLE,config_capacity,1024,1 KB (1024),declared,exact,B,,,,partial,platform-config-ini,124,芯片配置汇总,1 KB (1024),取自 platform_config 的容量字段；官方架构文档没有给出容量，运行时以 GetCoreMemSize 的返回值为准。,per_ai_core
+3002-l2-config-capacity,3002,L2,config_capacity,4194304,4 MB (4194304),declared,exact,B,,,,partial,platform-config-ini,125,芯片配置汇总,4 MB (4194304),取自 platform_config 的容量字段；官方架构文档没有给出容量，运行时以 GetCoreMemSize 的返回值为准。,
+2002-l1-config-capacity,2002,AI_CORE/L1,config_capacity,1048576,1 MB (1048576),declared,exact,B,,,,partial,platform-config-ini,93,芯片配置汇总,1 MB (1048576),取自 platform_config 的容量字段；官方架构文档没有给出容量，运行时以 GetCoreMemSize 的返回值为准。,per_ai_core
+2002-l0c-config-capacity,2002,AI_CORE/L0C,config_capacity,262144,256 KB (262144),declared,exact,B,,,,partial,platform-config-ini,94,芯片配置汇总,256 KB (262144),取自 platform_config 的容量字段；官方架构文档没有给出容量，运行时以 GetCoreMemSize 的返回值为准。,per_ai_core
+2002-ub-config-capacity,2002,AI_CORE/UB,config_capacity,262144,256 KB (262144),declared,exact,B,,,,partial,platform-config-ini,95,芯片配置汇总,256 KB (262144),取自 platform_config 的容量字段；官方架构文档没有给出容量，运行时以 GetCoreMemSize 的返回值为准。,per_ai_core
+2002-l2-config-capacity,2002,L2,config_capacity,16777216,16 MB (16777216),declared,exact,B,,,,partial,platform-config-ini,96,芯片配置汇总,16 MB (16777216),取自 platform_config 的容量字段；官方架构文档没有给出容量，运行时以 GetCoreMemSize 的返回值为准。,
+1001-l1-config-capacity,1001,AI_CORE/L1,config_capacity,1048576,1 MB (1048576),declared,exact,B,,,,partial,platform-config-ini,79,芯片配置汇总,1 MB (1048576),取自 platform_config 的容量字段；官方架构文档没有给出容量，运行时以 GetCoreMemSize 的返回值为准。,per_ai_core
+1001-l0c-config-capacity,1001,AI_CORE/L0C,config_capacity,262144,256 KB (262144),declared,exact,B,,,,partial,platform-config-ini,80,芯片配置汇总,256 KB (262144),取自 platform_config 的容量字段；官方架构文档没有给出容量，运行时以 GetCoreMemSize 的返回值为准。,per_ai_core
+1001-ub-config-capacity,1001,AI_CORE/UB,config_capacity,262144,256 KB (262144),declared,exact,B,,,,partial,platform-config-ini,81,芯片配置汇总,256 KB (262144),取自 platform_config 的容量字段；官方架构文档没有给出容量，运行时以 GetCoreMemSize 的返回值为准。,per_ai_core
+1001-l2-config-capacity,1001,L2,config_capacity,33554432,32 MB (33554432),declared,exact,B,,,,partial,platform-config-ini,82,芯片配置汇总,32 MB (33554432),取自 platform_config 的容量字段；官方架构文档没有给出容量，运行时以 GetCoreMemSize 的返回值为准。,
+1001-l0a-config-capacity,1001,AI_CORE/L0A,config_capacity,65536,64 KB (65536),declared,exact,B,,,,partial,platform-config-ini,62,跨架构一致参数,64 KB (65536),社区按 platform_config 整理：服务器端各架构的 L0A、L0B 一致。,per_ai_core
+1001-l0b-config-capacity,1001,AI_CORE/L0B,config_capacity,65536,64 KB (65536),declared,exact,B,,,,partial,platform-config-ini,63,跨架构一致参数,64 KB (65536),社区按 platform_config 整理：服务器端各架构的 L0A、L0B 一致。,per_ai_core
+2002-l0a-config-capacity,2002,AI_CORE/L0A,config_capacity,65536,64 KB (65536),declared,exact,B,,,,partial,platform-config-ini,62,跨架构一致参数,64 KB (65536),社区按 platform_config 整理：服务器端各架构的 L0A、L0B 一致。,per_ai_core
+2002-l0b-config-capacity,2002,AI_CORE/L0B,config_capacity,65536,64 KB (65536),declared,exact,B,,,,partial,platform-config-ini,63,跨架构一致参数,64 KB (65536),社区按 platform_config 整理：服务器端各架构的 L0A、L0B 一致。,per_ai_core
+3002-l0a-config-capacity,3002,AI_CORE/AIC/L0A,config_capacity,65536,64 KB (65536),declared,exact,B,,,,partial,platform-config-ini,62,跨架构一致参数,64 KB (65536),社区按 platform_config 整理：服务器端各架构的 L0A、L0B 一致。,per_ai_core
+3002-l0b-config-capacity,3002,AI_CORE/AIC/L0B,config_capacity,65536,64 KB (65536),declared,exact,B,,,,partial,platform-config-ini,63,跨架构一致参数,64 KB (65536),社区按 platform_config 整理：服务器端各架构的 L0A、L0B 一致。,per_ai_core
+3510-ssbuffer-capacity,3510,AI_CORE/SSBUFFER,capacity,3072,3KB,declared,exact,B,,,,verified,devkit-ssbuffer-3510,83,表3 SSBuffer规格和约束,| 总容量 | 3KB。 |,"__mix__(1, 2) 模式下同一 AI Core 内 AIC、AIV0、AIV1 共享整个 3 KB 空间，使用 __ssbuf__ 地址空间经 Scalar 读写。",per_ai_core+mix_1_2
+3510-ssbuffer-capacity-non-mix,3510,AI_CORE/SSBUFFER,capacity,1024,1KB,declared,exact,B,,,,verified,devkit-ssbuffer-3510,84,表3 SSBuffer规格和约束,| 非MIX模式 | AIC、AIV0、AIV1各自独立占用1KB，不构成供三者共同访问的3KB工作区。 |,非 MIX 模式下 AIC、AIV0、AIV1 各自独占 1 KB，不可按共享工作区跨核通信。,non_mix
+3510-ssbuffer-alignment,3510,AI_CORE/SSBUFFER,alignment,32,32字节对齐,declared,exact,B,,,,verified,devkit-ssbuffer-3510,88,表3 SSBuffer规格和约束,SSBuffer只支持通过读写指令32字节的对齐访问。,通信区域起始偏移、消息布局与访问范围均须满足 32 字节对齐。,
+3510-simt-warp-size,3510,AI_CORE/AIV/WARP_SCHEDULER,warp_size,32,32,declared,exact,count,warpSize,,,verified,devkit-simt-keywords-3510,147,,const int32_t类型变量，表示一个线程束（Warp）中的线程数量，当前为固定值32。,每个 Warp 固定 32 线程，Thread Block 线程数建议设为 32 的整数倍。,
+3510-vector-regbase-max-issue-slots,3510,AI_CORE/AIV/VECTOR,regbase_max_issue_slots,2,2 条指令/Cycle（指令双发）,declared,max,ops/cycle,,,,verified,devkit-reg-issue-3510,3,Reg矢量计算接口指令单双发汇总,指令双发指1个Cycle能够执行两条指令,3510 RegBase 矢量计算双发射上限；具体指令属于单发或双发见 instruction_throughput 表。,per_aiv
+3510-simdreg-write-ports-per-cycle,3510,AI_CORE/AIV/SIMD_REGISTER_FILE,reg_write_ports_per_cycle,2,2 个 Reg 寄存器/Cycle,declared,max,ops/cycle,,,,verified,devkit-reg-issue-3510,4,Reg矢量计算接口指令单双发汇总,1个Cycle只能写两个Reg寄存器,双发射受寄存器写端口数约束，每拍最多写 2 个 Reg 寄存器。,per_aiv
+3510-ub-vl-reads-per-cycle,3510,AI_CORE/AIV/UB,ub_vl_reads_per_cycle,2,2 VL/Cycle（512 B/Cycle）,declared,max,ops/cycle,,,,verified,devkit-reg-issue-3510,4,Reg矢量计算接口指令单双发汇总,1个Cycle只能读两个VL,1 VL = 256 B；UB 纯读模式每拍最多读 2 个 VL。,per_aiv
+3510-ub-vl-read-plus-write-per-cycle,3510,AI_CORE/AIV/UB,ub_vl_read_plus_write_per_cycle,2,1 VL 读 + 1 VL 写/Cycle,declared,max,ops/cycle,,,,verified,devkit-reg-issue-3510,4,Reg矢量计算接口指令单双发汇总,1个Cycle读一个VL和写一个VL,1 VL = 256 B；UB 读写混合模式每拍最多 1 VL 读加 1 VL 写。,per_aiv
+3510-ub-subbanks-per-bank,3510,AI_CORE/AIV/UB,subbanks_per_bank,4,4 个 subbank/bank（共 64 subbank）,declared,exact,count,,,,verified,devkit-ub-bank-conflict-3510,29,避免bank冲突（NPU架构版本3510）,每个bank可分为4个subbank,subbank 仅在 gather/scatter 场景被感知，连续读写只感知到 bank；CANN 9.2.2 ubsubbank_num=64 亦印证（16 bank × 4）。,
+3510-ub-subbank-width,3510,AI_CORE/AIV/UB,subbank_width,8,8B,declared,exact,B,,,,verified,devkit-ub-bank-conflict-3510,29,避免bank冲突（NPU架构版本3510）,每个subbank宽度为8B,32B bank 行宽由 4 × 8B subbank 组成，仅 gather/scatter 场景感知。,
+3510-ub-bank-group-max-reads-per-cycle,3510,AI_CORE/AIV/UB,bank_group_max_reads_per_cycle,2,2 次读/Cycle（同 bank group 不同 bank）,declared,max,ops/cycle,,,,verified,devkit-ub-bank-conflict-3510,37,避免bank冲突（NPU架构版本3510）,同一个bank group单拍支持两次读操作,同 bank group 单拍支持两次读（落到不同 bank）或一读一写。,
+3510-ub-bank-group-max-writes-per-cycle,3510,AI_CORE/AIV/UB,bank_group_max_writes_per_cycle,1,1 次写/Cycle（不支持同拍双写）,declared,max,ops/cycle,,,,verified,devkit-ub-bank-conflict-3510,37,避免bank冲突（NPU架构版本3510）,不支持同一个bank group单拍完成两次写操作,多个写操作同时访问同一 bank group 会触发写写冲突。,

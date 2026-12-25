@@ -1,0 +1,8 @@
+series,name,arch,soc_version,doc_label,workload,positioning,evidence,source,source_line,notes
+atlas-training-1001,Atlas 训练系列,1001,ASCEND910,910,训练,初代训练芯片。,partial,platform-config-ini,17,系列名与 SocVersion 取自 platform_config 产品映射表；架构指南称“Atlas 训练系列 / Ascend910”。
+atlas-inference-2002,Atlas 推理系列,2002,ASCEND310P,310p,推理,推理芯片。,verified,devkit-arch-guide,91,Ascend310P5、Ascend310P7 只在 platform_config 产品映射表（第 18 行）中出现。
+atlas-a2,Atlas A2训练/推理,2201,ASCEND910B,910b,训练/推理,主流训练芯片。,verified,devkit-arch-guide,83,
+atlas-a3,Atlas A3训练/推理,2201,ASCEND910B,A3,训练/推理,训练/推理芯片。,verified,devkit-arch-guide,84,Ascend910_93 的 SocVersion 运行时映射到 ASCEND910B（架构指南第 41 行）。
+atlas-200i-500-a2,Atlas 200I/500 A2 推理,3002,ASCEND310B,310b,推理,推理芯片。,verified,devkit-arch-guide,92,
+atlas-a5-inference,Atlas A5 推理,3510,ASCEND950,950,推理,面向高性能推荐系统、大模型 Prefill（预填充）阶段及多模态推理场景，兼顾高吞吐与低延迟。,verified,devkit-arch-guide,86,架构指南在该行把 950PR 简注为 Prefill；完整定位见昇腾950白皮书第 10 页。
+atlas-a5-training,Atlas A5 训练,3510,ASCEND950,950,训练,面向大模型全生命周期，覆盖预训练、后训练及推理（含 Decode 与 Prefill）全流程，尤其适用于生成式大模型的训练与推理任务。,verified,devkit-arch-guide,85,架构指南在该行把 950DT 简注为 Decode，但白皮书写明其覆盖预训练、后训练及推理全流程；以白皮书为准，见文档分歧登记。

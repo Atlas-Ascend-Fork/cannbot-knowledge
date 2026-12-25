@@ -1,0 +1,80 @@
+arch,feature,support,product_scope,evidence,source,source_line,notes
+3510,inter_core_sync,supported,,verified,devkit-api-crosscore-setflag,6,
+2201,inter_core_sync,supported,,verified,devkit-api-crosscore-setflag,12,
+3002,inter_core_sync,unsupported,,verified,devkit-api-crosscore-setflag,15,
+2002,inter_core_sync,unsupported,,verified,devkit-api-crosscore-setflag,18,
+1001,inter_core_sync,unsupported,,verified,devkit-api-crosscore-setflag,24,
+3510,inter_core_sync_mode_4,supported,,verified,devkit-api-crosscore-setflag,82,
+2201,inter_core_sync_mode_4,unsupported,,verified,devkit-api-crosscore-setflag,85,只支持模式 0、1、2。
+3510,inter_core_ratio_1_1,supported,,verified,devkit-arch-3510,259,
+3510,inter_core_via_ssbuffer,supported,,verified,devkit-arch-3510,16,
+2201,inter_core_via_ssbuffer,unsupported,,verified,devkit-arch-3510,259,
+3510,simt_programming,supported,,verified,devkit-migration-2201-3510,9,
+2201,simt_programming,unsupported,,verified,devkit-migration-2201-3510,9,列为 3510 相对 2201 新增的能力。
+3510,regbase,supported,,verified,devkit-migration-2201-3510,10,
+2201,regbase,unsupported,,verified,devkit-migration-2201-3510,10,2201 的 Vector Core 为 Membase 架构，数据从 UB 读取。
+3510,nddma,supported,,verified,devkit-migration-2201-3510,26,
+3510,loop_mode_copy,supported,,verified,devkit-migration-2201-3510,31,
+3510,mutex_sync,supported,,verified,devkit-migration-2201-3510,61,
+3510,buffer_id_sync,supported,,verified,whitepaper-ascend950,23,
+2201,cube_structured_sparsity_4_2,supported,,verified,devkit-api-cube-perf,50,
+3002,cube_structured_sparsity_4_2,supported,,partial,platform-config-ini,126,社区按 platform_config 的 sparsity 字段整理。
+3510,cube_structured_sparsity_4_2,unsupported,,verified,devkit-constraints-3510,27,
+2002,cube_structured_sparsity_4_2,unsupported,,partial,platform-config-ini,99,社区按 platform_config 整理：该字段不存在。
+1001,cube_structured_sparsity_4_2,unsupported,,partial,platform-config-ini,84,社区按 platform_config 整理：该字段不存在。
+2201,cube_int4,supported,,verified,devkit-api-cube-perf,44,
+3510,cube_int4,unsupported,,verified,devkit-constraints-3510,28,
+2201,cube_hf32,supported,,verified,devkit-api-hf32,18,
+3510,cube_hf32,supported,,verified,devkit-api-hf32,22,
+3510,cube_fp8,supported,,verified,devkit-api-cube-perf,60,
+3510,cube_mx,supported,,verified,devkit-api-cube-perf,69,
+3510,subnormal,emulated,,verified,devkit-migration-2201-3510,43,
+2201,subnormal,supported,,verified,devkit-migration-2201-3510,43,该行是 3510 的变更项，说明 2201 上由硬件支持。
+3510,aipp,emulated,,verified,devkit-migration-2201-3510,70,
+2201,aipp,supported,,verified,devkit-migration-2201-3510,70,该行是 3510 的变更项，说明 2201 上有 AIPP 硬件指令。
+3510,check_local_memory_ia,unsupported,,verified,devkit-migration-2201-3510,71,
+2201,check_local_memory_ia,supported,,verified,devkit-migration-2201-3510,71,该行是 3510 的变更项。
+3510,reduce_repeat_max_min,unsupported,,verified,devkit-migration-2201-3510,72,
+2201,reduce_repeat_max_min,supported,,verified,devkit-migration-2201-3510,72,该行是 3510 的变更项。
+3510,l1_boundary_setting,unsupported,,verified,devkit-migration-2201-3510,52,
+2201,l1_boundary_setting,supported,,verified,devkit-migration-2201-3510,52,该行是 3510 的变更项。
+3510,l0a_l0b_fill_init,unsupported,,verified,devkit-migration-2201-3510,32,
+2201,l0a_l0b_fill_init,supported,,verified,devkit-migration-2201-3510,32,该行是 3510 的变更项。
+3510,transpose_l1_to_l0a,unsupported,,verified,devkit-constraints-3510,25,
+2201,transpose_l1_to_l0a,supported,,verified,devkit-api-cube-perf,105,
+3510,l0a_fractal_nz,supported,,verified,devkit-constraints-3510,26,
+2201,l0a_fractal_nz,unsupported,,verified,devkit-arch-2201,72,2201 的 L0A 采用 FRACTAL_ZZ。
+3510,path_l1_to_gm,unsupported,,verified,devkit-migration-2201-3510,23,
+2201,path_l1_to_gm,supported,,verified,devkit-basic-architecture,190,
+3510,path_gm_to_l0a_l0b,unsupported,,verified,devkit-migration-2201-3510,24,
+2201,path_gm_to_l0a_l0b,supported,,verified,devkit-basic-architecture,184,
+3510,path_ub_to_l1,supported,,verified,devkit-migration-2201-3510,25,
+2201,path_ub_to_l1,unsupported,,verified,devkit-migration-2201-3510,25,2201 上需要经 GM 中转。
+3510,path_l0c_to_ub,supported,,verified,devkit-migration-2201-3510,27,
+2201,path_l0c_to_ub,unsupported,,verified,devkit-migration-2201-3510,27,2201 上需要经 GM 中转。
+3510,unaligned_ub_access,supported,,verified,devkit-constraints-3510,13,
+2201,unaligned_ub_access,supported,,verified,devkit-constraints-2201,16,
+2201,cross_card_data_copy,supported,仅 Atlas A2 系列，只支持 Hccs 物理链路,verified,devkit-arch-2201,93,
+3510,fixpipe_quantization,supported,,verified,devkit-arch-3510,210,
+2201,fixpipe_quantization,supported,,verified,devkit-arch-2201,99,
+3002,fixpipe_quantization,supported,,verified,devkit-arch-3002,112,
+3510,fixpipe_nz2dn,supported,,verified,devkit-migration-2201-3510,30,
+2201,fixpipe_nz2dn,unsupported,,verified,devkit-migration-2201-3510,30,该行是 3510 的变更项。
+3510,fixpipe_int32_to_bf16,supported,,verified,devkit-api-cube-perf,238,
+2201,fixpipe_int32_to_bf16,unsupported,,verified,devkit-constraints-2201,30,
+2201,bias_table_buffer,supported,,verified,devkit-arch-2201,48,
+3002,bias_table_buffer,supported,,verified,devkit-arch-3002,74,
+3510,bias_table_buffer,supported,,verified,devkit-arch-3510,91,
+2002,bias_table_buffer,unsupported,,partial,platform-config-ini,98,社区按 platform_config 整理：该字段不存在。
+1001,bias_table_buffer,unsupported,,partial,platform-config-ini,83,社区按 platform_config 整理：该字段不存在。
+3510,complex_dtype,supported,,verified,devkit-api-builtin-dtypes,65,
+2201,complex_dtype,unsupported,,verified,devkit-api-builtin-dtypes,413,
+3002,complex_dtype,unsupported,,verified,devkit-api-builtin-dtypes,413,
+2002,complex_dtype,unsupported,,verified,devkit-api-builtin-dtypes,413,
+1001,complex_dtype,unsupported,,verified,devkit-api-builtin-dtypes,413,
+2002,generic_addressing,unsupported,,verified,devkit-constraints-2002,7,
+3510,event_id_alloc,supported,,verified,devkit-api-alloc-event-id,6,
+2201,event_id_alloc,supported,,verified,devkit-api-alloc-event-id,9,A2 与 A3 都支持，见同一文档第 9、12 行。
+3002,event_id_alloc,unsupported,,verified,devkit-api-alloc-event-id,15,
+2002,event_id_alloc,supported,,verified,devkit-api-alloc-event-id,18,仅 AI Core 支持；同一文档第 21 行写明 Atlas 推理系列的 Vector Core 不支持。
+1001,event_id_alloc,supported,,verified,devkit-api-alloc-event-id,24,

@@ -1,0 +1,48 @@
+metric,name,dimension,description,runtime_query,value_type
+capacity,存储容量,data_size,存储单元的物理总容量。,GetCoreMemSize(…),numeric
+config_capacity,配置文件登记容量,data_size,platform_config 配置文件中登记的容量字段值。官方文档没有给出容量时作为参考，运行时以 GetCoreMemSize 的返回值为准。,,numeric
+usable_capacity,可用容量,data_size,在给定编译选项或编程场景下，用户实际可以使用的容量，小于等于物理容量。,GetCoreMemSize(…),numeric
+reserved_capacity,预留容量,data_size,物理容量中由框架、编译器或特定用途预留、默认不能给用户使用的部分。,,numeric
+cache_capacity,缓存容量,data_size,指令缓存或数据缓存的规格上限。,,numeric
+cache_line_size,缓存行大小,data_size,缓存按这个粒度加载和置换。,,numeric
+access_granularity,访存粒度,data_size,对外访存的最小数据粒度。,,numeric
+alignment,对齐要求,data_size,地址必须满足的最小对齐粒度。,,numeric
+bank_group_count,bank 组数,count,UB 划分成多少个 bank group。,,numeric
+banks_per_group,每组 bank 数,count,每个 bank group 包含多少个 bank。,,numeric
+bank_capacity,单个 bank 容量,data_size,一个 bank 的大小。,,numeric
+byte_throughput,每拍处理量,data_rate_per_cycle,计算或搬运单元每个时钟周期能处理的数据量。,,numeric
+core_ratio,核数配比,,AIC 与 AIV 的核数之比。,,text
+layout,数据排布格式,,存储单元推荐或要求的数据格式，如 FRACTAL_NZ、FRACTAL_ZN、FRACTAL_ZZ。,,text
+cube_core_count,Cube Core 数量,count,整芯片 Cube Core（AIC）的个数；AI Core 的核数以 Cube Core 为准。,GetCoreNumAic(),numeric
+vector_core_count,Vector Core 数量,count,整芯片 Vector Core（AIV）的个数。,GetCoreNumAiv(),numeric
+ai_core_count,AI Core 数量,count,整芯片 AI Core 的个数；分离模式下等于 Cube Core 数量。,GetCoreNumAic(),numeric
+ai_subsystem_count,AI 子系统数量,count,整芯片 AI 子系统的个数，每个子系统包含 1 个 Cube Core 和 2 个 Vector Core。,,numeric
+memory_module_count,内存模块数量,count,整芯片合封的高速片上内存模块个数。,,numeric
+ai_die_count,AI Die 数量,count,封装内 AI Die 的个数；多个 Die 可以合封成一颗芯片。,,numeric
+device_scope,逻辑设备范围,,运行时一个逻辑设备覆盖的物理范围：package 整个封装是一个设备，die 封装内的每个 AI Die 是一个独立设备。,,text
+flag_id_count,flagId 个数,count,核间同步可用的 flagId 个数。,,numeric
+flag_counter_max,计数器上限,count,同一 flagId 的计数器最多可以设置的次数，超过会异常报错。,,numeric
+data_block_gap_max,数据块间隔上限,count,DataCopy 源操作数相邻数据块间隔的上限，以 DataBlock（32 字节）计。,,numeric
+hbm_capacity,片上内存容量,data_size,整芯片高速片上内存（GM）的容量。,,numeric
+hbm_bandwidth,片上内存带宽,data_rate,整芯片高速片上内存的带宽。,,numeric
+l2_cache_capacity,L2 Cache 容量,data_size,整芯片 L2 Cache 的容量。,GetCoreMemSize(CoreMemType::L2),numeric
+clock_frequency,主频,frequency,AI Core 的工作频率。,,numeric
+cube_compute_rate,Cube 算力,compute_rate,整芯片 Cube Core 的理论峰值算力。,,numeric
+vector_compute_rate,Vector 算力,compute_rate,整芯片 Vector Core 的理论峰值算力。,,numeric
+total_compute_rate,总算力,compute_rate,Cube 与 Vector 的理论峰值算力之和。,,numeric
+cpu_config,AI CPU 配置,,AI CPU 子系统的核数与线程数配置。,,text
+thread_count_per_core,每核线程数,count,一个 CPU 核支持的独立线程数。,,numeric
+register_size,寄存器大小,data_size,单个寄存器的宽度。,,numeric
+register_count,寄存器数量上限,count,一类寄存器的最多个数。,,numeric
+registers_per_thread_max,每线程寄存器上限,count,在给定线程数下，每个线程最多可用的寄存器个数。,,numeric
+warp_scheduler_count,Warp Scheduler 数量,count,每个 AIV 内 Warp Scheduler 的个数。,,numeric
+vector_length,向量长度,data_size,RegTensor 的位宽 VL。,,numeric
+warp_size,Warp 线程数,count,SIMT 架构中单个线程束（Warp）包含的线程数量。,warpSize,numeric
+subbanks_per_bank,每 bank subbank 数,count,单个 UB bank 细分出的 subbank 个数（gather/scatter 场景感知）。,,numeric
+subbank_width,单个 subbank 宽度,data_size,单个 UB subbank 的访存宽度。,,numeric
+bank_group_max_reads_per_cycle,单 bank group 每拍最大读次数,rate_per_cycle,单个 UB bank group 在同一时钟周期最多支持的读操作次数（不同 bank）。,,numeric
+bank_group_max_writes_per_cycle,单 bank group 每拍最大写次数,rate_per_cycle,单个 UB bank group 在同一时钟周期最多支持的写操作次数。,,numeric
+reg_write_ports_per_cycle,每拍寄存器最大写入数,rate_per_cycle,SIMD 寄存器堆单个时钟周期最多允许写入的 Reg 寄存器个数。,,numeric
+ub_vl_reads_per_cycle,UB 每拍最大 VL 读次数,rate_per_cycle,UB 端口单个时钟周期最多支持的向量长度（VL=256B）读操作次数。,,numeric
+ub_vl_read_plus_write_per_cycle,UB 每拍最大读写混合 VL 次数,rate_per_cycle,UB 端口单个时钟周期读写混合模式支持的最大 VL 操作总数（1 VL 读 + 1 VL 写）。,,numeric
+regbase_max_issue_slots,RegBase 每拍最大发射指令数,rate_per_cycle,RegBase 矢量计算双发射机制在单个时钟周期最多执行的指令条数。,,numeric

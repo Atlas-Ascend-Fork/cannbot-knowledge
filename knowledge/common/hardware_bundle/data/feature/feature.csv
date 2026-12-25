@@ -1,0 +1,37 @@
+feature,name,description
+inter_core_sync,核间同步,用 CrossCoreSetFlag、CrossCoreWaitFlag 在 AI Core 之间做同步控制。
+inter_core_sync_mode_4,核间同步模式 4,AI Core 内部 AIC 与单个 AIV 之间的同步控制，AIV0 与 AIV1 可分别触发 AIC 等待。
+inter_core_ratio_1_1,AIC 与 AIV 1:1 组合,同一个 AI Core 内 AIC 与 AIV 按 1:1 组合并进行核间通信。
+inter_core_via_ssbuffer,通过 SSBuffer 进行核间通信,AIC 核与 AIV 核借助 SSBuffer 传递数据。
+simt_programming,SIMT 编程,在 SIMD 编程之外支持 SIMT 以及 SIMD 与 SIMT 混合编程。
+regbase,Regbase 架构,AIV 的 Vector 计算直接对寄存器操作，数据从 UB 搬到寄存器后计算，中间结果不必回写 UB。
+nddma,ND-DMA 指令,多维数据搬运指令，可更自由地配置搬入数据的维度与 stride。
+loop_mode_copy,Loop 模式搬运,DataCopy 在 GM 与 UB、GM 与 L1 之间按循环方式搬运多组数据块。
+mutex_sync,Mutex 同步,通过锁定并释放指定流水来完成流水间的同步依赖，类似锁机制。
+buffer_id_sync,BufferID 同步,用 get_buf、rel_buf 表达对 AI Core 内部存储的占用与释放。
+cube_structured_sparsity_4_2,Cube 4:2 结构化稀疏,用 LoadDataWithSparse、MmadWithSparse 计算 4:2 结构化稀疏矩阵。
+cube_int4,Cube 支持 int4b_t,Cube 计算与搬入支持 4 位整型。
+cube_hf32,Cube 支持 HF32,开启 HF32 后把 FP32 舍入为 HF32 再做矩阵乘，以精度换性能。
+cube_fp8,Cube 支持 FP8,Cube 支持 fp8_e4m3fn_t、fp8_e5m2_t 的矩阵乘。
+cube_mx,Cube 支持 MX 缩放格式,用 MmadMx 计算带缩放因子的 FP4、FP8 矩阵。
+subnormal,Subnormal 计算,矢量接口对非规格化数（Subnormal）的计算支持。
+aipp,AIPP 硬件指令,图像预处理硬件加速指令。
+check_local_memory_ia,CheckLocalMemoryIA 调测接口,检查 UB 异常的调测接口。
+reduce_repeat_max_min,GetReduceRepeatMaxMinSpr 接口,获取 ReduceRepeat 所有 repeat 的最值及索引。
+l1_boundary_setting,L1 边界值设定,用 SetLoadDataBoundary 设置 L1 Buffer 的边界值。
+l0a_l0b_fill_init,Fill 初始化 L0A、L0B,用 Fill 接口直接初始化 L0A、L0B 上的 LocalTensor。
+transpose_l1_to_l0a,LoadDataWithTranspose 的 L1 到 L0A 通路,搬运 L1 到 L0A 的同时完成转置。
+l0a_fractal_nz,L0A 采用 Nz 分形,L0A Buffer 的矩阵分形为 Nz。
+path_l1_to_gm,L1 到 GM 的数据通路,数据可以从 L1 Buffer 直接搬到 GM。
+path_gm_to_l0a_l0b,GM 到 L0A、L0B 的数据通路,数据可以从 GM 直接搬到 L0A、L0B Buffer。
+path_ub_to_l1,UB 到 L1 的数据通路,数据可以从 UB 直接搬到 L1 Buffer。
+path_l0c_to_ub,L0C 到 UB 的数据通路,数据可以从 L0C Buffer 直接搬到 UB。
+unaligned_ub_access,UB 非对齐搬入搬出,用 LoadUnalign、StoreUnalign 等接口处理 UB 的非对齐访问。
+cross_card_data_copy,跨卡数据搬运,DataCopy 类接口在设备之间搬运数据。
+fixpipe_quantization,Fixpipe 随路量化,Cube 结果搬出时在 Fixpipe 中完成量化或反量化。
+fixpipe_nz2dn,Fixpipe 的 NZ2DN 随路转换,Cube 结果搬出时把 NZ 格式转换为 DN 格式。
+fixpipe_int32_to_bf16,Fixpipe 的 int32 到 bfloat16 量化,Cube 输出随路量化支持 int32_t 到 bfloat16_t。
+bias_table_buffer,BiasTable Buffer,AI Core 内存放矩阵计算 Bias 的缓冲。
+complex_dtype,复数数据类型,complex32、complex64 复数类型。
+generic_addressing,Generic Addressing 通用寻址,在 UB、stack、GM 等地址空间之间通用寻址。
+event_id_alloc,硬同步事件 ID 分配,用 AllocEventID、ReleaseEventID 申请和释放 HardEvent 同步事件的 TEventID。

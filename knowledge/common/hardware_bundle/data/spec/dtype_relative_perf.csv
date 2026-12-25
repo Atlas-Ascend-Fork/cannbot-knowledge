@@ -1,0 +1,8 @@
+arch,component,data_type,compute_mode,baseline_data_type,relative_kind,relative_value,evidence,source,source_line,source_quote,notes
+3510,AI_CORE/AIC/CUBE,float,standard,half,fraction,0.0625,verified,devkit-constraints-3510,29,Cube计算场景float算力为half算力的1/16,
+3510,AI_CORE/AIC/CUBE,hf32,hf32,half,fraction,0.5,verified,devkit-constraints-3510,29,算力为half算力的1/2,开启 HF32 后 Mmad(f322f32) 的算力为 half 的 1/2。
+2201,AI_CORE/AIC/CUBE,float,standard,half,fraction,0.25,verified,devkit-constraints-2201,29,Cube计算场景float算力为half算力的1/4,
+2201,AI_CORE/AIC/CUBE,float,hf32,float,speedup,2,verified,devkit-api-hf32,18,开启HF32可使Mmad（f322f32）接口的计算性能提升至原来的两倍,开启 HF32 后相对未开启的 Mmad(f322f32)。
+3510,AI_CORE/AIC/CUBE,float,hf32,float,speedup,8,verified,devkit-api-hf32,22,开启HF32可使Mmad（f322f32）接口的计算性能提升至原来的八倍,开启 HF32 后相对未开启的 Mmad(f322f32)；950 上 HF32 的尾数位为 10 位。
+3510,AI_CORE/AIC/CUBE,fp8_e4m3fn_t,standard,half,speedup,2,verified,whitepaper-ascend950,17,HiF8/MXFP8/FP8能够提供2倍的FP16浮点张量计算TFLOPS,FP8 一族在相同频率下的相对算力。
+3510,AI_CORE/AIC/CUBE,fp4x2_e2m1_t,standard,half,speedup,4,verified,whitepaper-ascend950,17,MXFP4数据类型能提供4倍TFLOPS,MXFP4 在相同频率下的相对算力。

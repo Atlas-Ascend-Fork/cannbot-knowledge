@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "bundle_id": "common-hardware",
+  "provider_id": "cannbot-knowledge",
+  "role": "hardware_facts_bundle",
+  "contract_version": "facts.v1",
+  "repository": "https://gitcode.com/cann/cannbot-knowledge.git",
+  "subpath": "knowledge/common/hardware_bundle",
+  "license": "CANN Open Software License Agreement Version 2.0",
+  "description": "昇腾 NPU 硬件事实与核内指令吞吐统一库（47 张规范化窄表、24 个只读视图、单 SQLite 构建/查询引擎与原子 Query Skill，禁止收录随负载波动的 GM/HBM 外存实测带宽）",
+  "cache_namespace": "hardware",
+  "build_cache": [
+    ["python3", "build_db.py"]
+  ],
+  "skills": {
+    "asc-harness-query-find-hardware-facts": {
+      "category": "query",
+      "module": "hardware",
+      "contract_version": "facts.v1",
+      "path": "skills/asc-harness-query-find-hardware-facts"
+    }
+  }
+}

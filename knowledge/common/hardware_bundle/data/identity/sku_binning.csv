@@ -1,0 +1,89 @@
+sku,binning,evidence,source,source_line,notes
+Ascend910B1,a2-cube24,verified,ir-target-spec,88,编译器目标表登记的 Cube Core 数。
+Ascend910B2,a2-cube24,verified,ir-target-spec,94,编译器目标表登记的 Cube Core 数。
+Ascend910B2C,a2-cube24,verified,ir-target-spec,118,编译器目标表登记的 Cube Core 数。
+Ascend910B3,a2-cube20,verified,ir-target-spec,100,编译器目标表登记的 Cube Core 数。
+Ascend910B4,a2-cube20,verified,ir-target-spec,106,编译器目标表登记的 Cube Core 数。
+Ascend910B4-1,a2-cube20,verified,ir-target-spec,112,编译器目标表登记的 Cube Core 数。
+Ascend910_9362,a3-cube20,verified,ir-target-spec,180,编译器目标表登记的 Cube Core 数。核数按封装内的单个 Die 计。
+Ascend910_9363,a3-cube20,verified,ir-target-spec,186,编译器目标表登记的 Cube Core 数。核数按封装内的单个 Die 计。
+Ascend910_9372,a3-cube20,verified,ir-target-spec,192,编译器目标表登记的 Cube Core 数。核数按封装内的单个 Die 计。
+Ascend910_9381,a3-cube24,verified,ir-target-spec,198,编译器目标表登记的 Cube Core 数。核数按封装内的单个 Die 计。
+Ascend910_9382,a3-cube24,verified,ir-target-spec,204,编译器目标表登记的 Cube Core 数。核数按封装内的单个 Die 计。
+Ascend910_9391,a3-cube24,verified,ir-target-spec,210,编译器目标表登记的 Cube Core 数。核数按封装内的单个 Die 计。
+Ascend910_9392,a3-cube24,verified,ir-target-spec,216,编译器目标表登记的 Cube Core 数。核数按封装内的单个 Die 计。
+Ascend950DT_950x,950dt-cube8,verified,ir-target-spec,378,编译器目标表登记的 Cube Core 数。
+Ascend950DT_950y,950dt-cube8,verified,ir-target-spec,384,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9571,950dt-cube28,verified,ir-target-spec,390,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9572,950dt-cube28,verified,ir-target-spec,396,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9573,950dt-cube28,verified,ir-target-spec,402,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9574,950dt-cube28,verified,ir-target-spec,408,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9575,950dt-cube28,verified,ir-target-spec,414,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9576,950dt-cube28,verified,ir-target-spec,420,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9577,950dt-cube28,verified,ir-target-spec,426,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9578,950dt-cube28,verified,ir-target-spec,432,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9581,950dt-cube32,verified,ir-target-spec,438,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9582,950dt-cube32,verified,ir-target-spec,444,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9583,950dt-cube32,verified,ir-target-spec,450,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9584,950dt-cube32,verified,ir-target-spec,456,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9585,950dt-cube32,verified,ir-target-spec,462,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9586,950dt-cube32,verified,ir-target-spec,468,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9587,950dt-cube32,verified,ir-target-spec,474,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9588,950dt-cube32,verified,ir-target-spec,480,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9591,950dt-cube36,verified,ir-target-spec,486,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9592,950dt-cube36,verified,ir-target-spec,492,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9595,950dt-cube36,verified,ir-target-spec,498,编译器目标表登记的 Cube Core 数。
+Ascend950DT_9596,950dt-cube36,verified,ir-target-spec,504,编译器目标表登记的 Cube Core 数。
+Ascend950DT_95A1,950dt-cube36,verified,ir-target-spec,510,编译器目标表登记的 Cube Core 数。
+Ascend950DT_95A2,950dt-cube36,verified,ir-target-spec,516,编译器目标表登记的 Cube Core 数。
+Ascend950PR_950z,950pr-cube4,verified,ir-target-spec,294,编译器目标表登记的 Cube Core 数。
+Ascend950PR_9579,950pr-cube28,verified,ir-target-spec,300,编译器目标表登记的 Cube Core 数。
+Ascend950PR_957a,950pr-cube28,verified,ir-target-spec,306,编译器目标表登记的 Cube Core 数。
+Ascend950PR_957b,950pr-cube28,verified,ir-target-spec,312,编译器目标表登记的 Cube Core 数。
+Ascend950PR_957c,950pr-cube28,verified,ir-target-spec,318,编译器目标表登记的 Cube Core 数。
+Ascend950PR_957d,950pr-cube28,verified,ir-target-spec,324,编译器目标表登记的 Cube Core 数。
+Ascend950PR_9589,950pr-cube32,verified,ir-target-spec,330,编译器目标表登记的 Cube Core 数。
+Ascend950PR_958a,950pr-cube32,verified,ir-target-spec,336,编译器目标表登记的 Cube Core 数。
+Ascend950PR_958b,950pr-cube32,verified,ir-target-spec,342,编译器目标表登记的 Cube Core 数。
+Ascend950PR_958c,950pr-cube32,verified,ir-target-spec,348,编译器目标表登记的 Cube Core 数。
+Ascend950PR_958d,950pr-cube32,verified,ir-target-spec,354,编译器目标表登记的 Cube Core 数。
+Ascend950PR_9599,950pr-cube36,verified,ir-target-spec,360,编译器目标表登记的 Cube Core 数。
+Ascend950PR_959a,950pr-cube36,verified,ir-target-spec,366,编译器目标表登记的 Cube Core 数。
+Ascend950PR_959b,950pr-cube36,verified,ir-target-spec,372,编译器目标表登记的 Cube Core 数。
+Ascend950PR_9579,950pr-mem128,partial,card-950-mixed-die,27,同一台 8 卡主机上 device 1 的读数 128 GiB（CANN 9.2.2 Ascend950PR_9579.ini memory_size=137438953472 同步确认）。
+Ascend950PR_957b,950pr-mem112,partial,platform-config-ini,221,配置文件读数 112 GB（CANN 9.2.2 Ascend950PR_957b.ini memory_size=120259084288 同步确认）。
+Ascend950PR_957c,950pr-mem84,partial,card-950-mixed-die,27,同一台 8 卡主机上 device 0、7 的读数 84 GiB（CANN 9.2.2 Ascend950PR_957c.ini memory_size=90194313216 同步确认）。
+Ascend950PR_9589,950pr-mem128,partial,platform-config-ini,222,配置文件读数 128 GB（CANN 9.2.2 Ascend950PR_9589.ini memory_size=137438953472 同步确认）。
+Ascend910B2,a2-mem64,partial,platform-config-ini,220,配置文件读数 64 GB。
+Ascend910B3,a2-mem64,partial,card-910b,48,社区知识卡给出的标称值 64 GB。
+Ascend910B4,a2-mem32,partial,card-910b-target,64,社区知识卡给出的标称值 32 GB。
+Ascend910_9362,a3-mem64,partial,card-9362-die-memory,27,设备读数：每个 die 64 GB。
+Ascend910_9391,a3-mem64,partial,card-a3-die-memory,61,设备读数：每个芯片 64 GB。
+Ascend950DT_950x,950dt-mem24,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_950x.ini memory_size=25769803776（24 GiB）。
+Ascend950DT_950y,950dt-mem16,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_950y.ini memory_size=17179869184（16 GiB）。
+Ascend950DT_9571,950dt-mem144,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9571.ini memory_size=154618822656（144 GiB）。
+Ascend950DT_9572,950dt-mem96,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9572.ini memory_size=103079215104（96 GiB）。
+Ascend950DT_9573,950dt-mem126,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9573.ini memory_size=135291569824（归 126 GiB 档，与 9583.ini 的 135291469824 差 100000 B）。
+Ascend950DT_9574,950dt-mem84,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9574.ini memory_size=90194313216（84 GiB）。
+Ascend950DT_9575,950dt-mem96,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9575.ini memory_size=103079215104（96 GiB）。
+Ascend950DT_9576,950dt-mem64,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9576.ini memory_size=68719476736（64 GiB）。
+Ascend950DT_9577,950dt-mem84,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9577.ini memory_size=90194313216（84 GiB）。
+Ascend950DT_9578,950dt-mem56,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9578.ini memory_size=60129542144（56 GiB）。
+Ascend950DT_9581,950dt-mem144,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9581.ini memory_size=154618822656（144 GiB）。
+Ascend950DT_9582,950dt-mem96,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9582.ini memory_size=103079215104（96 GiB），并经真机 npu-smi（HBM Capacity 98304 MB）与 GetCoreMemSize(HBM)=103079215104 实测确认。
+Ascend950DT_9583,950dt-mem126,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9583.ini memory_size=135291469824（126 GiB）。
+Ascend950DT_9584,950dt-mem84,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9584.ini memory_size=90194313216（84 GiB）。
+Ascend950DT_9585,950dt-mem96,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9585.ini memory_size=103079215104（96 GiB）。
+Ascend950DT_9586,950dt-mem64,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9586.ini memory_size=68719476736（64 GiB）。
+Ascend950DT_9587,950dt-mem84,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9587.ini memory_size=90194313216（84 GiB）。
+Ascend950DT_9588,950dt-mem56,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9588.ini memory_size=60129542144（56 GiB）。
+Ascend950DT_9591,950dt-mem144,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9591.ini memory_size=154618822656（144 GiB）。
+Ascend950DT_9592,950dt-mem96,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9592.ini memory_size=103079215104（96 GiB）。
+Ascend950DT_9595,950dt-mem96,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9595.ini memory_size=103079215104（96 GiB）。
+Ascend950DT_9596,950dt-mem64,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_9596.ini memory_size=68719476736（64 GiB）。
+Ascend950DT_95A1,950dt-mem144,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_95A1.ini memory_size=154618822656（144 GiB）。
+Ascend950DT_95A2,950dt-mem96,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_95A2.ini memory_size=103079215104（96 GiB）。
+Ascend950PR_950z,950pr-mem24,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950PR_950z.ini memory_size=25769803776（24 GiB）。
+Ascend950PR_957d,950pr-mem96,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950PR_957d.ini memory_size=103079215104（96 GiB）。
+Ascend950PR_958b,950pr-mem112,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950PR_958b.ini memory_size=120259084288（112 GiB）。
+Ascend950PR_9599,950pr-mem128,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950PR_9599.ini memory_size=137438953472（128 GiB）。

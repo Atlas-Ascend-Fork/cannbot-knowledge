@@ -1,0 +1,21 @@
+arch,component,left_data_type,right_data_type,compute_mode,support,matrix_m,matrix_k,matrix_n,k0,evidence,source,source_line,source_quote,notes
+3510,AI_CORE/AIC/CUBE,int8_t,int8_t,standard,supported,16,32,16,32,verified,devkit-api-cube-perf,59,| Mmad | int8_t | int8_t | 16 | 16 | 32 | 32 |,cube_m=16、cube_n=16、cube_k=32。
+3510,AI_CORE/AIC/CUBE,fp8_e4m3fn_t,fp8_e4m3fn_t,standard,supported,16,32,16,32,verified,devkit-api-cube-perf,60,| Mmad | fp8_e4m3fn_t | fp8_e4m3fn_t | 16 | 16 | 32 | 32 |,cube_m=16、cube_n=16、cube_k=32；FP8 各组合用 MmadMx 计算时取值相同。
+3510,AI_CORE/AIC/CUBE,fp8_e4m3fn_t,fp8_e5m2_t,standard,supported,16,32,16,32,verified,devkit-api-cube-perf,61,| Mmad | fp8_e4m3fn_t | fp8_e5m2_t | 16 | 16 | 32 | 32 |,cube_m=16、cube_n=16、cube_k=32。
+3510,AI_CORE/AIC/CUBE,fp8_e5m2_t,fp8_e4m3fn_t,standard,supported,16,32,16,32,verified,devkit-api-cube-perf,62,| Mmad | fp8_e5m2_t | fp8_e4m3fn_t | 16 | 16 | 32 | 32 |,cube_m=16、cube_n=16、cube_k=32。
+3510,AI_CORE/AIC/CUBE,fp8_e5m2_t,fp8_e5m2_t,standard,supported,16,32,16,32,verified,devkit-api-cube-perf,63,| Mmad | fp8_e5m2_t | fp8_e5m2_t | 16 | 16 | 32 | 32 |,cube_m=16、cube_n=16、cube_k=32。
+3510,AI_CORE/AIC/CUBE,hifloat8_t,hifloat8_t,standard,supported,16,32,16,32,verified,devkit-api-cube-perf,64,| Mmad | hifloat8_t | hifloat8_t | 16 | 16 | 32 | 32 |,cube_m=16、cube_n=16、cube_k=32。
+3510,AI_CORE/AIC/CUBE,half,half,standard,supported,16,16,16,16,verified,devkit-api-cube-perf,65,| Mmad | half | half | 16 | 16 | 16 | 16 |,cube_m=16、cube_n=16、cube_k=16。
+3510,AI_CORE/AIC/CUBE,bfloat16_t,bfloat16_t,standard,supported,16,16,16,16,verified,devkit-api-cube-perf,66,| Mmad | bfloat16_t | bfloat16_t | 16 | 16 | 16 | 16 |,cube_m=16、cube_n=16、cube_k=16。
+3510,AI_CORE/AIC/CUBE,float,float,standard,supported,16,1,16,8,verified,devkit-api-cube-perf,67,| Mmad | float | float | 16 | 16 | 1 | 8 |,cube_m=16、cube_n=16、cube_k=1。
+3510,AI_CORE/AIC/CUBE,hf32,float,hf32,supported,16,8,16,8,verified,devkit-api-cube-perf,68,| Mmad（开启HF32） | float | float | 16 | 16 | 8 | 8 |,cube_m=16、cube_n=16、cube_k=8；接口 Mmad（开启 HF32）。
+2201,AI_CORE/AIC/CUBE,int4b_t,int4b_t,standard,supported,16,64,16,64,verified,devkit-api-cube-perf,44,| Mmad | int4b_t | int4b_t | 16 | 16 | 64 | 64 |,cube_m=16、cube_n=16、cube_k=64。
+2201,AI_CORE/AIC/CUBE,int8_t,int8_t,standard,supported,16,32,16,32,verified,devkit-api-cube-perf,45,| Mmad | int8_t | int8_t | 16 | 16 | 32 | 32 |,cube_m=16、cube_n=16、cube_k=32；MmadWithSparse（int8，4:2 结构化稀疏）的取值相同。
+2201,AI_CORE/AIC/CUBE,half,half,standard,supported,16,16,16,16,verified,devkit-api-cube-perf,46,| Mmad | half | half | 16 | 16 | 16 | 16 |,cube_m=16、cube_n=16、cube_k=16。
+2201,AI_CORE/AIC/CUBE,bfloat16_t,bfloat16_t,standard,supported,16,16,16,16,verified,devkit-api-cube-perf,47,| Mmad | bfloat16_t | bfloat16_t | 16 | 16 | 16 | 16 |,cube_m=16、cube_n=16、cube_k=16。
+2201,AI_CORE/AIC/CUBE,float,float,standard,supported,16,4,16,8,verified,devkit-api-cube-perf,48,| Mmad | float | float | 16 | 16 | 4 | 8 |,cube_m=16、cube_n=16、cube_k=4。
+2201,AI_CORE/AIC/CUBE,hf32,float,hf32,supported,16,8,16,8,verified,devkit-api-cube-perf,49,| Mmad（开启HF32） | float | float | 16 | 16 | 8 | 8 |,cube_m=16、cube_n=16、cube_k=8；接口 Mmad（开启 HF32）。
+3510,AI_CORE/AIC/CUBE,fp4x2_e1m2_t,fp4x2_e1m2_t,mx,supported,16,64,16,64,verified,devkit-api-cube-perf,69,| MmadMx | fp4x2_e1m2_t | fp4x2_e1m2_t | 16 | 16 | 64 | 64 |,接口 MmadMx（MX 缩放格式）。
+3510,AI_CORE/AIC/CUBE,fp4x2_e2m1_t,fp4x2_e1m2_t,mx,supported,16,64,16,64,verified,devkit-api-cube-perf,70,| MmadMx | fp4x2_e2m1_t | fp4x2_e1m2_t | 16 | 16 | 64 | 64 |,接口 MmadMx（MX 缩放格式）。
+3510,AI_CORE/AIC/CUBE,fp4x2_e1m2_t,fp4x2_e2m1_t,mx,supported,16,64,16,64,verified,devkit-api-cube-perf,71,| MmadMx | fp4x2_e1m2_t | fp4x2_e2m1_t | 16 | 16 | 64 | 64 |,接口 MmadMx（MX 缩放格式）。
+3510,AI_CORE/AIC/CUBE,fp4x2_e2m1_t,fp4x2_e2m1_t,mx,supported,16,64,16,64,verified,devkit-api-cube-perf,72,| MmadMx | fp4x2_e2m1_t | fp4x2_e2m1_t | 16 | 16 | 64 | 64 |,接口 MmadMx（MX 缩放格式）。

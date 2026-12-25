@@ -1,0 +1,20 @@
+rule,segment,value,binning,evidence,source,source_line,notes
+950pr-suffix,core,7,950pr-cube28,partial,ir-target-spec,298,9579、957a~957d
+950pr-suffix,core,8,950pr-cube32,partial,ir-target-spec,328,9589、958a~958d
+950pr-suffix,core,9,950pr-cube36,partial,ir-target-spec,358,9599、959a、959b
+950pr-suffix,core,0,950pr-cube4,partial,ir-target-spec,292,950z
+950dt-suffix,core,7,950dt-cube28,partial,ir-target-spec,388,9571~9578
+950dt-suffix,core,8,950dt-cube32,partial,ir-target-spec,436,9581~9588
+950dt-suffix,core,9,950dt-cube36,partial,ir-target-spec,484,9591、9592、9595、9596
+950dt-suffix,core,A,950dt-cube36,partial,ir-target-spec,508,95A1、95A2；小写写法未登记
+950dt-suffix,core,0,950dt-cube8,partial,ir-target-spec,376,950x、950y
+a2-suffix,core,1,a2-cube24,partial,ir-target-spec,86,B1
+a2-suffix,core,2,a2-cube24,partial,ir-target-spec,92,B2、B2C
+a2-suffix,core,3,a2-cube20,partial,ir-target-spec,98,B3
+a2-suffix,core,4,a2-cube20,partial,ir-target-spec,104,B4、B4-1
+a2-suffix,variant,C,,partial,ir-target-spec,116,与 Ascend910B2 同为 24 核
+a2-suffix,variant,-1,,partial,ir-target-spec,110,与 Ascend910B4 同为 20 核
+a3-suffix,core,6,a3-cube20,partial,ir-target-spec,178,9362、9363
+a3-suffix,core,7,a3-cube20,partial,ir-target-spec,190,9372
+a3-suffix,core,8,a3-cube24,partial,ir-target-spec,196,9381、9382
+a3-suffix,core,9,a3-cube24,partial,ir-target-spec,208,9391、9392

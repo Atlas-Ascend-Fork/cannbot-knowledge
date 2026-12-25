@@ -1,0 +1,35 @@
+arch,component,data_type,capability,support,evidence,source,source_line,source_quote,notes
+3510,AI_CORE/AIV/VECTOR,uint8_t,compute,supported,verified,devkit-arch-3510,54,Vector计算单元支持U8、U16、U32、S8、S16、S32、BF16、FP16、FP32数据类型,文档简写 U8。
+3510,AI_CORE/AIV/VECTOR,uint16_t,compute,supported,verified,devkit-arch-3510,54,Vector计算单元支持U8、U16、U32、S8、S16、S32、BF16、FP16、FP32数据类型,文档简写 U16。
+3510,AI_CORE/AIV/VECTOR,uint32_t,compute,supported,verified,devkit-arch-3510,54,Vector计算单元支持U8、U16、U32、S8、S16、S32、BF16、FP16、FP32数据类型,文档简写 U32。
+3510,AI_CORE/AIV/VECTOR,int8_t,compute,supported,verified,devkit-arch-3510,54,Vector计算单元支持U8、U16、U32、S8、S16、S32、BF16、FP16、FP32数据类型,文档简写 S8。
+3510,AI_CORE/AIV/VECTOR,int16_t,compute,supported,verified,devkit-arch-3510,54,Vector计算单元支持U8、U16、U32、S8、S16、S32、BF16、FP16、FP32数据类型,文档简写 S16。
+3510,AI_CORE/AIV/VECTOR,int32_t,compute,supported,verified,devkit-arch-3510,54,Vector计算单元支持U8、U16、U32、S8、S16、S32、BF16、FP16、FP32数据类型,文档简写 S32。
+3510,AI_CORE/AIV/VECTOR,bfloat16_t,compute,supported,verified,devkit-arch-3510,54,Vector计算单元支持U8、U16、U32、S8、S16、S32、BF16、FP16、FP32数据类型,文档简写 BF16。
+3510,AI_CORE/AIV/VECTOR,half,compute,supported,verified,devkit-arch-3510,54,Vector计算单元支持U8、U16、U32、S8、S16、S32、BF16、FP16、FP32数据类型,文档简写 FP16。
+3510,AI_CORE/AIV/VECTOR,float,compute,supported,verified,devkit-arch-3510,54,Vector计算单元支持U8、U16、U32、S8、S16、S32、BF16、FP16、FP32数据类型,文档简写 FP32。
+3510,AI_CORE/AIV/SCALAR,uint16_t,compute,supported,verified,devkit-arch-3510,72,Scalar单元支持U16/S16/U32/S32/U64/S64/FP64数据类型,文档简写 U16。
+3510,AI_CORE/AIV/SCALAR,int16_t,compute,supported,verified,devkit-arch-3510,72,Scalar单元支持U16/S16/U32/S32/U64/S64/FP64数据类型,文档简写 S16。
+3510,AI_CORE/AIV/SCALAR,uint32_t,compute,supported,verified,devkit-arch-3510,72,Scalar单元支持U16/S16/U32/S32/U64/S64/FP64数据类型,文档简写 U32。
+3510,AI_CORE/AIV/SCALAR,int32_t,compute,supported,verified,devkit-arch-3510,72,Scalar单元支持U16/S16/U32/S32/U64/S64/FP64数据类型,文档简写 S32。
+3510,AI_CORE/AIV/SCALAR,uint64_t,compute,supported,verified,devkit-arch-3510,72,Scalar单元支持U16/S16/U32/S32/U64/S64/FP64数据类型,文档简写 U64。
+3510,AI_CORE/AIV/SCALAR,int64_t,compute,supported,verified,devkit-arch-3510,72,Scalar单元支持U16/S16/U32/S32/U64/S64/FP64数据类型,文档简写 S64。
+3510,AI_CORE/AIV/SCALAR,double,compute,supported,verified,devkit-arch-3510,72,Scalar单元支持U16/S16/U32/S32/U64/S64/FP64数据类型,文档简写 FP64。
+3510,AI_CORE/AIC/CUBE,uint8_t,compute,supported,verified,devkit-arch-3510,67,Cube计算单元支持FP32/FP16/BF16/HiF8/FP8_E4M3/FP8_E5M2/U8/S8,文档简写 U8。
+3510,AI_CORE/AIC/CUBE,int4b_t,compute,unsupported,verified,devkit-constraints-3510,28,Cube计算不支持int4b_t数据类型,需先在 Vector 上转成 int8_t 再做 Cube 计算。
+3510,AI_CORE/AIC/CUBE,int4b_t,load,unsupported,verified,devkit-constraints-3510,24,Cube数据搬入不支持int4b_t数据类型,可改用 fp4x2 类型搬运，或在 Vector 上转成 int8_t。
+3510,AI_CORE/AIC/FIXPIPE,int8_t,channel_merge,supported,verified,devkit-arch-3510,216,Channel merge支持S8、U8、S4和U4数据类型,文档简写 S8。
+3510,AI_CORE/AIC/FIXPIPE,uint8_t,channel_merge,supported,verified,devkit-arch-3510,216,Channel merge支持S8、U8、S4和U4数据类型,文档简写 U8。
+3510,AI_CORE/AIC/FIXPIPE,int4b_t,channel_merge,supported,verified,devkit-arch-3510,216,Channel merge支持S8、U8、S4和U4数据类型,文档简写 S4。
+3510,AI_CORE/AIC/FIXPIPE,uint4b_t,channel_merge,supported,verified,devkit-arch-3510,216,Channel merge支持S8、U8、S4和U4数据类型,文档简写 U4。
+3510,AI_CORE/AIC/FIXPIPE,float,channel_split,supported,verified,devkit-arch-3510,216,Channel split支持FP32数据类型,
+2201,AI_CORE/AIC/FIXPIPE,int8_t,channel_merge,supported,verified,devkit-arch-2201,107,Channel merge支持S8、U8、S4和U4数据类型,文档简写 S8。
+2201,AI_CORE/AIC/FIXPIPE,uint8_t,channel_merge,supported,verified,devkit-arch-2201,107,Channel merge支持S8、U8、S4和U4数据类型,文档简写 U8。
+2201,AI_CORE/AIC/FIXPIPE,int4b_t,channel_merge,supported,verified,devkit-arch-2201,107,Channel merge支持S8、U8、S4和U4数据类型,文档简写 S4。
+2201,AI_CORE/AIC/FIXPIPE,uint4b_t,channel_merge,supported,verified,devkit-arch-2201,107,Channel merge支持S8、U8、S4和U4数据类型,文档简写 U4。
+2201,AI_CORE/AIC/FIXPIPE,float,channel_split,supported,verified,devkit-arch-2201,107,Channel split支持FP32数据类型,
+3002,AI_CORE/FIXPIPE,int8_t,channel_merge,supported,verified,devkit-arch-3002,120,Channel merge支持S8、U8、S4和U4数据类型,文档简写 S8。
+3002,AI_CORE/FIXPIPE,uint8_t,channel_merge,supported,verified,devkit-arch-3002,120,Channel merge支持S8、U8、S4和U4数据类型,文档简写 U8。
+3002,AI_CORE/FIXPIPE,int4b_t,channel_merge,supported,verified,devkit-arch-3002,120,Channel merge支持S8、U8、S4和U4数据类型,文档简写 S4。
+3002,AI_CORE/FIXPIPE,uint4b_t,channel_merge,supported,verified,devkit-arch-3002,120,Channel merge支持S8、U8、S4和U4数据类型,文档简写 U4。
+3002,AI_CORE/FIXPIPE,float,channel_split,supported,verified,devkit-arch-3002,120,Channel split支持FP32数据类型,

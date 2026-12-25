@@ -1,0 +1,29 @@
+code,series,axis,name,description,evidence,source,source_line,notes
+950pr-cube28,atlas-a5-inference,ai_core,28 个 Cube Core 档,配置 28 个 Cube Core、56 个 Vector Core 的规格档位。,verified,whitepaper-ascend950,13,白皮书：在完整规格（36 个 AI 子系统）基础上结合精细的冗余设计，衍生出不同规格的版本。白皮书表 3-1 按 32/28 两个核数档列出规格；归属的 SKU 见编译器目标表。
+950pr-cube32,atlas-a5-inference,ai_core,32 个 Cube Core 档,配置 32 个 Cube Core、64 个 Vector Core 的规格档位。,verified,whitepaper-ascend950,13,白皮书：在完整规格（36 个 AI 子系统）基础上结合精细的冗余设计，衍生出不同规格的版本。白皮书表 3-1 列出的最高核数档。
+950pr-cube36,atlas-a5-inference,ai_core,36 个 Cube Core 档,配置 36 个 Cube Core、72 个 Vector Core 的规格档位。,verified,ir-target-spec,358,白皮书表 3-1 没有列出 950PR 的 36 核档，只在编译器目标表登记；是否有量产设备未核实。
+950pr-cube4,atlas-a5-inference,ai_core,4 个 Cube Core 档,配置 4 个 Cube Core、8 个 Vector Core 的规格档位。,partial,ir-target-spec,292,只在编译器目标表登记为 Ascend950PR_950z，核数很小，推测是开发或仿真用的目标；未见量产设备。
+950pr-mem128,atlas-a5-inference,memory,128 GB 档,片上内存 128 GB 的规格档位。,verified,whitepaper-ascend950,14,白皮书表 3-1 按 128/112 两个内存档列出容量。
+950pr-mem112,atlas-a5-inference,memory,112 GB 档,片上内存 112 GB 的规格档位。,verified,whitepaper-ascend950,14,
+950pr-mem84,atlas-a5-inference,memory,84 GB 档,片上内存 84 GB 的规格档位。,partial,card-950-mixed-die,27,原仅在社区 8 卡主机读数里出现（Ascend950PR_957c），现已由 CANN 9.2.2 Ascend950PR_957c.ini 确认（memory_size=90194313216 = 84 GiB、l2_size=117440512 = 112 MiB）；白皮书表 3-1 未列出。
+950dt-cube28,atlas-a5-training,ai_core,28 个 Cube Core 档,配置 28 个 Cube Core、56 个 Vector Core 的规格档位。,verified,whitepaper-ascend950,13,白皮书：在完整规格（36 个 AI 子系统）基础上结合精细的冗余设计，衍生出不同规格的版本。
+950dt-cube32,atlas-a5-training,ai_core,32 个 Cube Core 档,配置 32 个 Cube Core、64 个 Vector Core 的规格档位。,verified,whitepaper-ascend950,13,白皮书：在完整规格（36 个 AI 子系统）基础上结合精细的冗余设计，衍生出不同规格的版本。
+950dt-cube36,atlas-a5-training,ai_core,36 个 Cube Core 档,配置 36 个 Cube Core、72 个 Vector Core 的规格档位。,verified,whitepaper-ascend950,13,白皮书：在完整规格（36 个 AI 子系统）基础上结合精细的冗余设计，衍生出不同规格的版本。白皮书表 3-1 列出的最高核数档。
+950dt-cube8,atlas-a5-training,ai_core,8 个 Cube Core 档,配置 8 个 Cube Core、16 个 Vector Core 的规格档位。,partial,ir-target-spec,376,只在编译器目标表登记为 Ascend950DT_950x、950y，核数很小，推测是开发或仿真用的目标；未见量产设备。
+950dt-mem144,atlas-a5-training,memory,144 GB 档,片上内存 144 GB 的规格档位。,verified,whitepaper-ascend950,14,白皮书表 4-2 写作“昇腾 950DT 片上内存 Up to 96/144GB”（第 25 页）；CANN 9.2.2 platform_config 确认归属 SKU 为 Ascend950DT_9571、9581（含 9581x）、9591、95A1（均为 144 GiB、L2 128 MiB）。
+950dt-mem96,atlas-a5-training,memory,96 GB 档,片上内存 96 GB 的规格档位。,verified,whitepaper-ascend950,14,白皮书表 4-2 写作“昇腾 950DT 片上内存 Up to 96/144GB”（第 25 页）；CANN 9.2.2 platform_config 及 Ascend950DT_9582 实机回读确认归属 SKU 为 Ascend950DT_9572、9575、9582（含 9582x）、9585、9592、9595、95A2（均为 96 GiB、L2 128 MiB）。
+a2-cube24,atlas-a2,ai_core,24 个 Cube Core 档,配置 24 个 Cube Core、48 个 Vector Core 的规格档位。Ascend910B1、Ascend910B2、Ascend910B2C 属于这一档。,verified,ir-target-spec,86,
+a2-cube20,atlas-a2,ai_core,20 个 Cube Core 档,配置 20 个 Cube Core、40 个 Vector Core 的规格档位。Ascend910B3、Ascend910B4、Ascend910B4-1 属于这一档。,verified,ir-target-spec,98,
+a2-mem64,atlas-a2,memory,64 GB 档,片上内存 64 GB 的规格档位。,partial,card-910b-target,64,社区知识卡按型号给出：Ascend910B2 为 64 GB，Ascend910B3 为 64 GB（另一张卡也写 64GB (910B3)）；没有读到设备或配置文件。
+a2-mem32,atlas-a2,memory,32 GB 档,片上内存 32 GB 的规格档位。,partial,card-910b-target,64,只有社区知识卡按型号给出 32 GB（Ascend910B4），没有读到设备或配置文件。
+a3-cube20,atlas-a3,ai_core,每个 Die 20 个 Cube Core 档,封装内每个 Die 配置 20 个 Cube Core、40 个 Vector Core 的规格档位；Ascend910_9362、9363、9372 属于这一档。,verified,ir-target-spec,178,
+a3-cube24,atlas-a3,ai_core,每个 Die 24 个 Cube Core 档,封装内每个 Die 配置 24 个 Cube Core、48 个 Vector Core 的规格档位；Ascend910_9381、9382、9391、9392 属于这一档。,verified,ir-target-spec,196,
+a3-mem64,atlas-a3,memory,每个 Die 64 GB 档,封装内每个 Die 的片上内存为 64 GB 的规格档位。,partial,card-a3-die-memory,61,整封装 128 GB、每个 Die 64 GB；只在 Ascend910_9362、9391 上有设备读数。
+950pr-mem96,atlas-a5-inference,memory,96 GB 档,片上内存 96 GB 的规格档位。,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950PR_957d.ini 登记 memory_size=103079215104（96 GiB）、l2_size=100663296（96 MiB）；白皮书表 3-1 未列出。
+950pr-mem24,atlas-a5-inference,memory,24 GB 档,片上内存 24 GB 的小核开发/仿真规格档位。,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950PR_950z.ini 登记 memory_size=25769803776（24 GiB）、l2_size=16777216（16 MiB），对应 4 核开发目标。
+950dt-mem126,atlas-a5-training,memory,126 GB 档,片上内存 126 GB 的规格档位。,partial,cann922-platform-config-950,25,CANN 9.2.2 platform_config 登记（Ascend950DT_9573、9583，L2 112 MiB）；白皮书表 3-1 未列出。注：9573.ini 的 memory_size 写作 135291569824，比 9583.ini 的精确值 135291469824（126 GiB）多 100000 B。
+950dt-mem84,atlas-a5-training,memory,84 GB 档,片上内存 84 GB 的规格档位。,partial,cann922-platform-config-950,25,CANN 9.2.2 platform_config 登记（Ascend950DT_9574、9577、9584、9587，memory_size=90194313216、L2 112 MiB）；白皮书表 3-1 未列出。
+950dt-mem64,atlas-a5-training,memory,64 GB 档,片上内存 64 GB 的规格档位。,partial,cann922-platform-config-950,25,CANN 9.2.2 platform_config 登记（Ascend950DT_9576、9586、9596，memory_size=68719476736、L2 128 MiB）；白皮书表 3-1 未列出。
+950dt-mem56,atlas-a5-training,memory,56 GB 档,片上内存 56 GB 的规格档位。,partial,cann922-platform-config-950,25,CANN 9.2.2 platform_config 登记（Ascend950DT_9578、9588，memory_size=60129542144、L2 112 MiB）；白皮书表 3-1 未列出。
+950dt-mem24,atlas-a5-training,memory,24 GB 档,片上内存 24 GB 的小核开发/仿真规格档位。,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_950x.ini 登记 memory_size=25769803776（24 GiB）、l2_size=33554432（32 MiB），对应 8 核开发目标。
+950dt-mem16,atlas-a5-training,memory,16 GB 档,片上内存 16 GB 的小核开发/仿真规格档位。,partial,cann922-platform-config-950,25,CANN 9.2.2 Ascend950DT_950y.ini 登记 memory_size=17179869184（16 GiB）、l2_size=33554432（32 MiB），对应 8 核开发目标。

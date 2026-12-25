@@ -1,0 +1,23 @@
+arch,src,relation_type,dst,evidence,source,source_line,notes
+2002,AI_CORE/CUBE,shares_scalar,AI_CORE/SCALAR,verified,devkit-arch-2002,17,
+2002,AI_CORE/VECTOR,shares_scalar,AI_CORE/SCALAR,verified,devkit-arch-2002,17,
+3002,AI_CORE/CUBE,shares_scalar,AI_CORE/SCALAR,verified,devkit-arch-3002,17,
+3002,AI_CORE/VECTOR,shares_scalar,AI_CORE/SCALAR,verified,devkit-arch-3002,17,
+1001,AI_CORE/CUBE,shares_scalar,AI_CORE/SCALAR,partial,devkit-basic-architecture,67,由“训练系列为耦合模式”（第 67 行）与“耦合模式的定义”（第 56 行）两条原文推出。
+1001,AI_CORE/VECTOR,shares_scalar,AI_CORE/SCALAR,partial,devkit-basic-architecture,67,由“训练系列为耦合模式”（第 67 行）与“耦合模式的定义”（第 56 行）两条原文推出。
+2002,AI_CORE/CUBE,accesses,AI_CORE/L0A,verified,devkit-arch-2002,26,
+2002,AI_CORE/CUBE,accesses,AI_CORE/L0B,verified,devkit-arch-2002,26,
+2002,AI_CORE/CUBE,accesses,AI_CORE/L0C,verified,devkit-arch-2002,26,
+2201,AI_CORE/AIC/CUBE,accesses,AI_CORE/AIC/L0A,verified,devkit-arch-2201,30,
+2201,AI_CORE/AIC/CUBE,accesses,AI_CORE/AIC/L0B,verified,devkit-arch-2201,30,
+2201,AI_CORE/AIC/CUBE,accesses,AI_CORE/AIC/L0C,verified,devkit-arch-2201,30,
+3002,AI_CORE/CUBE,accesses,AI_CORE/AIC/L0A,verified,devkit-arch-3002,25,
+3002,AI_CORE/CUBE,accesses,AI_CORE/AIC/L0B,verified,devkit-arch-3002,25,
+3002,AI_CORE/CUBE,accesses,AI_CORE/AIC/L0C,verified,devkit-arch-3002,25,
+3510,AI_CORE/AIC/CUBE,accesses,AI_CORE/AIC/L0A,verified,devkit-arch-3510,68,
+3510,AI_CORE/AIC/CUBE,accesses,AI_CORE/AIC/L0B,verified,devkit-arch-3510,68,
+3510,AI_CORE/AIC/CUBE,accesses,AI_CORE/AIC/L0C,verified,devkit-arch-3510,68,
+2002,AI_CORE/VECTOR,reads_from,AI_CORE/UB,verified,devkit-arch-2002,21,
+2201,AI_CORE/AIV/VECTOR,reads_from,AI_CORE/AIV/UB,verified,devkit-arch-2201,26,
+3002,AI_CORE/VECTOR,reads_from,AI_CORE/AIV/UB,verified,devkit-arch-3002,21,
+3510,AI_CORE/AIV/VECTOR,reads_from,AI_CORE/AIV/SIMD_REGISTER_FILE,verified,devkit-arch-3510,56,

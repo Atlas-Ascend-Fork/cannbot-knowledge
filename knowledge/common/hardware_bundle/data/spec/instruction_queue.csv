@@ -1,0 +1,25 @@
+arch,core,component,pipeline,depth,evidence,source,source_line,notes
+3510,AI_CORE/AIC,AI_CORE/AIV/VECTOR,PIPE_V,,verified,devkit-arch-3510,250,原文为 0，表示该核上没有这条指令队列。
+3510,AI_CORE/AIV,AI_CORE/AIV/VECTOR,PIPE_V,32,verified,devkit-arch-3510,250,
+3510,AI_CORE/AIC,AI_CORE/AIC/CUBE,PIPE_M,16,verified,devkit-arch-3510,251,
+3510,AI_CORE/AIV,AI_CORE/AIC/CUBE,PIPE_M,,verified,devkit-arch-3510,251,原文为 0，表示该核上没有这条指令队列。
+3510,AI_CORE/AIC,AI_CORE/AIC/MTE1,PIPE_MTE1,32,verified,devkit-arch-3510,252,
+3510,AI_CORE/AIV,AI_CORE/AIC/MTE1,PIPE_MTE1,,verified,devkit-arch-3510,252,原文为 0，表示该核上没有这条指令队列。
+3510,AI_CORE/AIC,AI_CORE/AIC/MTE2,PIPE_MTE2,16,verified,devkit-arch-3510,253,
+3510,AI_CORE/AIV,AI_CORE/AIV/MTE2,PIPE_MTE2,16,verified,devkit-arch-3510,253,
+3510,AI_CORE/AIC,AI_CORE/AIV/MTE3,PIPE_MTE3,,verified,devkit-arch-3510,254,原文为 0，表示该核上没有这条指令队列。
+3510,AI_CORE/AIV,AI_CORE/AIV/MTE3,PIPE_MTE3,16,verified,devkit-arch-3510,254,
+3510,AI_CORE/AIC,AI_CORE/AIC/FIXPIPE,PIPE_FIX,32,verified,devkit-arch-3510,255,
+3510,AI_CORE/AIV,AI_CORE/AIC/FIXPIPE,PIPE_FIX,,verified,devkit-arch-3510,255,原文为 0，表示该核上没有这条指令队列。
+2201,AI_CORE/AIC,AI_CORE/AIV/VECTOR,PIPE_V,,verified,devkit-arch-2201,141,原文为 0，表示该核上没有这条指令队列。
+2201,AI_CORE/AIV,AI_CORE/AIV/VECTOR,PIPE_V,64,verified,devkit-arch-2201,141,
+2201,AI_CORE/AIC,AI_CORE/AIC/CUBE,PIPE_M,16,verified,devkit-arch-2201,142,
+2201,AI_CORE/AIV,AI_CORE/AIC/CUBE,PIPE_M,,verified,devkit-arch-2201,142,原文为 0，表示该核上没有这条指令队列。
+2201,AI_CORE/AIC,AI_CORE/AIC/MTE1,PIPE_MTE1,32,verified,devkit-arch-2201,143,
+2201,AI_CORE/AIV,AI_CORE/AIC/MTE1,PIPE_MTE1,,verified,devkit-arch-2201,143,原文为 0，表示该核上没有这条指令队列。
+2201,AI_CORE/AIC,AI_CORE/AIC/MTE2,PIPE_MTE2,32,verified,devkit-arch-2201,144,
+2201,AI_CORE/AIV,AI_CORE/AIV/MTE2,PIPE_MTE2,16,verified,devkit-arch-2201,144,
+2201,AI_CORE/AIC,AI_CORE/AIV/MTE3,PIPE_MTE3,32,verified,devkit-arch-2201,145,
+2201,AI_CORE/AIV,AI_CORE/AIV/MTE3,PIPE_MTE3,16,verified,devkit-arch-2201,145,
+2201,AI_CORE/AIC,AI_CORE/AIC/FIXPIPE,PIPE_FIX,32,verified,devkit-arch-2201,146,
+2201,AI_CORE/AIV,AI_CORE/AIC/FIXPIPE,PIPE_FIX,,verified,devkit-arch-2201,146,原文为 0，表示该核上没有这条指令队列。

@@ -1,0 +1,124 @@
+arch,type,parent,node_key,name,instance_count,is_logical,evidence,source,source_line,notes
+3510,SYSTEM,,SYSTEM,芯片,,0,verified,devkit-arch-3510,7,
+3510,AI_CORE,SYSTEM,AI_CORE,AI Core,,0,verified,devkit-arch-3510,7,
+3510,AIC,AI_CORE,AI_CORE/AIC,AIC（Cube Core）,1,0,verified,devkit-arch-3510,7,
+3510,CUBE,AI_CORE/AIC,AI_CORE/AIC/CUBE,Cube 计算单元,1,0,verified,devkit-arch-3510,67,
+3510,SCALAR,AI_CORE/AIC,AI_CORE/AIC/SCALAR,Scalar 计算单元,1,0,verified,devkit-arch-3510,7,
+3510,L1,AI_CORE/AIC,AI_CORE/AIC/L1,L1 Buffer,1,0,verified,devkit-arch-3510,87,
+3510,L0A,AI_CORE/AIC,AI_CORE/AIC/L0A,L0A Buffer,1,0,verified,devkit-arch-3510,88,
+3510,L0B,AI_CORE/AIC,AI_CORE/AIC/L0B,L0B Buffer,1,0,verified,devkit-arch-3510,89,
+3510,L0C,AI_CORE/AIC,AI_CORE/AIC/L0C,L0C Buffer,1,0,verified,devkit-arch-3510,90,
+3510,L0A_MX,AI_CORE/AIC,AI_CORE/AIC/L0A_MX,L0A_MX Buffer,1,0,verified,devkit-api-cube-perf,134,只在 Cube指令理论性能汇总 中出现。
+3510,L0B_MX,AI_CORE/AIC,AI_CORE/AIC/L0B_MX,L0B_MX Buffer,1,0,verified,devkit-api-cube-perf,135,只在 Cube指令理论性能汇总 中出现。
+3510,BIAS_TABLE,AI_CORE/AIC,AI_CORE/AIC/BIAS_TABLE,BiasTable Buffer,1,0,verified,devkit-arch-3510,91,
+3510,FIXPIPE_BUFFER,AI_CORE/AIC,AI_CORE/AIC/FIXPIPE_BUFFER,Fixpipe Buffer,1,0,verified,devkit-arch-3510,92,
+3510,MTE1,AI_CORE/AIC,AI_CORE/AIC/MTE1,MTE1,1,0,verified,devkit-arch-3510,127,
+3510,MTE2,AI_CORE/AIC,AI_CORE/AIC/MTE2,MTE2,1,0,verified,devkit-arch-3510,253,
+3510,FIXPIPE,AI_CORE/AIC,AI_CORE/AIC/FIXPIPE,FixPipe,1,0,verified,devkit-arch-3510,208,
+3510,ICACHE,AI_CORE/AIC,AI_CORE/AIC/ICACHE,ICache,1,0,verified,devkit-constraints-3510,37,
+3510,DCACHE,AI_CORE/AIC,AI_CORE/AIC/DCACHE,DCache,1,0,partial,card-950pr-target,99,官方约束只给出 SIMD DCache 32KB 的总上限，未区分 AIC 与 AIV；按核拆分见社区知识卡。
+3510,AIV,AI_CORE,AI_CORE/AIV,AIV（Vector Core）,2,0,verified,devkit-arch-3510,7,
+3510,VECTOR,AI_CORE/AIV,AI_CORE/AIV/VECTOR,Vector 计算单元,1,0,verified,devkit-arch-3510,55,
+3510,SCALAR,AI_CORE/AIV,AI_CORE/AIV/SCALAR,Scalar 计算单元,1,0,verified,devkit-arch-3510,7,
+3510,AUX_SCALAR,AI_CORE/AIV,AI_CORE/AIV/AUX_SCALAR,Aux Scalar 计算单元,1,0,verified,devkit-arch-3510,73,
+3510,UB,AI_CORE/AIV,AI_CORE/AIV/UB,Unified Buffer（UB）,1,0,verified,devkit-arch-3510,86,
+3510,MTE2,AI_CORE/AIV,AI_CORE/AIV/MTE2,MTE2,1,0,verified,devkit-arch-3510,253,
+3510,MTE3,AI_CORE/AIV,AI_CORE/AIV/MTE3,MTE3,1,0,verified,devkit-arch-3510,130,
+3510,ICACHE,AI_CORE/AIV,AI_CORE/AIV/ICACHE,ICache,1,0,verified,devkit-constraints-3510,37,
+3510,DCACHE,AI_CORE/AIV,AI_CORE/AIV/DCACHE,DCache,1,0,verified,devkit-constraints-3510,39,
+3510,SIMD_REGISTER_FILE,AI_CORE/AIV,AI_CORE/AIV/SIMD_REGISTER_FILE,SIMD Register File,1,0,verified,devkit-arch-3510,17,
+3510,VECTOR_REGISTER,AI_CORE/AIV/SIMD_REGISTER_FILE,AI_CORE/AIV/SIMD_REGISTER_FILE/VECTOR_REGISTER,矢量数据寄存器（RegTensor）,1,0,verified,devkit-arch-3510,98,
+3510,MASK_REGISTER,AI_CORE/AIV/SIMD_REGISTER_FILE,AI_CORE/AIV/SIMD_REGISTER_FILE/MASK_REGISTER,掩码寄存器（MaskReg）,1,0,verified,devkit-arch-3510,99,
+3510,ADDR_REGISTER,AI_CORE/AIV/SIMD_REGISTER_FILE,AI_CORE/AIV/SIMD_REGISTER_FILE/ADDR_REGISTER,地址寄存器（AddrReg）,1,0,verified,devkit-arch-3510,100,
+3510,UNALIGN_LOAD_REGISTER,AI_CORE/AIV/SIMD_REGISTER_FILE,AI_CORE/AIV/SIMD_REGISTER_FILE/UNALIGN_LOAD_REGISTER,非对齐搬入寄存器（UnalignRegForLoad）,1,0,verified,devkit-arch-3510,101,
+3510,UNALIGN_STORE_REGISTER,AI_CORE/AIV/SIMD_REGISTER_FILE,AI_CORE/AIV/SIMD_REGISTER_FILE/UNALIGN_STORE_REGISTER,非对齐搬出寄存器（UnalignRegForStore）,1,0,verified,devkit-arch-3510,102,
+3510,SIMT_REGISTER_FILE,AI_CORE/AIV,AI_CORE/AIV/SIMT_REGISTER_FILE,SIMT Register File,1,0,verified,devkit-arch-3510,39,
+3510,SIMT_DCACHE,AI_CORE/AIV,AI_CORE/AIV/SIMT_DCACHE,SIMT DCache,1,0,verified,devkit-arch-3510,28,
+3510,WARP_SCHEDULER,AI_CORE/AIV,AI_CORE/AIV/WARP_SCHEDULER,Warp Scheduler,1,0,verified,devkit-arch-3510,34,
+3510,SSBUFFER,AI_CORE,AI_CORE/SSBUFFER,SSBuffer,1,0,verified,devkit-arch-3510,16,
+3510,L2,SYSTEM,L2,L2 Cache,1,0,verified,whitepaper-ascend950,25,
+3510,GM,SYSTEM,GM,Global Memory（GM）,1,0,verified,devkit-arch-3510,85,
+3510,AI_CPU_CLUSTER,SYSTEM,AI_CPU_CLUSTER,AI CPU Cluster,,0,verified,whitepaper-ascend950,13,
+3510,AI_CPU_CORE,AI_CPU_CLUSTER,AI_CPU_CLUSTER/AI_CPU_CORE,AI CPU Core（Linx816）,,0,verified,whitepaper-ascend950,13,
+3510,CPU_L1_CACHE,AI_CPU_CLUSTER/AI_CPU_CORE,AI_CPU_CLUSTER/AI_CPU_CORE/CPU_L1_CACHE,CPU L1 Cache,1,0,verified,whitepaper-ascend950,25,
+3510,CPU_L2_CACHE,AI_CPU_CLUSTER/AI_CPU_CORE,AI_CPU_CLUSTER/AI_CPU_CORE/CPU_L2_CACHE,CPU L2 Cache,1,0,verified,whitepaper-ascend950,25,
+3510,L3_CACHE,AI_CPU_CLUSTER,AI_CPU_CLUSTER/L3_CACHE,L3 Cache,1,0,verified,whitepaper-ascend950,25,
+2201,SYSTEM,,SYSTEM,芯片,,0,verified,devkit-arch-2201,14,
+2201,AI_CORE,SYSTEM,AI_CORE,AI Core,,0,verified,devkit-arch-2201,14,
+2201,AIC,AI_CORE,AI_CORE/AIC,AIC（Cube Core）,1,0,verified,devkit-arch-2201,14,
+2201,CUBE,AI_CORE/AIC,AI_CORE/AIC/CUBE,Cube 计算单元,1,0,verified,devkit-arch-2201,30,
+2201,SCALAR,AI_CORE/AIC,AI_CORE/AIC/SCALAR,Scalar 计算单元,1,0,verified,devkit-arch-2201,14,
+2201,L1,AI_CORE/AIC,AI_CORE/AIC/L1,L1 Buffer,1,0,verified,devkit-arch-2201,44,
+2201,L0A,AI_CORE/AIC,AI_CORE/AIC/L0A,L0A Buffer,1,0,verified,devkit-arch-2201,45,
+2201,L0B,AI_CORE/AIC,AI_CORE/AIC/L0B,L0B Buffer,1,0,verified,devkit-arch-2201,46,
+2201,L0C,AI_CORE/AIC,AI_CORE/AIC/L0C,L0C Buffer,1,0,verified,devkit-arch-2201,47,
+2201,BIAS_TABLE,AI_CORE/AIC,AI_CORE/AIC/BIAS_TABLE,BiasTable Buffer,1,0,verified,devkit-arch-2201,48,
+2201,FIXPIPE_BUFFER,AI_CORE/AIC,AI_CORE/AIC/FIXPIPE_BUFFER,Fixpipe Buffer,1,0,verified,devkit-arch-2201,49,
+2201,MTE1,AI_CORE/AIC,AI_CORE/AIC/MTE1,MTE1,1,0,verified,devkit-arch-2201,65,
+2201,MTE2,AI_CORE/AIC,AI_CORE/AIC/MTE2,MTE2,1,0,verified,devkit-basic-architecture,181,基本架构文档以 Atlas A2 系列产品为例描述搬运单元。
+2201,MTE3,AI_CORE/AIC,AI_CORE/AIC/MTE3,MTE3,1,0,verified,devkit-basic-architecture,187,基本架构文档以 Atlas A2 系列产品为例描述搬运单元。
+2201,FIXPIPE,AI_CORE/AIC,AI_CORE/AIC/FIXPIPE,FixPipe,1,0,verified,devkit-arch-2201,97,
+2201,ICACHE,AI_CORE/AIC,AI_CORE/AIC/ICACHE,ICache,1,0,verified,devkit-constraints-2201,23,约束表未区分 AIC 与 AIV。
+2201,DCACHE,AI_CORE/AIC,AI_CORE/AIC/DCACHE,DCache,1,0,verified,devkit-constraints-2201,25,约束表未区分 AIC 与 AIV。
+2201,AIV,AI_CORE,AI_CORE/AIV,AIV（Vector Core）,2,0,verified,devkit-arch-2201,14,
+2201,VECTOR,AI_CORE/AIV,AI_CORE/AIV/VECTOR,Vector 计算单元,1,0,verified,devkit-arch-2201,26,
+2201,SCALAR,AI_CORE/AIV,AI_CORE/AIV/SCALAR,Scalar 计算单元,1,0,verified,devkit-arch-2201,14,
+2201,UB,AI_CORE/AIV,AI_CORE/AIV/UB,Unified Buffer（UB）,1,0,verified,devkit-arch-2201,43,
+2201,MTE2,AI_CORE/AIV,AI_CORE/AIV/MTE2,MTE2,1,0,verified,devkit-arch-2201,144,
+2201,MTE3,AI_CORE/AIV,AI_CORE/AIV/MTE3,MTE3,1,0,verified,devkit-arch-2201,145,
+2201,ICACHE,AI_CORE/AIV,AI_CORE/AIV/ICACHE,ICache,1,0,verified,devkit-constraints-2201,23,约束表未区分 AIC 与 AIV。
+2201,DCACHE,AI_CORE/AIV,AI_CORE/AIV/DCACHE,DCache,1,0,verified,devkit-constraints-2201,25,约束表未区分 AIC 与 AIV。
+2201,L2,SYSTEM,L2,L2 Cache,1,0,verified,devkit-basic-architecture,205,
+2201,GM,SYSTEM,GM,Global Memory（GM）,1,0,verified,devkit-arch-2201,42,
+3002,SYSTEM,,SYSTEM,芯片,,0,verified,devkit-arch-3002,17,
+3002,AI_CORE,SYSTEM,AI_CORE,AI Core,,0,verified,devkit-arch-3002,17,耦合模式：Cube 与 Vector 同核部署。
+3002,CUBE,AI_CORE,AI_CORE/CUBE,Cube 计算单元,1,0,verified,devkit-arch-3002,25,
+3002,VECTOR,AI_CORE,AI_CORE/VECTOR,Vector 计算单元,1,0,verified,devkit-arch-3002,21,
+3002,SCALAR,AI_CORE,AI_CORE/SCALAR,Scalar 计算单元,1,0,verified,devkit-arch-3002,17,
+3002,MTE1,AI_CORE,AI_CORE/MTE1,MTE1,1,0,verified,devkit-basic-architecture,11,按 AI Core 的通用组成登记；该架构文档没有逐条列出搬运单元。
+3002,MTE2,AI_CORE,AI_CORE/MTE2,MTE2,1,0,verified,devkit-basic-architecture,11,按 AI Core 的通用组成登记；该架构文档没有逐条列出搬运单元。
+3002,MTE3,AI_CORE,AI_CORE/MTE3,MTE3,1,0,verified,devkit-basic-architecture,11,按 AI Core 的通用组成登记；该架构文档没有逐条列出搬运单元。
+3002,FIXPIPE,AI_CORE,AI_CORE/FIXPIPE,FixPipe,1,0,verified,devkit-arch-3002,110,
+3002,AIC,AI_CORE,AI_CORE/AIC,AIC（Cube Core）,1,1,verified,devkit-arch-3002,50,架构文档的对齐要求表用 AIC 标注这些存储归属于矩阵计算一侧。
+3002,L1,AI_CORE/AIC,AI_CORE/AIC/L1,L1 Buffer,1,0,verified,devkit-arch-3002,52,
+3002,L0A,AI_CORE/AIC,AI_CORE/AIC/L0A,L0A Buffer,1,0,verified,devkit-arch-3002,57,
+3002,L0B,AI_CORE/AIC,AI_CORE/AIC/L0B,L0B Buffer,1,0,verified,devkit-arch-3002,62,
+3002,L0C,AI_CORE/AIC,AI_CORE/AIC/L0C,L0C Buffer,1,0,verified,devkit-arch-3002,67,
+3002,BIAS_TABLE,AI_CORE/AIC,AI_CORE/AIC/BIAS_TABLE,BiasTable Buffer,1,0,verified,devkit-arch-3002,72,
+3002,FIXPIPE_BUFFER,AI_CORE/AIC,AI_CORE/AIC/FIXPIPE_BUFFER,Fixpipe Buffer,1,0,verified,devkit-arch-3002,77,
+3002,AIV,AI_CORE,AI_CORE/AIV,AIV（Vector Core）,1,1,verified,devkit-arch-3002,43,架构文档的对齐要求表用 AIV 标注 UB 归属于矢量计算一侧。
+3002,UB,AI_CORE/AIV,AI_CORE/AIV/UB,Unified Buffer（UB）,1,0,verified,devkit-arch-3002,45,
+3002,L2,SYSTEM,L2,L2 Cache,1,0,verified,devkit-basic-architecture,205,
+3002,GM,SYSTEM,GM,Global Memory（GM）,1,0,verified,devkit-basic-architecture,205,
+2002,SYSTEM,,SYSTEM,芯片,,0,verified,devkit-arch-2002,17,
+2002,AI_CORE,SYSTEM,AI_CORE,AI Core,,0,verified,devkit-arch-2002,17,耦合模式：Cube 与 Vector 同核部署。
+2002,CUBE,AI_CORE,AI_CORE/CUBE,Cube 计算单元,1,0,verified,devkit-arch-2002,26,
+2002,VECTOR,AI_CORE,AI_CORE/VECTOR,Vector 计算单元,1,0,verified,devkit-arch-2002,21,
+2002,SCALAR,AI_CORE,AI_CORE/SCALAR,Scalar 计算单元,1,0,verified,devkit-arch-2002,17,
+2002,UB,AI_CORE,AI_CORE/UB,Unified Buffer（UB）,1,0,verified,devkit-arch-2002,42,
+2002,L1,AI_CORE,AI_CORE/L1,L1 Buffer,1,0,verified,devkit-arch-2002,47,
+2002,L0A,AI_CORE,AI_CORE/L0A,L0A Buffer,1,0,verified,devkit-arch-2002,52,
+2002,L0B,AI_CORE,AI_CORE/L0B,L0B Buffer,1,0,verified,devkit-arch-2002,57,
+2002,L0C,AI_CORE,AI_CORE/L0C,L0C Buffer,1,0,verified,devkit-arch-2002,62,
+2002,MTE1,AI_CORE,AI_CORE/MTE1,MTE1,1,0,verified,devkit-basic-architecture,11,按 AI Core 的通用组成登记；该架构文档没有逐条列出搬运单元。
+2002,MTE2,AI_CORE,AI_CORE/MTE2,MTE2,1,0,verified,devkit-basic-architecture,11,按 AI Core 的通用组成登记；该架构文档没有逐条列出搬运单元。
+2002,MTE3,AI_CORE,AI_CORE/MTE3,MTE3,1,0,verified,devkit-basic-architecture,11,按 AI Core 的通用组成登记；该架构文档没有逐条列出搬运单元。
+2002,FIXPIPE,AI_CORE,AI_CORE/FIXPIPE,FixPipe,1,0,verified,devkit-basic-architecture,11,按 AI Core 的通用组成登记；该架构文档没有逐条列出搬运单元。
+2002,L2,SYSTEM,L2,L2 Cache,1,0,verified,devkit-basic-architecture,205,
+2002,GM,SYSTEM,GM,Global Memory（GM）,1,0,verified,devkit-basic-architecture,205,
+1001,SYSTEM,,SYSTEM,芯片,,0,partial,devkit-basic-architecture,9,
+1001,AI_CORE,SYSTEM,AI_CORE,AI Core,,0,partial,devkit-basic-architecture,67,耦合模式：Cube 与 Vector 同核部署。
+1001,CUBE,AI_CORE,AI_CORE/CUBE,Cube 计算单元,1,0,partial,devkit-basic-architecture,9,
+1001,VECTOR,AI_CORE,AI_CORE/VECTOR,Vector 计算单元,1,0,partial,devkit-basic-architecture,9,
+1001,SCALAR,AI_CORE,AI_CORE/SCALAR,Scalar 计算单元,1,0,partial,devkit-basic-architecture,9,
+1001,UB,AI_CORE,AI_CORE/UB,Unified Buffer（UB）,1,0,partial,platform-config-ini,81,
+1001,L1,AI_CORE,AI_CORE/L1,L1 Buffer,1,0,partial,platform-config-ini,79,
+1001,L0A,AI_CORE,AI_CORE/L0A,L0A Buffer,1,0,partial,platform-config-ini,62,
+1001,L0B,AI_CORE,AI_CORE/L0B,L0B Buffer,1,0,partial,platform-config-ini,63,
+1001,L0C,AI_CORE,AI_CORE/L0C,L0C Buffer,1,0,partial,platform-config-ini,80,
+1001,MTE1,AI_CORE,AI_CORE/MTE1,MTE1,1,0,partial,devkit-basic-architecture,11,按 AI Core 的通用组成登记。
+1001,MTE2,AI_CORE,AI_CORE/MTE2,MTE2,1,0,partial,devkit-basic-architecture,11,按 AI Core 的通用组成登记。
+1001,MTE3,AI_CORE,AI_CORE/MTE3,MTE3,1,0,partial,devkit-basic-architecture,11,按 AI Core 的通用组成登记。
+1001,FIXPIPE,AI_CORE,AI_CORE/FIXPIPE,FixPipe,1,0,partial,devkit-basic-architecture,11,按 AI Core 的通用组成登记。
+1001,L2,SYSTEM,L2,L2 Cache,1,0,partial,platform-config-ini,82,
+1001,GM,SYSTEM,GM,Global Memory（GM）,1,0,partial,devkit-basic-architecture,205,

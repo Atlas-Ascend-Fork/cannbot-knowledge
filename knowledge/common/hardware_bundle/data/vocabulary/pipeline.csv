@@ -1,0 +1,9 @@
+pipeline,name,description
+PIPE_S,Scalar 流水,Scalar 单元自身的指令流。
+PIPE_V,Vector 流水,Vector 计算指令。
+PIPE_M,Cube 流水,Cube 矩阵计算指令（Mmad 等）。
+PIPE_MTE1,MTE1 流水,L1 到 L0A、L0B、BiasTable 等的核内搬运指令。
+PIPE_MTE2,MTE2 流水,GM 到 L1、UB 的搬入指令。
+PIPE_MTE3,MTE3 流水,UB、L1 到 GM 的搬出指令。
+PIPE_FIX,FixPipe 流水,L0C 到 L1、UB、GM 的搬出指令。
+PIPE_ALL,全部流水,只在同步接口中表示“全部流水”，不是独立的指令队列。

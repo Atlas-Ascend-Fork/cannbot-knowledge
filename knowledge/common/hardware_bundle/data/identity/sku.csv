@@ -1,0 +1,52 @@
+sku,product,form,platform_config_sha,evidence,source,source_line,notes
+Ascend910B1,Ascend910B1,,,verified,ir-target-spec,85,编译器目标表登记的 SoC 版本；没有登记设备读数。
+Ascend910B2,Ascend910B2,,,partial,platform-config-ini,220,A2 训练系列的量产 SKU；L2 容量与带宽是在它上面读到的值。
+Ascend910B2C,Ascend910B2C,,,verified,ir-target-spec,115,编译器目标表登记的 SoC 版本；没有登记设备读数。
+Ascend910B3,Ascend910B3,,,verified,ir-target-spec,97,编译器目标表登记的 SoC 版本；没有登记设备读数。
+Ascend910B4,Ascend910B4,,,verified,ir-target-spec,103,编译器目标表登记的 SoC 版本；没有登记设备读数。
+Ascend910B4-1,Ascend910B4,,,verified,ir-target-spec,109,编译器目标表写作 Ascend910B4_1，与 Ascend910B4 并列登记；没有登记设备读数。
+Ascend910_9362,Ascend910_93,,,verified,ir-target-spec,177,编译器目标表登记的 SoC 版本；没有登记设备读数。
+Ascend910_9363,Ascend910_93,,,verified,ir-target-spec,183,编译器目标表登记的 SoC 版本；没有登记设备读数。
+Ascend910_9372,Ascend910_93,,,verified,ir-target-spec,189,编译器目标表登记的 SoC 版本；没有登记设备读数。
+Ascend910_9381,Ascend910_93,,,verified,ir-target-spec,195,编译器目标表登记的 SoC 版本；没有登记设备读数。
+Ascend910_9382,Ascend910_93,,,verified,ir-target-spec,201,编译器目标表登记的 SoC 版本；没有登记设备读数。
+Ascend910_9391,Ascend910_93,,,verified,ir-target-spec,207,编译器目标表登记的 SoC 版本；没有登记设备读数。
+Ascend910_9392,Ascend910_93,,,verified,ir-target-spec,213,编译器目标表登记的 SoC 版本；没有登记设备读数。
+Ascend950DT_950x,Ascend950DT,,8b5fb8c5dc27a30877c2ab5c5dcdc13061ab029ce1b78cf5f5dd84e05e23b6eb,verified,ir-target-spec,375,编译器目标表里的小核数目标，推测用于开发或仿真，未见量产设备；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_950y,Ascend950DT,,e324b7802d1423b15f6dd9e8b5542663b4631d580a6f5112c7c46b5350a687cb,verified,ir-target-spec,381,编译器目标表里的小核数目标，推测用于开发或仿真，未见量产设备；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9571,Ascend950DT,,bae9c7642c06ff4d9d76feedf5f3c8da47e3f0856c7ce4a7f56bdd32900f5097,verified,ir-target-spec,387,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9572,Ascend950DT,,bde43d58d2f2472ac48b6698d2e048190854e795b65e5f6e6914a1eff85697a4,verified,ir-target-spec,393,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9573,Ascend950DT,,a30a6a3eb0a02be1315ae2959e194889542fc60cc380bde030b94c09410922ab,verified,ir-target-spec,399,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9574,Ascend950DT,,80fd6646e8f8dc50a2a3ef90bf9918fa31b64bb51b4332b560ec846be7c03147,verified,ir-target-spec,405,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9575,Ascend950DT,,1e396b85e8d2664adec175baaa9f6f84fa6fccc6d24d958bed311cc1ba387347,verified,ir-target-spec,411,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9576,Ascend950DT,,2c4568d42afad3df13e4e3430fe426aa5d55ac0cfaef19f559699b842be43972,verified,ir-target-spec,417,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9577,Ascend950DT,,e695313d04d1c91ad624b0cae941b300433c8f83ecda43e16006f28c87f2780d,verified,ir-target-spec,423,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9578,Ascend950DT,,06e5d774947c06177cab3dbfe75ecf6afa584151c07466abcf28d71c79bd9bf6,verified,ir-target-spec,429,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9581,Ascend950DT,,8c5685bc3358ada17ad81bc4bb4e0aab971c8fe9a2fbe67ba62cd7fe6c9055b1,verified,ir-target-spec,435,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config；CANN 9.2.2 另有同规格衍生配置文件 Ascend950DT_9581x.ini（32 核、144 GiB、128 MiB L2、1.65 GHz）。
+Ascend950DT_9582,Ascend950DT,,b8e7d61780056889e795639504530ecacb2b759ad1602e929b863d837fdf0099,partial,card-950dt-vs-pr,51,32 个 Cube Core 档位、96 GiB 内存档、128 MiB L2、1.65 GHz；已在真机（CANN 9.2.2）经 aclrtGetSocName、npu-smi 与 PlatformAscendC::GetCoreMemSize 核验（aclrtGetMemInfo 用户可分配 HBM 为 98515812352 B ≈ 91.75 GiB）；CANN 9.2.2 另有同规格衍生配置文件 Ascend950DT_9582x.ini。
+Ascend950DT_9583,Ascend950DT,,9e9861a6f89ac5e4360e9b94f9aec2d57163b9bb4a199c2c965abd969b2309ab,verified,ir-target-spec,447,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9584,Ascend950DT,,4000d3d4b6d1f91684101f7b758b98f607fbe1aca983131cb694d024260927f7,verified,ir-target-spec,453,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9585,Ascend950DT,,c1362dfbbbb0a2142f65259a5d86a6483f14e155f7ffa0ac3c1ec992a05c8bf6,verified,ir-target-spec,459,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9586,Ascend950DT,,d7ad8194e82a5db5650a6c2e9c233b03e34a1fe6ff141beaf3f0adba1c892c76,verified,ir-target-spec,465,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9587,Ascend950DT,,a5eda15393b2811d3b8dffd8c4456161d3cb8dd0dc2c6033b5e383a77a6760ed,verified,ir-target-spec,471,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9588,Ascend950DT,,0fc64555038c927aabf27d89eaf9907d4da185f2810a653567bee4f55e3a1fda,verified,ir-target-spec,477,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9591,Ascend950DT,,b636a4effb4248d2fc90fdd3623ec061de1135780cf8172c00cb8cd8bf1c029a,verified,ir-target-spec,483,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9592,Ascend950DT,,34996ceec7fce6b6d9adbc63e6a2901d0e6d955c532e41c79010a5fb709be2f1,verified,ir-target-spec,489,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9595,Ascend950DT,,ff4142b3188bf169506140c48c639b4f950b4b63f36fdc4baab0cc4a2259a380,verified,ir-target-spec,495,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_9596,Ascend950DT,,0fcf5ad30cc339af083f827e50535e2c50fc0a5def936e922d5af141119f99e8,verified,ir-target-spec,501,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_95A1,Ascend950DT,,a31b8af3a635cfff671d3d592c888b2033f5d98db9e3db9482a3be44f1a66baa,verified,ir-target-spec,507,编译器目标表登记的 SoC 版本 目标表写作大写的 95A1、95A2，设备上报的拼写未核实；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950DT_95A2,Ascend950DT,,45e3afb87139f7e44c316c5109a06f96fac9f80a43842c2265111b01f3057c20,verified,ir-target-spec,513,编译器目标表登记的 SoC 版本 目标表写作大写的 95A1、95A2，设备上报的拼写未核实；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950PR_950z,Ascend950PR,,7124fd337b0b9c50e0d373d33aa2793d878567ae8e1adcac7bbf8cd19239dea6,verified,ir-target-spec,291,编译器目标表里的小核数目标，推测用于开发或仿真，未见量产设备；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950PR_9579,Ascend950PR,,d64057f5de8dba320908204bb352e34639aae932476402bca421a66641f371e6,partial,card-950-per-core-memory,44,社区实测每核存储容量所用的设备（CANN 9.1.0）；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950PR_957a,Ascend950PR,,,verified,ir-target-spec,303,编译器目标表登记的 SoC 版本；没有登记设备读数。
+Ascend950PR_957b,Ascend950PR,PCIE,afa39753ab256048cc190060b1fcc8ed73c5b086f93563f2a73560a2870a8da0,partial,platform-config-ini,221,28 个 Cube Core 档位（PCIE 形态）；主频读自对应的 platform_config ini；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config；CANN 9.2.2 另有同规格衍生配置文件 Ascend950PR_957bx.ini（28 核、112 GiB、112 MiB L2、1.65 GHz）。
+Ascend950PR_957c,Ascend950PR,,0c892ec95ff5a7ba4d681da6e35caef47fd92a3fb3f499c1011563e1834799ba,verified,ir-target-spec,315,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950PR_957d,Ascend950PR,,d204638d63420428165eac1b3cab96995e0ba6d0769cb3de82e6a63c94e59423,verified,ir-target-spec,321,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950PR_9589,Ascend950PR,Server,26817090a82641634900e243ece827effeb112a6f2f7a59994ceb5f333554211,partial,platform-config-ini,222,32 个 Cube Core 档位（Server 形态）；主频读自对应的 platform_config ini；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950PR_958a,Ascend950PR,,,verified,ir-target-spec,333,编译器目标表登记的 SoC 版本；没有登记设备读数。
+Ascend950PR_958b,Ascend950PR,,aaded207d139226da4d7935f21ff1d32b9d9644bed9cc8fe89d29b183f25ee16,verified,ir-target-spec,339,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950PR_958c,Ascend950PR,,,verified,ir-target-spec,345,编译器目标表登记的 SoC 版本；没有登记设备读数。
+Ascend950PR_958d,Ascend950PR,,,verified,ir-target-spec,351,编译器目标表登记的 SoC 版本；没有登记设备读数。
+Ascend950PR_9599,Ascend950PR,,5ce93c6e9a97063ebaa5c8e4267dc74c17a925da23f473f7d81e68365ff36da0,verified,ir-target-spec,357,编译器目标表登记的 SoC 版本；platform_config_sha 与内存/L2/主频取自 CANN 9.2.2 platform_config。
+Ascend950PR_959a,Ascend950PR,,,verified,ir-target-spec,363,编译器目标表登记的 SoC 版本；没有登记设备读数。
+Ascend950PR_959b,Ascend950PR,,,verified,ir-target-spec,369,编译器目标表登记的 SoC 版本；没有登记设备读数。

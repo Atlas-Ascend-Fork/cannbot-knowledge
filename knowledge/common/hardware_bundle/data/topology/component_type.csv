@@ -1,0 +1,41 @@
+type,name,category,description
+SYSTEM,芯片,system,整芯片。组件树的根。
+AI_CORE,AI Core,core,AI 处理器的计算核，负责矩阵、矢量计算密集的任务。分离模式下由一个 Cube Core 和若干 Vector Core 组合而成，核数以 Cube Core 为准。
+AIC,AIC（Cube Core）,core,分离模式下 AI Core 中的 Cube Core，负责矩阵计算，有自己的 Scalar 调度单元。
+AIV,AIV（Vector Core）,core,分离模式下 AI Core 中的 Vector Core，负责矢量计算，有自己的 Scalar 调度单元。
+CUBE,Cube 计算单元,compute,矩阵计算单元。左矩阵放在 L0A，右矩阵放在 L0B，结果与中间结果放在 L0C。
+VECTOR,Vector 计算单元,compute,矢量计算单元，一条指令同时处理多个操作数。
+SCALAR,Scalar 计算单元,compute,标量计算单元，类似一个小 CPU：做流程控制、地址与参数计算，并向各流水发射指令。
+AUX_SCALAR,Aux Scalar 计算单元,compute,Regbase 架构中单独处理 SIMD_VF 函数内部 Scalar 计算的单元。
+L1,L1 Buffer,memory,AI Core 内较大的一块通用中转存储，暂存需要反复使用的数据，减少对总线的读写。
+L0A,L0A Buffer,memory,Cube 指令的左矩阵操作数。
+L0B,L0B Buffer,memory,Cube 指令的右矩阵操作数。
+L0C,L0C Buffer,memory,Cube 指令的输出；做累加计算时也是输入的一部分。
+UB,Unified Buffer（UB）,memory,向量和标量计算的输入输出缓冲。
+BIAS_TABLE,BiasTable Buffer,memory,存放矩阵计算中的 Bias。
+FIXPIPE_BUFFER,Fixpipe Buffer,memory,存放量化参数、Relu 参数等。
+L0A_MX,L0A_MX Buffer,memory,MX 矩阵搬运时存放左矩阵 scale 数据的缓冲。
+L0B_MX,L0B_MX Buffer,memory,MX 矩阵搬运时存放右矩阵 scale 数据的缓冲。
+SSBUFFER,SSBuffer,memory,3510 架构新增的核内存储单元，AIC 核与 AIV 核通过它进行核间通信。
+GM,Global Memory（GM）,memory,全局内存，即整芯片的高速片上内存。
+L2,L2 Cache,cache,AI Core 与 AI CPU 之外的片上缓存，所有通过搬运单元读写 GM 的数据缺省缓存在这里。
+ICACHE,ICache,cache,指令缓存，缓存代码段。
+DCACHE,DCache,cache,数据缓存，缓存数据段；标量写 GM 的数据会先缓存在这里。
+SIMT_DCACHE,SIMT DCache,cache,SIMT 线程访问 GM 时经过的数据缓存，复用 UB 作为 Cache Line。
+CPU_L1_CACHE,CPU L1 Cache,cache,AI CPU 核内的 L1 缓存。
+CPU_L2_CACHE,CPU L2 Cache,cache,AI CPU 核内的 L2 缓存。
+L3_CACHE,L3 Cache,cache,AI CPU 集群的 L3 缓存。
+MTE1,MTE1,pipeline,搬运单元：负责 L1 到 L0A、L0B、BiasTable Buffer 等核内通路的搬运。
+MTE2,MTE2,pipeline,搬运单元：负责从 GM 搬入 L1、UB 等核内存储。
+MTE3,MTE3,pipeline,搬运单元：负责从 UB 等核内存储搬出到 GM。
+FIXPIPE,FixPipe,pipeline,搬运单元：负责 L0C 到 L1、UB、GM 的搬运，途中可以完成随路计算（量化、反量化、Relu、格式转换）。
+SIMD_REGISTER_FILE,SIMD Register File,register_file,SIMD 编程时存放 Vector 计算操作数的寄存器堆；数据从 UB 搬到寄存器后直接计算，中间结果不必回写 UB。
+SIMT_REGISTER_FILE,SIMT Register File,register_file,为 SIMT 程序提供的大容量寄存器堆，每个线程可用的寄存器数随线程数变化。
+VECTOR_REGISTER,矢量数据寄存器（RegTensor）,register,存放 Reg 矢量计算数据，位宽为向量长度 VL。
+MASK_REGISTER,掩码寄存器（MaskReg）,register,指示哪些元素参与计算，宽度为 RegTensor 的八分之一。
+ADDR_REGISTER,地址寄存器（AddrReg）,register,存放地址偏移量，每层循环按设置的 stride 自增。
+UNALIGN_LOAD_REGISTER,非对齐搬入寄存器（UnalignRegForLoad）,register,优化 UB 与 RegTensor 之间连续非对齐地址读取的缓冲寄存器。
+UNALIGN_STORE_REGISTER,非对齐搬出寄存器（UnalignRegForStore）,register,优化 UB 与 RegTensor 之间连续非对齐地址写入的缓冲寄存器。
+WARP_SCHEDULER,Warp Scheduler,scheduler,实现硬件多线程调度的单元。
+AI_CPU_CLUSTER,AI CPU Cluster,cpu,由若干 Linx816 CPU 核与一块 L3 Cache 组成的通用计算集群。
+AI_CPU_CORE,AI CPU Core（Linx816）,cpu,昇腾 950 集成的自研通用处理器核，基于 ARMv8-A，支持物理双线程。
