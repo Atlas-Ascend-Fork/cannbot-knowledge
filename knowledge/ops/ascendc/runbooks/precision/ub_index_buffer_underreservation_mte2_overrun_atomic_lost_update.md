@@ -6,7 +6,7 @@ tags: [task.debugging, topic.memory, topic.precision, topic.alignment]
 status: draft
 sources: []
 created_at: '2026-12-14T09:00:00Z'
-updated_at: '2026-12-23T09:00:00Z'
+updated_at: '2026-12-25T01:05:26Z'
 platforms: ["agnostic"]
 ---
 
@@ -52,10 +52,10 @@ platforms: ["agnostic"]
 
 ## 验证信号
 
-- 元素级对账成立：按实际起点 r 与批长 L 计算覆盖需求 `ceil((r+L)/sliceSize)×rankSize`（如 2130），与 32B 对齐后的容量（如 2128）比较：需求 − 容量 = 2 元素 = 8 字节越界（分配容量可用 `(ceil(ubTilingSize/sliceSize)+1)×rankSize` 保守上界）
-- 越界字节数 ≤ 相邻 TBuf 首部大小，且被污染字段参与地址计算 → 与"丢更新"症状吻合
-- 跨平台复算：另一平台核数/tiling 偏移后不越界 → 支持"窄窗数值巧合"而非平台固定缺陷
-- 修复预留量后：原失败 shape 精度恢复，且边界 shape（批次恰好不对齐）通过
+- 元素级对账成立：按实际起点 r 与批长 L 计算覆盖需求 `ceil((r+L)/sliceSize)×rankSize`（如 2130），与 32B 对齐后的容量（如 2128）比较：需求 − 容量 = 2 元素 = 8 字节越界（分配容量可用 `(ceil(ubTilingSize/sliceSize)+1)×rankSize` 保守上界）（来源平台：agnostic；证据等级：tool_observed）
+- 越界字节数 ≤ 相邻 TBuf 首部大小，且被污染字段参与地址计算 → 与"丢更新"症状吻合（来源平台：agnostic；证据等级：tool_observed）
+- 跨平台复算：另一平台核数/tiling 偏移后不越界 → 支持"窄窗数值巧合"而非平台固定缺陷（来源平台：agnostic；证据等级：tool_observed）
+- 修复预留量后：原失败 shape 精度恢复，且边界 shape（批次恰好不对齐）通过（来源平台：agnostic；证据等级：tool_observed）
 
 ## 预防
 

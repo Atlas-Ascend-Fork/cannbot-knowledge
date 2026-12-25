@@ -79,10 +79,10 @@ P/D各用prefill.yaml/decode.yaml，world_size为每实例；DisaggConfig由启�
 
 ## Evidence
 
-- [transfer_manager.py](../../../../../cann-recipes-raw/cann-recipes-infer/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/executor/online/kv_transfer/transfer_manager.py)（primary）
-- [buffer.py](../../../../../cann-recipes-raw/cann-recipes-infer/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/executor/online/kv_transfer/buffer.py)（implementation）
-- [decode.py](../../../../../cann-recipes-raw/cann-recipes-infer/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/executor/online/scheduler/decode.py)（implementation）
-- [decode_queues.py](../../../../../cann-recipes-raw/cann-recipes-infer/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/executor/online/scheduler/decode_queues.py)（implementation）
-- [router.py](../../../../../cann-recipes-raw/cann-recipes-infer/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/executor/online/router.py)（implementation）
-- [server.py](../../../../../cann-recipes-raw/cann-recipes-infer/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/executor/online/server.py)（implementation）
-- [online_inference_design.md](../../../../../cann-recipes-raw/cann-recipes-infer/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/docs/design/online_inference_design.md)（implementation）
+- [transfer_manager.py](https://gitcode.com/cann/cann-recipes-infer/blob/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/executor/online/kv_transfer/transfer_manager.py)（primary）
+- [buffer.py](https://gitcode.com/cann/cann-recipes-infer/blob/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/executor/online/kv_transfer/buffer.py)（implementation）
+- [decode.py](https://gitcode.com/cann/cann-recipes-infer/blob/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/executor/online/scheduler/decode.py)（implementation）
+- [decode_queues.py](https://gitcode.com/cann/cann-recipes-infer/blob/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/executor/online/scheduler/decode_queues.py)（implementation）
+- [router.py](https://gitcode.com/cann/cann-recipes-infer/blob/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/executor/online/router.py)（implementation）
+- [server.py](https://gitcode.com/cann/cann-recipes-infer/blob/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/executor/online/server.py)（implementation）
+- [online_inference_design.md](https://gitcode.com/cann/cann-recipes-infer/blob/944d2d3ece86f7df33dbb0cb155c72ca619a9c66/docs/design/online_inference_design.md)（implementation）

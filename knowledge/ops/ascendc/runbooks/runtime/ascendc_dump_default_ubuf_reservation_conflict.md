@@ -6,7 +6,7 @@ tags: [task.debugging, topic.memory, topic.compilation]
 status: draft
 sources: []
 created_at: '2026-12-14T09:00:00Z'
-updated_at: '2026-12-14T09:00:00Z'
+updated_at: '2026-12-25T01:05:26Z'
 platforms: ["950"]
 ---
 
@@ -67,9 +67,9 @@ grep -rn "UB_SIZE\|ubSize\|TOTAL_UB" <op>/op_host/op_tiling/
 
 ## 验证信号
 
-- 对账成立：kernel 引用 assert/dump 头 + tiling UB 预算等于物理 UB + 构建未显式 `-DASCENDC_DUMP=0`
-- 关闭 `ASCENDC_DUMP` 后重建，同用例 trap 消失（或预留扣减后运行通过），即可确认冲突
-- 无 `fault_va` 且全核同 PC trap，与"排除了地址计算"相互印证
+- 对账成立：kernel 引用 assert/dump 头 + tiling UB 预算等于物理 UB + 构建未显式 `-DASCENDC_DUMP=0`（来源平台：950；证据等级：tool_observed）
+- 关闭 `ASCENDC_DUMP` 后重建，同用例 trap 消失（或预留扣减后运行通过），即可确认冲突（来源平台：950；证据等级：tool_observed）
+- 无 `fault_va` 且全核同 PC trap，与"排除了地址计算"相互印证（来源平台：950；证据等级：tool_observed）
 
 ## 失效边界
 
