@@ -1,5 +1,6 @@
 # performance
 
+- [A2 单对 Vector-Cube 跨核重叠：MIX_AIC_1_2 的 FFTS+ 启动税反超核内交接收益与双流零 Epoch PDL 边界](a2_single_pair_mix_ffts_tax_vs_dual_stream_pdl.md)：Atlas A2（910B4，CANN 9.2.1）上单对 Vector→Cube 算子（RMSNorm+Linear、SwiGLU+DownProj）采用 MIX_AIC_1_2 的 +4.60–7.53 µs FFTS+ 税导致端到端 NPUGraph P50 75/75 败于双流零 Epoch PDL，并记录 20 核紧循环 dcci 致 L2 目录风暴（含 AIC 侧单行 dcci 退避前提）与 N < num_aic * tile_n 空闲核脏标志致 50× ACLGraph 回放失效的处置闭环。
 - [逐 block 串行启动退化多核并行](block.md)：Ascend950 上按行切分多核的算子，若 launch 函数用 host 侧 for 循环逐 block 调 <<<1, nullptr, stream>>>，多核并行会退化为'启动开销 × block 数'的串行链；改单次 <<\<numBlocks>>> + kernel 内 GetBlockIdx/GetBlockNum 自算行区间后，case1 耗时 42866µs→705µs（约 60× 相对）、20/20 精度不变。
 - [block 数应覆盖可用 Vector 核](block_count_uses_all_available_vector_cores.md)：Host 的固定 block 上限低于目标设备实测 Vector Core 数；把上限绑定到同设备探针结果后，配对端到端性能改善且正确性未退化。
 - [blockLength 对齐 slice 致 numBlocks 塌缩单核](blocklength_slice_numblocks.md)：SwiGlu host tiling 把 blockLength 对齐到 slice 边界后，当 totalSlices < coreNum（极端 totalSlices=1）时 numBlocks=min(coreNum,totalSlices/minSlicesPerCore) 塌缩为 1，整 block 串行单核，大 shape case 退化约一个数量级；判别方法：对齐版大 slice case 成对耗时远高于不对齐版即命中。

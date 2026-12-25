@@ -1,5 +1,6 @@
 # runtime
 
+- [A2 裸 Cube 流水线 507015（L0A 读写冲突）：32KB 槽距隔离、静态展开 EVENT_ID 与小分形 PIPE_M 屏障](a2_bare_l0_pingpong_32kb_stride_and_small_tile_pipe_m_507015.md)：Atlas A2（910B4，CANN 9.2.1）裸机 LoadData→Mmad 流水线触发 507015 L0A 冲突的联合修复防御组合（32KB 半区槽距隔离、静态 2 路展开常量 EVENT_ID、小输出分形 ceil(BM/16)*ceil(BN/16)<10 补 PipeBarrier<PIPE_M>()，注单因子消融待补），并与 CATLASS EC-92 及 L0 概念卡分工互链。
 - [fp16 aUbFactor 被 cacheBuf 钳制，路由随 B 翻转](aub_factor_cachebuf_clamp_flips_base_group_route.md)：A 向单 chunk 因子 aUbFactor 不是 (dtype,H) 的函数：大 B 下经 cacheBuf 16KB 预算钳制 fp16 128→64，aLoopCntTotal 翻倍并翻转 base/group 路由；复算路由必须带实际 B 走完整钳制环。
 - [空batch归约kernel：bias零填充+全核早退配方](empty_branch_kernel_empty_a_early_exit_empty_r_zero_fill.md)：reduction 算子 B==0 且 has_bias 时两路 bias 输出需零填充 6H 的完整 AscendC kernel 配方：Duplicate(0) 常量驻留 + 6 段 strided DataCopyPad + V_MTE3 单 crossing 同步；H==0 或 B==0 且无 bias 时全核早退。
 - [空张量分类 H==0 必须先于 B==0 判定](empty_tiling_classify_h_zero_before_b_zero_div0.md)：双零输入若先判 B==0×isBias 会退化成 aTotal=0 的 EMPTY_R，(d) 约束把 aUbFactor 钳到 0 后 CeilDiv(0,0) 除零；H==0 先判则安全落 EMPTY_A 全核早退。
