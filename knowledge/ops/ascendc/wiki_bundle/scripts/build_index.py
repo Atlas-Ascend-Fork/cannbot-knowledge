@@ -46,6 +46,7 @@ CARD_FIELDS = (
     "path",
     "title",
     "summary",
+    "body_preview",
     "use_when",
     "category",
     "subcategory",

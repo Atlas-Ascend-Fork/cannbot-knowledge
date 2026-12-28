@@ -39,20 +39,27 @@ class TestWikiBundle(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory(prefix="wiki-bundle-test-")
         self.tmp = Path(self._tmp.name).resolve()
         self.cache = self.tmp / "cache"
+        base_env = {
+            k: v
+            for k, v in os.environ.items()
+            if k not in ("ASC_HARNESS", "ASC_WIKIS_CACHE_DIR", "ASC_DEVKIT_CACHE_DIR", "ASC_HARNESS_USER_WIKI", "CANNBOT_MCP_URL", "ASC_CANNBOT_MCP_URL")
+        }
         self.env = dict(
-            os.environ,
+            base_env,
+            HOME=str(self.tmp / "home"),
             ASC_HARNESS_CACHE_DIR=str(self.cache),
             PYTHONDONTWRITEBYTECODE="1",
         )
+        (self.tmp / "home").mkdir(parents=True, exist_ok=True)
 
     def tearDown(self) -> None:
         self._tmp.cleanup()
 
-    def _run(self, script: str, *args: str) -> subprocess.CompletedProcess[str]:
+    def _run(self, script: str, *args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [sys.executable, str(BUNDLE_DIR / script), *args],
             cwd=str(BUNDLE_DIR),
-            env=self.env,
+            env=self.env if env is None else env,
             capture_output=True,
             text=True,
             check=False,
@@ -444,6 +451,268 @@ class TestWikiBundle(unittest.TestCase):
         shutil.copy2(src_card, dup_card)
         corp_errs, _ = wiki_validate.validate_root(sandbox_cards, source="shipped", check_index=False)
         self.assertTrue(any("[N7]" in e and "duplicate filename stem" in e for e in corp_errs), corp_errs)
+
+    def test_empty_corpus_fails_loudly_and_zero_hits_emit_explicit_warning(self) -> None:
+        p_build = self._run("build_wiki_index.py", "--format", "json")
+        self.assertEqual(p_build.returncode, 0, p_build.stdout + p_build.stderr)
+        cache_dir = Path(json.loads(p_build.stdout)["cache_dir"])
+
+        # 1. Valid non-empty corpus with 0 search hits: ok=True, hit_count=0, empty_corpus=False, zero_hits warning
+        p_zero = self._run(
+            "wiki_query.py", "search", "zz_nonexistent_token_iss23_xyz", "--platform", "950", "--read-only"
+        )
+        self.assertEqual(p_zero.returncode, 0, p_zero.stdout + p_zero.stderr)
+        zero = json.loads(p_zero.stdout)
+        self.assertTrue(zero["ok"])
+        self.assertEqual(zero["hit_count"], 0)
+        self.assertGreaterEqual(zero["corpus_cards"], 300)
+        self.assertFalse(zero["empty_corpus"])
+        self.assertEqual(zero["results"], [])
+        self.assertTrue(any(w.get("code") == "zero_hits" for w in zero["warnings"]), zero)
+
+        # 2. All 10 historical ISS-23 queries must hit on the shipped corpus
+        iss23_queries = (
+            "RMSNorm dynamic quant per-token reduction 950",
+            "SIMT exp 向量 性能",
+            "SIMT UB shared 同步 max",
+            "SWIGLU",
+            "SIMT VF",
+            "REGBASE VF",
+            "MTE2 MTE3 synchronization GM UB copy",
+            "asc_sync_notify asc_sync_wait",
+            "scatter latency small shape kernel launch",
+            "asc_vf_call __simt_vf__",
+        )
+        for q in iss23_queries:
+            with self.subTest(iss23_query=q):
+                pq = self._run("wiki_query.py", "search", q, "--platform", "950", "--read-only")
+                self.assertEqual(pq.returncode, 0, pq.stdout + pq.stderr)
+                dq = json.loads(pq.stdout)
+                self.assertTrue(dq["ok"])
+                self.assertFalse(dq["empty_corpus"])
+                self.assertGreater(dq["hit_count"], 0, q)
+                self.assertEqual(dq["hit_count"], len(dq["results"]))
+
+        # 3. Empty corpus (catalog.json with cards=[]) must NEVER return ok=True or exit 0
+        cat_path = cache_dir / "cards" / "catalog.json"
+        cat_path.write_text(json.dumps({"cards": []}), encoding="utf-8")
+        for sub_args in (
+            ("discover", "--read-only"),
+            ("list", "--platform", "950", "--read-only"),
+            ("search", "SIMT VF", "--platform", "950", "--read-only"),
+            ("topics", "--read-only"),
+        ):
+            with self.subTest(empty_cmd=sub_args[0]):
+                pe = self._run("wiki_query.py", *sub_args)
+                self.assertNotEqual(pe.returncode, 0, sub_args)
+                de = json.loads(pe.stdout)
+                self.assertFalse(de["ok"], de)
+                self.assertTrue(de["empty_corpus"], de)
+                self.assertEqual(de["corpus_cards"], 0)
+                if sub_args[0] in ("list", "search"):
+                    self.assertEqual(de["hit_count"], 0)
+                self.assertEqual(de["error"]["code"], "empty_corpus")
+                self.assertTrue(any(w.get("code") == "empty_corpus" for w in de["warnings"]), de)
+                self.assertIn("build_wiki_index.py", de["rebuild_command"])
+
+        pe_txt = self._run("wiki_query.py", "search", "SIMT VF", "--read-only", "--format", "text")
+        self.assertNotEqual(pe_txt.returncode, 0)
+        self.assertIn("empty_corpus", pe_txt.stderr)
+
+    def test_iss24_dav3510_architecture_cards_indexed_and_top_ranked(self) -> None:
+        self._run("build_wiki_index.py", "--format", "json")
+        expected = (
+            ("l0c2ub mix12", "dav-3510", "implementation/sync-and-pipeline/mix12-l0c2ub-double-buffer"),
+            ("nd2nz k tail", "dav-3510", "implementation/data-movement/nd2nz-unaligned-k-tail-guard"),
+            ("matmul vecin t1", "950", "implementation/compute/matmul-vecin-k-tail-route"),
+            ("loadalign unpack half", "950", "implementation/compute/loadalign-unpack-half-lanes"),
+            ("bisheng exit70 ice", "950", "debugging/compile-errors/bisheng-exit70-wy-ut-flatten"),
+        )
+        for query, platform, card_id in expected:
+            with self.subTest(query=query, card_id=card_id):
+                proc = self._run("wiki_query.py", "search", query, "--platform", platform, "--read-only")
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                data = json.loads(proc.stdout)
+                self.assertTrue(data["ok"])
+                self.assertFalse(data["empty_corpus"])
+                self.assertGreater(data["hit_count"], 0)
+                self.assertEqual(data["results"][0]["id"], card_id, data["results"][:3])
+
+    def test_bp1_exact_slug_search_and_get_subcommand(self) -> None:
+        self._run("build_wiki_index.py", "--format", "json")
+        slug_targets = (
+            "template-specialization-fastdiv-addressing",
+            "compiler-vf-inline-spill-controls",
+            "loop-unroll-disassembly-variants",
+            "manual-unroll-can-regress",
+            "vf-hardware-loop-coding-rules",
+            "ub-l1-direct-cv",
+        )
+        for slug in slug_targets:
+            with self.subTest(slug=slug):
+                ps = self._run("wiki_query.py", "search", slug, "--read-only")
+                self.assertEqual(ps.returncode, 0, ps.stdout + ps.stderr)
+                ds = json.loads(ps.stdout)
+                self.assertTrue(ds["ok"])
+                self.assertGreater(ds["hit_count"], 0)
+                self.assertEqual(Path(ds["results"][0]["id"]).name, slug)
+                self.assertEqual(ds["results"][0]["score"], 1.0)
+
+                pg = self._run("wiki_query.py", "get", slug, "--read-only")
+                self.assertEqual(pg.returncode, 0, pg.stdout + pg.stderr)
+                dg = json.loads(pg.stdout)
+                self.assertTrue(dg["ok"])
+                self.assertEqual(Path(dg["card"]["id"]).name, slug)
+                self.assertTrue(Path(dg["card"]["source_path"]).is_file())
+
+                # Exact full ID also works
+                full_id = dg["card"]["id"]
+                pg_full = self._run("wiki_query.py", "get", full_id, "--read-only")
+                self.assertEqual(pg_full.returncode, 0, pg_full.stdout + pg_full.stderr)
+                self.assertEqual(json.loads(pg_full.stdout)["card"]["id"], full_id)
+
+        p_miss = self._run("wiki_query.py", "get", "nonexistent-card-slug-bp1", "--read-only")
+        self.assertNotEqual(p_miss.returncode, 0)
+        dm = json.loads(p_miss.stdout)
+        self.assertFalse(dm["ok"])
+        self.assertEqual(dm["error"]["code"], "card_not_found")
+
+    def test_bp2_body_preview_indexed_and_handbooks_searchable(self) -> None:
+        p_build = self._run("build_wiki_index.py", "--format", "json")
+        self.assertEqual(p_build.returncode, 0, p_build.stdout + p_build.stderr)
+        cache_dir = Path(json.loads(p_build.stdout)["cache_dir"])
+        catalog = json.loads((cache_dir / "cards" / "catalog.json").read_text(encoding="utf-8"))
+        with_preview = [c for c in catalog["cards"] if isinstance(c.get("body_preview"), str) and c["body_preview"].strip()]
+        self.assertGreater(len(with_preview), 250)
+
+        for query in ("MC2 JitterDiagnose", "FlashAttention A5 性能优化总览"):
+            with self.subTest(handbook_query=query):
+                ps = self._run("wiki_query.py", "search", query, "--read-only")
+                self.assertEqual(ps.returncode, 0, ps.stdout + ps.stderr)
+                ds = json.loads(ps.stdout)
+                self.assertTrue(ds["ok"])
+                hbs = ds.get("matched_handbooks") or []
+                self.assertGreater(len(hbs), 0, ds)
+                self.assertTrue(Path(hbs[0]["source_path"]).is_file(), hbs[0])
+
+    def test_bp4_stale_source_map_relocates_to_live_bundle_paths(self) -> None:
+        p_build = self._run("build_wiki_index.py", "--format", "json")
+        self.assertEqual(p_build.returncode, 0, p_build.stdout + p_build.stderr)
+        cache_dir = Path(json.loads(p_build.stdout)["cache_dir"])
+
+        meta_path = cache_dir / "meta.json"
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        meta["source_map"] = {k: f"/stale/docker/build/{k}.md" for k in meta["source_map"]}
+        meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        topics_path = cache_dir / "topics" / "topics.json"
+        topics_doc = json.loads(topics_path.read_text(encoding="utf-8"))
+        for entries in topics_doc.get("families", {}).values():
+            for e in entries:
+                e["source_card_path"] = "/stale/docker/build/card.md"
+        for hbs in topics_doc.get("handbooks", {}).values():
+            for h in hbs:
+                h["source_path"] = "/stale/docker/build/hb.md"
+        topics_path.write_text(json.dumps(topics_doc, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        ps = self._run("wiki_query.py", "search", "l0c2ub mix12", "--read-only")
+        self.assertEqual(ps.returncode, 0, ps.stdout + ps.stderr)
+        top_card = json.loads(ps.stdout)["results"][0]
+        self.assertTrue(Path(top_card["source_path"]).is_file(), top_card)
+        self.assertTrue(Path(top_card["source_path"]).is_relative_to(BUNDLE_DIR / "cards"))
+
+        pt = self._run("wiki_query.py", "topics", "--family", "reduce", "--read-only")
+        self.assertEqual(pt.returncode, 0, pt.stdout + pt.stderr)
+        td = json.loads(pt.stdout)
+        self.assertTrue(Path(td["families"]["reduce"][0]["source_card_path"]).is_file())
+        self.assertTrue(Path(td["handbooks"]["reduce"][0]["source_path"]).is_file())
+
+    def test_bp5_user_wikis_merged_readonly_with_shipped_precedence(self) -> None:
+        self._run("build_wiki_index.py", "--format", "json")
+        user_dir = self.tmp / "user_wikis"
+        custom_card = user_dir / "optimization" / "memory-and-cache" / "custom-bp5-ringbuf.md"
+        custom_card.parent.mkdir(parents=True)
+        custom_card.write_text(
+            "---\n"
+            "title: Custom BP5 Ringbuf Tile Note\n"
+            "platforms: [950]\n"
+            "exec_model: [simt]\n"
+            "tags: [domain/memory-layout]\n"
+            "summary: Personal note for custom_bp5_ringbuf_token verification.\n"
+            "use_when: [testing user wikis lookup]\n"
+            "---\n\n"
+            "## 要点\n\n"
+            "- custom_bp5_ringbuf_token stays in UB.\n",
+            encoding="utf-8",
+        )
+        # Colliding ID with shipped card must NOT override shipped card
+        collide_card = user_dir / "implementation" / "sync-and-pipeline" / "mix12-l0c2ub-double-buffer.md"
+        collide_card.parent.mkdir(parents=True)
+        collide_card.write_text(
+            "---\n"
+            "title: SHADOWED USER COPY\n"
+            "platforms: [950]\n"
+            "tags: [domain/sync]\n"
+            "summary: Must not override shipped card.\n"
+            "---\n\n## 要点\n\n- shadowed.\n",
+            encoding="utf-8",
+        )
+
+        pd = self._run("wiki_query.py", "discover", "--user-wikis-dir", str(user_dir), "--read-only")
+        self.assertEqual(pd.returncode, 0, pd.stdout + pd.stderr)
+        dd = json.loads(pd.stdout)
+        self.assertTrue(dd["user_wikis"]["available"])
+        self.assertEqual(dd["user_wikis"]["card_count"], 2)
+
+        ps = self._run(
+            "wiki_query.py", "search", "custom_bp5_ringbuf_token", "--user-wikis-dir", str(user_dir), "--read-only"
+        )
+        self.assertEqual(ps.returncode, 0, ps.stdout + ps.stderr)
+        ds = json.loads(ps.stdout)
+        self.assertEqual(ds["results"][0]["id"], "optimization/memory-and-cache/custom-bp5-ringbuf")
+        self.assertEqual(ds["results"][0]["origin"], "user")
+
+        pg = self._run(
+            "wiki_query.py", "get", "mix12-l0c2ub-double-buffer", "--user-wikis-dir", str(user_dir), "--read-only"
+        )
+        self.assertEqual(pg.returncode, 0, pg.stdout + pg.stderr)
+        dg = json.loads(pg.stdout)
+        self.assertEqual(dg["card"]["origin"], "shipped")
+        self.assertNotEqual(dg["card"]["title"], "SHADOWED USER COPY")
+
+    def test_bp6_cache_probe_falls_back_to_workspace_providers_cache_root(self) -> None:
+        ws = self.tmp / "bp6_ws"
+        ws_cache_root = self.tmp / "ws_shared_cache"
+        (ws / ".asc_harness" / "config").mkdir(parents=True)
+        (ws / ".asc_harness" / "config" / "providers.json").write_text(
+            json.dumps({"cache_root": str(ws_cache_root)}), encoding="utf-8"
+        )
+        p_build = self._run("build_wiki_index.py", "--cache-dir", str(ws_cache_root / "wikis"), "--format", "json")
+        self.assertEqual(p_build.returncode, 0, p_build.stdout + p_build.stderr)
+
+        # Simulate shell with ASC_DEVKIT_CACHE_DIR pointing to a different empty dir (no ASC_HARNESS_CACHE_DIR)
+        env_bp6 = {k: v for k, v in self.env.items() if k != "ASC_HARNESS_CACHE_DIR"}
+        env_bp6["ASC_DEVKIT_CACHE_DIR"] = str(self.tmp / "empty_devkit_cache")
+        p_disc = self._run("wiki_query.py", "discover", "--workspace", str(ws), "--read-only", env=env_bp6)
+        self.assertEqual(p_disc.returncode, 0, p_disc.stdout + p_disc.stderr)
+        dd = json.loads(p_disc.stdout)
+        self.assertTrue(dd["ok"])
+        self.assertTrue(Path(dd["cache_dir"]).is_relative_to(ws_cache_root / "wikis"))
+
+    def test_bp7_fallback_info_detects_workspace_mcp_config(self) -> None:
+        self._run("build_wiki_index.py", "--format", "json")
+        ws = self.tmp / "bp7_ws"
+        ws.mkdir()
+        (ws / ".mcp.json").write_text(
+            json.dumps({"mcpServers": {"cannbot-knowledge": {"url": "https://kb.example.invalid/mcp"}}}),
+            encoding="utf-8",
+        )
+        p_disc = self._run("wiki_query.py", "discover", "--workspace", str(ws), "--read-only")
+        self.assertEqual(p_disc.returncode, 0, p_disc.stdout + p_disc.stderr)
+        fb = json.loads(p_disc.stdout)["fallback"]
+        self.assertTrue(fb["configured"])
+        self.assertEqual(fb["mode"], "remote")
+        self.assertEqual(fb["url"], "https://kb.example.invalid/mcp")
 
 
 if __name__ == "__main__":

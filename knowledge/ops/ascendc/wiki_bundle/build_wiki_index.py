@@ -55,8 +55,12 @@ if str(WIKI_SCRIPTS) not in sys.path:
 import wiki_model  # noqa: E402
 
 
-def _workspace_cache_root(env: dict[str, str], *, search_cwd: bool) -> Path | None:
+def _workspace_cache_root(
+    env: dict[str, str], *, search_cwd: bool, workspace: str | Path | None = None
+) -> Path | None:
     candidates: list[Path] = []
+    if workspace is not None and str(workspace).strip():
+        candidates.append(Path(workspace).expanduser())
     ws_env = (env.get("ASC_WORKSPACE") or "").strip()
     if ws_env:
         candidates.append(Path(ws_env).expanduser())
@@ -80,7 +84,7 @@ def _workspace_cache_root(env: dict[str, str], *, search_cwd: bool) -> Path | No
     return None
 
 
-def default_cache_base(env=None) -> Path:
+def default_cache_base(env=None, *, workspace: str | Path | None = None) -> Path:
     search_cwd = env is None
     env = os.environ if env is None else env
     if env.get("ASC_WIKIS_CACHE_DIR"):
@@ -89,7 +93,7 @@ def default_cache_base(env=None) -> Path:
         return Path(env["ASC_HARNESS_CACHE_DIR"]).expanduser() / "wikis"
     if env.get("ASC_DEVKIT_CACHE_DIR"):
         return Path(env["ASC_DEVKIT_CACHE_DIR"]).expanduser() / "wikis"
-    ws_cache = _workspace_cache_root(env, search_cwd=search_cwd)
+    ws_cache = _workspace_cache_root(env, search_cwd=search_cwd, workspace=workspace)
     if ws_cache is not None:
         return ws_cache / "wikis"
     if env.get("XDG_CACHE_HOME"):
@@ -98,6 +102,68 @@ def default_cache_base(env=None) -> Path:
         return Path(env["LOCALAPPDATA"]) / "asc_harness" / "cache" / "wikis"
     home = env.get("HOME") or env.get("USERPROFILE") or Path.home()
     return Path(home) / ".cache" / "asc_harness" / "wikis"
+
+
+def _workspace_install_root(
+    env: dict[str, str], *, search_cwd: bool, workspace: str | Path | None = None
+) -> Path | None:
+    candidates: list[Path] = []
+    if workspace is not None and str(workspace).strip():
+        candidates.append(Path(workspace).expanduser())
+    ws_env = (env.get("ASC_WORKSPACE") or "").strip()
+    if ws_env:
+        candidates.append(Path(ws_env).expanduser())
+    elif search_cwd:
+        try:
+            cwd = Path.cwd().resolve()
+            candidates.extend((cwd, *cwd.parents))
+        except OSError:
+            pass
+    for base in candidates:
+        cfg = base / ".asc_harness" / "config" / "workspace.json"
+        if not cfg.is_file():
+            continue
+        try:
+            data = json.loads(cfg.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        inst = data.get("install_root") if isinstance(data, dict) else None
+        if isinstance(inst, str) and inst.strip():
+            return Path(inst).expanduser()
+    return None
+
+
+def candidate_cache_bases(
+    explicit: Path | None = None, env=None, *, workspace: str | Path | None = None
+) -> list[Path]:
+    """Ordered unique cache bases to probe when reading a pre-built wikis fingerprint cache."""
+    if explicit is not None:
+        return [explicit.expanduser().resolve()]
+    search_cwd = env is None
+    env_map = os.environ if env is None else env
+    pinned_wiki_env = bool(env_map.get("ASC_WIKIS_CACHE_DIR") or env_map.get("ASC_HARNESS_CACHE_DIR"))
+    raw_candidates: list[Path] = [default_cache_base(env_map, workspace=workspace)]
+    if not pinned_wiki_env:
+        ws_cache = _workspace_cache_root(env_map, search_cwd=search_cwd, workspace=workspace)
+        if ws_cache is not None:
+            raw_candidates.append(ws_cache / "wikis")
+        ws_install = _workspace_install_root(env_map, search_cwd=search_cwd, workspace=workspace)
+        if ws_install is not None:
+            raw_candidates.append(ws_install / "cache" / "wikis")
+        harness_root = (env_map.get("ASC_HARNESS") or "").strip()
+        if harness_root:
+            raw_candidates.append(Path(harness_root).expanduser() / "cache" / "wikis")
+    seen: set[Path] = set()
+    ordered: list[Path] = []
+    for cand in raw_candidates:
+        try:
+            resolved = cand.expanduser().resolve()
+        except (OSError, RuntimeError):
+            continue
+        if resolved not in seen:
+            seen.add(resolved)
+            ordered.append(resolved)
+    return ordered
 
 
 def discover_card_files(bundle_dir: Path = BUNDLE_DIR) -> list[tuple[Path, str]]:

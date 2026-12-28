@@ -234,12 +234,17 @@ def parse_card(path, root, rel):
     headings, lines, plain = body_structure(body)
     tags = metadata.get("tags") if isinstance(metadata.get("tags"), list) else []
     prose = "\n".join(plain.values())
+    preview_parts = list(lines.get("要点") or [])
+    if len(" ".join(preview_parts)) < 200:
+        preview_parts.extend(lines.get("适用条件") or [])
+    body_preview = re.sub(r"\s+", " ", " ".join(preview_parts)).strip()[:600]
     related, link_problems = related_links(prose, rel, root)
     return {
         "id": rel[:-3],
         "path": rel,
         "title": metadata.get("title", ""),
         "summary": metadata.get("summary", ""),
+        "body_preview": body_preview,
         "use_when": metadata.get("use_when") if isinstance(metadata.get("use_when"), list) else [],
         "platforms": metadata.get("platforms") if isinstance(metadata.get("platforms"), list) else [],
         "exec_model": metadata.get("exec_model") if isinstance(metadata.get("exec_model"), list) else [],

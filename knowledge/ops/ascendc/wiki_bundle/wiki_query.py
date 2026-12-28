@@ -178,9 +178,15 @@ def validate_meta(meta: Any, target: Path, *, cache_base: Path | None = None) ->
     return meta
 
 
-def tokenize(text: str) -> set[str]:
+def tokenize(text: str, *, split_compounds: bool = False) -> set[str]:
     lowered = text.lower()
-    tokens = set(ASCII_WORD.findall(lowered))
+    tokens: set[str] = set()
+    for word in ASCII_WORD.findall(lowered):
+        tokens.add(word)
+        if split_compounds and ("_" in word or "-" in word):
+            for part in re.split(r"[_-]+", word):
+                if len(part) >= 2:
+                    tokens.add(part)
     for run in CJK_RUN.findall(lowered):
         if len(run) <= 2:
             tokens.add(run)
@@ -191,15 +197,213 @@ def tokenize(text: str) -> set[str]:
     return tokens
 
 
-def ensure_cache(cache_base: Path | None = None, *, read_only: bool = False) -> tuple[Path, dict]:
-    base = (cache_base or builder.default_cache_base()).expanduser().resolve()
+def _workspace_install_root(workspace: str | None) -> Path | None:
+    if not workspace:
+        return None
+    ws_cfg = Path(workspace) / ".asc_harness" / "config" / "workspace.json"
+    if not ws_cfg.is_file():
+        return None
+    try:
+        doc = json.loads(ws_cfg.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    inst = doc.get("install_root") if isinstance(doc, dict) else None
+    if isinstance(inst, str) and inst.strip():
+        return Path(inst).expanduser()
+    return None
+
+
+def _resolve_fallback_info(workspace: str | None = None) -> dict[str, Any]:
+    url = (os.environ.get("CANNBOT_MCP_URL") or os.environ.get("ASC_CANNBOT_MCP_URL") or "").strip() or None
+    configured = bool(url)
+    mode = "remote" if url else None
+
+    if not configured and workspace:
+        ws_path = Path(workspace)
+        ws_mcp = ws_path / ".mcp.json"
+        if ws_mcp.is_file():
+            try:
+                doc = json.loads(ws_mcp.read_text(encoding="utf-8"))
+                servers = doc.get("mcpServers") if isinstance(doc, dict) else None
+                entry = servers.get("cannbot-knowledge") if isinstance(servers, dict) else None
+                if isinstance(entry, dict):
+                    configured = True
+                    url = entry.get("url") if isinstance(entry.get("url"), str) else url
+                    mode = "remote" if url else "local"
+            except (OSError, ValueError):
+                pass
+        if not configured and (ws_path / "opencode.json").is_file():
+            try:
+                doc = json.loads((ws_path / "opencode.json").read_text(encoding="utf-8"))
+                entry = (doc.get("mcp") or {}).get("cannbot-knowledge") if isinstance(doc, dict) else None
+                if isinstance(entry, dict) and entry.get("enabled", True):
+                    configured = True
+                    url = entry.get("url") if isinstance(entry.get("url"), str) else url
+                    mode = str(entry.get("type") or ("remote" if url else "local"))
+            except (OSError, ValueError):
+                pass
+        if not configured and (ws_path / ".codex" / "config.toml").is_file():
+            try:
+                toml_text = (ws_path / ".codex" / "config.toml").read_text(encoding="utf-8")
+                if '[mcp_servers."cannbot-knowledge"]' in toml_text or "[mcp_servers.cannbot-knowledge]" in toml_text:
+                    configured = True
+                    m_url = re.search(r'^\s*url\s*=\s*"([^"]+)"', toml_text, re.MULTILINE)
+                    if m_url:
+                        url = m_url.group(1).strip()
+                    mode = "remote" if url else "local"
+            except OSError:
+                pass
+        if not configured and (ws_path / ".asc_harness" / "config" / "dsh-mcp.patch.yml").is_file():
+            try:
+                patch_text = (ws_path / ".asc_harness" / "config" / "dsh-mcp.patch.yml").read_text(encoding="utf-8")
+                if "cannbot-knowledge" in patch_text:
+                    configured = True
+                    mode = "remote" if "http" in patch_text else "local"
+            except OSError:
+                pass
+
+    mcp_roots: list[Path] = []
+    harness_root = (os.environ.get("ASC_HARNESS") or "").strip()
+    if harness_root:
+        mcp_roots.append(Path(harness_root).expanduser())
+    ws_install = _workspace_install_root(workspace)
+    if ws_install is not None:
+        mcp_roots.append(ws_install)
+    for root in mcp_roots:
+        if configured:
+            break
+        cfg_mcp = root / "config" / "mcp.json"
+        if cfg_mcp.is_file():
+            try:
+                doc = json.loads(cfg_mcp.read_text(encoding="utf-8"))
+                if isinstance(doc, dict) and doc.get("enabled"):
+                    configured = True
+                    mode = str(doc.get("mode") or "remote")
+                    if isinstance(doc.get("url"), str) and doc["url"].strip():
+                        url = doc["url"].strip()
+            except (OSError, ValueError):
+                pass
+
+    return {
+        **FALLBACK_INFO,
+        "configured": configured,
+        "mode": mode,
+        "url": url,
+    }
+
+
+def _discover_user_wikis_dir(explicit: Path | None = None, *, workspace: str | None = None) -> Path | None:
+    candidates: list[Path] = []
+    if explicit is not None:
+        candidates.append(explicit.expanduser())
+    else:
+        env_user = (os.environ.get("ASC_HARNESS_USER_WIKI") or "").strip()
+        if env_user:
+            candidates.append(Path(env_user).expanduser())
+        ws_install = _workspace_install_root(workspace)
+        if ws_install is not None:
+            candidates.append(ws_install / "user" / "wikis")
+        harness_root = (os.environ.get("ASC_HARNESS") or "").strip()
+        if harness_root:
+            candidates.append(Path(harness_root).expanduser() / "user" / "wikis")
+        candidates.append(Path.home() / ".asc_harness" / "wikis")
+    for cand in candidates:
+        try:
+            resolved = cand.resolve()
+        except (OSError, RuntimeError):
+            continue
+        if not resolved.is_dir():
+            continue
+        if (resolved / "catalog.json").is_file():
+            return resolved
+        try:
+            for md in resolved.rglob("*.md"):
+                if md.is_file() and md.name.upper() not in ("INDEX.MD", "README.MD", "SKILL.MD"):
+                    return resolved
+        except OSError:
+            continue
+    return None
+
+
+def load_user_cards(user_dir: Path | None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Load optional read-only user wiki cards without failing shipped queries."""
+    if user_dir is None or not user_dir.is_dir():
+        return [], []
+    resolved_dir = user_dir.resolve()
+    cards: list[dict[str, Any]] = []
+    warnings: list[dict[str, Any]] = []
+
+    catalog_path = resolved_dir / "catalog.json"
+    if catalog_path.is_file():
+        try:
+            doc = json.loads(catalog_path.read_text(encoding="utf-8"))
+            raw_cards = doc.get("cards") if isinstance(doc, dict) else None
+            if not isinstance(raw_cards, list):
+                raise ValueError("user catalog.json missing cards list")
+            for card in raw_cards:
+                if not isinstance(card, dict):
+                    continue
+                cid = card.get("id")
+                raw_rel = card.get("path")
+                if not isinstance(cid, str) or not cid.strip() or not isinstance(raw_rel, str) or not raw_rel.strip():
+                    continue
+                rel_p = Path(raw_rel)
+                if rel_p.is_absolute():
+                    continue
+                target = (resolved_dir / rel_p).resolve()
+                if not target.is_relative_to(resolved_dir) or not target.is_file():
+                    continue
+                item = dict(card)
+                item["origin"] = "user"
+                item["source_path"] = str(target)
+                item["compiled_path"] = str(target)
+                cards.append(item)
+            return cards, warnings
+        except (OSError, ValueError) as exc:
+            warnings.append({"code": "user_wikis_invalid_catalog", "message": str(exc), "path": str(catalog_path)})
+            return [], warnings
+
+    scripts_dir = WIKIS_DIR / "scripts"
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    import wiki_model  # noqa: E402
+
+    for md in sorted(resolved_dir.rglob("*.md")):
+        if not md.is_file() or md.name.upper() in ("INDEX.MD", "README.MD", "SKILL.MD"):
+            continue
+        rel = md.relative_to(resolved_dir).as_posix()
+        try:
+            parsed = wiki_model.parse_card(md, resolved_dir, rel)
+        except Exception as exc:  # noqa: BLE001
+            warnings.append({"code": "user_wiki_parse_skipped", "path": str(md), "message": str(exc)})
+            continue
+        parts = rel.split("/")
+        parsed["category"] = parts[0] if len(parts) >= 2 else "user"
+        parsed["subcategory"] = parts[1] if len(parts) >= 3 else None
+        parsed["origin"] = "user"
+        parsed["source_path"] = str(md.resolve())
+        parsed["compiled_path"] = str(md.resolve())
+        cards.append(parsed)
+    return cards, warnings
+
+
+def ensure_cache(
+    cache_base: Path | None = None,
+    *,
+    read_only: bool = False,
+    workspace: str | None = None,
+) -> tuple[Path, dict]:
     fp = builder.compute_source_fingerprint()
-    target = base / fp
-    meta_path = target / "meta.json"
-    catalog_path = target / "cards" / "catalog.json"
-    if meta_path.is_file() and catalog_path.is_file():
-        meta = validate_meta(read_json(meta_path, "meta.json", cache_base=cache_base), target, cache_base=cache_base)
-        return target, meta
+    candidates = builder.candidate_cache_bases(cache_base, workspace=workspace)
+    primary_base = candidates[0] if candidates else builder.default_cache_base(workspace=workspace).expanduser().resolve()
+    for base in candidates:
+        target = base / fp
+        meta_path = target / "meta.json"
+        catalog_path = target / "cards" / "catalog.json"
+        if meta_path.is_file() and catalog_path.is_file():
+            meta = validate_meta(read_json(meta_path, "meta.json", cache_base=cache_base), target, cache_base=cache_base)
+            return target, meta
+    target = primary_base / fp
     if read_only:
         repair = _rebuild_command(cache_base)
         raise WikiQueryError(
@@ -209,7 +413,7 @@ def ensure_cache(cache_base: Path | None = None, *, read_only: bool = False) -> 
             exit_code=1,
         )
     try:
-        meta = builder.build_cache(base, force=False, fingerprint=fp)
+        meta = builder.build_cache(primary_base, force=False, fingerprint=fp)
     except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as exc:
         raise WikiQueryError(
             "cache_build_failed",
@@ -274,6 +478,7 @@ def load_catalog(cache_dir: Path, meta: dict, *, cache_base: Path | None = None)
         )
 
     cards_root = (cache_dir / "cards").resolve()
+    live_cards_root = (WIKIS_DIR / "cards").resolve()
     for idx, card in enumerate(catalog["cards"]):
         if not isinstance(card, dict):
             raise WikiQueryError(
@@ -305,8 +510,39 @@ def load_catalog(cache_dir: Path, meta: dict, *, cache_base: Path | None = None)
                 details={"card_id": card["id"], "card_path": raw_rel, "rebuild_command": rebuild},
             )
         card["compiled_path"] = str(compiled)
-        if card["id"] in source_map:
+        card["origin"] = "shipped"
+        live_source = (live_cards_root / rel_path).resolve()
+        if live_source.is_relative_to(live_cards_root) and live_source.is_file():
+            card["source_path"] = str(live_source)
+        elif card["id"] in source_map and Path(source_map[card["id"]]).is_file():
             card["source_path"] = source_map[card["id"]]
+        else:
+            card["source_path"] = str(compiled)
+
+    # Relocate topic/handbook source paths to current live WIKIS_DIR when container/checkout moved
+    live_root = WIKIS_DIR.resolve()
+    for entries in (topics.get("families") or {}).values():
+        if not isinstance(entries, list):
+            continue
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            rel_c = entry.get("card_path")
+            if isinstance(rel_c, str) and rel_c:
+                cand = (live_root / rel_c).resolve()
+                if cand.is_relative_to(live_root) and cand.is_file():
+                    entry["source_card_path"] = str(cand)
+    for hbs in (topics.get("handbooks") or {}).values():
+        if not isinstance(hbs, list):
+            continue
+        for hb in hbs:
+            if not isinstance(hb, dict):
+                continue
+            rel_h = hb.get("path")
+            if isinstance(rel_h, str) and rel_h:
+                cand = (live_root / rel_h).resolve()
+                if cand.is_relative_to(live_root) and cand.is_file():
+                    hb["source_path"] = str(cand)
     return catalog, topics
 
 
@@ -314,7 +550,12 @@ def score_card(card: dict, query: str, *, match_mode: str = "smart") -> float:
     q_low = query.strip().lower()
     if not q_low:
         return 1.0
+    card_id_low = str(card.get("id", "")).strip().lower()
+    stem_low = Path(card_id_low).name if card_id_low else ""
+    if q_low and (q_low == card_id_low or q_low == stem_low):
+        return 1.0
     fields = {
+        "id": (card.get("id", ""), 6.0),
         "title": (card.get("title", ""), 5.0),
         "use_when": (" ".join(card.get("use_when") or []), 3.0),
         "identifiers": (" ".join(card.get("identifiers") or []), 3.0),
@@ -326,7 +567,7 @@ def score_card(card: dict, query: str, *, match_mode: str = "smart") -> float:
         best = 0.0
         for text, weight in fields.values():
             if q_low in text.lower():
-                best = max(best, weight / 5.0)
+                best = max(best, min(1.0, weight / 5.0))
         if best == 0.0:
             source_path = Path(card.get("source_path") or card["compiled_path"])
             if source_path.is_file() and q_low in source_path.read_text(encoding="utf-8").lower():
@@ -337,16 +578,90 @@ def score_card(card: dict, query: str, *, match_mode: str = "smart") -> float:
     if not q_tokens:
         return 0.0
     total = 0.0
+    matched_q_tokens: set[str] = set()
+    max_weight = sum(weight for _, weight in fields.values()) + 2.0
     for text, weight in fields.values():
-        f_tokens = tokenize(text)
+        f_tokens = tokenize(text, split_compounds=True)
         if not f_tokens:
             continue
-        overlap = len(q_tokens & f_tokens)
-        if overlap:
-            total += weight * (overlap / len(q_tokens))
-    if q_low in card.get("title", "").lower():
+        hit = q_tokens & f_tokens
+        if hit:
+            matched_q_tokens |= hit
+            total += weight * (len(hit) / len(q_tokens))
+    if q_low in card.get("title", "").lower() or q_low in card_id_low:
         total += 2.0
-    return round(min(1.0, total / 5.0), 4)
+    if not matched_q_tokens and total == 0.0:
+        return 0.0
+    coverage = len(matched_q_tokens) / len(q_tokens)
+    return round(min(1.0, (total / max_weight) * (0.5 + 0.5 * coverage)), 4)
+
+
+def search_handbooks(
+    topics: dict[str, Any],
+    query: str,
+    *,
+    platform: str | None = None,
+    match_mode: str = "smart",
+    limit: int = 5,
+) -> list[dict[str, Any]]:
+    q_low = query.strip().lower()
+    if not q_low:
+        return []
+    q_tokens = tokenize(query)
+    scored: list[tuple[float, dict[str, Any]]] = []
+    for family, hbs in sorted((topics.get("handbooks") or {}).items()):
+        if not isinstance(hbs, list):
+            continue
+        for hb in hbs:
+            if not isinstance(hb, dict):
+                continue
+            if platform:
+                plats = [str(p).lower() for p in (hb.get("platforms") or [])]
+                if platform.lower() not in plats and "agnostic" not in plats:
+                    continue
+            hb_fields = (
+                (str(hb.get("title", "")), 5.0),
+                (str(family), 3.0),
+                (str(hb.get("path", "")), 2.5),
+                (str(hb.get("aspect", "")), 1.5),
+            )
+            score = 0.0
+            if match_mode == "literal":
+                for text, w in hb_fields:
+                    if q_low in text.lower():
+                        score = max(score, min(1.0, w / 5.0))
+            elif q_tokens:
+                total = 0.0
+                matched: set[str] = set()
+                max_w = sum(w for _, w in hb_fields) + 1.5
+                for text, w in hb_fields:
+                    f_toks = tokenize(text, split_compounds=True)
+                    hit = q_tokens & f_toks
+                    if hit:
+                        matched |= hit
+                        total += w * (len(hit) / len(q_tokens))
+                if q_low in str(hb.get("title", "")).lower():
+                    total += 1.5
+                if matched or total > 0.0:
+                    cov = len(matched) / len(q_tokens)
+                    score = round(min(1.0, (total / max_w) * (0.5 + 0.5 * cov)), 4)
+            if score > 0:
+                scored.append(
+                    (
+                        score,
+                        {
+                            "family": family,
+                            "aspect": hb.get("aspect"),
+                            "title": hb.get("title"),
+                            "platforms": hb.get("platforms") or [],
+                            "path": hb.get("path"),
+                            "source_path": hb.get("source_path"),
+                            "score": score,
+                        },
+                    )
+                )
+    scored.sort(key=lambda pair: (-pair[0], str(pair[1].get("path") or "")))
+    return [item for _, item in scored[:limit]]
 
 
 def filter_cards(
@@ -386,16 +701,38 @@ def emit(payload: dict, fmt: str) -> None:
         print(f"Cache: {payload['cache_dir']}")
         for cat, count in sorted(payload["categories"].items()):
             print(f"  - {cat}: {count}")
+        if payload.get("empty_corpus"):
+            print(
+                f"WARNING [empty_corpus]: shipped-wikis corpus has 0 cards; rebuild: {payload.get('rebuild_command', '')}",
+                file=sys.stderr,
+            )
     elif cmd in ("list", "search"):
         hits = payload.get("results", [])
-        print(f"Hits: {len(hits)} (fp={payload['fingerprint']})")
+        hit_count = payload.get("hit_count", len(hits))
+        corpus_cards = payload.get("corpus_cards", 0)
+        print(f"Hits: {hit_count} (corpus={corpus_cards} cards, fp={payload['fingerprint']})")
         for item in hits:
             score = f" [score={item['score']}]" if "score" in item else ""
             print(f"- {item['id']}{score} | {item['title']}")
             print(f"  platforms={item['platforms']} tags={item['tags']}")
             print(f"  read: {item.get('source_path') or item['compiled_path']}")
-        if not hits:
+        if payload.get("empty_corpus"):
+            print(
+                f"WARNING [empty_corpus]: shipped-wikis corpus has 0 cards; rebuild: {payload.get('rebuild_command', '')}",
+                file=sys.stderr,
+            )
+        elif not hits:
             print(f"Fallback: {payload['fallback']['hint']}")
+        matched_hbs = payload.get("matched_handbooks") or []
+        if matched_hbs:
+            print(f"Matched Topic Handbooks ({len(matched_hbs)}):")
+            for h in matched_hbs:
+                print(f"  - [{h['family']}/{h['aspect']}] {h['title']} -> {h['source_path']}")
+    elif cmd == "get":
+        c = payload.get("card") or {}
+        print(f"{c.get('id')} | {c.get('title')}")
+        print(f"  origin={c.get('origin')} platforms={c.get('platforms')} tags={c.get('tags')}")
+        print(f"  read: {c.get('source_path') or c.get('compiled_path')}")
     elif cmd == "topics":
         fams = payload.get("families", {})
         hbs = payload.get("handbooks", {})
@@ -407,6 +744,11 @@ def emit(payload: dict, fmt: str) -> None:
                 print(f"  - [card/{e['aspect']}] {e['title']} -> {e['source_card_path']}")
             for h in h_list:
                 print(f"  - [handbook/{h['aspect']}] {h['title']} -> {h['source_path']}")
+        if payload.get("empty_corpus"):
+            print(
+                f"WARNING [empty_corpus]: shipped-wikis corpus has 0 cards; rebuild: {payload.get('rebuild_command', '')}",
+                file=sys.stderr,
+            )
 
 
 def resolve_workspace(explicit: str | None = None) -> str | None:
@@ -453,6 +795,7 @@ def emit_error(command: str | None, err: WikiQueryError, fmt: str) -> int:
 def main(argv: list[str] | None = None) -> int:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--cache-dir", type=Path, default=argparse.SUPPRESS)
+    common.add_argument("--user-wikis-dir", type=Path, default=argparse.SUPPRESS)
     common.add_argument("--workspace", default=argparse.SUPPRESS)
     common.add_argument(
         "--read-only",
@@ -466,6 +809,9 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("discover", parents=[common])
+
+    p_get = sub.add_parser("get", parents=[common])
+    p_get.add_argument("card_id", help="Exact card ID (category/subcategory/slug) or unique slug")
 
     p_list = sub.add_parser("list", parents=[common])
     p_list.add_argument("--platform")
@@ -487,6 +833,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     cache_dir_opt = getattr(args, "cache_dir", None)
+    user_wikis_opt = getattr(args, "user_wikis_dir", None)
     read_only = getattr(args, "read_only", False)
     fmt = getattr(args, "format", "json")
 
@@ -504,57 +851,154 @@ def main(argv: list[str] | None = None) -> int:
                 exit_code=2,
             )
 
-        cache_dir, meta = ensure_cache(cache_dir_opt, read_only=read_only)
+        cache_dir, meta = ensure_cache(cache_dir_opt, read_only=read_only, workspace=workspace)
         catalog, topics = load_catalog(cache_dir, meta, cache_base=cache_dir_opt)
-        cards = catalog["cards"]
+        shipped_cards = catalog["cards"]
+        user_dir = _discover_user_wikis_dir(user_wikis_opt, workspace=workspace)
+        user_cards, user_warnings = load_user_cards(user_dir)
+        shipped_ids = {c["id"] for c in shipped_cards}
+        cards = list(shipped_cards) + [c for c in user_cards if c["id"] not in shipped_ids]
+
+        corpus_cards = len(shipped_cards)
+        empty_corpus = corpus_cards == 0
+        rebuild_cmd = _rebuild_command(cache_dir_opt)
+        fallback_info = _resolve_fallback_info(workspace)
+        empty_warning = {
+            "code": "empty_corpus",
+            "message": "shipped-wikis corpus has 0 cards; verify cannbot-knowledge wiki_bundle/cards and rebuild cache.",
+            "rebuild_command": rebuild_cmd,
+        }
+        zero_hit_warning = {
+            "code": "zero_hits",
+            "message": "0 local wiki hits; broaden query/filters or use remote cannbot-knowledge MCP fallback.",
+        }
 
         if args.command == "discover":
             cats: dict[str, int] = {}
-            for c in cards:
+            for c in shipped_cards:
                 cats[c.get("category", "unknown")] = cats.get(c.get("category", "unknown"), 0) + 1
+            payload: dict[str, Any] = {
+                "ok": not empty_corpus,
+                "command": "discover",
+                "contract_version": "wikis.v1",
+                "workspace": workspace,
+                "fingerprint": meta["fingerprint"],
+                "source_commit": meta["source_commit"],
+                "cache_dir": str(cache_dir),
+                "card_count": corpus_cards,
+                "corpus_cards": corpus_cards,
+                "empty_corpus": empty_corpus,
+                "user_wikis": {
+                    "available": len(user_cards) > 0,
+                    "dir": str(user_dir) if user_dir else None,
+                    "card_count": len(user_cards),
+                },
+                "categories": cats,
+                "topic_families": sorted(set(topics.get("families", {}).keys()) | set(topics.get("handbooks", {}).keys())),
+                "handbook_count": sum(len(v) for v in (topics.get("handbooks") or {}).values()),
+                "warnings": ([empty_warning] if empty_corpus else []) + user_warnings,
+                "fallback": fallback_info,
+            }
+            if empty_corpus:
+                payload["error"] = dict(empty_warning)
+                payload["rebuild_command"] = rebuild_cmd
+            emit(payload, fmt)
+            return 1 if empty_corpus else 0
+        elif args.command == "get":
+            if empty_corpus:
+                payload = {
+                    "ok": False,
+                    "command": "get",
+                    "contract_version": "wikis.v1",
+                    "fingerprint": meta["fingerprint"],
+                    "card_id": args.card_id,
+                    "corpus_cards": 0,
+                    "empty_corpus": True,
+                    "warnings": [empty_warning] + user_warnings,
+                    "error": dict(empty_warning),
+                    "rebuild_command": rebuild_cmd,
+                }
+                emit(payload, fmt)
+                return 1
+            target_id = args.card_id.strip().removesuffix(".md")
+            exact = [c for c in cards if c["id"].casefold() == target_id.casefold()]
+            if not exact:
+                exact = [c for c in cards if Path(c["id"]).name.casefold() == target_id.casefold()]
+            if not exact:
+                raise WikiQueryError(
+                    "card_not_found",
+                    f"未找到知识卡：{args.card_id!r}",
+                    details={"card_id": args.card_id, "corpus_cards": corpus_cards},
+                    exit_code=1,
+                )
+            if len(exact) > 1:
+                raise WikiQueryError(
+                    "ambiguous_card_id",
+                    f"卡片标识 {args.card_id!r} 匹配到多张卡片，请传完整 ID",
+                    details={"card_id": args.card_id, "candidates": [c["id"] for c in exact]},
+                    exit_code=2,
+                )
+            c = exact[0]
             emit(
                 {
                     "ok": True,
-                    "command": "discover",
+                    "command": "get",
                     "contract_version": "wikis.v1",
-                    "workspace": workspace,
                     "fingerprint": meta["fingerprint"],
-                    "source_commit": meta["source_commit"],
-                    "cache_dir": str(cache_dir),
-                    "card_count": len(cards),
-                    "categories": cats,
-                    "topic_families": sorted(set(topics.get("families", {}).keys()) | set(topics.get("handbooks", {}).keys())),
-                    "handbook_count": sum(len(v) for v in (topics.get("handbooks") or {}).values()),
-                    "fallback": FALLBACK_INFO,
+                    "corpus_cards": corpus_cards,
+                    "empty_corpus": False,
+                    "card": {
+                        "id": c["id"],
+                        "origin": c.get("origin", "shipped"),
+                        "title": c["title"],
+                        "summary": c["summary"],
+                        "use_when": c.get("use_when", []),
+                        "platforms": c.get("platforms", []),
+                        "tags": c.get("tags", []),
+                        "source_path": c.get("source_path"),
+                        "compiled_path": c["compiled_path"],
+                    },
+                    "warnings": user_warnings,
                 },
                 fmt,
             )
+            return 0
         elif args.command == "list":
             filtered = filter_cards(
                 cards, platform=resolved_platform, category=args.category, exec_model=args.exec_model, tag=args.tag
             )
-            emit(
+            results = [
                 {
-                    "ok": True,
-                    "command": "list",
-                    "contract_version": "wikis.v1",
-                    "fingerprint": meta["fingerprint"],
-                    "results": [
-                        {
-                            "id": c["id"],
-                            "title": c["title"],
-                            "summary": c["summary"],
-                            "platforms": c.get("platforms", []),
-                            "tags": c.get("tags", []),
-                            "source_path": c.get("source_path"),
-                            "compiled_path": c["compiled_path"],
-                        }
-                        for c in filtered
-                    ],
-                    "fallback": FALLBACK_INFO,
-                },
-                fmt,
-            )
+                    "id": c["id"],
+                    "origin": c.get("origin", "shipped"),
+                    "title": c["title"],
+                    "summary": c["summary"],
+                    "platforms": c.get("platforms", []),
+                    "tags": c.get("tags", []),
+                    "source_path": c.get("source_path"),
+                    "compiled_path": c["compiled_path"],
+                }
+                for c in filtered
+            ]
+            hit_count = len(results)
+            warnings = ([empty_warning] if empty_corpus else ([zero_hit_warning] if hit_count == 0 else [])) + user_warnings
+            payload = {
+                "ok": not empty_corpus,
+                "command": "list",
+                "contract_version": "wikis.v1",
+                "fingerprint": meta["fingerprint"],
+                "hit_count": hit_count,
+                "corpus_cards": corpus_cards,
+                "empty_corpus": empty_corpus,
+                "results": results,
+                "warnings": warnings,
+                "fallback": fallback_info,
+            }
+            if empty_corpus:
+                payload["error"] = dict(empty_warning)
+                payload["rebuild_command"] = rebuild_cmd
+            emit(payload, fmt)
+            return 1 if empty_corpus else 0
         elif args.command == "search":
             filtered = filter_cards(
                 cards, platform=resolved_platform, category=args.category, exec_model=args.exec_model, tag=args.tag
@@ -564,10 +1008,11 @@ def main(argv: list[str] | None = None) -> int:
                 s = score_card(c, args.query, match_mode=args.match)
                 if s > 0:
                     scored.append((s, c))
-            scored.sort(key=lambda pair: (-pair[0], pair[1]["id"]))
+            scored.sort(key=lambda pair: (-pair[0], 0 if pair[1].get("origin") == "shipped" else 1, pair[1]["id"]))
             hits = [
                 {
                     "id": c["id"],
+                    "origin": c.get("origin", "shipped"),
                     "score": s,
                     "title": c["title"],
                     "summary": c["summary"],
@@ -579,18 +1024,34 @@ def main(argv: list[str] | None = None) -> int:
                 }
                 for s, c in scored[: args.limit]
             ]
-            emit(
-                {
-                    "ok": True,
-                    "command": "search",
-                    "contract_version": "wikis.v1",
-                    "fingerprint": meta["fingerprint"],
-                    "query": args.query,
-                    "results": hits,
-                    "fallback": FALLBACK_INFO,
-                },
-                fmt,
+            matched_handbooks = search_handbooks(
+                topics, args.query, platform=resolved_platform, match_mode=args.match, limit=5
             )
+            hit_count = len(hits)
+            warnings = (
+                [empty_warning]
+                if empty_corpus
+                else ([zero_hit_warning] if hit_count == 0 and not matched_handbooks else [])
+            ) + user_warnings
+            payload = {
+                "ok": not empty_corpus,
+                "command": "search",
+                "contract_version": "wikis.v1",
+                "fingerprint": meta["fingerprint"],
+                "query": args.query,
+                "hit_count": hit_count,
+                "corpus_cards": corpus_cards,
+                "empty_corpus": empty_corpus,
+                "results": hits,
+                "matched_handbooks": matched_handbooks,
+                "warnings": warnings,
+                "fallback": fallback_info,
+            }
+            if empty_corpus:
+                payload["error"] = dict(empty_warning)
+                payload["rebuild_command"] = rebuild_cmd
+            emit(payload, fmt)
+            return 1 if empty_corpus else 0
         elif args.command == "topics":
             fams = topics.get("families", {})
             hbs = topics.get("handbooks", {})
@@ -605,17 +1066,22 @@ def main(argv: list[str] | None = None) -> int:
                     )
                 fams = {k: v for k, v in fams.items() if k == args.family}
                 hbs = {k: v for k, v in hbs.items() if k == args.family}
-            emit(
-                {
-                    "ok": True,
-                    "command": "topics",
-                    "contract_version": "wikis.v1",
-                    "fingerprint": meta["fingerprint"],
-                    "families": fams,
-                    "handbooks": hbs,
-                },
-                fmt,
-            )
+            payload = {
+                "ok": not empty_corpus,
+                "command": "topics",
+                "contract_version": "wikis.v1",
+                "fingerprint": meta["fingerprint"],
+                "corpus_cards": corpus_cards,
+                "empty_corpus": empty_corpus,
+                "families": fams,
+                "handbooks": hbs,
+                "warnings": ([empty_warning] if empty_corpus else []) + user_warnings,
+            }
+            if empty_corpus:
+                payload["error"] = dict(empty_warning)
+                payload["rebuild_command"] = rebuild_cmd
+            emit(payload, fmt)
+            return 1 if empty_corpus else 0
     except WikiQueryError as err:
         return emit_error(args.command, err, fmt)
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, AttributeError) as exc:
