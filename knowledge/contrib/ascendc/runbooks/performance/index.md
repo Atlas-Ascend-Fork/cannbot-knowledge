@@ -166,3 +166,5 @@
 - [P159 Playbook: 有界 logits 下 softmax 去 frozen-shift 落地 SOP](p159_frozen_shift_free_softmax.md)：完整发现记录见 ../../optimizations/evolution_strategies/discovered/disc_x174.md。
 - [P160 Playbook: 把 kv_end 相同的连续 q-block 合进一个 ring（n2_mg 合并） 落地 SOP](p160_n2_mg_merge.md)：完整发现记录见 ../../optimizations/evolution_strategies/discovered/disc_x175.md。
 - [P161 Playbook: head-major 转置放 wrapper 还是 kernel：算端到端带宽账 落地 SOP](p161_transpose_wrapper_vs_kernel.md)：完整发现记录见 ../../optimizations/evolution_strategies/discovered/disc_x179.md。
+
+- [MlaEpilogue 尾部融合的 A3 调优：分档、门界与测量口径](mla_epilogue_fusion_tuning.md)：partial RoPE + 8 批 GEMM + B 转置 GEMM 的 arch22 单次 MIX launch 在 Atlas A3 上的调优案例，按收益排序列出中间结果 NZ 直连、权重转换门控、行主 RoPE、N 分核对齐与四档 TilingKey，并给出 cold-L2 测量口径、35 形状的链/融合对照（几何平均 1.051×）和同一协议下被否决的 13 个方向。
