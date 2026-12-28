@@ -204,6 +204,7 @@ local_sources:
     fetch_script: get_resources.sh
     repository: https://gitcode.com/cann/runtime
     revisions:
+      - 26da5db6598567508909715ff2d07bfc37c27e94
       - b523035a08ef573b6bc476c8ab2a34733ba069a4
   recipes_infer:
     description: 固定版本的 cann-recipes-infer 模型实践来源
