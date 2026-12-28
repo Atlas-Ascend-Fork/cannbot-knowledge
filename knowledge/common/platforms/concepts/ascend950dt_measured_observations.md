@@ -1,14 +1,14 @@
 ---
 type: Concept
 title: "Ascend950DT 实测观测与方法学警告"
-description: "一台 950DT 主机的实测值（CANN 9.1.0, 2026-09-05）：matmul fp16/bf16 430.4 TFLOP/s、HBM 大缓冲平台期 2.7–3.1 TB/s、conv fp16 353–364、conv fp32 HF32 开 176–183/关 26.9；测量陷阱：小缓冲带宽假象、matmul 不能当 conv 上限、SKU 未定。"
+description: "一台 950DT 主机的实测值（CANN 9.1.0, 2026-09-05）：matmul fp16/bf16 430.4 TFLOP/s、HBM 大缓冲平台期 2.7–3.1 TB/s、conv fp16 353–364、conv fp32 HF32 开 176–183/关 26.9；测量陷阱：小缓冲带宽假象、matmul 不能当 conv 上限；SKU 已由同主机 platform_config 直读判定为 32 子系统档（旧 28-Cube 吞吐反推已失效）。"
 tags: [task.optimization, topic.performance.analysis, topic.architecture]
 status: draft
 sources:
 - resource: https://public-download.obs.cn-east-2.myhuaweicloud.com/ascend/%E6%98%87%E8%85%BE950%20NPU%E6%9E%B6%E6%9E%84%E7%99%BD%E7%9A%AE%E4%B9%A6.pdf
   role: supporting
 created_at: "2026-09-22T04:15:00Z"
-updated_at: "2026-10-16T00:00:00Z"
+updated_at: "2026-12-21T07:21:19Z"
 platforms: ["950"]
 aliases: [hw/ascend950dt-measured]
 ---
@@ -41,7 +41,7 @@ aliases: [hw/ascend950dt-measured]
 
 ## 与规格表的交叉对照
 
-实测 430.4 TFLOP/s fp16 matmul 最接近 [SPEC p13 表3-1] 的 28-Cube DT SKU 行（BF16/FP16=425）——与该主机是 28 核 SKU 一致，但**不是证明**（SKU UNKNOWN 仍然成立，见 [差异卡](ascend950dt_vs_pr_overrides.md)）。
+实测 430.4 TFLOP/s fp16 matmul 的吞吐反推**不能判定 SKU 档位**：同一主机 `Ascend950DT_9582` 的 `platform_config` ini 直读（完整 `SoC_version` 为键，文件 sha256 见[差异卡](ascend950dt_vs_pr_overrides.md)）给出 `ai_core_cnt=32`、`cube_core_cnt=32`、`vector_core_cnt=64`，判定该主机为 **32 子系统档**（配置声明值，不是硬件实测）。原先「最接近 [SPEC p13 表3-1] 的 28-Cube DT SKU 行（BF16/FP16=425）——与该主机是 28 核 SKU 一致」的推测**已失效**，不得再据此推断 SKU 档位。
 
 ## 两个"借来的数字"警告
 

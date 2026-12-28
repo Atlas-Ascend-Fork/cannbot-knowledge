@@ -270,3 +270,5 @@
 - [逐行 TQue 往返 → 整 chunk 连续 DataCopy](per_row_tque_roundtrip_fixed_cost_chunk_datacopy.md)：逐行 DataCopy+EnQue/DeQue 的 MTE2/V/MTE3 事件链在 310B 上每行成本近似恒定；GM 行连续时改为每 chunk 一次连续 DataCopy/写出即可消除该固定成本。
 - [逐行向量 API 开销 → 整 chunk 批量化](per_row_vector_api_fixed_overhead_chunk_batch.md)：310B 上每个逐行 AscendC 向量/转换调用有固定开销与元素数基本无关；把 softcap/exp/Cast 从逐行改为整 chunk 一次，fp16 大 shape 由落后转为领先；bf16 仍受逐行 Cast 拖累，需配合 phase2 Brcb 广播。
 - [两阶段 errata 规避的代价：中间规模输给 ref 链](two_phase_errata_avoidance_midscale_regression.md)：为绕开 3002 的每行 V_S×MTE3 死锁而改用的两阶段行调度会二次读 h/r、串行化行相位并重复搬 weight，导致中间规模多行 shape 的 kernel 时间高于 ref 多 aclnn 链；单行大 H 仍明显获胜。
+
+- [同为 950DT 的两台机器：SKU 存储档差 1/8，排序是否翻转待同口径实测](same_950dt_sku_memory_tier_ranking_triage.md)：两台都自报 Ascend950DT 的主机，按完整 SoC_version 读 platform_config 后发现 9582 与 9584 的 ai_core_cnt/cube_core_cnt/vector_core_cnt/cube_freq 逐位相同，而 memory_size(96/84 GiB)、l2_size(128/112 MiB)、ddr_rate(80/70) 三项同步为 7/8——这部分是 ini 实读。由此推出的「算子相对排序会翻转」目前**没有同口径实测支撑**，只能作为排查假设：带宽降到 7/8 只在两种实现本就相差不到 8/7 时才改变排序。可直接使用的结论是：性能结论、验收分母必须绑完整 SoC_version，不能绑「950DT」这个型号名。
