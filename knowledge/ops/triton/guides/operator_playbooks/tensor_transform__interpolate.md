@@ -7,8 +7,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/docs/zh/triton_api/index.md
   role: supporting
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/language/semantic.py
+  role: implementation
 created_at: '2026-08-12T00:00:00Z'
-updated_at: '2026-09-08T09:05:00Z'
+updated_at: '2026-12-26T09:32:14Z'
 platforms: [a2, a3]
 ---
 # Interpolate 算子（transformation-compute） 实现手册
@@ -41,7 +43,7 @@ Interpolate 是一个**计算特征高度异构**的算子：四种 mode × alig
 
 #### L1.2 行预载必须用 pow2 MAX_IN 作为 constexpr
 - **必须**用 `MAX_IN_W = next_power_of_2(W_in)`（或受 cap 限制）把输入宽度 pad 到 2 的幂，作为 constexpr 传入。
-- **Why:** Ascend 上 fixed-shape vector load 必须是编译期常量长度；若 `tl.arange(0, W_in)` 中 W_in 非 constexpr 会触发 dynamic-shape load，退化为标量循环。
+- **Why:** 前端会拒绝以运行时 `W_in` 为端点的 `tl.arange`。静态块宽决定向量形状，实际行宽用于屏蔽越界读取。
 - **How to apply:** 见 L2.2 `_select_max_in_w` 与 L3 kernel 中的 `tl.arange(0, MAX_IN_W)`。
 
 #### L1.3 2x 上采样必须用 reshape broadcast 复制像素

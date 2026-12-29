@@ -9,8 +9,10 @@ sources:
   role: primary
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/third_party/ascend/tutorials/03-matrix-multiplication.py
   role: example
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/language/semantic.py
+  role: implementation
 created_at: '2026-08-12T00:00:00Z'
-updated_at: '2026-09-08T09:05:00Z'
+updated_at: '2026-12-26T09:32:14Z'
 platforms: [a2, a3]
 ---
 
@@ -91,7 +93,7 @@ self._stream_cache = {}
 
 ### G5 BLOCK 向上取 2 的幂
 
-- `BLOCK_N` 等向量化长度应声明为 `triton.next_power_of_2(N)` 并作为 `tl.constexpr` 传入，避免 dynamic-shape load 退化为标量循环。
+- 通常由 Host 计算 `BLOCK_N = triton.next_power_of_2(N)`，以 `tl.constexpr` 传入。前端要求 `tl.arange(0, BLOCK_N)` 的端点在编译期确定，见[GC-9](global_constraints.md#gc-9-区分静态形状静态展开与普通循环边界12-类)。
 - **例外**：当实际维度本身不是 2 的幂且接近 UB 边界时（如 GroupedMatmulSwigluQuant 的 `HALF_N=1280`），应直接用原值而非 next_pow2，否则触发 UB overflow。
 
 ### G6 int8 矩阵乘必须使用 int32 accumulator

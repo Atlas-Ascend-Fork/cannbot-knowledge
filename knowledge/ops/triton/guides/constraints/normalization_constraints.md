@@ -10,7 +10,7 @@ sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/third_party/ascend/tutorials/05-layer-norm.py
   role: example
 created_at: '2026-08-12T00:00:00Z'
-updated_at: '2026-10-14T00:00:00Z'
+updated_at: '2026-12-26T07:17:51Z'
 platforms: [a2, a3]
 ---
 
@@ -114,11 +114,10 @@ platforms: [a2, a3]
 - **Why:** `tl.atomic_add` 是当前 Triton Ascend 上最可靠的跨 tile 归约原语；spatial 维度被拆为多个 tile 后，tile 间必须合并，atomic_add 无需显式同步即可完成跨核累加。
 - **注意**：atomic_add 在大 batch 大 channel 场景下可能成为性能瓶颈（见 §4 AdaIN 陷阱 5），需在性能优化阶段单独评估。
 
-### N5 关键长度参数必须 `tl.constexpr` 静态化，触发启动级特化
+### N5 区分形状依赖和归一化参数的特化收益
 
-- **必须**将"单次 kernel 启动后不变"的长度参数声明为 `tl.constexpr`，包括 `BLOCK_SIZE`、`channels_per_group`、`elems_per_group`、`BLOCK_S`、`num_cores` 等。
-- **Why:** 这些参数在单次 launch 内是常量，声明为 `tl.constexpr` 可触发 Triton Ascend 编译器的**启动级特化**（launch-level specialization），生成特化代码。实测 GroupNormSwish 从 0.9094x 提升至 1.2549x（+38%）。同时 `tl.arange(0, BLOCK_SIZE)` 要求 BLOCK_SIZE 为编译期常量，否则触发 dynamic-shape load 退化为标量循环。
-- **禁止**：将 `channels_per_group` / `elems_per_group` / `BLOCK_SIZE` 作为普通运行时 int 参数传入 kernel。
+- `tl.arange(0, BLOCK_SIZE)` 需要编译期块宽。仅用于普通遍历的实际长度或网格步长按[全局约束 GC-9](global_constraints.md#gc-9-区分静态形状静态展开与普通循环边界12-类)判断，不能仅因启动内不变就要求静态化。
+- [GroupNormSwish](../operator_playbooks/normalization__groupnormswish.md) 的 L1.6 记录了 `channels_per_group` 与 `elems_per_group` 成组特化的收益。G013 还利用 `elems_per_group <= BLOCK_SIZE` 折叠分支。保留该实现的特化，其他路径按[入参静态化](../../optimizations/operator_optimization/constexpr_parameters.md)单独评估。
 
 ### N6 kernel 内用 `tl.cdiv`，host 侧用 `triton.cdiv`（禁止混用）
 
@@ -208,7 +207,7 @@ out = x_norm * tl.sigmoid(x_norm) if swish else x_norm   # 激活融合（如需
 | weight/bias 走向量 load 路径 | `ch_vec = offsets // D` 后 `tl.load(weight + ch_vec)` 触发向量除法降级 | 统一标量 load (N3/L3.1) |
 | fp16/bf16 直接累加 sum/sq_sum | var 公式 `(sq-sum*sum/N)/N` 对累加精度敏感，低精度累加导致 rstd 误差 | fp32 累加器 `tl.full((), 0.0, tl.float32)` (N1) |
 | 默认开 multibuffer / unit_flag | Norm 类算子有 reduce 和循环，multibuffer 收益不确定，实测下降 | 首次生成不开，作为 Phase 4 独立优化点测试 (L1.5) |
-| channels_per_group / elems_per_group 作为运行时参数 | 错失启动级特化，性能少 38% | 声明为 `tl.constexpr` (L1.6/N5) |
+| 在 GroupNormSwish 中直接去掉两项长度特化 | 可能失去分支折叠和原有收益 | 保留已验证组合，改动后复测（L1.6/N5） |
 
 ### §4.2 AdaptiveInstanceNorm2DBackward 陷阱
 
@@ -238,7 +237,7 @@ out = x_norm * tl.sigmoid(x_norm) if swish else x_norm   # 激活融合（如需
 - [ ] Reduce 累加使用 `tl.float32`
 - [ ] 首次生成不添加 `multibuffer=True, unit_flag=True`
 - [ ] 没有双 kernel split
-- [ ] `channels_per_group` 和 `elems_per_group` 声明为 `tl.constexpr`（入参静态化）
+- [ ] GroupNormSwish 保留 `channels_per_group` 和 `elems_per_group` 的特化（N5）
 
 ### AdaptiveInstanceNorm2DBackward 自检
 - [ ] 拆分为 reduce kernel + apply kernel（双 kernel 两阶段）

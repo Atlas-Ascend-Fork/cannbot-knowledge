@@ -10,8 +10,12 @@ sources:
   role: supporting
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/docs/zh/triton_api/Programming_Model/program_id.md
   role: supporting
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/language/core.py
+  role: implementation
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/runtime/jit.py
+  role: implementation
 created_at: '2026-08-12T00:00:00Z'
-updated_at: '2026-09-08T09:05:00Z'
+updated_at: '2026-12-26T09:32:14Z'
 platforms: [a2, a3]
 ---
 # 调试、稳定性与 API 规范
@@ -42,7 +46,7 @@ max_err = (out - ref).abs().max() / ref.abs().max()
 
 | 错误类型 | 常见原因 | 方案 |
 |----------|---------|------|
-| `tl.constexpr` 错误 | host 侧使用 tl.constexpr | 改普通 Python 变量 |
+| `Callable constexpr` 报错 | 给静态形参传了 `tl.constexpr(64)` 实例 | Host 直接传 Python 整数 `64` |
 | Grid 乘积超限 | x*y*z > 65535 | 减小 grid，用 grid-stride loop |
 | UB 超限 | tile × dtype_size > 192KB | 减小 BLOCK_M/N/K |
 | NaN/Inf 输出 | 数值溢出或 mask 错误 | 见下方数值稳定性 |

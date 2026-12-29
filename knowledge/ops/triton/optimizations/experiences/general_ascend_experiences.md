@@ -11,8 +11,12 @@ sources:
   role: evidence
 - resource: https://gitcode.com/zhou_huaman/cannbot-skills_5171_kkb_pr/tree/e195a77116202190f6b706d8ea802b712e8cc3f4/ops/triton-knowledge-retrieval/knowledge/pages
   role: evidence
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/compiler/code_generator.py
+  role: implementation
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/runtime/jit.py
+  role: implementation
 created_at: '2026-08-12T00:00:00Z'
-updated_at: '2026-11-03T02:20:00Z'
+updated_at: '2026-12-26T10:06:32Z'
 platforms: [a2]
 ---
 # Ascend 平台专项经验聚合
@@ -30,7 +34,7 @@ platforms: [a2]
 | 领域 | 关键约束 | 替代方案 |
 |------|---------|---------|
 | **Grid** | x*y*z ≤ 65535, 最多 3 维，必须 tuple | grid-stride loop 处理大 shape |
-| **constexpr** | 仅 kernel 参数可用 | host 侧用普通 Python 变量 |
+| **`tl.constexpr`** | 可标注 kernel 的编译期形参或由静态表达式推导的局部常量 | Host 启动时直接传 Python 值，如块宽 `64` |
 | **swizzle2d** | Ascend 不支持 | `grouped_launch_diagonal` |
 | **索引/切片** | 无 `tensor[i]`, 无 `[start:end]` | `tl.load(ptr+offset)` |
 | **条件选择** | 无 `if-else` 在 SIMT 路径 | `tl.where(cond, x, y)` |

@@ -8,7 +8,7 @@ sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/docs/zh/triton_api/index.md
   role: supporting
 created_at: '2026-08-12T00:00:00Z'
-updated_at: '2026-10-14T00:00:00Z'
+updated_at: '2026-12-26T06:35:04Z'
 platforms: [a2, a3]
 ---
 
@@ -83,11 +83,10 @@ platforms: [a2, a3]
 - **Why:** `validate_triton_impl.py` Type-3 检查会 flag 任何 forward 中的 torch 计算为退化；同时也是 Triton-Ascend 算子的基本要求。
 - **典型应用**：MoeGatingTopKSoftmax 禁用 `torch.softmax` / `torch.topk`；MoeComputeExpertTokens 禁用 `torch.bincount` / `torch.cumsum`。
 
-### T4 编译期常量化：循环边界、tl.arange 长度、repeat 次数等必须为 tl.constexpr
-- **必须**将 `num_expert`、`k`、`MAX_HALF_D`、`BLOCK_SIZE`、`TILE_S`、`r` 等作为 `tl.constexpr` 传入 kernel。
-- **禁止**在 kernel 内使用 `tl.arange(0, num_experts)` 其中 `num_experts` 为普通入参（非 constexpr）。
-- **Why:** Triton Ascend 要求 `tl.arange` 参数必须是编译时常量，否则报 `ValueError: arange's arguments must be of type tl.constexpr`；同时 constexpr 让编译器展开循环、生成 vector load/store。
-- 与 G2 的差异：G2 强调 BLOCK 长度取 pow2，T4 强调**任何**进入 `tl.arange` / 循环 `range()` 的变量都必须 constexpr，包括非 pow2 的语义维度（如 `num_expert=64`、`k=8`）。
+### T4 按用途判断编译期依赖
+
+- 按[全局约束 GC-9](global_constraints.md#gc-9-区分静态形状静态展开与普通循环边界12-类)检查每个 kernel。若 `num_expert` 决定 `tl.arange(0, num_expert)` 的长度，或 `k` 决定 `tl.static_range(k)` 的展开次数，保留相应编译期值。
+- 改用固定块遍历时，实际长度若仅用于普通 `range` 和尾块掩码，可用普通参数。区分向量块宽和实际长度。
 
 ### T5 编译器融合会消除中间 dtype 舍入，必要时拆分独立 kernel 强制 GM round-trip
 - **必须**当参考实现（PyTorch C++）在每个子算子处物化中间结果为输入 dtype 时，Triton kernel 若被编译器融合为单一 fp32 计算会跳过舍入，导致逐 bit 不匹配。
@@ -117,13 +116,13 @@ kernel[(grid_size,)](..., num_cores=grid_size, ...)   # kernel 内依赖 num_cor
 ### L2.2 kernel 骨架：fp32 提升 + constexpr 常量 + 向量化
 ```python
 @triton.jit
-def kern(x_ptr, out_ptr, N: tl.constexpr, K: tl.constexpr, D: tl.constexpr, BLOCK: tl.constexpr):
+def kern(x_ptr, out_ptr, D: tl.constexpr):
     offs = tl.arange(0, D)                  # D 必须 constexpr（T4）
     x = tl.load(x_ptr + ...).to(tl.float32) # fp16/bf16 升 fp32（T2）
     ...                                     # 数值计算在 fp32
     tl.store(out_ptr + ..., x.to(原 dtype)) # 存回前转回
 ```
-- 所有进 `tl.arange` / 循环 `range()` 的变量 constexpr（含非 pow2 语义维 `num_expert`、`k`）。
+- 自检时追到实际使用处，确认形状和静态展开所需的值可在编译期确定，普通遍历按 T4 判断。
 
 ### L2.3 中间 dtype 舍入控制（T5）
 - 参考实现每子算子物化中间结果为输入 dtype 时，融合成单 fp32 计算会跳舍入 → 逐 bit 不匹配。

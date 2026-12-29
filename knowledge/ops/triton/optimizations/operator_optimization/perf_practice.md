@@ -7,8 +7,14 @@ status: stable
 sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/docs/zh/triton_api/index.md
   role: supporting
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/compiler/code_generator.py
+  role: implementation
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/language/core.py
+  role: implementation
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/runtime/jit.py
+  role: implementation
 created_at: '2026-08-13T00:00:00Z'
-updated_at: '2026-09-08T09:05:00Z'
+updated_at: '2026-12-26T09:32:14Z'
 platforms: [a2, a3]
 ---
 # 性能优化实践
@@ -77,8 +83,8 @@ rstd = 1.0 / tl.sqrt(variance + eps)
 - 禁止 张量直接索引 → 使用tl.load/tl.store
 
 #### tl.constexpr 正确用法
-- **仅在内核参数中使用**: `BLOCK_SIZE: tl.constexpr`
-- **不可在host侧使用**: 启动函数中不可用tl.constexpr
+- **内核中**可标记形参或由静态表达式推导的局部常量，如 `HALF: tl.constexpr = BLOCK_SIZE // 2`。
+- **Host 启动时**给 `BLOCK_SIZE: tl.constexpr` 直接传 Python 整数。传 `tl.constexpr(64)` 实例会触发 JIT 对可调用常量的检查。
 
 | 限制 | 说明 |
 |------|------|
@@ -86,7 +92,7 @@ rstd = 1.0 / tl.sqrt(variance + eps)
 | 无 lambda | 使用普通函数或内联逻辑 |
 | 无 while 循环 | 用 `for` + `if` 替代 |
 | 无 Python 切片 | 用 `tl.get_element` / `tl.extract_slice` / `tl.insert_slice` |
-| constexpr 仅用于 kernel 参数 | 编译时常量通过参数传入 |
+| 局部 `tl.constexpr` | 由编译期值推导，不可重赋值 |
 | 避免 tl.where 做内存偏移 | 易导致低效，改用 boundary_check 或 mask |
 | 标量类型转换 | 用 `.to(tl.float32)` 等，不用 `tl.float16()` |
 

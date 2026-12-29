@@ -1,14 +1,22 @@
 ---
 type: Guide
 title: Triton Ascend 全局设计约束
-description: 跨全部算子类别复用的 16 条设计期硬约束，覆盖并行配置、编译期常量化、精度提升、访存与平台限制；各类别约束卡只写本类别特有条款并链接引用本卡。
+description: 跨算子类别的 16 条设计约束，涵盖并行配置、精度、访存与平台限制。GC-9 区分普通 range 循环边界、tl.static_range 静态展开与 tl.arange 形状的编译期要求。
 tags: [task.design, topic.tiling, topic.compilation, topic.precision, topic.implementation.masking, topic.implementation.memory_management]
 status: stable
 sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/docs/zh/triton_api/index.md
   role: supporting
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/compiler/code_generator.py
+  role: implementation
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/language/core.py
+  role: implementation
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/language/semantic.py
+  role: implementation
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/test/unit/language/test_core.py
+  role: evidence
 created_at: '2026-08-12T00:00:00Z'
-updated_at: '2026-12-09T01:52:49Z'
+updated_at: '2026-12-26T09:32:14Z'
 platforms: [a2, a3]
 ---
 
@@ -62,7 +70,7 @@ aicore_num = properties["num_aicore"]
 - **必须** 将 BLOCK / 向量化长度取 `triton.next_power_of_2(N)`，且以
   `tl.constexpr` 传入 kernel。
 - **Why**：Ascend 上 fixed-shape vector load 要求编译期常量长度；`tl.arange(0, N)`
-  中 N 非 constexpr 会触发 dynamic-shape load，退化为标量循环。
+  的运行时端点会被前端拒绝，见 GC-9。
 
 典型档位：
 
@@ -73,7 +81,7 @@ width <= 64 -> 64      <= 512  -> 512     <= 4096 -> 4096
 ```
 
 - **例外**：Flash Attention 的 `BLOCK_D` 用 `ceil16(head_dim)` 而非
-  `next_pow2`——triton-ascend 支持非 2 的幂 `tl.arange`，`next_pow2` 在
+  `next_pow2`——所列前端在非 SIMT 模式下允许长度为非 2 的幂的 `tl.arange`，`next_pow2` 在
   D=96/160/192 时白白浪费 30~60% tile 面积。见 attention 类别卡。
 
 ---
@@ -193,18 +201,13 @@ offs = (block_start + tl.arange(0, BLOCK)).to(tl.int32)
 
 ---
 
-## GC-9 编译期常量化：`tl.arange` 长度与循环边界必须 constexpr（12 类）
+## GC-9 区分静态形状、静态展开与普通循环边界（12 类）
 
-- **必须** 把 `tl.arange` 参数、`range()` 循环边界、repeat 次数等作为
-  `tl.constexpr` 传入，包括非 2 的幂的语义维度（如 `num_expert=64`、`k=8`）。
-- **禁止** 在 kernel 内用普通入参做 `tl.arange(0, n)`。
-- **Why**：否则报 `ValueError: arange's arguments must be of type tl.constexpr`；
-  constexpr 还让编译器展开循环、生成 vector load/store，触发启动级特化。
-- **局部变量例外**：函数体内**禁止**写 `m: tl.constexpr = 1 << s` 这类局部
-  constexpr 声明（会报 `_builder argument must be provided`）；去掉注解即可，
-  编译器会自动常量传播。
-- 与 GC-2 的分工：GC-2 管 BLOCK 取 pow2，本条管**任何**进入 `tl.arange` /
-  `range()` 的变量都必须 constexpr。
+- `tl.arange` 的起止值、`tl.static_range` 的起止值和步长必须能在编译期求值。可用字面量、`tl.constexpr` 形参或由它们推导的表达式。repeat 次数若决定块形状或静态展开，也须保留该依赖。
+- 普通 `range` 和 `tl.range` 可用运行时整数边界。例如 `for start in range(0, N, BLOCK)` 中，若 `N` 只控制遍历和尾块掩码，`tl.arange(0, BLOCK)` 只要求 `BLOCK` 静态。若 helper 还用 `N` 构造 `tl.arange(0, N)`，则 `N` 也须静态。
+- 普通循环的动态步长须为正，此限制不适用于仅作寻址的 stride。该前端仅对编译期已知的负步长做倒序转换。例如 `range(N - 1, -1, STEP)` 可保留运行时长度，但负的 `STEP` 需静态，或改用正向计数反推索引。
+- 以上区分来自所列 Triton-Ascend 前端版本，具体循环体仍需在目标后端编译验证。为消除分支而特化时，参见[入参静态化](../../optimizations/operator_optimization/constexpr_parameters.md)。
+- 若 `s` 是编译期整数，形状表达式可直接使用 `1 << s`，也可用只赋值一次的局部常量 `m: tl.constexpr = 1 << s`。普通赋值可能转为张量，不能假定常量自动传播。注解也不能把运行时值变成静态形状。
 - **循环索引从循环变量独立计算，禁止可变累加器**：展开循环内禁止
   `off_block = off_block + C`（跨迭代真实数据依赖 → 编译器无法并行化展开体，
   性能大幅劣化）；必须每轮 `off = i * C + base` 从循环变量 `i` 独立派生：

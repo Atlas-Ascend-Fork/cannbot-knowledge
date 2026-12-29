@@ -8,7 +8,7 @@ sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/docs/zh/triton_api/index.md
   role: supporting
 created_at: '2026-08-12T00:00:00Z'
-updated_at: '2026-09-08T09:05:00Z'
+updated_at: '2026-12-26T07:17:51Z'
 platforms: [a2, a3]
 ---
 # HyenaFftSizePaddingRfft 算子（transformation-compute） 实现手册
@@ -251,7 +251,7 @@ imag_vals = tl.where(zero_imag_mask, 0.0, imag_vals)
 | 合并 (k,j) tile 的整数除法分解 | NPU 整数除法昂贵 + 每次重算 twiddle，慢 9x |
 | fp64 cos/sin 路径 | Triton Ascend 不支持 fp64 trig |
 | `N.to(tl.float32)`（N 为 constexpr） | constexpr 无 `.to` 方法，报错 |
-| 函数体内 `m: tl.constexpr = 1 << s` | 局部变量不能用 tl.constexpr 注解，报错 |
+| 普通循环中写 `m: tl.constexpr = 1 << s` | 本例的循环变量 `s` 是运行时值，局部注解不能使其静态化，见[全局约束 GC-9](../constraints/global_constraints.md#gc-9-区分静态形状静态展开与普通循环边界12-类) |
 | Pass-merge normalize 到最后 stage store | Bluestein IFFT `num_stages >= 5` 时引入寄存器压力，实测负收益 |
 
 ### §3.4 HyenaFftSizePaddingRfft 性能基准

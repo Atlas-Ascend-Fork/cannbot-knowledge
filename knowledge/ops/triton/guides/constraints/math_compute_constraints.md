@@ -8,7 +8,7 @@ sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/docs/zh/triton_api/index.md
   role: supporting
 created_at: '2026-08-12T00:00:00Z'
-updated_at: '2026-09-08T09:05:00Z'
+updated_at: '2026-12-26T09:32:14Z'
 platforms: [a2]
 ---
 
@@ -57,7 +57,7 @@ platforms: [a2]
 
 ## §1 通用经验（跨算子，首次生成必须遵守）
 
-以下 6 条约束是三类数学计算算子**共有**且**未在 GC-1）/ G2（pow2 BLOCK）/ G5（int32 索引）/ G7（contiguous）等通用约束此处不再重复；transformer-inference.md T2（fp16/bf16 升 fp32 计算）/ T3（禁止 forward 中 torch 计算）/ T4（constexpr）等也不再重复，各算子章节引用时标注。
+以下六条是三类数学计算算子的共有约束。并行配置、块大小、索引和连续布局遵循全局约束。精度提升、禁止在 forward 中用 PyTorch 计算和静态依赖分别见 Transformer 推理约束 T2、T3 和[T4（按用途判断编译期依赖）](transformer_inference_constraints.md#t4-按用途判断编译期依赖)。
 
 ### M1 归一化语义维度到末维（permute→contiguous→处理→permute 回）
 
@@ -76,13 +76,11 @@ platforms: [a2]
 - **典型应用**：Sort L1.3 pad 到 `L = next_pow2(n)` 上限 32768；HyenaFft zero-pad 到 `fft_size = 2*seqlen`。
 - **上限保护**：pad 长度应有上限（如 Sort cap=32768，FFT 受 UB 约束），避免指数膨胀。
 
-### M3 长度参数必须作为 `tl.constexpr` 传入，禁止运行时变量
+### M3 保留 FFT 和排序中的静态依赖
 
-- **必须**将 `L`（pad 后长度）、`LOG_L`、`fft_size`、`num_stages`、`half_m`、`m`、`K` 等循环边界 / `tl.arange` 长度作为 `tl.constexpr` 传入 kernel。
-- **禁止**在 kernel 内用运行时变量作为 `tl.arange` 参数或循环边界。
-- **Why:** Triton Ascend 上 fixed-shape vector load 必须是编译期常量长度；constexpr 让编译器展开循环、生成 vector load/store。Sort 的 bitonic stage、FFT 的 Cooley-Tukey stage 都强依赖编译期展开。
-- 与 T4 的差异：T4 强调任何进入 `tl.arange` 的变量都要 constexpr；M3 进一步强调**长度类参数**（L/fft_size/num_stages）的特殊性，因为它们同时决定循环边界和 vector load 长度。
-- **局部变量例外**：函数体内**禁止**用 `m: tl.constexpr = 1 << s` 这样的局部 constexpr 声明（会报 `_builder argument must be provided`），局部变量去掉注解即可，编译器会自动常量传播。
+- 按[全局约束 GC-9](global_constraints.md#gc-9-区分静态形状静态展开与普通循环边界12-类)核对实现。若补齐后的 `L` 或 `fft_size` 决定向量形状，或 bitonic 排序、Cooley-Tukey FFT 用 `tl.static_range` 展开各级，保留相应长度、级数和派生表达式的编译期依赖。
+- 仅控制普通 `range` 遍历的长度可用运行时整数。先确认循环变量和边界未参与静态形状构造，再在目标后端验证。
+- 静态展开各级时，避免在同一作用域反复定义同名局部 `tl.constexpr`。形状可直接使用由编译期级号推导的表达式。
 
 ### M4 UB（Unified Buffer）占用决定 BLOCK_ROWS / tile 大小，必须按算子特征分别自适应
 
@@ -137,7 +135,7 @@ platforms: [a2]
 | Twiddle LUT | global memory load 慢于硬件 trig，慢 6x | inline `tl.math.cos/sin`（L3.7 禁止项） |
 | 向量化 in-place bit-reversal | 数据冒险，5/49 case 精度失败 | out-of-place gather 或保持标量循环（L3.3/L3.7 禁止项） |
 | `N.to(tl.float32)`（N 为 constexpr） | constexpr 无 `.to` 方法 | 直接用 N 或创建运行时变量（L3.7 禁止项） |
-| 函数体内 `m: tl.constexpr = 1<<s` | 局部变量不能用 tl.constexpr 注解 | 去掉注解，编译器自动常量传播（L3.7 禁止项/M3） |
+| 用运行时级号 `s` 计算 `tl.arange(0, 1 << s)` | 端点在编译期未知 | 保留级号的静态依赖，见 M3 |
 | 合并 (k,j) tile 的整数除法分解 | NPU 整数除法昂贵 + 每次重算 twiddle，慢 9x | 保持 `for j_start` 外层 + `for k` 内层的双层循环结构（L3.7 禁止项） |
 | Pass-merge normalize 到最后 stage store | Bluestein IFFT `num_stages >= 5`，`apply_norm` 分支引入额外乘法 + 寄存器压力，实测负收益 | 保持独立 normalize pass（L3.7 禁止项） |
 

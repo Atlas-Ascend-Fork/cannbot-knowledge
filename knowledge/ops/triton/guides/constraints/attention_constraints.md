@@ -10,7 +10,7 @@ sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/third_party/ascend/tutorials/06-fused-attention.py
   role: example
 created_at: '2026-08-12T00:00:00Z'
-updated_at: '2026-09-08T09:05:00Z'
+updated_at: '2026-12-26T09:32:14Z'
 platforms: [a2]
 ---
 
@@ -65,7 +65,7 @@ platforms: [a2]
 
 ## §1 通用经验（跨算子，首次生成必须遵守）
 
-以下 2 条约束是本类别算子**共有**且**未在其他 template 文件覆盖**的工程约束。GC-1）/ G2（pow2 BLOCK）/ G4（grid 不超核数）/ G7（contiguous）与 `transformer-inference.md` 的 T2（fp16/bf16 升 fp32）/ T4（编译期常量化）此处不再重复。
+以下两条是本类别的共有约束。并行配置、块大小、网格和连续布局遵循全局约束。精度提升和静态依赖分别见 Transformer 推理约束 T2 和[T4（按用途判断编译期依赖）](transformer_inference_constraints.md#t4-按用途判断编译期依赖)。
 
 ### A1 归约维度的 padding 必须显式排除，`other=0.0` 不是掩码
 

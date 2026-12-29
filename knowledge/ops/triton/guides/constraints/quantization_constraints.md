@@ -7,8 +7,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/docs/zh/triton_api/Creation_Ops/cast.md
   role: primary
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/language/semantic.py
+  role: implementation
 created_at: '2026-08-12T00:00:00Z'
-updated_at: '2026-10-14T00:00:00Z'
+updated_at: '2026-12-26T09:32:14Z'
 platforms: [a2, a3]
 ---
 
@@ -99,7 +101,7 @@ platforms: [a2, a3]
 
 ### Q8 BLOCK 向上取 2 的幂（NPU 向量化友好）
 - **必须**将 BLOCK_SIZE / BLOCK_N 等向量化长度声明为 `triton.next_power_of_2(N)` 或自适应选择 pow2 值，且作为 `tl.constexpr` 传入 kernel。
-- **Why:** Ascend 上 fixed-shape vector load 必须是编译期常量长度；非 constexpr 会触发 dynamic-shape load，退化为标量循环。
+- **Why:** `tl.arange` 要求静态端点。用编译期块长生成偏移，运行时长度用于尾块掩码，见[GC-9](global_constraints.md#gc-9-区分静态形状静态展开与普通循环边界12-类)。
 
 ---
 

@@ -9,8 +9,10 @@ sources:
   role: primary
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/README.md
   role: supporting
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/compiler/code_generator.py
+  role: implementation
 created_at: '2026-08-13T00:00:00Z'
-updated_at: '2026-09-08T09:05:00Z'
+updated_at: '2026-12-26T10:06:32Z'
 platforms: [a2, a3]
 ---
 # Triton Ascend API 参考
@@ -280,15 +282,16 @@ tl.atomic_max(max_ptr, local_max)
 
 | API | 说明 |
 |-----|------|
-| `tl.constexpr` | 标记参数为编译时常量，用于 kernel 参数 |
+| `tl.constexpr` | 可标注 kernel 的编译期形参或由静态表达式推导的局部常量 |
 
 ```python
+@triton.jit
 def kernel(ptr, n_elements, BLOCK_SIZE: tl.constexpr):
+    HALF: tl.constexpr = BLOCK_SIZE // 2
     ...
-BLOCK_SIZE: tl.constexpr = 1024
 ```
-- **用途**: 标记编译时常量参数
-- **约束**: 必须在函数签名中声明
+- **示例**：Host 传入块宽 `BLOCK_SIZE`，kernel 在编译期据此计算局部常量 `HALF`。
+- **约束**: 局部常量不可重赋值。注解不能将运行时值变为静态形状。
 
 ### 2.7 布局与分块
 

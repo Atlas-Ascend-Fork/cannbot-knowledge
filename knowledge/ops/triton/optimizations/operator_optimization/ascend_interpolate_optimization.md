@@ -8,8 +8,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/docs/zh/triton_api/index.md
   role: supporting
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/language/semantic.py
+  role: implementation
 created_at: '2026-08-13T00:00:00Z'
-updated_at: '2026-09-08T09:05:00Z'
+updated_at: '2026-12-26T09:32:14Z'
 platforms: [a2, a3]
 ---
 
@@ -64,7 +66,7 @@ Interpolate 是一个**计算特征高度异构**的算子：`nearest` / `biline
   - 详见 Phase 3.1 / 3.2
 
 - [ ] **C4. 行预载必须用 `MAX_IN_W = triton.next_power_of_2(W_in)` constexpr，禁止裸 `tl.arange(0, W_in)`**
-  - `W_in` 非 constexpr 会触发 dynamic-shape load，退化为标量循环
+  - 前端会拒绝以运行时 `W_in` 为端点的 `tl.arange`
   - 所有需要"整行 load 到 UB"的 kernel（nearest/bilinear/bicubic/ac=True）都必须 pad 到 2 的幂
   - 详见 Phase 2.1
 
@@ -251,7 +253,7 @@ bilinear/bicubic/nearest 通用路径需要按运行时列下标从同一行取�
 
 建议用 `MAX_IN_W = triton.next_power_of_2(W_in)`（受 cap 限制，默认 4096）把输入宽度 pad 到 2 的幂，作为 constexpr 传入。
 
-**Why:** Ascend 上 fixed-shape vector load 需要编译期常量长度；若 W_in 非 constexpr 会触发 dynamic-shape load，退化为标量循环。
+**Why:** `tl.arange` 的端点必须在编译期确定。以静态 `MAX_IN_W` 生成偏移后，实际行宽 `W_in` 可在运行时用于掩码和寻址。
 
 ```python
 MAX_IN_W = triton.next_power_of_2(W_in)  # 受 TRITON_INTERP_MAX_IN_W cap (默认 4096)
@@ -1077,9 +1079,9 @@ def _route(self, x, size, scale_factor, mode, align_corners, ...):
 - **问题**: 所有 mode 走同一套逻辑，丢失特化机会
 - **解决**: 多策略分派（Phase 11），按 (mode, ac, 采样比例) 选择特化 kernel
 
-### 陷阱 2: W_in 非 2 的幂导致 dynamic-shape load
-- **问题**: `tl.arange(0, W_in)` 当 W_in 非 constexpr 退化为标量循环
-- **解决**: `MAX_IN_W = triton.next_power_of_2(W_in)` (Phase 2.1)
+### 陷阱 2: 用运行时行宽生成向量形状
+- **问题**: 即使实际行宽恰好是 2 的幂，运行时 `W_in` 也不能直接作 `tl.arange` 端点。
+- **解决**: 按 Phase 2.1 由 Host 计算静态块宽，kernel 用 `r_offs < W_in` 屏蔽填充位置。
 
 ### 陷阱 3: 整数倍上/下采样用 gather
 - **问题**: 2x 上采样/0.5x 下采样用 gather 实现是随机访问，远慢于 contiguous

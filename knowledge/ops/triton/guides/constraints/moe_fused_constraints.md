@@ -9,8 +9,10 @@ sources:
   role: implementation
 - resource: https://gitcode.com/Ascend/Triton-distributed-ascend/blob/3ce98845752651a1c5c69317c283254aca770de1/python/triton_dist/function/ascend/mega_moe/ops/forward.py
   role: implementation
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/runtime/jit.py
+  role: implementation
 created_at: '2026-12-04T00:00:00Z'
-updated_at: '2026-12-04T00:00:00Z'
+updated_at: '2026-12-26T07:17:51Z'
 platforms: [a2, a3]
 ---
 
@@ -84,8 +86,8 @@ platforms: [a2, a3]
 
 ### L1.8 编译稳定性
 
-- 运行期会变化的量（路由派生整数、实际行数、tile 数、wave 数）一律放入 `do_not_specialize`；只把几何常量（`BM/BN/BK`、专家数上界、topk）作为 `constexpr`。
-- `do_not_specialize` 列表必须覆盖所有随 batch/路由变化的标量参数；漏一个就会在 shape 变化时重编译。
+- 保留 `BM/BN/BK` 等形状依赖和既有路由参数的特化抑制。新增或调整实际行数、tile 数和 wave 数时，逐项追踪 Host 派生关系，避免仅作任务划分的高频变值重新成为 `constexpr`。
+- 按[入参静态化](../../optimizations/operator_optimization/constexpr_parameters.md)对照多组 batch 和路由。普通参数仍触发可避免的默认特化时，再针对该形参评估 `do_not_specialize`。
 - 可选绑定（UDMA 适配器一类）在 JIT 外解析，缺失时传 `None`；不要把可选依赖做成编译期分支。
 - 索引用 `//` 而不是 `%` 求商；避免在 device 侧做字符串/动态结构。
 - 用全新 cache 复现一次编译，确认 phase 裁剪与 constexpr 组合没有产生额外 specialization。
@@ -99,4 +101,4 @@ platforms: [a2, a3]
 - [ ] phase 图存在，slot 生产者/末消费者已标注。
 - [ ] `BM*BN` 在 L0C 预算内，tile 为 2 的幂且 ≥16，FC1 与 combine 的 `BM` 相同。
 - [ ] 大 tile 分支带 `no-l0c`，cube/vector 预算分算。
-- [ ] 所有运行期变化标量在 `do_not_specialize`，全新 cache 复现通过。
+- [ ] 全新缓存下切换 batch 和路由，核对派生参数、JIT 键和实际编译记录，确认既有抑制仍生效。

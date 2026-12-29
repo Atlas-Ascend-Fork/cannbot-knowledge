@@ -7,8 +7,14 @@ status: stable
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/bf861dda4e8c8d82cdd4d2ee9801a463c1f17263/ops/triton-op-coding/references/triton-ascend-fundamentals.md
   role: primary
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/compiler/code_generator.py
+  role: implementation
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/language/core.py
+  role: implementation
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/runtime/jit.py
+  role: implementation
 created_at: '2026-10-13T00:00:00Z'
-updated_at: '2026-10-13T00:00:00Z'
+updated_at: '2026-12-26T10:06:32Z'
 platforms: [a2, a3]
 ---
 
@@ -476,15 +482,16 @@ tl.atomic_max(max_ptr, local_max)
 
 | API | 说明 |
 |-----|------|
-| `tl.constexpr` | 标记参数为编译时常量，用于 kernel 参数 |
+| `tl.constexpr` | 可标注 kernel 的编译期形参或由静态表达式推导的局部常量 |
 
 ```python
+@triton.jit
 def kernel(ptr, n_elements, BLOCK_SIZE: tl.constexpr):
+    HALF: tl.constexpr = BLOCK_SIZE // 2
     ...
-BLOCK_SIZE: tl.constexpr = 1024
 ```
-- **用途**: 标记编译时常量参数
-- **约束**: 必须在函数签名中声明
+- **示例**：Host 传入块宽 `BLOCK_SIZE`，kernel 在编译期据此计算局部常量 `HALF`。
+- **约束**: 局部常量不可重赋值。注解不能将运行时值变为静态形状。
 
 ### 2.7 布局与分块
 
@@ -829,8 +836,8 @@ rstd = 1.0 / tl.sqrt(variance + eps)
 - 禁止 张量直接索引 → 使用tl.load/tl.store
 
 #### tl.constexpr 正确用法
-- **仅在内核参数中使用**: `BLOCK_SIZE: tl.constexpr`
-- **不可在host侧使用**: 启动函数中不可用tl.constexpr
+- **内核中**可标记形参或由静态表达式推导的局部常量，如 `HALF: tl.constexpr = BLOCK_SIZE // 2`。
+- **Host 启动时**给 `BLOCK_SIZE: tl.constexpr` 直接传 Python 整数。传 `tl.constexpr(64)` 实例会触发 JIT 对可调用常量的检查。
 
 | 限制 | 说明 |
 |------|------|
@@ -838,7 +845,7 @@ rstd = 1.0 / tl.sqrt(variance + eps)
 | 无 lambda | 使用普通函数或内联逻辑 |
 | 无 while 循环 | 用 `for` + `if` 替代 |
 | 无 Python 切片 | 用 `tl.get_element` / `tl.extract_slice` / `tl.insert_slice` |
-| constexpr 仅用于 kernel 参数 | 编译时常量通过参数传入 |
+| 局部 `tl.constexpr` | 由编译期值推导，不可重赋值 |
 | 避免 tl.where 做内存偏移 | 易导致低效，改用 boundary_check 或 mask |
 | 标量类型转换 | 用 `.to(tl.float32)` 等，不用 `tl.float16()` |
 
@@ -914,7 +921,7 @@ data = tl.load(ptr + idx, mask=mask, other=0.0)
 | 切片语法错误 | 编译失败 | 使用了`b[0]`或`b[i:j]`直接切片 | 使用`tl.get_element`或`tl.extract_slice` |
 | tl.arange索引错误 | 编译失败 | 对`tl.arange`结果使用`get_element` | 直接计算索引值而非提取 |
 | 类型转换错误 | 编译警告或错误 | 使用`tl.float16(scalar)`转换 | 改用`scalar.to(tl.float16)` |
-| constexpr误用 | 编译失败 | 在host侧使用tl.constexpr | 仅在kernel参数中使用tl.constexpr |
+| Host 启动实参误用 | `Callable constexpr` 报错 | 给静态形参传了 `tl.constexpr(64)` 实例 | 直接传 Python 整数 `64`，在 kernel 形参上声明 `BLOCK: tl.constexpr` |
 | Stride设置错误 | 计算结果错误、数据错位 | stride参数计算或传递错误 | 验证stride设置，检查tensor.stride() |
 | 数值不稳定 | 结果为NaN或Inf | softmax/sqrt等操作溢出 | 减去最大值、检查非负、使用float32 |
 | 数据竞争 | 结果不确定、每次运行不同 | 多program并发写入同一位置 | 使用tl.atomic_add等原子操作 |

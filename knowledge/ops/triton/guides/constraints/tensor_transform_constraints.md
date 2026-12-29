@@ -7,8 +7,10 @@ status: stable
 sources:
 - resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/docs/zh/triton_api/index.md
   role: supporting
+- resource: https://gitcode.com/Ascend/triton-ascend/blob/c22984baa55e1506eadd7c72955d9bf669b1c959/python/triton/language/semantic.py
+  role: implementation
 created_at: '2026-08-12T00:00:00Z'
-updated_at: '2026-10-14T00:00:00Z'
+updated_at: '2026-12-26T09:32:14Z'
 platforms: [a2, a3]
 ---
 
@@ -75,7 +77,7 @@ platforms: [a2, a3]
 
 ### G2 BLOCK 向上取 2 的幂（NPU 向量化友好）
 - **必须**将 BLOCK / MAX_IN_W 等向量化长度声明为 `triton.next_power_of_2(N)`，且作为 `tl.constexpr` 传入 kernel。
-- **Why:** Ascend 上 fixed-shape vector load 必须是编译期常量长度；若 `tl.arange(0, N)` 中 N 非 constexpr 会触发 dynamic-shape load，退化为标量循环。
+- **Why:** `tl.arange(0, N)` 的运行时端点会被前端拒绝。用静态块长生成偏移，实际长度可用于掩码，见[GC-9](global_constraints.md#gc-9-区分静态形状静态展开与普通循环边界12-类)。
 - **典型 BLOCK 选择**：
   ```
   width <= 64    -> 64
@@ -169,13 +171,13 @@ grid = (min(total_blocks, num_cores),)      # total_blocks 够小时可 2D grid
 
 以下片段在张量变换类算子中可复用；实现细节须重新设计，勿直接照搬。
 
-### L3.1 行预载用 pow2 constexpr（禁 dynamic-shape load）
+### L3.1 行预载用静态块宽和实际行宽掩码
 ```python
-MAX_IN_W: tl.constexpr = triton.next_power_of_2(W_in)   # cap 4096
+# Host 为整行预载选择能覆盖 W_in 的块宽，kernel 形参为 MAX_IN_W: tl.constexpr
 r_offs = tl.arange(0, MAX_IN_W); r_mask = r_offs < W_in
 row0 = tl.load(in_ptr + base + y0*W_in + r_offs, mask=r_mask, other=0.0).to(tl.float32)
 ```
-- `tl.arange(0, W_in)` 中 W_in 非 constexpr 会触发 dynamic-shape load，退化为标量循环（G2）。
+- Host 计算 `MAX_IN_W = triton.next_power_of_2(W_in)`。超过预载上限时须换用分块路径，不能截短一行。
 
 ### L3.2 host 预计算坐标表（禁 kernel 内重算）
 ```python
@@ -206,7 +208,7 @@ vals = tl.reshape(vals, [BLOCK_IN, 1]) * tl.full([1, 2], 1.0, tl.float32)   # br
 | 陷阱 | 原因 | 避免方法 |
 |------|------|---------|
 | 用单 kernel 统一处理多 mode | 所有 mode 走同一套逻辑，丢失特化机会 | 多策略分派 (L1.1)，按 (mode, ac, 采样比例) 选择特化 kernel |
-| W_in 非 2 的幂导致 dynamic-shape load | `tl.arange(0, W_in)` 当 W_in 非 constexpr 退化为标量循环 | `MAX_IN_W = next_power_of_2(W_in)` (L1.2) |
+| 用运行时行宽构造 `tl.arange(0, W_in)` | 端点无法在编译期确定 | 按 L3.1 用静态块宽生成偏移，以 `W_in` 掩码 |
 | 整数倍上/下采样用 gather | 2x 上采样/0.5x 下采样用 gather 实现是随机访问，远慢于 contiguous | 2x 用 reshape broadcast (L1.3/L3.1)，0.5x 用 strided load (L1.4/L3.2) |
 | bilinear 0.5x 下采样走通用路径或 strided load | ac=False + 0.5x 下采样时 bilinear 退化为 2x2 avg pool，走通用 gather 路径浪费；kernel 内用 strided load 也无法 coalesce | 特化分派 (L1.5) + 一次 contiguous load `2*BLOCK_W` + reshape + sum (L3.3) |
 | 上采样逐行独立 load 输入 | 上采样时多个输出行共享输入行，逐行 load 重复访存 | 2D 垂直分块 BLOCK_H=2、MAX_KH=3 (L1.6/L3.5) |
