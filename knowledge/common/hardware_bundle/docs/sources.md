@@ -2,7 +2,7 @@
 
 由 `scripts/build_docs.py` 根据数据库里的来源登记生成，不要手工修改。登记在 `data/provenance/source_document.csv`。
 
-共 42 份来源，支撑 2208 条事实（规格、核内指令吞吐、规格分档及其归属、SoC 版本号的编号规则、通路、约束、数据类型支持、队列深度、特性、架构变更和文档分歧）。
+共 44 份来源，支撑 2212 条事实（规格、核内指令吞吐、规格分档及其归属、SoC 版本号的编号规则、通路、约束、数据类型支持、队列深度、特性、架构变更和文档分歧）。
 
 ## 取数时固定的版本
 
@@ -36,7 +36,7 @@
 | `devkit-arch-2002` | NPU架构版本2002 | arch-spec | 2002 | 36 | docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2002.md |
 | `devkit-arch-2201` | NPU架构版本2201 | arch-spec | 2201 | 102 | docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_2201.md |
 | `devkit-arch-3002` | NPU架构版本3002 | arch-spec | 3002 | 61 | docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_3002.md |
-| `devkit-arch-3510` | NPU架构版本3510 | arch-spec | 3510 | 153 | docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_3510.md |
+| `devkit-arch-3510` | NPU架构版本3510 | arch-spec | 3510 | 155 | docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/architecture_spec/npu_arch_3510.md |
 | `devkit-arch-guide` | Ascend NPU 架构指南 | arch-guide | 跨架构 | 18 | .agent/skills/asc-npu-arch/references/npu-arch-guide.md |
 | `devkit-basic-architecture` | 基本架构 | architecture-overview | 跨架构 | 65 | docs/zh/guide/programming_guide/advanced_programming/hardware_implementation/basic_architecture.md |
 | `devkit-capi-set-atomic-add-3510` | asc_set_atomic_add（DMA 原子累加配置） | api-reference | 3510 | 1 | docs/zh/api/SIMD-API/c_api/atomic/datamove_atomic/asc_set_atomic_add.md |
@@ -51,6 +51,8 @@
 | `devkit-migration-2201-3510` | 2201到3510架构变更 | migration-guide | 3510 | 56 | docs/zh/guide/cross_gen_migration_guide/3510_arch_migration/2201_to_3510_arch_changes.md |
 | `devkit-reg-issue-3510` | Reg矢量计算接口指令单双发汇总 | perf-appendix | 3510 | 5 | docs/zh/api/appendix/reg_vector_compute_interface_instruction_single_dual_issue_summary.md |
 | `devkit-reg-vec-perf-3510` | Reg矢量计算接口理论性能汇总 | perf-appendix | 3510 | 369 | docs/zh/api/appendix/reg_vector_compute_interface_theoretical_perf_summary.md |
+| `devkit-reg-vector-3510` | Reg矢量计算编程（语言扩展C API） | api-reference | 3510 | 1 | docs/zh/guide/programming_guide/programming_model/ai_core_simd_programming/c_pointer_programming/reg_vector_computation.md |
+| `devkit-simd-keywords-3510` | SIMD BuiltIn关键字（地址空间限定符） | api-reference | 3510 | 1 | docs/zh/guide/programming_guide/language_extension/simd_builtin_keywords.md |
 | `devkit-simt-keywords-3510` | SIMT内置关键字 | api-reference | 3510 | 1 | docs/zh/guide/programming_guide/language_extension/simt_builtin_keywords.md |
 | `devkit-simt-perf-3510` | SIMT指令理论性能汇总 | perf-appendix | 3510 | 299 | docs/zh/api/appendix/SIMT_instruction_theoretical_perf_summary.md |
 | `devkit-ssbuffer-3510` | 使用SSBuffer实现核间通信 | arch-spec | 3510 | 5 | docs/zh/guide/programming_guide/advanced_programming/inter_core_communication/ssbuffer_inter_core_memory_feature.md |

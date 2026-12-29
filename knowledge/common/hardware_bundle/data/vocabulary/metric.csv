@@ -46,3 +46,4 @@ reg_write_ports_per_cycle,每拍寄存器最大写入数,rate_per_cycle,SIMD 寄
 ub_vl_reads_per_cycle,UB 每拍最大 VL 读次数,rate_per_cycle,UB 端口单个时钟周期最多支持的向量长度（VL=256B）读操作次数。,,numeric
 ub_vl_read_plus_write_per_cycle,UB 每拍最大读写混合 VL 次数,rate_per_cycle,UB 端口单个时钟周期读写混合模式支持的最大 VL 操作总数（1 VL 读 + 1 VL 写）。,,numeric
 regbase_max_issue_slots,RegBase 每拍最大发射指令数,rate_per_cycle,RegBase 矢量计算双发射机制在单个时钟周期最多执行的指令条数。,,numeric
+vector_reg_safe_live_count,单 VF 活跃矢量寄存器安全水位,count,基于 32 个 256 B 物理矢量寄存器与 6 KiB VF 溢出栈推导的单 __simd_vf__ 活跃矢量寄存器建议上限。,,numeric

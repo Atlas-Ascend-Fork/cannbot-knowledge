@@ -714,6 +714,108 @@ class TestWikiBundle(unittest.TestCase):
         self.assertEqual(fb["mode"], "remote")
         self.assertEqual(fb["url"], "https://kb.example.invalid/mcp")
 
+    def test_high_frequency_recipe_cards_recalled_and_within_token_budget(self) -> None:
+        import re
+
+        self._run("build_wiki_index.py", "--format", "json")
+        targets = (
+            ("implementation/compute/regbase-quant-narrow-pack", "asc_float2int32_rn_sat asc_storealign_pack_quarter"),
+            ("implementation/compute/regbase-quant-narrow-pack", "DIST_PACK4_B32"),
+            ("implementation/data-movement/cube-int8-dn2nz-l0b-layout", "asc_copy_gm2l1_dn2nz asc_copy_l12l0b_transpose"),
+            ("implementation/data-movement/cube-int8-dn2nz-l0b-layout", "Cube int8 NZ2ZN"),
+            ("implementation/sync-and-pipeline/capi-mte2-scalar-sync", "asc_sync_notify PIPE_MTE2 PIPE_S"),
+            ("optimization/compute-efficiency/moe-topk-softmax-vector-sort", "MoE gating topk softmax asc_bitsort asc_mrgsort4"),
+            ("debugging/compile-errors/tiling-api-register-link", "libtiling_api TilingDef CheckAlignAndGenPlaceHolder"),
+            ("debugging/compile-errors/tiling-api-register-link", "undefined symbol CheckAlignAndGenPlaceHolder"),
+        )
+        seen_cards = set()
+        for card_id, query in targets:
+            if card_id not in seen_cards:
+                seen_cards.add(card_id)
+                txt = (BUNDLE_DIR / "cards" / f"{card_id}.md").read_text(encoding="utf-8")
+                cjk = len(re.findall(r"[\u4e00-\u9fff]", txt))
+                est_tokens = int(round(cjk * 1.15 + (len(txt) - cjk) / 3.5))
+                self.assertLessEqual(est_tokens, 1200, f"{card_id} estimated {est_tokens} tokens > 1200")
+            with self.subTest(card_id=card_id, query=query):
+                proc = self._run("wiki_query.py", "search", query, "--platform", "950", "--read-only")
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                data = json.loads(proc.stdout)
+                self.assertTrue(data["ok"])
+                self.assertGreater(len(data["results"]), 0, data)
+                self.assertEqual(data["results"][0]["id"], card_id, data["results"][:3])
+
+    def test_simt_and_aic_only_topic_cards_recalled(self) -> None:
+        """Verify the 5 dav-3510 SIMT and AIC_ONLY topic cards are indexed, recalled, and within token budget."""
+        import re
+
+        p_build = self._run("build_wiki_index.py", "--format", "json")
+        self.assertEqual(p_build.returncode, 0, p_build.stdout + p_build.stderr)
+
+        simt_cards = (
+            "design/simt-programming/warp-shuffle-vote-reduce",
+            "implementation/compute/simt-atomic-tiered-reduction",
+            "design/simt-programming/ubuf-shared-budget-pointers",
+            "implementation/sync-and-pipeline/simt-simd-hybrid-sync",
+            "implementation/tiling-and-launch/aic-only-cube-boundaries",
+        )
+        for card_id in simt_cards:
+            txt = (BUNDLE_DIR / "cards" / f"{card_id}.md").read_text(encoding="utf-8")
+            cjk = len(re.findall(r"[\u4e00-\u9fff]", txt))
+            est_tokens = int(round(cjk * 1.15 + (len(txt) - cjk) / 3.5))
+            self.assertLessEqual(est_tokens, 1200, f"{card_id} estimated {est_tokens} tokens > 1200")
+
+        expectations = (
+            ("simt shuffle warp", "design/simt-programming/warp-shuffle-vote-reduce"),
+            ("asc_atomic_add", "implementation/compute/simt-atomic-tiered-reduction"),
+            ("atomicAdd 返回值", "implementation/compute/simt-atomic-tiered-reduction"),
+            ("VF 参数 个数 限制 ubuf 指针", "design/simt-programming/ubuf-shared-budget-pointers"),
+            ("SIMT vector load", "design/simt-programming/ubuf-shared-budget-pointers"),
+            ("SIMT DCache 默认 大小 静态 UB 248", "design/simt-programming/ubuf-shared-budget-pointers"),
+            ("asc_syncthreads sync_workitems SIMT 同步 例子", "implementation/sync-and-pipeline/simt-simd-hybrid-sync"),
+            ("SIMT SIMD 混合 同步", "implementation/sync-and-pipeline/simt-simd-hybrid-sync"),
+            ("AIC_ONLY cube kernel", "implementation/tiling-and-launch/aic-only-cube-boundaries"),
+        )
+        for query, expected_id in expectations:
+            with self.subTest(query=query):
+                p = self._run("wiki_query.py", "search", query, "--platform", "950", "--read-only")
+                self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+                hits = json.loads(p.stdout)["results"]
+                self.assertGreater(len(hits), 0, f"zero hits for {query!r}")
+                top_ids = [h["id"] for h in hits[:3]]
+                self.assertIn(expected_id, top_ids, f"expected {expected_id} in top-3 for {query!r}, got {top_ids}")
+
+        replay_queries = (
+            "SIMT",
+            "simt shuffle warp",
+            "SIMT warp shuffle",
+            "simt atomic",
+            "SIMT atomic",
+            "simt ub atomic",
+            "atomicAdd 返回值",
+            "asc_atomic_add",
+            "simt vf",
+            "SIMT compile __simt_vf__ VF_CALL",
+            "SIMT compile __simt",
+            "SIMT vector load",
+            "ubuf simt",
+            "VF 参数 个数 限制 ubuf 指针",
+            "syncthreads 失效 共享 UB",
+            "asc_syncthreads sync_workitems SIMT 同步 例子",
+            "SIMT DCache 默认 大小 静态 UB 248",
+            "SIMT thread count max block warp",
+            "simt warp",
+            "AIC_ONLY cube kernel",
+            "AIC_ONLY cube",
+            "SIMT SIMD 混合 同步",
+        )
+        hits_count = 0
+        for q in replay_queries:
+            p = self._run("wiki_query.py", "search", q, "--platform", "950", "--read-only")
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            if json.loads(p.stdout)["results"]:
+                hits_count += 1
+        self.assertGreaterEqual(hits_count / len(replay_queries), 0.90)
+
 
 if __name__ == "__main__":
     unittest.main()

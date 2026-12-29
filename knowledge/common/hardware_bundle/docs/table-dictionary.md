@@ -34,7 +34,7 @@
 
 ### `source_document`
 
-共 42 行。
+共 44 行。
 
 来源登记。事实表的 source_id 都指向这里。核对一条事实时，先按 repo + commit_hash +
 path（或 sha256）取到同一版文件，再按 source_line 找到原文。
@@ -449,7 +449,7 @@ unit_dtype_conversion、cube_mmad_spec、dtype_relative_perf 五张窄表中。
 
 ### `metric`
 
-共 47 行。
+共 48 行。
 
 vocabulary 域 · 指标词表。
 四张主体规格表（component_spec / product_spec / binning_spec / sku_spec）共同引用的
@@ -587,7 +587,7 @@ spec 域 · 规格分档规格的生效条件。
 
 ### `component_spec`
 
-共 162 行。
+共 163 行。
 
 spec 域 · 组件规格（架构级）。
 记录某架构下某个硬件组件的属性与核内端口/发射能力，例如 3510 UB 容量、对齐粒度、
@@ -619,7 +619,7 @@ subbank 宽度、每拍寄存器写端口数。约束与文档分歧通过外键
 
 ### `component_spec_condition`
 
-共 126 行。
+共 127 行。
 
 spec 域 · 组件规格的生效条件。
 
@@ -1055,7 +1055,7 @@ constraint 域 · 约束分类。
 
 ### `constraint_component`
 
-共 171 行。
+共 180 行。
 
 constraint 域 · 约束涉及的组件。
 
@@ -1082,7 +1082,7 @@ constraint 域 · 约束的生效条件。
 
 ### `hardware_constraint`
 
-共 120 行。
+共 123 行。
 
 constraint 域 · 硬件约束。
 写算子时必须遵守或应当注意的硬件限制。statement 和 recommendation 尽量保留原文；

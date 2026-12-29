@@ -155,3 +155,26 @@ class DocumentationStyle(Environment):
             self.assertTrue(matches, f"{path.relative_to(MODULE)} missing view count declaration")
             for claimed in matches:
                 self.assertEqual(claimed, actual_views, f"{path.relative_to(MODULE)} declares {claimed} != {actual_views}")
+
+    def test_skill_md_stays_within_compact_token_budget(self):
+        skill_md = MODULE / "skills" / "asc-harness-query-find-hardware-facts" / "SKILL.md"
+        text = skill_md.read_text(encoding="utf-8")
+        cjk = len(re.findall(r"[\u4e00-\u9fff]", text))
+        non_cjk = len(text) - cjk
+        est_tokens = int(cjk * 0.9 + non_cjk / 3.2)
+        self.assertLessEqual(len(text.encode("utf-8")), 2200, f"SKILL.md too large: {len(text.encode('utf-8'))} bytes")
+        self.assertLessEqual(est_tokens, 600, f"SKILL.md exceeds 600-token budget: ~{est_tokens} tok")
+        for required in (
+            "unverified",
+            "removed",
+            "unsupported",
+            "--product",
+            "conflicts",
+            "features",
+            "changes",
+            "dictionary",
+            "--value-kind",
+            "references/model-overview.md",
+            "$ASC_HARNESS_CACHE_DIR",
+        ):
+            self.assertIn(required, text, f"SKILL.md missing required guidance anchor: {required}")

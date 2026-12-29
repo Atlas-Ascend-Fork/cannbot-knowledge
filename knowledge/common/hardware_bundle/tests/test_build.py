@@ -89,7 +89,7 @@ class Build(Environment):
         summary = json.loads(process.stdout)
         self.assertTrue(summary["reused"])
         self.assertEqual(summary["output"], str(self.database))
-        self.assertEqual(summary["row_counts"]["component_spec"], 162)
+        self.assertEqual(summary["row_counts"]["component_spec"], 163)
         self.assertEqual(summary["row_counts"]["product_spec"], 16)
         self.assertEqual(summary["row_counts"]["binning_spec"], 138)
         self.assertEqual(summary["row_counts"]["sku_spec"], 66)

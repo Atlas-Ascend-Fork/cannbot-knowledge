@@ -922,7 +922,7 @@ class Sources(Environment):
         result, code, _ = self.query("sources")
         self.assertEqual(code, 0)
         rows = result["data"]["tables"][0]["rows"]
-        self.assertEqual(len(rows), 42)
+        self.assertEqual(len(rows), 44)
         self.assertTrue(all(row["local_path"] is None and row["status"] == "unchecked" for row in rows))
         self.assertIn("--verify-root", result["data"]["hint"])
 
@@ -959,7 +959,53 @@ class Sources(Environment):
             "3510-ssbuffer-mix-mode-sharing",
             "3510-reg-write-and-ub-vl-port-limit",
             "3510-ub-subbank-gather-scatter",
+            "3510-vf-stack-limit-and-reg-spill",
+            "3510-vf-loop-induction-uint16",
+            "3510-addrspace-pointer-deref",
         }.issubset(codes))
+
+    def test_3510_vf_language_hard_constraints(self):
+        rows = self.rows("constraints", "--arch", "dav-3510", "--category", "language")
+        by_code = {row["code"]: row for row in rows}
+        self.assertEqual(set(by_code), {"3510-vf-loop-induction-uint16", "3510-addrspace-pointer-deref"})
+        self.assertEqual(by_code["3510-vf-loop-induction-uint16"]["severity"], "blocking")
+        self.assertEqual(by_code["3510-vf-loop-induction-uint16"]["evidence"], "verified")
+        self.assertIn("uint16_t", by_code["3510-vf-loop-induction-uint16"]["statement"])
+        self.assertIn("for (uint16_t i = 0; i < repeat_times; ++i)", by_code["3510-vf-loop-induction-uint16"]["recommendation"])
+        self.assertEqual(by_code["3510-addrspace-pointer-deref"]["severity"], "blocking")
+        self.assertEqual(by_code["3510-addrspace-pointer-deref"]["evidence"], "verified")
+        self.assertIn("不具备标量直接访问能力", by_code["3510-addrspace-pointer-deref"]["statement"])
+        self.assertIn("__cbuf__", by_code["3510-addrspace-pointer-deref"]["statement"])
+
+    def test_3510_vf_stack_and_vector_register_budget_facts(self):
+        # 默认 --limit 下 specs --arch dav-3510 优先返回组件规格，确保已有 VF 栈、矢量寄存器与安全水位不被截断
+        result, code, process = self.query("specs", "--arch", "dav-3510")
+        self.assertEqual(code, 0, process.stdout + process.stderr)
+        rows = result["data"]["tables"][0]["rows"]
+        self.assertEqual(rows[0]["subject_kind"], "component")
+        by_key = {row["spec_key"]: row for row in rows if row["subject_kind"] == "component"}
+        self.assertEqual(by_key["3510-ub-reserved-vf-stack"]["value_numeric"], 6144.0)
+        self.assertEqual(by_key["3510-ub-reserved-vf-stack"]["evidence"], "verified")
+        self.assertEqual(by_key["3510-vectorregister-count"]["value_numeric"], 32.0)
+        self.assertEqual(by_key["3510-vectorregister-count"]["evidence"], "verified")
+        self.assertEqual(by_key["3510-vectorregister-safe-live-count"]["value_numeric"], 24.0)
+        self.assertEqual(by_key["3510-vectorregister-safe-live-count"]["bound"], "max")
+        self.assertEqual(by_key["3510-vectorregister-safe-live-count"]["evidence"], "partial")
+
+        cons = self.rows("constraints", "--arch", "dav-3510", "--component", "UB")
+        vf_cons = [row for row in cons if row["code"] == "3510-vf-stack-limit-and-reg-spill"]
+        self.assertEqual(len(vf_cons), 1)
+        self.assertEqual(vf_cons[0]["severity"], "blocking")
+        self.assertEqual(vf_cons[0]["evidence"], "partial")
+        self.assertIn("6144", vf_cons[0]["statement"])
+        self.assertIn("24", vf_cons[0]["recommendation"])
+
+        human, code, process = run_cli("specs", "--arch", "dav-3510", database=self.database, fmt="human")
+        self.assertEqual(code, 0, process.stderr)
+        self.assertIn("reserved_capacity", human)
+        self.assertIn("6 KiB", human)
+        self.assertIn("register_count", human)
+        self.assertIn("vector_reg_safe_live_count", human)
 
     def test_3510_live_9582_and_verified_mx_buffers(self):
         mx_res, code, _ = self.query("specs", "--arch", "3510", "--component", "L0A_MX", "--metric", "capacity")

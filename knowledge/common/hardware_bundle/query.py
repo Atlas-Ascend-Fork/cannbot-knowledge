@@ -3241,7 +3241,11 @@ HANDLERS = {
     "identity": cmd_identity,
     "binning": cmd_binning,
     "specs": list_command(
-        "v_spec", LIST_COLUMNS["specs"], "_v.arch_code, _v.subject, _v.metric_code, _v.conditions", specs_filter
+        "v_spec",
+        LIST_COLUMNS["specs"],
+        "CASE _v.subject_kind WHEN 'component' THEN 0 WHEN 'product' THEN 1 WHEN 'binning' THEN 2 WHEN 'sku' THEN 3 ELSE 4 END, "
+        "_v.arch_code, _v.subject, _v.metric_code, _v.conditions",
+        specs_filter,
     ),
     "compare": cmd_compare,
     "constraints": list_command(
