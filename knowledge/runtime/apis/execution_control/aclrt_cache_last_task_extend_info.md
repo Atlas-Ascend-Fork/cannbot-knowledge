@@ -1,21 +1,27 @@
 ---
 type: API
 title: aclrtCacheLastTaskExtendInfo
-description: 捕获模式下缓存自定义扩展信息到最后下发的任务上。
+description: 在捕获或构建模型运行实例时，将自定义扩展信息缓存到当前线程最后下发的任务上。
 tags:
 - task.lookup
 - topic.graph_execution
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/24_other_APIs.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/24_other_APIs.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/kernel.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_error.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl.cc
+  role: implementation
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-29T08:46:01Z'
+updated_at: "2026-12-25T07:09:16Z"
 platforms:
 - '950'
 - a3
@@ -27,7 +33,7 @@ platforms:
 
 ## 功能说明
 
-将自定义扩展信息（JSON 格式 UTF-8 编码）缓存到最后下发的任务上。可通过 [aclmdlRIDebugJsonPrint](../model_running_instance_management/aclmdl_ri_debug_json_print.md) 导出 JSON，用 tracing 方式查看。
+仅在捕获模型或构建模型运行实例时使用。将自定义扩展信息缓存到当前线程最后下发的任务上。可通过 [aclmdlRIDebugJsonPrint](../model_running_instance_management/aclmdl_ri_debug_json_print.md) 导出 JSON，用 tracing 方式查看。
 
 ## 函数原型
 
@@ -39,8 +45,8 @@ aclError aclrtCacheLastTaskExtendInfo(const char* const extendInfoPtr, const siz
 
 | 参数名 | 输入/输出 | 说明 |
 | --- |:---:| --- |
-| extendInfoPtr | 输入 | JSON 格式自定义信息地址（Host 内存，UTF-8 编码） |
-| infoSize | 输入 | 内存大小，(0, 4K]，超过 4K 仅缓存前 4K |
+| extendInfoPtr | 输入 | Host 内存中 UTF-8 编码的 JSON 字符串地址，不能为空。其他编码可能导致后续调用 `aclmdlRIDebugJsonPrint` 时发生未定义行为。 |
+| infoSize | 输入 | 内存大小（字节），范围为 (0, 4096]。超过 4096 字节时仅缓存前 4096 字节。 |
 
 ## 返回值说明
 

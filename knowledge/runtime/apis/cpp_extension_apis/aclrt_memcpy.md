@@ -1,21 +1,27 @@
 ---
 type: API
 title: aclrtMemcpy
-description: "C++ 类型化指针的同步复制封装，转调同名 C 接口；复制方向由源、目的地址判断，kind 为预留参数。"
+description: "C++ 模板通过同名 C 接口同步复制内存。kind 须传入与复制场景匹配的有效枚举值。"
 tags:
 - task.lookup
 - topic.data_movement.data_copy
 - topic.implementation.api_layer.cpp_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/26_cpp_extension_APIs.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/26_cpp_extension_APIs.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt_api.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt_api.h
   role: header
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/memory.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_error.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/driver/npu_driver_mem.cc
+  role: implementation
 source_headers:
 - include/external/acl/acl_rt_api.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: '2026-12-25T10:29:11Z'
 platforms:
 - '950'
 - 'a3'
@@ -29,8 +35,7 @@ platforms:
 
 ## 功能说明
 
-实现内存复制。
-本接口为封装接口，仅适用于C++程序，接口内部调用C接口aclrtMemcpy。
+同步复制内存。本接口仅适用于 C++ 程序，内部调用 C 接口 [aclrtMemcpy](../memory_management/aclrt_memcpy.md)。
 
 ## 函数原型
 
@@ -47,13 +52,12 @@ aclError aclrtMemcpy(T *dst, size_t destMax, const U *src, size_t count, aclrtMe
 | destMax | 输入 | 目的内存地址的最大内存长度，单位Byte。 |
 | src | 输入 | 源内存地址指针。 |
 | count | 输入 | 内存复制的长度，单位Byte。 |
-| kind | 输入 | 内存复制的类型，预留参数，配置枚举值中的值无效，系统内部会根据源内存地址指针、目的内存地址指针判断是否可以将源地址的数据复制到目的地址，如果不可以，则系统会返回报错。<br>类型定义请参见aclrtMemcpyKind。 |
+| kind | 输入 | 按实际复制场景传入有效的 `aclrtMemcpyKind` 枚举值。 |
 
 ## 返回值说明
 
 返回0表示成功，返回其他值表示失败，请参见aclError。
 
-
 ## 约束说明
 
-约束与C接口aclrtMemcpy保持一致
+`count` 为 0 时直接返回成功。非零时会校验复制类型，使用限制与 C 接口 `aclrtMemcpy` 一致。

@@ -1,24 +1,32 @@
 ---
 type: API
 title: aclrtIpcMemImportPidInterServer
-description: 批量设置 IPC 共享内存的进程白名单（超节点产品）。
+description: 为 Atlas A3 超节点产品批量设置 IPC 共享内存的进程白名单。
 tags:
 - task.lookup
 - topic.implementation.cross_process
 - topic.implementation.memory_management
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/11-07_IPC_memory_sharing.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/11-07_IPC_memory_sharing.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/memory.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/memory.cpp
   role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/api_c_ipc_memory.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl_ipc_memory.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/driver/npu_driver_res.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/25-04_Structs.md
+  role: supporting
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-29T08:46:01Z'
+updated_at: "2026-12-25T07:09:16Z"
 platforms:
 - a3
 ---
@@ -38,9 +46,9 @@ aclError aclrtIpcMemImportPidInterServer(const char *key, aclrtServerPid *server
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| key | 输入 | 共享内存 key |
-| serverPids | 输入 | 白名单信息数组 |
-| num | 输入 | 数组大小 |
+| key | 输入 | 先调用 [aclrtIpcMemGetExportKey](aclrt_ipc_mem_get_export_key.md) 获取的非空共享内存 key。 |
+| serverPids | 输入 | 非空白名单数组。每项用 `sdid` 标识超节点内的 Device，每项的 `pid` 指针不能为空，指向 Host 侧进程 ID 数组，项内的 `num` 表示该数组长度，不能超过 `INT32_MAX`。 |
+| num | 输入 | `serverPids` 数组的元素个数，必须大于 0。 |
 
 ## 返回值说明
 

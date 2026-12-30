@@ -8,16 +8,18 @@ tags:
 - topic.implementation.debugging
 - topic.implementation.resource_lifecycle
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/18_dump_configuration.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/18_dump_configuration.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/toolchain/dump.cpp
+  role: implementation
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-29T08:46:01Z'
+updated_at: "2026-12-25T07:09:16Z"
 platforms:
 - '950'
 - 'a3'
@@ -31,7 +33,7 @@ platforms:
 
 ## 功能说明
 
-Dump 去初始化，与 [aclmdlInitDump](aclmdl_init_dump.md) 配对使用。关闭 Dump 功能后需重新 init 和 set 才能再次启用。
+Dump 去初始化，与 [aclmdlInitDump](aclmdl_init_dump.md) 配对使用。文件落盘场景可在同一进程再次调用 `aclmdlInitDump` 和 `aclmdlSetDump` 启用新配置。回调场景下，结束 Dump 后还需调用 `acldumpUnregCallback` 取消注册。
 
 ## 函数原型
 
@@ -49,10 +51,8 @@ aclError aclmdlFinalizeDump()
 
 ## 约束说明
 
-- 与 [aclmdlInitDump](aclmdl_init_dump.md) 配对使用。
+- 未执行 `aclInit` 时返回 `ACL_ERROR_UNINITIALIZE`。未执行 `aclmdlInitDump` 或已成功结束本轮 Dump 时返回 `ACL_ERROR_DUMP_NOT_RUN`。
 
 ## 最小调用示例
 
-以下示例来自 Runtime 固定 commit `b523035a08ef573b6bc476c8ab2a34733ba069a4` 的 `example/`，可作为最小调用入口：
-
-- [`5_performance/adump/2_model_dump_config/main.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/5_performance/adump/2_model_dump_config/main.cpp#L79)
+- [`5_performance/adump/2_model_dump_config/main.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/5_performance/adump/2_model_dump_config/main.cpp#L90)

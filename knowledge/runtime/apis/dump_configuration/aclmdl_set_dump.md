@@ -7,16 +7,18 @@ tags:
 - task.debugging
 - topic.implementation.debugging
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/18_dump_configuration.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/18_dump_configuration.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/toolchain/dump.cpp
+  role: implementation
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-29T08:46:01Z'
+updated_at: "2026-12-25T07:09:16Z"
 platforms:
 - '950'
 - 'a3'
@@ -32,7 +34,7 @@ platforms:
 
 设置 Dump 参数，通过 dumpCfgPath 指定 JSON 配置文件路径。同一个进程内可多次调用，配置覆盖策略使得后调用生效。
 
-仅在调用后加载的模型受该配置影响。
+先调用 `aclInit`、`aclmdlInitDump`，再设置配置并加载模型。已加载的模型需重新加载，执行结束后调用 `aclmdlFinalizeDump`。
 
 ### 配置类型
 
@@ -53,7 +55,7 @@ aclError aclmdlSetDump(const char *dumpCfgPath)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- |:---:| --- |
-| dumpCfgPath | 输入 | 配置文件路径（JSON 格式），包含文件名。 |
+| dumpCfgPath | 输入 | 非空的 JSON 配置文件路径，包含文件名。若算子输入或输出包含敏感信息，导出数据可能导致信息泄露。 |
 
 ## 返回值说明
 
@@ -61,11 +63,13 @@ aclError aclmdlSetDump(const char *dumpCfgPath)
 
 ## 约束说明
 
-- 仅在调用后加载的模型受 Dump 配置影响。
+- 模型、单算子、溢出、Watch 和 Kernel 调测信息 Dump 需配置 `dump_path`。异常算子 Dump 可省略该项。
+- 异常或溢出 Dump 均不能与模型或单算子 Dump 同时开启。溢出 Dump 仅采集 AI Core 算子。
+- Watch 仅对静态图或静态子图中的算子生效，仅支持输出数据，不能同时开启溢出或单算子 Dump。
+- `aic_err_detail_dump` 仅支持 Atlas A2/A3，要求驱动版本不低于 25.0.RC1。导出时会暂停相关 AI Core，导出完成后会强制退出 Host 侧业务进程。
+- Kernel 调测信息 Dump 仅支持 Ascend 950PR/950DT、Atlas A3、Atlas A2、Atlas 200I/500 A2 推理产品和 Atlas 推理系列产品。
 - 多次调用对同一模型采用覆盖策略。
 
 ## 最小调用示例
 
-以下示例来自 Runtime 固定 commit `b523035a08ef573b6bc476c8ab2a34733ba069a4` 的 `example/`，可作为最小调用入口：
-
-- [`5_performance/adump/2_model_dump_config/main.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/5_performance/adump/2_model_dump_config/main.cpp#L28)
+- [`5_performance/adump/2_model_dump_config/main.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/5_performance/adump/2_model_dump_config/main.cpp#L32)

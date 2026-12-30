@@ -1,22 +1,24 @@
 ---
 type: API
 title: aclrtGetVersion
-description: 查询 ACL 接口版本号（废弃，请使用 aclsysGetVersionNum/Str）。
+description: 查询 ACL 接口版本号。CANN 9.2.0 起已废弃，请使用 aclsysGetVersionNum 或 aclsysGetVersionStr。
 tags:
 - task.lookup
 - topic.implementation.resource_query
 - topic.implementation.api_layer.c_api
 - topic.quality.compatibility.deprecation
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/24_other_APIs.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/24_other_APIs.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/acl_rt_impl_base.cpp
+  role: implementation
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-29T08:46:01Z'
+updated_at: '2026-12-22T08:45:48Z'
 platforms:
 - '950'
 - 'a3'
@@ -30,7 +32,9 @@ platforms:
 
 ## 功能说明
 
-查询 ACL 接口版本号（A.B.C 模式）。此接口后续版本会废弃，请使用 [aclsysGetVersionNum](aclsys_get_version_num.md) 或 [aclsysGetVersionStr](aclsys_get_version_str.md)。
+查询 ACL 接口版本号，格式为 A.B.C，分别表示主版本号、次版本号和补丁版本号。
+
+本接口自 CANN 9.2.0 起已废弃，请使用 [aclsysGetVersionNum](aclsys_get_version_num.md) 或 [aclsysGetVersionStr](aclsys_get_version_str.md)。
 
 ## 函数原型
 

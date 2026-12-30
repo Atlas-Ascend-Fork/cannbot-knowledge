@@ -1,23 +1,27 @@
 ---
 type: API
 title: aclrtMemPoolFreeAsync
-description: "在指定 Stream 上将内存归还池中以供复用，不释放底层物理内存；试验特性。"
+description: "在指定 Stream 上异步归还 aclrtMemPoolMallocAsync 申请的池内内存，供后续复用。试验特性。"
 tags:
 - task.lookup
 - topic.implementation.memory_management
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/11-10_ordered_stream_memory_allocation.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/11-10_ordered_stream_memory_allocation.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt_memory_soma.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt_memory_soma.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/memory.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/memory.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/api_c_soma.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl_soma.cc
   role: implementation
 source_headers:
 - include/external/acl/acl_rt_memory_soma.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-30T10:11:53Z'
+updated_at: "2026-12-25T07:09:16Z"
 platforms:
 - a2
 ---
@@ -25,7 +29,7 @@ platforms:
 
 ## 功能说明
 
-将内存归还给内存池，不实际释放物理内存。试验特性。
+异步归还通过 `aclrtMemPoolMallocAsync` 申请的内存。试验特性。
 
 ## 函数原型
 
@@ -37,8 +41,8 @@ aclError aclrtMemPoolFreeAsync(void *ptr, aclrtStream stream)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| ptr | 输入 | 指向待释放内存地址的指针 |
-| stream | 输入 | 指定执行释放的 Stream |
+| ptr | 输入 | 仍然有效的池内分配块的起始地址 |
+| stream | 输入 | 执行释放任务的非空 Stream，需属于当前 Context |
 
 ## 返回值说明
 

@@ -7,18 +7,22 @@ tags:
 - topic.implementation.callback
 - topic.implementation.resource_lifecycle
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/02_initialization_and_deinitialization.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/02_initialization_and_deinitialization.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/acl.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/callback_api.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/init_callback_manager.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/acl.cpp
   role: implementation
 source_headers:
-- include/external/acl/acl.h
+- include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-29T08:46:01Z'
+updated_at: '2026-12-25T08:39:40Z'
 platforms:
 - '950'
 - 'a3'
@@ -31,12 +35,7 @@ platforms:
 
 ## 功能说明
 
-注册初始化回调函数。注册的回调通过 `InitCallbackManager` 在 [aclInit](acl_init.md) 阶段（或注册时立即）触发。
-
-内部行为（固定 commit `b523035a` 源码结论，不构成跨版本承诺）：
-- `aclInitImpl` 在不同阶段依次调用 `InitCallbackManager::NotifyInitCallback` 触发各注册类型的回调（如 ACL_REG_TYPE_ACL_MODEL、ACL_REG_TYPE_ACL_OP_EXECUTOR 等）。本接口即向该管理器注册回调。
-- 若在 [aclInit](acl_init.md) 前调用，回调被记录，在 `NotifyInitCallback` 时按 type 依序执行。
-- 若在 [aclInit](acl_init.md) 后调用，注册时立即执行；执行失败时返回对应的 aclError。
+注册初始化回调函数。在 [aclInit](acl_init.md) 前注册时，初始化过程中按注册类型触发回调。初始化完成后注册时，立即调用回调，忽略该次回调的返回值。
 
 ## 函数原型
 
@@ -59,9 +58,10 @@ aclError aclInitCallbackRegister(aclRegisterCallbackType type, aclInitCallbackFu
 ## 约束说明
 
 - 回调函数中的 configStr 与 [aclInit](acl_init.md) 的 json 文件内容保持一致。
+- `cbFunc` 不能为空。除 `ACL_REG_TYPE_OTHER` 外，同一类型只能有一个有效的回调注册项。
 
 ## 最小调用示例
 
-以下示例来自 Runtime 固定 commit `b523035a08ef573b6bc476c8ab2a34733ba069a4` 的 `example/`，可作为最小调用入口：
+以下示例来自 Runtime 固定 commit `26da5db6598567508909715ff2d07bfc37c27e94` 的 `example/`，可作为最小调用入口：
 
-- [`0_quickstart/5_runtime_lifecycle_callbacks/0_reference_counted_plugin_lifecycle/plugin_lifecycle.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/0_quickstart/5_runtime_lifecycle_callbacks/0_reference_counted_plugin_lifecycle/plugin_lifecycle.cpp#L82)
+- [`0_quickstart/5_runtime_lifecycle_callbacks/0_reference_counted_plugin_lifecycle/plugin_lifecycle.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/0_quickstart/5_runtime_lifecycle_callbacks/0_reference_counted_plugin_lifecycle/plugin_lifecycle.cpp#L82)

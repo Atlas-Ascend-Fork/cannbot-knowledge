@@ -1,21 +1,29 @@
 ---
 type: API
 title: aclrtSynchronizeDevice
-description: "C++ 带 timeout 的 Device 同步封装，阻塞当前 Host 线程等待当前 Context 对应 Device；-1 永久等待，正值以毫秒计。"
+description: "C++ 带超时的 Device 同步封装，阻塞 Host 当前线程，等待当前 Context 中参与同步的 Stream 完成。"
 tags:
 - task.lookup
 - topic.implementation.synchronization
 - topic.implementation.api_layer.cpp_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/26_cpp_extension_APIs.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/26_cpp_extension_APIs.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt_api.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt_api.h
   role: header
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/device.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_error.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/context/context.cc
+  role: implementation
 source_headers:
 - include/external/acl/acl_rt_api.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: '2026-12-25T08:39:40Z'
 platforms:
 - '950'
 - 'a3'
@@ -29,8 +37,7 @@ platforms:
 
 ## 功能说明
 
-阻塞当前线程，直到与当前线程绑定的Context所对应的Device完成运算。
-本接口为封装接口，仅适用于C++程序，接口内部调用C接口aclrtSynchronizeDeviceWithTimeout。
+阻塞 Host 当前线程，等待当前 Context 中参与同步的 Stream 完成。调用成功并不保证同一 Device 上其他 Context 的任务也已完成。本接口仅适用于 C++ 程序，内部调用 `aclrtSynchronizeDeviceWithTimeout`。
 
 ## 函数原型
 
@@ -42,7 +49,7 @@ aclError aclrtSynchronizeDevice(int32_t timeout)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| timeout | 输入 | 接口的超时时间。<br>取值说明如下：<br>  - -1：表示永久等待；<br>  - >0：配置具体的超时时间，单位是毫秒。 |
+| timeout | 输入 | 超时时间，单位为毫秒。`-1` 表示永久等待，指定时长时须传正整数，不能传 `0`。 |
 
 ## 返回值说明
 

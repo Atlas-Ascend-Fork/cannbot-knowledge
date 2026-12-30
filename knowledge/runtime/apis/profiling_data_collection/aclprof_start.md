@@ -6,20 +6,22 @@ tags:
 - task.lookup
 - topic.performance.analysis
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/19-01_data_profiling_apis.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/19-01_data_profiling_apis.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_prof.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_prof.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/dfx/msprof/collector/dvvp/profimpl/adapter/src/msprofiler_acl_api.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/dfx/msprof/collector/dvvp/profimpl/adapter/src/msprofiler_acl_api.cpp
   role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/dfx/msprof/collector/dvvp/msprof/engine/src/prof_acl_mgr.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/dfx/msprof/collector/dvvp/msprof/engine/src/prof_acl_mgr.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/dfx/msprof/collector/dvvp/msprofiler/prof_acl_api.cpp
   role: implementation
 source_headers:
 - include/external/acl/acl_prof.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-12-10T09:16:22Z'
+updated_at: '2026-12-25T08:39:40Z'
 platforms:
 - '950'
 - 'a3'
@@ -54,12 +56,12 @@ aclError aclprofStart(const aclprofConfig *profilerConfig)
 ## 约束说明
 
 - `aclprofStart` 与 [aclprofStop](aclprof_stop.md) 配对使用。需要变更采集设备或配置时，先调用 `aclprofStop`，再按目标配置调用 `aclprofStart`。
-- 在版本 `b523035a` 中，重复 Start 通过前置检查后，只比较本次指定且有采集记录的 Device 的采集开关（`profSwitch`）。没有记录的 Device 会被跳过。任一开关不一致时返回 `ACL_ERROR_INVALID_PROFILING_CONFIG`。
+- 在版本 `26da5db6` 中，重复 Start 通过前置检查后，只比较本次指定且有采集记录的 Device 的采集开关（`profSwitch`）。没有记录的 Device 会被跳过。任一开关不一致时返回 `ACL_ERROR_INVALID_PROFILING_CONFIG`。
 - 如果没有发现不一致，接口返回 `ACL_SUCCESS`，即使本次指定的 Device 全都被跳过。此时不会启动新的 Device 采集，也不会应用本次配置。
 
 ## 最小调用示例
 
-以下示例来自 Runtime 固定 commit `b523035a08ef573b6bc476c8ab2a34733ba069a4` 的 `example/`，可作为最小调用入口：
+以下示例来自 Runtime 固定 commit `26da5db6598567508909715ff2d07bfc37c27e94` 的 `example/`，可作为最小调用入口：
 
-- [`5_performance/profiling/0_create_config/main.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/5_performance/profiling/0_create_config/main.cpp#L48)
-- [`5_performance/profiling/1_msproftx/main.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/5_performance/profiling/1_msproftx/main.cpp#L153)
+- [`5_performance/profiling/0_create_config/main.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/5_performance/profiling/0_create_config/main.cpp#L48)
+- [`5_performance/profiling/1_msproftx/main.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/5_performance/profiling/1_msproftx/main.cpp#L153)

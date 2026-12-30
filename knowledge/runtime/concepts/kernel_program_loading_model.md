@@ -1,55 +1,67 @@
 ---
 type: Concept
 title: Kernel 二进制加载与执行模型
-description: CANN Runtime 内核二进制经 BinaryLoader→Program（ElfProgram 解析 ELF / PlainProgram 注册 CPU 内核）→Kernel→KernelTable 管理；支持按核函数名称（GetKernelByName）与按标识/tilingKey（AllKernelLookup 二分查找）两种查找；设备加载经 Program::Load2Device（4K 对齐 + H2D）在 GetFunction 时触发；Kernel 由所属 Program 基地址计算设备侧函数地址。
+description: "说明按名称查找 Kernel 及设备加载时机。按标识查找的 aclrtBinaryGetFunctionByEntry 为预留接口，暂不支持。"
 tags:
 - task.design
 - topic.architecture
 - topic.implementation.kernel_launch
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/design/modules/kernel/kernel.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/design/modules/kernel/kernel.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/kernel/program.hpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/inc/kernel/program.hpp
   role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/kernel/kernel.hpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/inc/kernel/kernel.hpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/kernel/binary_loader.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/kernel/kernel.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/runtime.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/kernel/program.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/14_Kernel_loading_and_execution.md
+  role: supporting
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/kernel.cpp
   role: implementation
 created_at: '2026-09-30T00:00:00Z'
-updated_at: '2026-11-02T08:02:29Z'
-platforms: []
+updated_at: '2026-12-26T02:22:34Z'
+platforms: ['950', a3, a2, 310b, 310p, '910']
 ---
 
 # Kernel 二进制加载与执行模型
 
-本卡蒸馏 Runtime 核心层内核二进制的注册、查找、设备加载与执行地址获取流程，供理解 `aclrtBinaryLoad*`/`aclrtBinaryGetFunction*`/`aclrtLaunchKernel` 的内部模型时参考。结论基于固定 commit `b523035a` 的源码核验，不构成跨版本承诺；平台范围保持未知。
+`aclrtBinaryLoadFromFile` 和 `aclrtBinaryLoadFromData` 加载二进制并返回句柄。通过句柄查找核函数时，Runtime 根据加载方式和当前 Device 的状态决定是否需要加载设备侧二进制。
 
-## 对象组成
+## 注册与对象关系
 
-- **BinaryLoader**：注册入口，从文件或内存加载二进制并创建 Program。
-- [`Program`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/kernel/program.hpp#L94)（`NoCopy`）：管理内核二进制与查找，维护**名称映射**与 **tilingKey 有序表**两套查找机制。两个子类：
-  - [`ElfProgram`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/kernel/program.hpp#L341)：解析 ELF 并经 [`UnifiedKernelRegister()`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/kernel/program.hpp#L361) 注册 AI Core/MIX 内核。
-  - [`PlainProgram`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/kernel/program.hpp#L319)：注册 CPU（AICPU）内核的简单二进制。
-- [`Kernel`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/kernel/kernel.hpp#L41)：维护内核元信息（名称、偏移、tilingKey、所属 `program_`）。
-- [`KernelTable`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/kernel/kernel.hpp#L339)：全局 stub→Kernel 有序映射表，二分查找，支持按 Program 批量卸载。
+- [`BinaryLoader::Load`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/kernel/binary_loader.cc#L563) 解析加载选项，区分 CPU 与非 CPU 路径。CPU 路径可使用 `PlainProgram`，非 CPU 路径通过 `ElfProgram` 解析 ELF。
+- [`Program`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/inc/kernel/program.hpp#L96) 管理二进制、核函数名称映射和按 tilingKey 排序的表。[`Kernel`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/inc/kernel/kernel.hpp#L46) 保存所属 Program、核函数名称及偏移等信息。
+- [`KernelTable::Lookup`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/kernel/kernel.cc#L307) 用 stub 二分查找 Kernel。这条路径与下表中基于二进制句柄的查找入口分开。
 
-## 注册 → 查找 → 加载 → 执行
+## 按名称或标识查找核函数
 
-1. **注册**：`aclrtBinaryLoadFromFile`/`FromData` → `BinaryLoader::Load` → [`Program::Register`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/kernel/program.hpp#L203)；ELF 走 `ElfProgram::UnifiedKernelRegister`，CPU 走 PlainProgram 注册。
-2. **查找**（两种方式）：
-   - 按名称：`aclrtBinaryGetFunction` → [`Program::GetKernelByName`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/kernel/program.hpp#L217)。
-   - 按核函数标识/tilingKey：`aclrtBinaryGetFunctionByEntry` → [`Program::AllKernelLookup`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/kernel/program.hpp#L214)（二分查找）。
-3. **设备加载**：[`Program::Load2Device`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/kernel/program.hpp#L247) 分配设备内存（4K 对齐）+ H2D 拷贝，在 `aclrtBinaryGetFunction` 内部触发（设计文档）。
-4. **执行**：`aclrtLaunchKernel` 下发时，[`Kernel::GetFunctionDevAddr`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/kernel/kernel.hpp#L153) 由所属 Program 的设备基地址直接计算设备侧函数地址，配合参数加载组装为计算类 Task 下发（见 [Task 模型](task_management_model.md)）。
+| 接口 | 查找依据 | 实现 |
+| --- | --- | --- |
+| `aclrtBinaryGetFunction` | 核函数名称 `kernelName` | [`BinaryGetFunctionByName`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/runtime.cc#L5412) 调用 [`GetKernelByName`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/kernel/program.cc#L424) 查询 `kernelNameMap_` |
+| `aclrtBinaryGetFunctionByEntry`（预留接口，暂不支持） | 核函数标识 `funcEntry` | [`BinaryGetFunctionByEntry`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl.cc#L943) 先调用 `CopySoAndNameToCurrentDevice`，再调用 [`GetKernelByTillingKey`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/kernel/program.cc#L456)，以 `funcEntry` 作为 tilingKey 二分查找 |
 
-## 两套查找机制的意义
+## 设备加载与执行地址
 
-Program 同时维护名称映射（`kernelNameMap_`）与 tilingKey 有序表（支持 `AllKernelLookup` 二分查找），对应"按名"与"按标识"两种入口；KernelTable 以 stub→Kernel 有序表做全局二分查找并支持按 Program 批量卸载，是内核表快速查找的性能来源。
+按名称查找时，设备不支持 `RT_FEATURE_XPU` 才会在查找前调用 `CopySoAndNameToCurrentDevice`。按标识查找时，入口直接调用该方法。调用该方法不代表一定发生二进制复制。
+
+- [`CopySoAndNameToCurrentDevice`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/kernel/program.cc#L1496) 在未使用新加载流程或当前 Device 已有对应指针时直接返回。进入加载分支后，非 CPU 内核在未启用懒加载时调用 `Load2Device`。
+- 启用懒加载时，[`Kernel::GetFunctionDevAddr`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/kernel/kernel.cc#L103) 经 [`CheckLoaded2Device`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/kernel/program.cc#L699) 按需触发设备加载。[`Load2Device`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/kernel/program.cc#L708) 检查当前 Device 是否已有二进制基地址，已有则直接返回。
+- 获取设备执行地址时，Runtime 将当前 Device 上的二进制对齐基地址与核函数偏移相加。若第二个偏移非零，还会计算第二个地址。
 
 ## 适用条件与失效边界
 
-- 适用：理解二进制注册/查找/设备加载/执行地址获取的对象流转，以及 ELF 与 CPU 内核两条注册路径；适用于固定 commit `b523035a` 核心层实现。
-- 失效边界：ELF 解析、`Load2Device` 的对齐与加载细节随平台/代际不同；AI Core/MIX/AICPU 的支持与注册分支依赖具体芯片；设备加载触发时机以实现为准。
-- 验证方式：以 `kernel/program.hpp`（Program/ElfProgram/PlainProgram）与 `kernel/kernel.hpp`（Kernel/KernelTable）为准；设计文档 `docs/zh/design/modules/kernel/kernel.md` 作导读，冲突时以源码为准。
+- 查找失败时，先确认使用的是核函数名称还是标识，并核对加载句柄与当前 Context 所属的 Device。
+- 分析设备加载时机时，需同时核对 CPU 或非 CPU 路径、懒加载选项及设备端已有的加载状态。
 
 ## 相关知识
 

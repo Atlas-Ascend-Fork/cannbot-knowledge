@@ -1,23 +1,29 @@
 ---
 type: API
 title: aclrtMemFlush
-description: "将指定 DDR 地址范围的 Cache 数据写回 DDR 并置为无效；正文所述版本无需用户处理 CPU/NPU Cache 一致性。"
+description: "用于将指定范围的 Cache 数据刷新到 DDR 并置为无效。当前版本无需调用本接口维护 CPU 与 NPU 的 Cache 一致性。"
 tags:
 - task.lookup
 - topic.data_movement.memory_access
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/11-01_device_memory_malloc_and_free.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/11-01_device_memory_malloc_and_free.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/memory.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/memory.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/api_c_memory.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl_standard_soc.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl_arch5162.cc
   role: implementation
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: '2026-12-25T08:39:40Z'
 platforms:
 - '950'
 - 'a3'
@@ -30,11 +36,7 @@ platforms:
 
 ## 功能说明
 
-将 Cache 中的数据刷新到 DDR 中，并将 Cache 内容设置为无效。
-
-内部行为（固定 commit `b523035a` 源码结论，不构成跨版本承诺）：
-
-- aclrtMemFlushImpl 调用 rtMemFlush 实现。
+用于将指定范围的 Cache 数据刷新到 DDR 并置为无效。当前版本无需调用本接口维护 CPU 与 NPU 的 Cache 一致性。
 
 ## 函数原型
 
@@ -55,4 +57,4 @@ aclError aclrtMemFlush(void *devPtr, size_t size)
 
 ## 约束说明
 
-- 当前版本不需要用户处理 CPU 与 NPU 间的 Cache 一致性，无需调用该接口
+标准 SoC 实现通过检查后直接返回，不能仅凭返回成功判断已执行 Cache 操作。

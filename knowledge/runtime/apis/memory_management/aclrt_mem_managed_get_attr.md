@@ -1,7 +1,7 @@
 ---
 type: API
 title: aclrtMemManagedGetAttr
-description: "查询一段 UVM 内存的单个策略属性；范围内属性值不一致时返回无效值，结果缓冲区由调用方提供。"
+description: "查询指定 UVM 内存范围的单个策略属性值。预留接口，暂不支持。"
 tags:
 - task.lookup
 - topic.implementation.resource_query
@@ -9,23 +9,25 @@ tags:
 - topic.implementation.api_layer.c_api
 status: draft
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/11-05_unified_addressing.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/11-05_unified_addressing.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/memory.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/memory.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/driver/npu_driver_mem.cc
   role: implementation
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
-platforms:
-- a3
-- a2
+updated_at: "2026-12-22T08:46:13Z"
+platforms: []
 ---
 # aclrtMemManagedGetAttr
 
 ## 功能说明
+
+预留接口，暂不支持。
 
 查询指定 UVM 内存范围的单个策略属性值。
 
@@ -41,9 +43,9 @@ aclError aclrtMemManagedGetAttr(aclrtMemManagedRangeAttribute attribute, const v
 | --- | --- | --- |
 | attribute | 输入 | 待查询的属性 |
 | ptr | 输入 | UVM 内存首地址 |
-| size | 输入 | 待查询的内存大小 |
+| size | 输入 | 待查询的内存大小，单位为字节，须大于 0  |
 | data | 输出 | 查询结果 |
-| dataSize | 输入 | 存放结果的内存大小 |
+| dataSize | 输入 | 结果缓冲区大小，单位为字节 |
 
 ## 返回值说明
 
@@ -51,4 +53,4 @@ aclError aclrtMemManagedGetAttr(aclrtMemManagedRangeAttribute attribute, const v
 
 ## 约束说明
 
-- 若范围内属性值不一致，结果为无效值
+- 内存须由 [aclrtMemAllocManaged](aclrt_mem_alloc_managed.md) 分配。

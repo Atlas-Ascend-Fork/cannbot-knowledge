@@ -1,23 +1,25 @@
 ---
 type: API
 title: aclrtGetMemUceInfo
-description: 获取内存UCE（uncorrectable error）的错误虚拟地址。试验特性。
+description: 获取发生内存 UCE（不可纠正错误）的虚拟地址和对应的内存长度。本接口为试验特性。
 tags:
 - task.lookup
 - task.debugging
 - topic.implementation.error_handling
 - topic.memory
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-  - resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/13_exception_handling.md
+  - resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/13_exception_handling.md
     role: primary
-  - resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+  - resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
     role: header
-  - resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/event.cpp
+  - resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/event.cpp
     role: implementation
+  - resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/pkg_inc/runtime/runtime/event.h
+    role: header
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-31T02:15:45Z'
+updated_at: '2026-12-22T08:45:04Z'
 platforms:
 - '950'
 - 'a3'
@@ -30,11 +32,7 @@ source_headers:
 
 ## 功能说明
 
-获取内存UCE（uncorrectable error）的错误虚拟地址。试验特性。
-
-内部行为（固定 commit b523035a08ef573b6bc476c8ab2a34733ba069a4 源码结论，不构成跨版本承诺）：
-
-- 非空校验后委托 `rtGetMemUceInfo(deviceId, &rtUceInfo)` 到 RTS 层；若 arraySize < rtUceInfo.count 返回参数错误；实际填充 min(count, 128) 个条目。
+获取发生内存 UCE（不可纠正错误）的虚拟地址和对应的内存长度。
 
 ## 函数原型
 
@@ -46,14 +44,14 @@ aclError aclrtGetMemUceInfo(int32_t deviceId, aclrtMemUceInfo *memUceInfoArray, 
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| deviceId | 输入 | Device ID。 |
-| memUceInfoArray | 输入&输出 | aclrtMemUceInfo数组的指针。 |
-| arraySize | 输入 | 传入数组的长度。 |
-| retSize | 输出 | 实际返回的数组有效长度。 |
+| deviceId | 输入 | Device ID，与 [aclrtSetDevice](../device_management/aclrt_set_device.md) 使用的 Device ID 一致。 |
+| memUceInfoArray | 输出 | 调用方分配的 `aclrtMemUceInfo` 数组，记录错误虚拟起始地址 `addr` 和内存长度 `len`（Byte）。 |
+| arraySize | 输入 | 数组容量，按元素个数计。若小于底层返回的记录数 `count`，接口返回 `ACL_ERROR_INVALID_PARAM`。 |
+| retSize | 输出 | 容量检查通过后，实际写入的记录数为 `min(count, 20)`。 |
 
 ## 返回值说明
 
-返回0表示成功，其他值表示失败。
+返回 0 表示成功，其他值表示失败。
 
 ## 约束说明
 

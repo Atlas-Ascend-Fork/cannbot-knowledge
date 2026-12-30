@@ -6,16 +6,18 @@ tags:
 - task.lookup
 - topic.data_movement.data_copy
 - topic.implementation.api_layer.cpp_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/26_cpp_extension_APIs.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/26_cpp_extension_APIs.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt_api.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt_api.h
   role: header
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/memory.cpp
+  role: implementation
 source_headers:
 - include/external/acl/acl_rt_api.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: '2026-12-25T08:39:40Z'
 platforms:
 - '950'
 - a3
@@ -28,7 +30,7 @@ platforms:
 ## 功能说明
 
 实现Device变量的数据到Host的同步内存复制。用于读取Device变量的数据。
-本接口为封装接口，仅适用于C++程序，接口内部调用C接口aclrtMemcpyFromSymbol。
+本接口仅适用于 C++ 程序，内部调用 C 接口 [aclrtMemcpyFromSymbol](../memory_management/aclrt_memcpy_from_symbol.md)。
 
 ## 函数原型
 
@@ -52,7 +54,6 @@ aclError aclrtMemcpyFromSymbol(void *dst, size_t dstMax, const T &symbol, size_t
 ## 返回值说明
 
 返回0表示成功，返回其他值表示失败，请参见aclError。
-
 
 ## 约束说明
 

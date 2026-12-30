@@ -28,7 +28,7 @@ cases:
   filters:
     domain: runtime
     type: apis
-    status: draft
+    status: stable
     match: text
     k: 5
     platform: a2
@@ -43,7 +43,7 @@ cases:
   filters:
     domain: runtime
     type: apis
-    status: draft
+    status: stable
     match: text
     k: 5
     platform: a2
@@ -58,7 +58,7 @@ cases:
   filters:
     domain: runtime
     type: apis
-    status: draft
+    status: stable
     match: text
     k: 5
     platform: a2
@@ -73,7 +73,7 @@ cases:
   filters:
     domain: runtime
     type: apis
-    status: draft
+    status: stable
     match: text
     k: 5
     platform: a2
@@ -88,7 +88,7 @@ cases:
   filters:
     domain: runtime
     type: apis
-    status: draft
+    status: stable
     match: text
     k: 5
     platform: a2
@@ -103,7 +103,7 @@ cases:
   filters:
     domain: runtime
     type: apis
-    status: draft
+    status: stable
     match: text
     k: 5
     platform: a2
@@ -118,7 +118,7 @@ cases:
   filters:
     domain: runtime
     type: apis
-    status: draft
+    status: stable
     match: text
     k: 5
     platform: a2
@@ -133,7 +133,7 @@ cases:
   filters:
     domain: runtime
     type: apis
-    status: draft
+    status: stable
     match: literal
     k: 5
     platform: a2
@@ -149,7 +149,7 @@ cases:
   filters:
     domain: runtime
     type: apis
-    status: draft
+    status: stable
     match: literal
     k: 5
     platform: a2
@@ -167,7 +167,7 @@ cases:
   filters:
     domain: runtime
     type: apis
-    status: draft
+    status: stable
     match: text
     k: 5
     platform: a2
@@ -182,7 +182,7 @@ cases:
   filters:
     domain: runtime
     type: apis
-    status: draft
+    status: stable
     match: text
     k: 5
     platform: a2
@@ -197,7 +197,7 @@ cases:
   filters:
     domain: runtime
     type: apis
-    status: draft
+    status: stable
     match: text
     k: 5
     platform: a2

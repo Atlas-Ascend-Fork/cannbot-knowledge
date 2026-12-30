@@ -1,31 +1,37 @@
 ---
 type: API
 title: aclrtDeviceGetLimit
-description: 获取当前进程的 Device 资源限制；ACL 层要求 value 非空且 limit 在 [0,4]，查询的是进程内瞬时配置（不一定等于已生效值），不支持的资源类型返回 ACL_ERROR_RT_FEATURE_NOT_SUPPORT。
+description: 查询 SIMD、SIMT 的进程共享配置，或查询当前 Device 的 L2 Cache 持久化大小。后者仅 Ascend 950 支持。
 tags:
 - task.lookup
 - topic.implementation.resource_query
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/04_device_management.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/04_device_management.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/25-02_Enumerations.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/25-02_Enumerations.md
   role: supporting
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/device.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/device.cpp
   role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/api/api_c_device.cc
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/api_c_device.cc
   role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/api/impl/api_impl.cc
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl.cc
   role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/api/impl/api_impl_david.cc
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl_david.cc
   role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/inc/base_david.hpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/common/errcode_manage.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/25-01_aclError.md
+  role: supporting
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-28T07:09:42Z'
-updated_at: '2026-10-29T08:46:01Z'
+updated_at: '2026-12-22T08:46:04Z'
 platforms:
 - '950'
 - a3
@@ -36,13 +42,7 @@ platforms:
 
 ## 功能说明
 
-获取当前进程的 Device 资源限制。查询的是进程内的**瞬时配置值**，不保证等于已生效值，也不保证多线程并发安全。
-
-内部行为（固定 commit `b523035a` 源码结论，不构成跨版本承诺）：
-
-- ACL 层 `aclrtDeviceGetLimitImpl` 先校验 `value` 非空（否则 `ACL_ERROR_INVALID_PARAM`），再把 `aclrtDeviceLimit` 经 `AclLimitToRtLimit` 映射：`limit` 不在 `[0,4]` 时返回 `ACL_ERROR_INVALID_PARAM`（提示期望 `[0, 4]`）。随后调用 `rtDeviceGetLimit(rtType, &rtValue)` 并写回 `*value`。
-- RTS 包装 `rtDeviceGetLimit` 对 `RT_ERROR_FEATURE_NOT_SUPPORT` 走专用分支，直接返回 `ACL_ERROR_RT_FEATURE_NOT_SUPPORT`（207000）。
-- `ApiImpl::DeviceGetLimit` 在标准 SoC 实现中把 SIMT 相关的 `SIMT_PRINTF_FIFO_SIZE` / `SIMT_STACK_SIZE` / `SIMT_DVG_WARP_STACK_SIZE` 判为不支持并返回 `RT_ERROR_FEATURE_NOT_SUPPORT`；未识别类型记警告并按 0 返回。Ascend 950 走 `ApiImplDavid::DeviceGetLimit`，支持 SIMT 栈/Printf 限制并可返回设置值。
+获取指定类型的资源限制。SIMD 和 SIMT 选项返回当前进程的配置值，L2 Cache 持久化大小从当前 Device 查询。
 
 ## 函数原型
 
@@ -54,26 +54,32 @@ aclError aclrtDeviceGetLimit(aclrtDeviceLimit limit, size_t *value);
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| limit | 输入 | 资源类型，取值见 `aclrtDeviceLimit`，范围 `[0,4]`。 |
-| value | 输出 | 资源限制的大小，单位 Byte，不能为 `nullptr`。 |
+| limit | 输入 | `aclrtDeviceLimit` 枚举，取值 0～5。 |
+| value | 输出 | 成功时写入资源限制大小，单位 Byte，不能为 `nullptr`。 |
 
-`aclrtDeviceLimit` 取值与含义见 [aclrtDeviceSetLimit](aclrt_device_set_limit.md#aclrtdevicelimit-取值)。
+| 值 | `aclrtDeviceLimit` | 查询内容 | 支持的产品 |
+| --- | --- | --- | --- |
+| 0 | `ACL_RT_DEV_LIMIT_SIMT_STACK_SIZE` | SIMT 栈大小 | Ascend 950 |
+| 1 | `ACL_RT_DEV_LIMIT_SIMT_DVG_WARP_STACK_SIZE` | SIMT 分支栈大小 | Ascend 950 |
+| 2 | `ACL_RT_DEV_LIMIT_SIMD_STACK_SIZE` | SIMD 栈大小 | Ascend 950、Atlas A3、Atlas A2 |
+| 3 | `ACL_RT_DEV_LIMIT_SIMD_PRINTF_FIFO_SIZE_PER_CORE` | SIMD 每核 Printf FIFO 大小 | Ascend 950、Atlas A3、Atlas A2 |
+| 4 | `ACL_RT_DEV_LIMIT_SIMT_PRINTF_FIFO_SIZE` | SIMT Printf FIFO 大小 | Ascend 950 |
+| 5 | `ACL_RT_DEV_LIMIT_PERSISTING_L2CACHE_SIZE` | 当前 Device 的 L2 Cache 持久化大小 | Ascend 950 |
 
 ## 返回值说明
 
-返回 0 表示成功，其他值表示失败。固定实现中可区分的失败场景：
+返回 0 表示成功，其他值表示失败。
 
 | 内部错误 / 返回 | 对外 aclError | 触发点 |
 | --- | --- | --- |
-| —（ACL 层直接返回） | `ACL_ERROR_INVALID_PARAM`（100000） | `value` 为空指针，或 `limit` 不在 `[0,4]` |
-| `RT_ERROR_FEATURE_NOT_SUPPORT` | `ACL_ERROR_RT_FEATURE_NOT_SUPPORT`（207000） | 目标产品/实现路径不支持该资源类型 |
+| —（ACL 层直接返回） | `ACL_ERROR_INVALID_PARAM`（100000） | `value` 为空指针，或 `limit` 不在 `[0, 5]` |
+| `RT_ERROR_FEATURE_NOT_SUPPORT` | `ACL_ERROR_RT_FEATURE_NOT_SUPPORT`（207000） | 产品或驱动不支持该资源类型，例如 Atlas A3、Atlas A2 查询 SIMT 或 L2 Cache 持久化大小 |
 | 驱动/内部码 | 经 `ErrorcodeManage::GetRtExtErrCode` 映射 | 内部查询失败 |
 
 未登记的内部码（不小于 `RT_ERRORCODE_BASE`）统一落到 `ACL_ERROR_RT_INTERNAL_ERROR`（507000）。
 
 ## 约束说明
 
-- 通过 [aclrtDeviceSetLimit](aclrt_device_set_limit.md) 配置的限制作用于当前进程、所有 Device 共用，任意 Device 查询返回相同值。
-- 查询值是瞬时配置：先 `SetLimit(A)` 再 `SetDevice` 使其生效，此时查询得到 A；之后 `SetLimit(B)` 但未重新 `SetDevice`，查询得到 B，而实际生效值仍是 A。
-- Ascend 950 上查询 `ACL_RT_DEV_LIMIT_SIMT_STACK_SIZE` 返回对齐后 ×32 的值（如设置 256 返回 8192），`ACL_RT_DEV_LIMIT_SIMT_DVG_WARP_STACK_SIZE` 返回对齐值（不乘线程数）。
-- A3/A2 查询 SIMT 相关资源类型返回 `ACL_ERROR_RT_FEATURE_NOT_SUPPORT`；产品支持为 Ascend 950 / A3 / A2，`310b`/`310p`/早期 `910` 不支持。
+- SIMD 和 SIMT 配置由当前进程的所有 Device 共享。查询返回瞬时配置值，不保证多线程并发安全。例如，当前 Device 已使用栈大小 A，再用 [aclrtDeviceSetLimit](aclrt_device_set_limit.md) 将配置改为 B。在重新设置 Device 前，查询可得到 B，实际使用的仍为 A。
+- Ascend 950 上，`ACL_RT_DEV_LIMIT_SIMT_STACK_SIZE` 返回设置值向上对齐到 128 Byte 后乘以 32 的结果，例如设置 256 返回 8192。`ACL_RT_DEV_LIMIT_SIMT_DVG_WARP_STACK_SIZE` 只做 128 Byte 向上对齐，例如设置 512 返回 512。
+- 查询 L2 Cache 持久化大小前，先用 [aclrtSetDevice](aclrt_set_device.md) 等接口指定 Device。不同 Device 的查询结果可以不同。

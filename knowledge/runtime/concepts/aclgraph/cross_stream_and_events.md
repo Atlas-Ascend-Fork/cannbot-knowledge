@@ -1,62 +1,73 @@
 ---
 type: Concept
-title: ACL Graph 跨流捕获与 Event/Notify 同步
-description: ACL Graph 跨流捕获通过 Event 在 Stream 间建立依赖，把多个 Stream 的任务捕获到同一模型；捕获期 Event 的 Record/Wait 由 event_capture 处理并记入 CaptureModel.captureEvents_；执行时经 Notify 在执行流与 AddStream 间做执行前/后同步。
+title: ACL Graph 跨流捕获与 Event 同步
+description: "ACL Graph 通过 Event 建立跨流捕获依赖。显式添加的流和执行流在图执行前后通过 Event 双向同步，图结束通知另用 Notify。"
 tags:
 - task.design
 - topic.graph_execution
 - topic.implementation.synchronization
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/design/features/aclgraph.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/design/features/aclgraph.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/feature/aclgraph/event_capture.cc
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model.cc
   role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/feature/aclgraph/capture_model.cc
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/inc/model/capture_model.hpp
   role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/model/capture_model.hpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model_utils.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/v100/api_impl_capture_event.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_session.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/event/event_software.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/15_model_running_instance_management.md
+  role: supporting
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/07_event_management.md
+  role: supporting
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/api_c_standard_soc.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/event/event.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/v200/api_impl_david_capture_event.cc
   role: implementation
 created_at: '2026-10-17T03:45:23Z'
-updated_at: '2026-11-02T08:20:00Z'
-platforms: []
+updated_at: '2026-12-25T07:44:03Z'
+platforms: ['950', a3, a2]
 ---
-# ACL Graph 跨流捕获与 Event/Notify 同步
 
-本卡蒸馏 ACL Graph 跨流捕获的依赖建立与两类同步（捕获期 Event、执行期 Notify）。结论基于固定 commit `b523035a` 的源码核验，不构成跨版本承诺；平台范围保持未知。
+# ACL Graph 跨流捕获与 Event 同步
 
-## 跨流捕获：用 Event 建立 Stream 间依赖
+捕获期间，Event 把多条 Stream 的任务关联到同一张图。执行图时，显式添加的 Stream 与执行流之间还需要建立执行前后的依赖。
 
-单流捕获只记录一条流；跨流捕获把多个 Stream 的任务捕获到**同一** CaptureModel。机制是通过 **Event** 建立流间依赖（设计文档）：
+## 通过 Event 建立跨流依赖
 
-1. 主流 `aclmdlRICaptureBegin` 进入捕获；
-2. 其他 Stream 通过 `aclrtRecordEvent`/`aclrtStreamWaitEvent` 直接或间接依赖主流，从而一并进入捕获状态；
-3. 最终需经 Event 返回主流，实现跨 Stream 任务协同；
-4. 另可用 `rtStreamAddToModel` 主动把某 Stream 添加到捕获模型。
+1. 在主流上调用 `aclmdlRICaptureBegin`，然后用 `aclrtRecordEvent` 记录 Event。
+2. 其他 Stream 通过 `aclrtStreamWaitEvent` 等待该 Event，直接或间接加入同一捕获模型。记录和等待不能属于不同的捕获模型。参见[捕获流关联](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model_utils.cc#L249)和[跨模型检查](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/v100/api_impl_capture_event.cc#L88)。
+3. 子流完成待捕获的任务后，再记录 Event，让依赖链回到主流。在主流上调用 `aclmdlRICaptureEnd` 时，若子流没有按要求汇合，捕获会失败。参见[汇合检查](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_session.cc#L818)。
 
-因此 Event 既是运行期跨流同步原语（见 [Event 同步机制](../event_synchronization_model.md)），也是捕获期把多流"织"进同一图的依赖载体。
+## 捕获期的 Event
 
-## 捕获期 Event 处理
+以 v100 路径为例，Runtime 将[捕获事件](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/v100/api_impl_capture_event.cc#L78)登记到 `CaptureModel::captureEvents_`，结束捕获时调用 [`ResetCaptureEvents`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_session.cc#L998) 复位。软件 Event 的记录与等待分别由 [`RecordSoftwareEvent`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/event/event_software.cc#L63) 和 [`CaptureWaitProcess`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/event/event_software.cc#L109) 等方法处理。
 
-捕获激活时，Event 的 Record/Wait 不走普通下发，而由 `feature/aclgraph/event_capture.cc` 的捕获分支处理：
+图与外部 Stream 或其他图同步时，可使用 `aclrtCreateEventExWithFlag` 创建带 `ACL_EVENT_SYNC` 的 Event，再通过 `aclrtRecordEventWithFlag` 或 `aclrtStreamWaitEventWithFlag` 指定外部操作。旧标志 `ACL_EVENT_EXTERNAL` 自 CANN 9.3.0 起废弃，取值组合、子图限制及等待超时要求见 [Event 同步机制](../event_synchronization_model.md)。
 
-- Wait 侧：[`Event::CaptureWaitProcess`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/feature/aclgraph/event_capture.cc#L99)、外部事件 [`ExternalEventWaitProcess`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/feature/aclgraph/event_capture.cc#L109)。
-- Record 侧：软件事件 [`RecordSoftwareEvent`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/feature/aclgraph/event_capture.cc#L60) 等。
-- 被捕获的 Event 记入模型的 `captureEvents_`（`InsertCaptureEvent`/`GetCaptureEvent`）；EndCapture 时 `ResetCaptureEvents` 复位，避免捕获用事件影响后续执行。
+## 执行流与显式添加流的同步
 
-## 执行期 Notify 同步
+通过 `rtStreamAddToModel` [显式添加的流](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model.cc#L1318)记录在 `addStreamMap_` 中。图执行时，Runtime 使用 `streamSyncEvent_` 建立以下依赖。没有显式添加流时跳过这两步。
 
-多流图执行时，执行流与"被添加流"（AddStream）之间用 **Notify** 保证顺序（设计文档 + `capture_model.cc`）：
+| 时机 | 记录 Event 的流 | 等待 Event 的流 | 作用 |
+| --- | --- | --- | --- |
+| [执行前](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model.cc#L381) | 添加流 | 执行流 | 图执行前等待添加流上此前的任务完成 |
+| [执行后](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model.cc#L401) | 执行流 | 添加流 | 添加流的后续任务等待图执行完成 |
 
-- **执行前**：[`CaptureModel::SetNotifyBeforeExecute`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/feature/aclgraph/capture_model.cc#L245)——`NotifyRecord(addStream)` → `NotifyWait(exeStream)`，等 AddStream 完成当前任务后再执行图。
-- **执行后**：`SetNotifyAfterExecute`——`NotifyRecord(exeStream)` → `NotifyWait(addStream)`，图执行完通知 AddStream 继续。
-
-模型维护 `addStreamNotifyList_`/`executeNotifyList_` 两组 Notify 分别对应添加流同步与执行同步。
+[图结束 Notify](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model.cc#L1208)用于图结束通知。排查显式添加流与执行流的先后关系时，应核对 `SetEventBeforeExecute` 和 `SetEventAfterExecute` 两处的记录、等待方向。
 
 ## 适用条件与失效边界
 
-- 适用：理解多流捕获如何经 Event 织入同一图、捕获期 Event 的特殊处理与执行期 Notify 的前后同步；适用于固定 commit `b523035a`。
-- 失效边界：Event/Notify 的下发随平台（Stars/David、v100/v200）不同（`event_capture_arch5162.cc` 等）；外部事件（`ACL_EVENT_EXTERNAL`）走单独路径。
-- 验证方式：以 `feature/aclgraph/event_capture.cc` 与 `feature/aclgraph/capture_model.cc`（SetNotifyBefore/AfterExecute）、`capture_model.hpp`（captureEvents_）为准。
+- 通过 Event 依赖加入捕获的流与显式添加的流，适用的汇合检查不同。`CheckCaptureModelValidity` 在检查末级子流时跳过显式添加的流。
+- 捕获事件的下发路径随设备能力而异。验证时先确认流加入模型的方式，再检查捕获结束时的依赖和执行前后的 Event 操作。
 
 ## 相关知识
 

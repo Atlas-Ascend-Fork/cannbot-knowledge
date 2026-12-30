@@ -1,23 +1,29 @@
 ---
 type: API
 title: aclrtCreateStream
-description: "C 单参数接口显式创建默认优先级的 Stream，作为任务下发队列；调用本接口不能指定 priority 或 flag。"
+description: "C 单参数接口，显式创建最高优先级的 Stream，不能指定优先级或 flag。可创建的数量受已有 Stream 占用情况影响。"
 tags:
 - task.lookup
 - topic.implementation.resource_lifecycle
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/06_stream_management.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/06_stream_management.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/stream.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/stream.cpp
   role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/api/api_c_stream.cc
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/api_c_stream.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/config/arch5162/dev_info_reg.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/driver/npu_driver_res.cc
   role: implementation
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: '2026-12-25T07:44:03Z'
 platforms:
 - '950'
 - 'a3'
@@ -33,11 +39,9 @@ source_headers:
 
 ## 功能说明
 
-创建 Stream。若不显式创建，每个 Context 对应一个默认 Stream（最高优先级）。
+显式创建一个最高优先级的 Stream，用于下发任务。如需指定优先级或 flag，请使用 [aclrtCreateStreamWithConfig](aclrt_create_stream_with_config.md)。
 
-内部行为 （固定 commit `b523035a` 源码结论）：
-
-- 委托 `rtStreamCreate(stream, RT_STREAM_PRIORITY_DEFAULT)` 到 RTS 层分配 Stream 内部资源。
+每个 Context 都有一个隐式创建的默认 Stream，优先级也为最高。
 
 ## 函数原型
 
@@ -49,7 +53,7 @@ aclError aclrtCreateStream(aclrtStream *stream)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| stream | 输出 | Stream 的指针。 |
+| stream | 输出 | 接收 Stream 句柄的指针，不能为空。 |
 
 ## 返回值说明
 
@@ -57,17 +61,16 @@ aclError aclrtCreateStream(aclrtStream *stream)
 
 ## 约束说明
 
-- Stream 最大数：950/A3/A2 为 1984，310p 为 1024，310b 为 512，910 为 2048。
-- 多进程场景下接近上限时可能创建失败，建议分批创建或清理冗余 Stream。
+- 950、A3、A2 的 Stream 总数上限为 1984，310P 为 1024，310B 为 512，910 为 2048。计算还能显式创建的数量时，需扣除已有的 Stream，包括默认 Stream。
+- Hisilicon5162A 支持本接口。可通过 [aclrtGetStreamAvailableNum](aclrt_get_stream_available_num.md) 查询当前 Device 上剩余可用的 Stream 数量。该数量随资源占用情况变化，不能用静态配置值推算。
+- Atlas 训练系列产品（910）在多进程场景下接近上限时可能创建失败，建议分批创建或清理冗余 Stream。
 - IPV350 不支持。
 
 ## 最小调用示例
 
-以下示例来自 Runtime 固定 commit `b523035a08ef573b6bc476c8ab2a34733ba069a4` 的 `example/`，可作为最小调用入口：
-
-- [`0_quickstart/0_hello_cann/main.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/0_quickstart/0_hello_cann/main.cpp#L101)
-- [`0_quickstart/4_custom_kernel_launch/main.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/0_quickstart/4_custom_kernel_launch/main.cpp#L48)
-- [`1_basic_features/device/0_device_normal/main.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/1_basic_features/device/0_device_normal/main.cpp#L22)
+- [`0_quickstart/0_hello_cann/main.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/0_quickstart/0_hello_cann/main.cpp#L101)
+- [`0_quickstart/4_custom_kernel_launch/main.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/0_quickstart/4_custom_kernel_launch/main.cpp#L48)
+- [`1_basic_features/device/0_device_normal/main.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/1_basic_features/device/0_device_normal/main.cpp#L22)
 
 ## 配套 API 与常见组合
 

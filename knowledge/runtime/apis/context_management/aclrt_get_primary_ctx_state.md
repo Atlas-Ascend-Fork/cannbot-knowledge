@@ -6,18 +6,20 @@ tags:
 - task.lookup
 - topic.implementation.resource_query
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/05_context_management.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/05_context_management.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/context.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/context.cpp
   role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/api/api_c_context.cc
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/api_c_context.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/runtime.cc
   role: implementation
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: '2026-12-25T08:39:40Z'
 platforms:
 - '950'
 - 'a3'
@@ -33,12 +35,7 @@ source_headers:
 
 ## 功能说明
 
-获取指定 Device 的默认 Context 状态（激活/未激活）。
-
-内部行为 （固定 commit `b523035a` 源码结论）：
-
-- 委托 `rtsGetPrimaryCtxState(deviceId, &tmp, active)`（即 `Api::Instance()->GetPrimaryCtxState`）到 RTS 层。
-- ACL 层校验 flags 必须为 nullptr，否则返回 ACL_ERROR_INVALID_PARAM。
+获取指定 Device 默认 Context 的激活状态。
 
 ## 函数原型
 
@@ -51,8 +48,8 @@ aclError aclrtGetPrimaryCtxState(int32_t deviceId, uint32_t *flags, int32_t *act
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | deviceId | 输入 | 指定 Device ID。 |
-| flags | 输入 | 预留参数，当前固定传 NULL。 |
-| active | 输出 | 默认 Context 状态：0=未激活，1=激活。 |
+| flags | 输出 | 预留参数，当前必须传 `NULL`。 |
+| active | 输出 | 存放默认 Context 状态的指针，不能为空。`0` 表示未激活，`1` 表示激活。 |
 
 ## 返回值说明
 

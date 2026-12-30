@@ -7,18 +7,18 @@ tags:
 - task.debugging
 - topic.implementation.debugging
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/27_api_hook_interfaces.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/27_api_hook_interfaces.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/dfx.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/dfx.cpp
   role: implementation
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-30T07:10:24Z'
+updated_at: '2026-12-25T08:39:40Z'
 platforms:
 - '950'
 - 'a3'
@@ -45,17 +45,16 @@ aclError aclrtApiInjectionSetFunc(const char* name, aclrtApiFunc func)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| name | 输入 | Runtime接口名称，需与Runtime接口名称完全匹配，例如`"aclrtMemcpy"`。 |
-| func | 输入 | Hook函数指针。类型定义请参见aclrtApiFunc。 |
+| name | 输入 | 可注入的 Runtime 接口全名，如 `"aclrtMemcpy"`。名称不能为空，须与可注入接口表中的名称完全匹配。 |
+| func | 输入 | Hook 函数指针，类型为 `aclrtApiFunc`，不能为空。 |
 
 ## 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见aclError。
-
+返回 0 表示成功。启用 Hook 时，名称未匹配到可注入的接口会返回 `ACL_ERROR_INVALID_PARAM`。其他非 0 值也表示失败。
 
 ## 约束说明
 
 - 本接口建议在调用对应的Runtime接口之前调用，需由用户保证接口调用的时序。
 - 调用aclrtApiInjectionSetFunc接口和[aclrtApiInjectionGetFunc](aclrt_api_injection_get_func.md)接口时，需由用户保证多线程调用时序。
-- 当前支持Hook的接口范围为aclrt接口和aclmdlRI开头的接口，不支持[aclInit](../runtime_configuration/acl_init.md)、[aclFinalize](../runtime_configuration/acl_finalize.md)等接口。
-- 对于不支持Hook功能的产品型号，本接口返回`ACL_ERROR_FEATURE_UNSUPPORTED`。
+- 仅支持可注入接口表中以 `aclrt` 或 `aclmdlRI` 开头的接口，不支持[aclInit](../runtime_configuration/acl_init.md)、[aclFinalize](../runtime_configuration/acl_finalize.md)等接口。
+- 产品不支持 Hook 或构建时未启用 Hook 功能时，返回 `ACL_ERROR_FEATURE_UNSUPPORTED`。

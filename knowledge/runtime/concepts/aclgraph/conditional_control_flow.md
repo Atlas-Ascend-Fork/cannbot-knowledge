@@ -1,79 +1,89 @@
 ---
 type: Concept
 title: ACL Graph 条件控制流（IF/WHILE/SWITCH）与子模型
-description: ACL Graph 经 CondHandle（NoCopy，持 device 条件值内存与子模型列表）实现 IF/WHILE/SWITCH 动态分支；父 CaptureModel 管理若干 CondHandle，每个 CondHandle 的多个子模型共用一个 Notify，资源随父模型申请释放；条件任务用 2 个（IF/SWITCH）或 3 个（WHILE，含 JumpBack）SQE。
+description: ACL Graph 条件控制流通过 CondHandle 选择 IF、WHILE、SWITCH 子图。说明分支数量、Device 条件值的初始化、子模型共用 Notify 的范围及父模型结束捕获的条件。
 tags:
 - task.design
 - topic.graph_execution
 - topic.implementation.resource_lifecycle
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/design/features/aclgraph.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/design/features/aclgraph.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/cond_handle/cond_handle.hpp
-  role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/feature/aclgraph/context_aclgraph.cc
-  role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/15_model_running_instance_management.md
+  role: supporting
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/25-04_Structs.md
+  role: supporting
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/inc/cond_handle/cond_handle.hpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/cond_handle.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_session.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model_utils.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/v100/api_impl_aclgraph.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/api_error_aclgraph.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/task/task_info/cond_op/aclgraph_cond_task.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/task/task_info/cond_op/aclgraph_cond_task_v100.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/task/inc/aclgraph_cond_task.h
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/common/errcode_manage.cc
+  role: implementation
 created_at: '2026-10-17T03:45:23Z'
-updated_at: '2026-11-02T08:20:00Z'
-platforms: []
+updated_at: '2026-12-22T08:47:58Z'
+platforms: ['950', a3, a2]
 ---
 # ACL Graph 条件控制流（IF/WHILE/SWITCH）与子模型
 
-本卡蒸馏 ACL Graph 条件控制流的对象模型与资源管理，供理解在捕获图中实现动态分支/循环时参考。结论基于固定 commit `b523035a` 的源码核验，不构成跨版本承诺；平台范围保持未知。
+在捕获图中，`aclmdlRIAddCondTask` 创建承载分支或循环体的条件子图。执行父图时，条件任务根据 Device 侧的条件值选择并调度子图。[条件子图及使用限制](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/15_model_running_instance_management.md#L2382)
+
+`aclmdlRICondHandleCreate`、`aclmdlRICondHandleGetCondPtr`、`aclmdlRIAddCondTask` 和 `aclmdlRICaptureToModelRIBegin` 均为试验特性，后续版本可能变更，不支持应用于生产环境中。
 
 ## 条件类型与整体流程
 
-条件控制流让捕获图在执行时按**条件值**选择子图分支（[`acl_rt.h`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h#L1075) 定义）：
+`aclmdlRICondTaskParams.size` 指定分支数量。[条件类型](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h#L445)、[分支数说明](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/25-04_Structs.md#L167)、[数量校验](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/task/task_info/cond_op/aclgraph_cond_task.cc#L295)
 
-| 类型                              | 值 | size（分支数） |
-| --------------------------------- | -- | -------------- |
-| `ACL_MODEL_RI_COND_TYPE_IF`     | 0  | 1 或 2         |
-| `ACL_MODEL_RI_COND_TYPE_WHILE`  | 1  | 1              |
-| `ACL_MODEL_RI_COND_TYPE_SWITCH` | 2  | >0             |
+| 类型 | 值 | size（分支数） |
+| --- | --- | --- |
+| `ACL_MODEL_RI_COND_TYPE_IF` | 0 | 1 或 2 |
+| `ACL_MODEL_RI_COND_TYPE_WHILE` | 1 | 1 |
+| `ACL_MODEL_RI_COND_TYPE_SWITCH` | 2 | 大于 0 |
 
-流程：父模型捕获中 → `aclmdlRICondHandleCreate` 创建条件句柄 → `aclmdlRICondHandleGetCondPtr` 拿到条件值 device 指针（用户自定义算子可改写）→ `aclmdlRIAddCondTask` 下发条件任务并创建子模型 → 各子模型经 `aclmdlRICaptureToModelRIBegin`/`aclmdlRICaptureEnd` 分别捕获 → 父模型 EndCapture（要求所有子模型已结束）→ 执行时条件值决定走哪个子模型。
+1. 在父模型捕获期间调用 `aclmdlRICondHandleCreate` 创建条件句柄。`flag` 为 `ACL_MODEL_RI_COND_HANDLE_ASSIGN_DEFAULT` 时，每次模型执行前按 `defaultLaunchValue` 初始化条件值。`flag` 为 0 时，由用户通过 `aclmdlRICondHandleGetCondPtr` 获取 Device 指针并写入条件值。[句柄参数](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/15_model_running_instance_management.md#L2252)、[创建检查](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/v100/api_impl_aclgraph.cc#L387)、[执行前初始化](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/cond_handle.cc#L146)
+2. 在捕获中的 Stream 上调用 `aclmdlRIAddCondTask`，`flags` 传 0。句柄必须属于该 Stream 正在捕获的模型，已用于添加条件任务的句柄不能再次使用。v100 不支持在通过 `AddStreamToCaptureModel` 追加的 Stream 上添加条件任务。[追加流](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model.cc#L1318)、[限制检查](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/v100/api_impl_aclgraph.cc#L460)、[参数检查](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/api_error_aclgraph.cc#L248)、[句柄与捕获流校验](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/v100/api_impl_aclgraph.cc#L426)
+3. 对各条件子图成对调用 `aclmdlRICaptureToModelRIBegin` 和 `aclmdlRICaptureEnd`。结束父图捕获时，`CheckSubModelsIsEndCapture` 要求子模型都处于 `READY`，否则返回 `ACL_ERROR_RT_SUB_ACLGRAPH_IS_CAPTURING`。[子图捕获](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/15_model_running_instance_management.md#L2438)、[状态检查](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model.cc#L2437)、[结束捕获](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_session.cc#L973)、[错误码映射](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/common/errcode_manage.cc#L171)
 
-## CondHandle：条件值与子模型容器
+## CondHandle 与子模型
 
-[`CondHandle`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/cond_handle/cond_handle.hpp#L24)（`: public NoCopy`）归属一个父 CaptureModel，持有条件值 device 内存与子模型列表：
-
-- `devAddr_`：存储条件值的 device 指针（`Setup` 时 `DevMemAlloc` 分配并初始化为 0）。
-- `subCaptureModels_`：该句柄的子模型列表。
-- `subModelNotify_`：**同一 CondHandle 下所有子模型共用一个 Notify**，避免重复申请。
-- `flag_`：`ACL_MODEL_RI_COND_HANDLE_ASSIGN_DEFAULT` 时，模型执行前把条件值初始化为 `defaultValue_`。
-
-父模型侧维护 `condHandles_`（句柄列表）与 `condHandleTaskMap_`（`StoreCondHandleTaskInfo` 记录 streamId+taskId→CondHandle）。子模型由 [`Context::CreateSubCaptureModels`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/feature/aclgraph/context_aclgraph.cc#L251) 按 `params.size` 创建，`SetSubCaptureModel()` 标记、`SetCondHandle` 绑定。
-
-## 关键设计决策
-
-1. **子模型共用 Notify**：同一 CondHandle 下子模型共享一个 Notify，id 在执行时统一申请刷新。
-2. **资源随父模型管理**：子模型的 SQ/CQ、Notify 由父模型 `BuildSqCq` 阶段统一 `AllocAllSqCq`/`ReleaseAllSqCq`，子模型不单独释放。
-3. **EndCapture 同步检查**：`CheckSubModelsIsEndCapture` 确认所有子模型 READY，否则返回 `ACL_ERROR_RT_SUB_ACLGRAPH_IS_CAPTURING`。
-4. **条件值初始化**：执行前 `InitAllSubCaptureModelCondTaskByDefValue`（当 flag 为 ASSIGN_DEFAULT）。
-5. **条件任务 SQE 刷新**：执行时 `UpdateCondTaskFuncCallMemAll` 重构 FunctionCall 内存。
-6. **可嵌套**：子模型内部可再建 CondHandle，支持多级条件嵌套。
+- [CondHandle](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/inc/cond_handle/cond_handle.hpp#L24) 继承 `NoCopy`，保存条件值的 Device 地址和子模型列表。`Setup` 分配 8 字节 Device 内存并清零。这次清零和每次执行前写入默认值是两个步骤。[内存分配](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/cond_handle.cc#L94)、[执行准备](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model.cc#L604)
+- `CaptureSession::CreateSubCaptureModels` 按 `size` 创建子模型，调用 `SetSubCaptureModelEnable` 标记并通过 `SetCondHandle` 关联句柄。父模型以 Stream ID 和任务 ID 记录任务与句柄的对应关系。[创建子模型](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_session.cc#L495)、[记录映射](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model.cc#L2452)
+- 同一条件句柄下的所有子模型共用一个 Notify。父模型遍历嵌套的子模型，在 Software SQ 构建与回收过程中统一处理 SQ/CQ。绑定资源时还会刷新条件任务的 FunctionCall 内存。[共享 Notify](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_session.cc#L579)、[子模型遍历](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model.cc#L492)、[分配](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model.cc#L2610)、[回收](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model.cc#L1811)、[条件任务刷新](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model.cc#L1728)
 
 ## 条件任务 SQE 结构
 
-| SQE    | 名称                               | 适用            |
-| ------ | ---------------------------------- | --------------- |
-| SQE[0] | CondFirst（条件判断 FunctionCall） | IF/WHILE/SWITCH |
-| SQE[1] | NotifyWait（等子模型完成通知）     | IF/WHILE/SWITCH |
-| SQE[2] | JumpBack（跳回循环头）             | 仅 WHILE        |
+v100 的 IF 和 SWITCH 使用 2 个 SQE，WHILE 使用 3 个。[数量定义](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/task/inc/aclgraph_cond_task.h#L25)、[构造实现](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/task/task_info/cond_op/aclgraph_cond_task_v100.cc#L20)
 
-对应常量：`COND_TASK_IF_SWITCH_SQE_NUM = 2`、`COND_TASK_WHILE_SQE_NUM = 3`（`core/src/task/inc/aclgraph_cond_task.h`）。
+| SQE | 作用 | 适用类型 |
+| --- | --- | --- |
+| SQE[0] | CondFirst 判断条件并跳转 | IF、WHILE、SWITCH |
+| SQE[1] | NotifyWait 等待子模型完成 | IF、WHILE、SWITCH |
+| SQE[2] | JumpBack 跳回循环起点 | WHILE |
 
 ## 适用条件与失效边界
 
-- 适用：在捕获图中实现 IF/WHILE/SWITCH 动态控制流、理解子模型资源归属；适用于固定 commit `b523035a`。
-- 失效边界：CondOp 需设备支持；条件类型 size 约束与 SQE 结构随实现/平台不同。条件类型枚举值以 acl 头文件为准。
-- 验证方式：以 `cond_handle/cond_handle.hpp`（CondHandle）、`feature/aclgraph/context_aclgraph.cc`（CreateSubCaptureModels）、`core/src/task/inc/aclgraph_cond_task.h`（SQE 常量）与 `acl_rt.h`（条件类型）为准。
+条件任务依赖 Software SQ 和 `TS_FEATURE_ACLGRAPH_COND_OP`。条件子图随父图执行，不能单独调用 `aclmdlRIExecute`、`aclmdlRIExecuteAsync` 或 `aclmdlRIUpdate`。[能力检查](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model_utils.cc#L363)、[子图操作限制](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/15_model_running_instance_management.md#L2384)、[更新检查](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/api_error_aclgraph.cc#L210)
 
 ## 相关知识
 
 - [ACL Graph 捕获-执行分离模型与整体架构](overview.md)——父子模型与对象总览
 - [捕获模式与状态机](capture_modes_and_status.md)——子模型 READY 检查
-- [跨流捕获与 Event/Notify 同步](cross_stream_and_events.md)——Notify 在子模型中的复用
+- [跨流捕获与 Event 同步](cross_stream_and_events.md)——显式添加流与执行流之间的依赖

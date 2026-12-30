@@ -4,37 +4,37 @@ CANN Runtime C++ 扩展接口（C++ 重载/模板封装）：为 C++ 场景提�
 
 ## 同步与调度简化接口
 
-- [aclrtSynchronizeDevice](aclrt_synchronize_device.md)：C++ 带 timeout 的 Device 同步封装，阻塞当前 Host 线程等待当前 Context 对应 Device；-1 永久等待，正值以毫秒计。
+- [aclrtSynchronizeDevice](aclrt_synchronize_device.md)：C++ 带超时的 Device 同步封装，阻塞 Host 当前线程，等待当前 Context 中参与同步的 Stream 完成。
 - [aclrtSynchronizeStream](aclrt_synchronize_stream.md)：C++ 带 timeout 的 Stream 同步封装，调用 aclrtSynchronizeStreamWithTimeout；-1 永久等待，正值为毫秒超时。
 - [aclrtSynchronizeEvent](aclrt_synchronize_event.md)：C++ 带 timeout 的 Event 同步封装，阻塞当前 Host 线程等待捕获任务完成；-1 永久等待，正值以毫秒计。
-- [aclrtStreamWaitEvent](aclrt_stream_wait_event.md)：C++ 三参数 Event 等待封装，调用 aclrtStreamWaitEventWithTimeout；异步阻塞指定 Stream，timeout 为 0 表示不超时。
-- [aclrtCreateStream](aclrt_create_stream.md)：C++ Stream 创建封装，接收 priority 和 flag，转调 aclrtCreateStreamWithConfig；用于选择优先级和流模式。
-- [aclrtSetOpExecuteTimeOut](aclrt_set_op_execute_time_out.md)：C++ 双参数算子超时封装，调用 aclrtSetOpExecuteTimeOutV2；以微秒设置并返回实际生效值，任务自身超时优先。
-- [aclrtCreateEvent](aclrt_create_event.md)：C++ 双参数 Event 创建封装，调用 aclrtCreateEventExWithFlag；由 flag 选择计时、同步或 IPC，资源不受硬件数量限制。
+- [aclrtStreamWaitEvent](aclrt_stream_wait_event.md)：C++ 三参数封装，在指定 Stream 上异步等待 Event。超时按毫秒设置，310P 和早期 910 不支持指定具体时长。
+- [aclrtCreateStream](aclrt_create_stream.md)：C++ Stream 创建封装，按 priority 和 flag 调用 aclrtCreateStreamWithConfig。优先级取值为 0 至 7，数值越小优先级越高。
+- [aclrtSetOpExecuteTimeOut](aclrt_set_op_execute_time_out.md)：C++ 双参数算子超时封装，以微秒设置并返回实际生效值。任务自身超时优先，传 0 时部分 AI Core 场景永不超时。
+- [aclrtCreateEvent](aclrt_create_event.md)：C++ 双参数重载，调用 aclrtCreateEventExWithFlag。可用于计时、同步、进度跟踪或 IPC，IPC 标志须单独使用。
 
 ## 内存分配与拷贝模板接口
 
-- [aclrtMalloc](aclrt_malloc.md)：C++ 模板申请 Device 内存，返回类型化指针，可指定 policy 和 cfg；内部调用 aclrtMallocWithCfg，首地址 64 字节对齐。
-- [aclrtMallocHost](aclrt_malloc_host.md)：C++ 模板申请 64 字节对齐的 Host 锁页内存，可传 cfg；内部调用 aclrtMallocHostWithCfg，配对 FreeHost 释放。
-- [aclrtMemcpy](aclrt_memcpy.md)：C++ 类型化指针的同步复制封装，转调同名 C 接口；复制方向由源、目的地址判断，kind 为预留参数。
-- [aclrtMemcpyAsync](aclrt_memcpy_async.md)：C++ 类型化指针的 Stream 复制封装；Host 锁页内存下异步、需同步等待，非锁页内存下完成后返回。
-- [aclrtMemcpy2d](aclrt_memcpy2d.md)：C++ 模板同步复制二维矩阵区域，分别指定源、目的 pitch 及 width、height，内部调用同名 C 接口。
-- [aclrtMemcpy2dAsync](aclrt_memcpy2d_async.md)：C++ 模板向 Stream 下发带源、目的 pitch 的二维复制；Host 锁页内存下异步，非锁页内存下完成后返回。
-- [aclrtMemcpyBatch](aclrt_memcpy_batch.md)：C++ 批量同步复制模板，调用 aclrtMemcpyBatchV2；支持统一或分组属性，无失败下标输出参数。
-- [aclrtMemcpyBatchAsync](aclrt_memcpy_batch_async.md)：C++ 批量 Stream 复制模板，调用 aclrtMemcpyBatchAsyncV2；无失败下标输出，Host 非锁页内存下完成后返回。
+- [aclrtMalloc](aclrt_malloc.md)：C++ 模板调用 aclrtMallocWithCfg 申请 Device 内存，省略 policy 时使用 ACL_MEM_MALLOC_HUGE_FIRST。
+- [aclrtMallocHost](aclrt_malloc_host.md)：C++ 模板调用 aclrtMallocHostWithCfg 申请 Host 内存。310B 的 Ascend RC 形态和 310P 的 Control CPU 开放形态需自行保证 64 字节对齐。
+- [aclrtMemcpy](aclrt_memcpy.md)：C++ 模板通过同名 C 接口同步复制内存。kind 须传入与复制场景匹配的有效枚举值。
+- [aclrtMemcpyAsync](aclrt_memcpy_async.md)：C++ 类型化指针的内存复制模板，内部调用同名 C 接口。EP 形态下不支持异步 H2H 复制。
+- [aclrtMemcpy2d](aclrt_memcpy2d.md)：C++ 模板按行同步复制二维矩阵，源、目的行间距 pitch 和每行宽度 width 均以字节为单位。
+- [aclrtMemcpy2dAsync](aclrt_memcpy2d_async.md)：C++ 二维异步复制模板，支持类型化指针，可指定 Stream，内部调用同名 C 接口。
+- [aclrtMemcpyBatch](aclrt_memcpy_batch.md)：C++ 批量同步内存复制，支持统一或分组设置复制属性。两个重载均调用 aclrtMemcpyBatchV2，忽略可选的 failIndex，不回填失败下标。
+- [aclrtMemcpyBatchAsync](aclrt_memcpy_batch_async.md)：C++ 批量内存复制模板，支持统一或分组设置复制属性，可选用带 failIndex 的重载定位出错项。使用锁页 Host 内存或在 Ascend 950 上启用机密计算（CC）时，需同步 Stream 确认整批完成。
 
 ## 指针与 Host 内存管理模板接口
 
 - [aclrtPointerGetAttributes](aclrt_pointer_get_attributes.md)：C++ 模板查询指针的 Host/Device 位置、页表大小等属性；不能传 Host 注册映射得到的 Device 地址。
 - [aclrtHostRegister](aclrt_host_register.md)：C++ Host 内存注册模板：type 重载直接返回 Device 指针，flag 重载支持映射或将非锁页内存注册为锁页内存。
 - [aclrtHostGetDevicePointer](aclrt_host_get_device_pointer.md)：C++ 模板根据已注册的 Host 指针获取同类型的 Device 映射指针；预留 flag 必须为 0。
-- [aclrtHostUnregister](aclrt_host_unregister.md)：C++ 模板以原始 Host 指针取消内存注册，与 aclrtHostRegister 配对，内部调用同名 C 接口。
+- [aclrtHostUnregister](aclrt_host_unregister.md)：C++ 模板使用注册时的 Host 地址取消内存注册，与 aclrtHostRegister 或 aclrtHostRegisterV2 配对。
 
 ## 统一虚拟内存（UVM）模板接口
 
-- [aclrtMemAllocManaged](aclrt_mem_alloc_managed.md)：C++ 模板申请 Host/Device 统一编址的 UVM 内存，大小向上按 2MB 对齐；返回类型化指针，使用 aclrtFree 释放。
-- [aclrtMemManagedPrefetchAsync](aclrt_mem_managed_prefetch_async.md)：C++ 模板向指定 Stream 下发单段 UVM 预取，长度须 2MB 对齐；成功仅表示下发，完成需同步等待。
-- [aclrtMemManagedPrefetchBatchAsync](aclrt_mem_managed_prefetch_batch_async.md)：C++ 模板批量预取 UVM，支持全部内存共用一个位置或按索引分组指定位置；完成需同步 Stream。
+- [aclrtMemAllocManaged](aclrt_mem_alloc_managed.md)：C++ 模板申请统一虚拟内存（UVM），返回类型化指针。预留接口，暂不支持。
+- [aclrtMemManagedPrefetchAsync](aclrt_mem_managed_prefetch_async.md)：C++ 模板在指定 Stream 上异步预取单段 UVM 内存。预留接口，暂不支持。
+- [aclrtMemManagedPrefetchBatchAsync](aclrt_mem_managed_prefetch_batch_async.md)：C++ 模板批量异步预取 UVM 内存，可共用目标位置或按索引分组。预留接口，暂不支持。
 
 ## Device 变量操作模板接口
 

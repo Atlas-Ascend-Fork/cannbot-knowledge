@@ -6,18 +6,18 @@ tags:
 - task.lookup
 - topic.memory
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/25-03_Operation_APIs.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/25-03_Operation_APIs.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_base_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_base_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/data_buffer.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/data_buffer.cpp
   role: implementation
 source_headers:
 - include/external/acl/acl_base_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: '2026-12-25T08:39:40Z'
 platforms:
 - '950'
 - 'a3'
@@ -44,8 +44,8 @@ aclError aclUpdateDataBuffer(aclDataBuffer *dataBuffer, void *data, size_t size)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| dataBuffer | 输入 | aclDataBuffer类型的指针。<br>需提前调用[aclCreateDataBuffer](acl_create_data_buffer.md)接口创建aclDataBuffer类型的数据。<br>该内存需由用户自行管理，调用[aclrtMalloc](../memory_management/aclrt_malloc.md)接口/[aclrtFree](../memory_management/aclrt_free.md)接口申请/释放内存，或调用[aclrtMallocHost](../memory_management/aclrt_malloc_host.md)接口/[aclrtFreeHost](../memory_management/aclrt_free_host.md)接口申请/释放内存。 |
-| data | 输入 | 存放数据内存地址的指针。 |
+| dataBuffer | 输入 | 通过 [aclCreateDataBuffer](acl_create_data_buffer.md) 创建的描述对象，不能为空。接口在原对象上更新地址和大小。 |
+| data | 输入 | 新的数据内存地址。底层内存由用户申请和释放，更新描述对象时不会释放原数据内存。 |
 | size | 输入 | 内存大小，单位Byte。<br>如果用户需要使用空tensor，则在申请内存时，内存大小最小为1Byte，以保障后续业务正常运行。 |
 
 ## 返回值说明

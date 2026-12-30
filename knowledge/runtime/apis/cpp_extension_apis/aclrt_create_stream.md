@@ -1,21 +1,27 @@
 ---
 type: API
 title: aclrtCreateStream
-description: "C++ Stream 创建封装，接收 priority 和 flag，转调 aclrtCreateStreamWithConfig；用于选择优先级和流模式。"
+description: "C++ Stream 创建封装，按 priority 和 flag 调用 aclrtCreateStreamWithConfig。优先级取值为 0 至 7，数值越小优先级越高。"
 tags:
 - task.lookup
 - topic.implementation.resource_lifecycle
 - topic.implementation.api_layer.cpp_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/26_cpp_extension_APIs.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/26_cpp_extension_APIs.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt_api.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt_api.h
   role: header
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/stream.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/api_c_stream.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_error.cc
+  role: implementation
 source_headers:
 - include/external/acl/acl_rt_api.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: '2026-12-25T10:29:11Z'
 platforms:
 - '950'
 - 'a3'
@@ -29,8 +35,7 @@ platforms:
 
 ## 功能说明
 
-在当前进程或线程中创建Stream。
-本接口为封装接口，仅适用于C++程序，接口内部调用C接口aclrtCreateStreamWithConfig。
+在当前进程或线程中创建 Stream。本接口仅适用于 C++ 程序，内部调用 [aclrtCreateStreamWithConfig](../stream_management/aclrt_create_stream_with_config.md)。
 
 ## 函数原型
 
@@ -43,8 +48,8 @@ aclError aclrtCreateStream(aclrtStream *stream, uint32_t priority, uint32_t flag
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | stream | 输出 | Stream的指针。类型定义请参见aclrtStream。 |
-| priority | 输入 | 优先级。<br>该参数取值范围：[0, 7]，总共最多支持8个优先级，数字越小代表优先级越高，其中，0的优先级最高，7的优先级最低。如果设置的优先级超过取值范围，则就近修正为边界值。 |
-| flag | 输入 | Stream指针的flag。<br>flag参数值请参见C接口aclrtCreateStreamWithConfig中的“flag取值说明”。 |
+| priority | 输入 | 优先级，取值为 0 至 7。0 的优先级最高，7 的优先级最低。 |
+| flag | 输入 | Stream 标志，取值和产品限制见 `aclrtCreateStreamWithConfig`。 |
 
 ## 返回值说明
 

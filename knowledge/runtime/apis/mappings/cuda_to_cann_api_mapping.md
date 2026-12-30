@@ -1,7 +1,7 @@
 ---
 type: API
 title: CUDA 到 CANN Runtime API 映射与适配边界
-description: 按设备、内存、流、事件、IPC、执行与 Graph 等模块整理 CUDA Runtime/Driver 到 CANN 的候选 API，保留组合、条件支持、兼容层差异和未映射范围。
+description: 按设备、内存、流、事件、IPC、执行与 Graph 等模块整理 CUDA Runtime/Driver 到 CANN 的候选 API 和适配边界。UVM 对应的 CANN 接口为预留接口，暂不支持。
 tags:
 - task.migration
 - task.lookup
@@ -10,14 +10,16 @@ status: draft
 sources:
 - resource: https://gitcode.com/cann/cannbot-skills/blob/03cbbb9976901654d1fb27edb923bcd1b771f9bb/runtime/runtime_migration/references/api_support_table.md
   role: primary
-- resource: https://gitcode.com/cann/runtime/blob/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: https://gitcode.com/cann/runtime/blob/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/11-05_unified_addressing.md
+  role: supporting
 - resource: https://gitcode.com/cann/cannbot-skills/blob/03cbbb9976901654d1fb27edb923bcd1b771f9bb/runtime/runtime_migration/assets/src/cann_compat_memory_copy.h
   role: implementation
 - resource: https://gitcode.com/cann/cannbot-skills/blob/03cbbb9976901654d1fb27edb923bcd1b771f9bb/runtime/runtime_migration/assets/src/cann_compat_cu_extra.h
   role: implementation
 created_at: '2026-11-02T08:28:28Z'
-updated_at: '2026-11-05T08:26:13Z'
+updated_at: '2026-12-22T11:13:42Z'
 platforms: []
 aliases:
 - CUDA API 映射
@@ -71,7 +73,7 @@ aliases:
 | `cudaMemGetInfo` | [aclrtGetMemInfo](../memory_management/aclrt_get_mem_info.md) | 候选：核对查询的内存类别及容量单位。 |
 | `cudaPointerGetAttributes` | `aclrtPointerGetAttributes` | 候选：逐字段适配属性，不重解释结构体。 |
 
-Host 注册须特别保留版本差异：固定 Runtime 提交 `b523035a08ef573b6bc476c8ab2a34733ba069a4` 的公开 `acl_rt.h` 未找到 `aclrtMallocHostAndRegister` 声明，不能据迁移表认定该提交已提供它，也不能据旧头文件否定后续版本。源表写出的 `aclrtMallocHost` + `aclrtHostRegisterV2` 还需与目标内存来源核对：本库注册卡限定 `ACL_HOST_REG_PINNED` 用于非锁页内存，不能机械地对已锁页分配再套 PINNED。
+Host 注册须特别保留版本差异：固定 Runtime 提交 `26da5db6598567508909715ff2d07bfc37c27e94` 的公开 `acl_rt.h` 未找到 `aclrtMallocHostAndRegister` 声明，不能据迁移表认定该提交已提供它，也不能据旧头文件否定后续版本。源表写出的 `aclrtMallocHost` + `aclrtHostRegisterV2` 还需与目标内存来源核对：本库注册卡限定 `ACL_HOST_REG_PINNED` 用于非锁页内存，不能机械地对已锁页分配再套 PINNED。
 
 ### 拷贝、初始化和设备符号
 
@@ -79,7 +81,7 @@ Host 注册须特别保留版本差异：固定 Runtime 提交 `b523035a08ef573b
 |---|---|---|
 | `cudaMemcpy` / `cudaMemcpyAsync` | [aclrtMemcpy](../memory_management/aclrt_memcpy.md) / [aclrtMemcpyAsync](../memory_management/aclrt_memcpy_async.md) | 候选：核对目标容量、长度、方向和 stream 完成时机。 |
 | `cudaMemcpy2D` / `cudaMemcpy2DAsync` | [aclrtMemcpy2d](../memory_management/aclrt_memcpy2d.md) / [aclrtMemcpy2dAsync](../memory_management/aclrt_memcpy2d_async.md) | 候选：目标名称使用小写 `2d`；分别核对源/目标 pitch、宽高。 |
-| `cudaMemcpy3D` / `cudaMemcpy3DAsync` | 按 slice 和方向分流：H2D/D2H 调用 `aclrtMemcpy2d` / `aclrtMemcpy2dAsync`，D2D 逐行调用 `aclrtMemcpy` / `aclrtMemcpyAsync`，H2H 逐行走 Host copy | 组合：同步 `aclrtMemcpy2d` 不接受 D2D；仅支持 linear pitched pointer，array/texture 3D 返回未支持，异步任务使用同一 stream。 |
+| `cudaMemcpy3D` / `cudaMemcpy3DAsync` | 逐 slice 按方向分流。H2D/D2H 调用 `aclrtMemcpy2d` 或 `aclrtMemcpy2dAsync`，D2D 逐行调用 `aclrtMemcpy` 或 `aclrtMemcpyAsync`，H2H 始终逐行执行 Host copy。 | H2D、D2H 和 D2D 在 `stream == NULL` 时走同步接口，否则走同一 Stream 上的异步接口。同步 `aclrtMemcpy2d` 不接受 D2D。仅支持 linear pitched pointer，不支持 array/texture 3D。 |
 | `cudaMemcpy3DPeer` / `cudaMemcpy3DPeerAsync` | 转换为 D2D 参数后，按 slice、逐行调用 `aclrtMemcpy` / `aclrtMemcpyAsync` | 条件：固定兼容实现忽略 `srcDevice` / `dstDevice`，不负责切换 Device；仅支持 linear pitched pointer，跨设备成功仍依赖目标 P2P、Context 与拓扑条件。 |
 | `cudaMemcpyPeer` / `cudaMemcpyPeerAsync` | `aclrtMemcpy` / `aclrtMemcpyAsync` 的 `ACL_MEMCPY_DEVICE_TO_DEVICE` 路线 | 条件：源表仅报告同步同设备路径已验证；异步跨设备条目限定同一 PCIe Switch。该验证不是本次执行结果。 |
 | `cudaMemcpyToSymbol` / `cudaMemcpyToSymbolAsync` | [aclrtMemcpyToSymbol](../memory_management/aclrt_memcpy_to_symbol.md) / [aclrtMemcpyToSymbolAsync](../memory_management/aclrt_memcpy_to_symbol_async.md) | 条件：兼容层的 C++ Host fallback symbol 异步路径立即完成，不等于设备任务时序。 |
@@ -87,8 +89,8 @@ Host 注册须特别保留版本差异：固定 Runtime 提交 `b523035a08ef573b
 | `cudaGetSymbolAddress` / `cudaGetSymbolSize` | [aclrtGetSymbolAddress](../memory_management/aclrt_get_symbol_address.md) / [aclrtGetSymbolSize](../memory_management/aclrt_get_symbol_size.md) | 条件：Host fallback 的 size 是兼容层 backing size。 |
 | `cudaMemcpyBatchAsync` | [aclrtMemcpyBatchAsyncV2](../memory_management/aclrt_memcpy_batch_async_v2.md) 或逐项 `aclrtMemcpyAsync` | 条件：源表注明 CUDA Runtime 13.2+、CANN 9.1.0+；根据指针属性/location hint 选择方向，原生 batch 不可用时走兼容层 fallback。 |
 | `cudaMemcpyWithAttributesAsync` | `aclrtMemcpyAsync` | 兼容层：源表忽略 access-order/location hint，只使用 CANN default copy kind。 |
-| `cudaMemcpy3DBatchAsync` | 按 op、slice 调用 `aclrtMemcpy2dAsync` | 组合：pointer operand 路线；array operand 未映射。 |
-| `cudaMemcpy3DWithAttributesAsync` | 单 op 按 slice 调用 `aclrtMemcpy2dAsync` | 条件：pointer operand，flags 仅允许 0。 |
+| `cudaMemcpy3DBatchAsync` | 逐个转换操作参数并调用 `cudaMemcpy3DAsync`，按上文的 3D 复制路径分流。 | 仅支持指针类型的操作数，不支持 CUDA array。`flags` 必须为 0。 |
+| `cudaMemcpy3DWithAttributesAsync` | 调用 `cudaMemcpy3DBatchAsync`，操作数量为 1。 | 与 `cudaMemcpy3DBatchAsync` 的约束一致。 |
 | `cudaMemset` / `cudaMemsetAsync` | [aclrtMemset](../memory_management/aclrt_memset.md) / [aclrtMemsetAsync](../memory_management/aclrt_memset_async.md) | 候选：核对填充值、容量、长度与异步完成。 |
 | `cuMemsetD32Async` | [aclrtMemsetD32Async](../memory_management/aclrt_memset_d32_async.md) | Driver 候选：保留 D32 写入单位，不能按字节填充处理。 |
 | `cudaMemset2D` / `cudaMemset2DAsync` | 逐行 `aclrtMemset` / `aclrtMemsetAsync` | 组合：由调用方管理行距与提交次序。 |
@@ -96,15 +98,15 @@ Host 注册须特别保留版本差异：固定 Runtime 提交 `b523035a08ef573b
 
 ### 托管内存 UVM
 
-以下均为产品 UVM 能力约束下的候选，不能推导所有 CANN 产品都支持托管内存。
+以下 6 个 CANN 接口均为预留接口，暂不支持。表中仅保留名称对应关系，不能作为 CUDA 托管内存的迁移方案。
 
-| CUDA 入口 | CANN 候选 | 适配边界 |
+| CUDA 入口 | CANN 对应接口 | CANN 支持情况 |
 |---|---|---|
-| `cudaMallocManaged` | [aclrtMemAllocManaged](../memory_management/aclrt_mem_alloc_managed.md) | 源表只接受 `cudaMemAttachGlobal`。 |
-| `cudaMemAdvise` | [aclrtMemManagedAdvise](../memory_management/aclrt_mem_managed_advise.md) | 显式适配 advice 和 device/location。 |
-| `cudaMemPrefetchAsync` / `cudaMemPrefetchAsync_v2` | [aclrtMemManagedPrefetchAsync](../memory_management/aclrt_mem_managed_prefetch_async.md) | 分开处理 device-id 与 location 形态；flags 为 0，完成需同步 stream。 |
-| `cudaMemRangeGetAttribute` / `cudaMemRangeGetAttributes` | [aclrtMemManagedGetAttr](../memory_management/aclrt_mem_managed_get_attr.md) / [aclrtMemManagedGetAttrs](../memory_management/aclrt_mem_managed_get_attrs.md) | 源表只列 read-mostly、preferred-location、accessed-by、last-prefetch-location 基础枚举。 |
-| `cudaMemPrefetchBatchAsync` | [aclrtMemManagedPrefetchBatchAsync](../memory_management/aclrt_mem_managed_prefetch_batch_async.md) | flags 为 0，仍受产品能力限制。 |
+| `cudaMallocManaged` | [aclrtMemAllocManaged](../memory_management/aclrt_mem_alloc_managed.md) | 预留接口，暂不支持。 |
+| `cudaMemAdvise` | [aclrtMemManagedAdvise](../memory_management/aclrt_mem_managed_advise.md) | 预留接口，暂不支持。 |
+| `cudaMemPrefetchAsync` / `cudaMemPrefetchAsync_v2` | [aclrtMemManagedPrefetchAsync](../memory_management/aclrt_mem_managed_prefetch_async.md) | 预留接口，暂不支持。 |
+| `cudaMemRangeGetAttribute` / `cudaMemRangeGetAttributes` | [aclrtMemManagedGetAttr](../memory_management/aclrt_mem_managed_get_attr.md) / [aclrtMemManagedGetAttrs](../memory_management/aclrt_mem_managed_get_attrs.md) | 预留接口，暂不支持。 |
+| `cudaMemPrefetchBatchAsync` | [aclrtMemManagedPrefetchBatchAsync](../memory_management/aclrt_mem_managed_prefetch_batch_async.md) | 预留接口，暂不支持。 |
 
 ## Stream 与 Event
 
@@ -224,7 +226,7 @@ Host 注册须特别保留版本差异：固定 Runtime 提交 `b523035a08ef573b
 | 内存池属性/权限 | `cudaMemPoolSetAttribute`、`cudaMemPoolGetAttribute`、`cudaMemPoolSetAccess`、`cudaMemPoolGetAccess` | 源表的 `cudaMemPoolsetAttribute`、`cudaMemPoolsetAccess` 是另列拼写，不作为已核验的正式 API 名称。 |
 | 内存池共享 | `cudaMemPoolExportPointer`、`cudaMemPoolExportToShareableHandle`、`cudaMemPoolImportFromShareableHandle`、`cudaMemPoolImportPointer` | VMM 或 IPC 的其他候选不能直接补齐池共享语义。 |
 | Device 内存池 | `cudaDeviceGetDefaultMemPool`、`cudaDeviceGetMemPool`、`cudaDeviceSetMemPool` | 源表还列 `cudaMemGetDefaultMemPool`、`cudaMemGetMemPool`、`cudaMemSetMemPool`；仅记录源表拼写和未支持状态。 |
-| UVM discard 扩展 | `cudaMemDiscardAndPrefetchBatchAsync`、`cudaMemDiscardBatchAsync`、`cuMemDiscardAndPrefetchBatchAsync`、`cuMemDiscardBatchAsync` | 与前文条件支持的基础 UVM 接口分开。 |
+| UVM discard 扩展 | `cudaMemDiscardAndPrefetchBatchAsync`、`cudaMemDiscardBatchAsync`、`cuMemDiscardAndPrefetchBatchAsync`、`cuMemDiscardBatchAsync` | 源表未提供 discard 映射。 |
 | Driver 指针批量属性/设置 | `cuPointerGetAttributes`、`cuPointerSetAttribute` | 单个 Runtime 属性查询不补齐该组语义。 |
 | 函数属性/Cache 设置 | `cudaFuncSetAttribute`、`cuFuncSetCacheConfig` | 源表兼容入口返回未支持。 |
 | Cooperative launch | `cudaLaunchCooperativeKernel` | 常规 Kernel 启动候选不提供该能力。 |
@@ -244,7 +246,7 @@ Host 注册须特别保留版本差异：固定 Runtime 提交 `b523035a08ef573b
 
 1. 先确认实际 CUDA 入口层、目标产品、CUDA/CANN 发行版本与要保留的设计意图；从本表选择候选，不以同名或成功勾选判断等价。
 2. 打开目标 API 卡及其固定来源，核对完整声明、C/C++、flags、容量/计数单位、句柄表示、Context/Device 归属、所有权与释放配对。目标 SDK 没有相应声明时保留版本缺口，不自行创造 API。
-3. 对组合/fallback 路线另核对 pitch、迭代提交、错误传播和完成时机；对 P2P、IPC、UVM、VMM 核对产品能力与拓扑；对 Model RI 保留试验特性和生产限制。
+3. 对组合/fallback 路线另核对 pitch、迭代提交、错误传播和完成时机；对 P2P、IPC、VMM 核对产品能力与拓扑；对 Model RI 保留试验特性和生产限制。
 4. 在实际 SDK 中编译最小用例，再按需要验证成功/异常路径、资源释放、异步同步点、跨进程与跨设备行为。只有实测后才记录实际产品、版本和结果；本卡本次仅完成来源整理及知识治理检查。
 
 ## 来源与后续入口
@@ -252,5 +254,6 @@ Host 注册须特别保留版本差异：固定 Runtime 提交 `b523035a08ef573b
 - [固定迁移支持表](https://gitcode.com/cann/cannbot-skills/blob/03cbbb9976901654d1fb27edb923bcd1b771f9bb/runtime/runtime_migration/references/api_support_table.md)：候选关系、兼容层行为和未支持范围的主来源。
 - [固定 3D 拷贝兼容实现](https://gitcode.com/cann/cannbot-skills/blob/03cbbb9976901654d1fb27edb923bcd1b771f9bb/runtime/runtime_migration/assets/src/cann_compat_memory_copy.h)：按方向区分二维、逐行 D2D 与 Host copy 路线，并保留 Peer 参数处理边界。
 - [固定 Driver 扩展兼容实现](https://gitcode.com/cann/cannbot-skills/blob/03cbbb9976901654d1fb27edb923bcd1b771f9bb/runtime/runtime_migration/assets/src/cann_compat_cu_extra.h)：`cuStreamWriteValue32` 到 64-bit `aclrtValueWrite` 的实际参数转换。
-- [固定 Runtime 公开头文件](https://gitcode.com/cann/runtime/blob/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h)：仅用于上文 `aclrtBinaryUnLoad` 拼写和 `aclrtMallocHostAndRegister` 声明缺口的对照，不证明新版候选已在该提交全部存在。
+- [Runtime 统一寻址接口](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/11-05_unified_addressing.md#L16)：UVM 申请、策略设置、属性查询和预取接口的预留状态。
+- [固定 Runtime 公开头文件](https://gitcode.com/cann/runtime/blob/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h)：仅用于上文 `aclrtBinaryUnLoad` 拼写和 `aclrtMallocHostAndRegister` 声明缺口的对照，不证明新版候选已在该提交全部存在。
 - [Runtime API 模块导航](../index.md)：目标 API 的独立契约和适用范围入口；表中普通链接仅帮助进一步核验，不表示本次已逐张复核全部目标卡。

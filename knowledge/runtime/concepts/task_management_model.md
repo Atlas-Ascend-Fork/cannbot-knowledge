@@ -1,32 +1,51 @@
 ---
 type: Concept
 title: Task 任务类型、资源管理与下发回收模型
-description: CANN Runtime 以 TaskInfo 承载多类任务（计算/内存/事件同步/条件/管理）；任务资源分 Device 粒度（TaskFactory→TaskAllocator 预分配）与 Stream 粒度（TaskResManage）两层；处理函数按驱动版本注册（RegTaskFunc v100/v200/v201）；任务经 Alloc→填 TaskInfo→组 SQE→下发→回收的生命周期。
+description: "Runtime 以 TaskInfo 表示任务，按芯片和任务类型注册处理函数。以 Event 为例说明任务分配、SQE 构造、完成处理及发送与回收分离的条件。"
 tags:
 - task.design
 - topic.architecture
 - topic.implementation.resource_lifecycle
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/design/modules/task/task.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/design/modules/task/task.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/task/task.hpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/inc/task/task.hpp
   role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/task/task_res.hpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/inc/task/task_res.hpp
   role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/src/pool/task_allocator.hpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/pool/task_allocator.hpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/inc/task/task_base.hpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/task/task.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/stream/stream_david.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/v100/capture_adapt_v100.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/task/task_submit/v200/task_david.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/task/task_info/task_manager.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/task/task_info/event/event_task_v100.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/stream/stream.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/inc/task/task_res_da.hpp
   role: implementation
 created_at: '2026-09-30T04:14:33Z'
-updated_at: '2026-11-02T08:02:29Z'
-platforms: []
+updated_at: '2026-12-25T07:45:53Z'
+platforms: ['950', a3, a2, 310b, 310p, '910']
 ---
+
 # Task 任务类型、资源管理与下发回收模型
 
-本卡蒸馏 Runtime 核心层 Task 的类型体系、资源分层与生命周期，供理解各类 `aclrt*` 下发接口背后的统一任务模型时参考。结论基于固定 commit `b523035a` 的源码核验，不构成跨版本承诺；平台范围保持未知。
+Runtime 通过 `TaskInfo` 描述待下发的任务。任务所属的 Stream、任务类型和设备能力会影响资源分配、SQE 构造和回收方式。
 
-## 统一任务载体 TaskInfo 与任务类型
+## 常见任务类型
 
-各类操作最终都组装成 `TaskInfo` 并下发。设计文档按 `tsTaskType_t` 将任务分为五类：
+以下按用途列举 [`tsTaskType_t`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/inc/task/task_base.hpp#L114) 中的部分任务类型。
 
 | 任务分类   | 代表类型                                                           | 说明                 |
 | ---------- | ------------------------------------------------------------------ | -------------------- |
@@ -38,36 +57,30 @@ platforms: []
 
 ## 任务资源的两层管理
 
-任务对象分 Device 与 Stream 两个粒度管理：
+- Device 通过 [`TaskFactory`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/inc/task/task.hpp#L233) 管理任务分配。常规分配路径通过 [`TaskAllocator`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/task/task.cc#L213) 申请任务 ID，控制流的任务另走控制资源路径。
+- Stream 通过 [`TaskResManage`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/inc/task/task_res.hpp#L30) 管理本流的任务资源，David 平台使用 [`TaskResManageDavid`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/stream/stream_david.cc#L983)。普通非捕获路径中，未配置流级任务资源时使用 Device 的任务工厂。已配置时，[v100 实现](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/v100/capture_adapt_v100.cc#L126)可使用传入的任务对象，[v200 实现](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/task/task_submit/v200/task_david.cc#L319)调用 `AllocTaskInfo`。
 
-- **Device 粒度**：[`TaskFactory`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/task/task.hpp#L232)（`NoCopy`）持有 [`TaskAllocator`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/src/pool/task_allocator.hpp)（`NoCopy`），**预分配**任务对象以减少分配开销（随 Device 创建）。
-- **Stream 粒度**：[`TaskResManage`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/task/task_res.hpp#L30) 管理单条 Stream 的任务资源（`Stream::taskResMang_`），David 平台用派生类 `TaskResManageDavid`。
+## 按芯片和任务类型注册处理函数
 
-## 处理函数按驱动版本注册
+[`RegTaskFunc`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/task/task_info/task_manager.cc#L1112) 根据芯片类型选择函数表，再按任务类型登记 SQE 构造、完成处理、资源清理和错误信息输出等函数。
 
-不同任务类型的初始化、SQE 封装、回收后处理、异常后处理由统一注册的处理函数承担。注册在 `Runtime::Init()` 的 `RegTaskFunc()` 中按驱动版本分派（设计文档）：
+以 v100 的 [`EventTaskRegister`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/task/task_info/event/event_task_v100.cc#L221) 为例，Event 模块为记录、复位和等待分别构造 `TaskFuncSingle`，再[逐项注册](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/task/task_info/event/event_task_v100.cc#L266)。其中 `TS_TASK_TYPE_EVENT_RECORD` 使用 `ConstructSqeForEventRecordTask` 构造 SQE，使用 `DoCompleteSuccessForEventRecordTask` 处理成功完成，使用 `EventRecordTaskUnInit` 清理任务。
 
-- v100：`TaskFuncReg()`
-- v200：`RegDavidTaskFunc()` + `RegXpuTaskFunc()`
-- v201：`RegDavidTaskFunc()` + 更新 DQS 钩子
+## 任务下发与回收
 
-这使得新增任务类型或适配新代际芯片可通过注册扩展，而不改动下发主流程。
+1. [`Stream::AllocTask`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/stream/stream.cc#L5211) 按任务组更新、自动拆分、捕获或普通路径分配任务。
+2. 填写任务类型、Stream 和任务参数。走硬件 SQ 的任务由相应处理函数构造 SQE，提交到硬件执行。
+3. 回收任务时，以 v200 的 [`TryToReclaimTask`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/task/task_submit/v200/task_david.cc#L337) 为例，启用[发送与回收分离](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/stream/stream.cc#L4833)时按需唤醒回收线程，未启用时调用 `TaskReclaimByStream`。
 
-## 任务生命周期
+在 Stars 平台上，[`Stream::Synchronize`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/stream/stream.cc#L2338) 按以下条件等待任务完成。
 
-与 [Stream SQ/CQ 机制](stream_sqcq_async_mechanism.md) 一致，单个任务经历：
-
-1. **分配**：`Stream::AllocTask` → `TaskFactory`/`TaskAllocator` 取出预分配 `TaskInfo`。
-2. **填充**：填 `TaskInfo` 字段（类型、Stream、内核/拷贝参数等）。
-3. **组 SQE**：按任务类型封装 SQE。
-4. **下发**：写入 SQ、经 DRV 层提交到硬件。
-5. **回收**：由 Device 粒度的回收线程从完成状态回收任务资源、更新资源池（见 [Device 回收线程](device_lifecycle_and_resources.md)）。
+- 未启用发送与回收分离，或流已绑定模型时，调用 `StarsWaitForTask`。
+- 启用分离、流未绑定且同步尚未完成时，[`SynchronizeImpl`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/stream/stream.cc#L2297) 先等待任务执行完成。若有需要关注完成报告的任务，还要等待该任务回收。否则唤醒回收线程后返回。
 
 ## 适用条件与失效边界
 
-- 适用：理解各类下发接口共用的 TaskInfo 模型、资源两层分配与按版本注册的处理函数；适用于固定 commit `b523035a` 核心层实现。
-- 失效边界：任务类型枚举、处理函数注册路径随驱动版本（v100/v200/v201）与平台（David/Xpu/DQS）不同；具体 SQE 字段与下发路径按平台实现。任务类型清单以 `tsTaskType_t` 头文件为准。
-- 验证方式：以 `task/task.hpp`（TaskFactory）、`task/task_res.hpp`（TaskResManage）、`pool/task_allocator.hpp` 为准；设计文档 `docs/zh/design/modules/task/task.md` 作导读，冲突时以源码为准。
+- 发送与回收分离要求 Stars 平台支持回收线程，且流未绑定 DVPP 组、未启用 Software SQ，并排除 AICPU 和 CP_PROCESS_USE 流。
+- 核对任务行为时，先确认芯片和任务类型对应的注册函数，再核对 Stream 的分配与同步分支。不同任务的 SQE 字段及完成处理可以不同。
 
 ## 相关知识
 

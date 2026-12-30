@@ -6,18 +6,22 @@ tags:
 - task.lookup
 - topic.graph_execution
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/15_model_running_instance_management.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/15_model_running_instance_management.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/model_ri.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/kernel.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/v100/api_impl_aclgraph.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/aclgraph/capture_model_utils.cc
   role: implementation
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: "2026-12-24T11:39:13Z"
 platforms:
 - '950'
 - a3
@@ -41,7 +45,7 @@ aclError aclmdlRITaskDisable(aclmdlRITask task)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| task | 输入 | 指定任务。 |
+| task | 输入 | 从 [aclmdlRIGetTasksByStream](aclmdl_ri_get_tasks_by_stream.md) 获取的 ACL Graph 任务。 |
 
 ## 返回值说明
 
@@ -49,10 +53,10 @@ aclError aclmdlRITaskDisable(aclmdlRITask task)
 
 ## 约束说明
 
-同一 RI 不支持并发调用。调用后需 Update 更新模型。
+- 同一模型运行实例不支持并发调用本接口。禁用任务后需调用 [aclmdlRIUpdate](aclmdl_ri_update.md) 更新模型。
+- 不支持禁用通过 `aclrtRecordEventWithFlag` 且 `flag` 为 `ACL_EVENT_RECORD_EXTERNAL` 下发的同步任务。尝试禁用这类任务会导致模型状态异常，无法正常执行。
+- 不支持禁用 [条件子图](aclmdl_ri_add_cond_task.md) 中的任务。
 
 ## 最小调用示例
 
-以下示例来自 Runtime 固定 commit `b523035a08ef573b6bc476c8ab2a34733ba069a4` 的 `example/`，可作为最小调用入口：
-
-- [`6_scenarios/fault_tolerant_exec/0_model_task_fallback/model_task_fallback.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/6_scenarios/fault_tolerant_exec/0_model_task_fallback/model_task_fallback.cpp#L228)
+- [`6_scenarios/fault_tolerant_exec/0_model_task_fallback/model_task_fallback.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/6_scenarios/fault_tolerant_exec/0_model_task_fallback/model_task_fallback.cpp#L232)

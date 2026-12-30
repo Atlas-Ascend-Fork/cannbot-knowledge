@@ -1,38 +1,46 @@
 ---
 type: API
 title: aclrtMemcpyBatch
-description: 批量同步内存复制；批次内无序，仅支持 Host 与 Device 间单一方向，出错经 failIndex 返回失败项下标。
+description: "批量同步内存复制，批次内无序，仅支持 Host 与 Device 间的单一方向。部分错误不会通过 failIndex 返回失败项下标。"
 tags:
 - task.lookup
 - topic.data_movement.data_copy
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/11-03_memory_copy_and_set.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/11-03_memory_copy_and_set.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/memory.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/memory.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl_memory.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_error.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/cc_manager/cc_manager.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/config/950/dev_info_proc_func.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/runtime_v200/runtime_adapt.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/api_c_memory.cc
   role: implementation
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-30T10:11:53Z'
+updated_at: '2026-12-25T12:02:25Z'
 platforms:
 - '950'
 - a3
 - a2
 ---
+
 # aclrtMemcpyBatch
 
 ## 功能说明
 
-实现批量同步内存复制。
-
-内部行为（固定 commit `b523035a` 源码结论，不构成跨版本承诺）：
-
-- `aclrtMemcpyBatchImpl` 委托公共 `MemcpyBatchImpl`；通常在参数检查后调用 `rtsMemcpyBatch`，将整批复制交给 RTS 层处理。
-- 公共实现先检查 `sizes` 非空且 `numBatches` 大于 0；当所有复制项的 `sizes` 均为 0 时，直接返回成功，不下发复制。
+批量同步复制内存。`failIndex` 和 `sizes` 非空、`numBatches` 大于 0 且所有复制项的长度均为 0 时，接口直接返回成功，不下发复制任务。
 
 ## 函数原型
 
@@ -52,7 +60,7 @@ aclError aclrtMemcpyBatch(void **dsts, size_t *destMaxs, void **srcs, size_t *si
 | attrs | 输入 | 内存复制属性数组，长度为 numAttrs |
 | attrsIndexes | 输入 | 各组属性开始适用的复制项下标数组，长度为 numAttrs；具体作用范围见约束说明 |
 | numAttrs | 输入 | attrs 和 attrsIndexes 两个数组的长度 |
-| failIndex | 输出 | 出错时的复制项下标 |
+| failIndex | 输出 | 失败项下标的输出地址，不能为空。建议调用前将 `*failIndex` 初始化为 `SIZE_MAX`。 |
 
 ## 返回值说明
 
@@ -60,6 +68,7 @@ aclError aclrtMemcpyBatch(void **dsts, size_t *destMaxs, void **srcs, size_t *si
 
 ## 约束说明
 
+- 调用失败时先检查返回码。仅在内存属性或复制方向校验失败且 `*failIndex < numBatches` 时，才用该下标定位复制项。部分错误不会写回下标。
 - 批次内的复制操作无序，不保证按数组元素顺序执行。
 - 整个批次只能执行 Host→Device 或 Device→Host 中的一种方向，不支持混合方向或 Device→Device。
 - `attrs` 和 `attrsIndexes` 的长度均为 `numAttrs`。对 `0 <= k < numAttrs - 1`，`attrs[k]` 作用于复制项 `attrsIndexes[k]` 至 `attrsIndexes[k + 1] - 1`；最后一组作用至 `numBatches - 1`。

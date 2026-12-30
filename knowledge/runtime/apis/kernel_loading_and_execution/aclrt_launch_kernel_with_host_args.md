@@ -1,21 +1,27 @@
 ---
 type: API
 title: aclrtLaunchKernelWithHostArgs
-description: 指定任务下发的配置信息，使用Host内存参数值启动计算任务。异步接口。
+description: 指定任务下发的配置信息，使用 Host 内存参数值启动计算任务。异步接口。
 tags:
 - task.lookup
 - topic.implementation.kernel_launch
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-  - resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/14_Kernel_loading_and_execution.md
+  - resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/14_Kernel_loading_and_execution.md
     role: primary
-  - resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+  - resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
     role: header
-  - resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/kernel.cpp
+  - resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/kernel.cpp
+    role: implementation
+  - resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_error.cc
+    role: implementation
+  - resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/25-04_Structs.md
+    role: supporting
+  - resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/config/dc/dev_info_reg.cc
     role: implementation
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-29T08:46:01Z'
+updated_at: "2026-12-24T11:42:21Z"
 platforms:
 - '950'
 - 'a3'
@@ -31,12 +37,8 @@ source_headers:
 
 ## 功能说明
 
-指定任务下发的配置信息，使用Host内存参数值启动计算任务。异步接口。
+指定任务下发的配置信息，使用 Host 内存参数值启动计算任务。异步接口。
 
-
-内部行为（固定 commit b523035a08ef573b6bc476c8ab2a34733ba069a4 源码结论，不构成跨版本承诺）：
-
-- cfg/placeHolderArray 转为 RTS 类型后委托 `rtsLaunchKernelWithHostArgs(funcHandle, numBlocks, stream, rt_cfg, hostArgs, argsSize, rt_placeHolderArray, placeHolderNum)` 到 RTS 层。
 ## 函数原型
 
 ```c
@@ -48,24 +50,24 @@ aclError aclrtLaunchKernelWithHostArgs(aclrtFuncHandle funcHandle, uint32_t numB
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | funcHandle | 输入 | 核函数句柄。 |
-| numBlocks | 输入 | 核函数将在几个核上执行。 |
-| stream | 输入 | 指定执行任务的Stream。 |
-| cfg | 输入 | 任务下发配置信息。可传NULL。 |
-| hostArgs | 输入 | 核函数入参数据的Host内存地址。 |
-| argsSize | 输入 | hostArgs大小（Byte）。 |
-| placeHolderArray | 输入 | placeholder参数数组。 |
+| numBlocks | 输入 | 指定执行核函数的核数，必须大于 0。 |
+| stream | 输入 | 指定执行任务的 Stream。 |
+| cfg | 输入 | 无需指定配置时可传 `NULL`。在 Atlas 推理系列产品（310P）上，下发非 AI CPU 的 MIX 算子时须同时配置 `engineType` 和 `blockDimOffset`。 |
+| hostArgs | 输入 | 存放核函数全部入参的 Host 内存地址，不能为空。 |
+| argsSize | 输入 | `hostArgs` 的字节数，必须大于 0。 |
+| placeHolderArray | 输入 | 占位符数组。`addrOffset` 和 `dataOffset` 分别指定待刷新地址和对应数据在 `hostArgs` 中的偏移。 |
 | placeHolderNum | 输入 | placeholder数组大小。 |
 
 ## 返回值说明
 
-返回0表示成功，其他值表示失败。
+返回 0 表示成功，其他值表示失败。
 
 ## 约束说明
 
+- `argsSize` 不能超过 `UINT32_MAX`。
+
 ## 最小调用示例
 
-以下示例来自 Runtime 固定 commit `b523035a08ef573b6bc476c8ab2a34733ba069a4` 的 `example/`，可作为最小调用入口：
-
-- [`2_advanced_features/kernel/2_binary_enumerate_functions/main.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/2_advanced_features/kernel/2_binary_enumerate_functions/main.cpp#L65)
-- [`2_advanced_features/kernel/3_binary_get_function_count/main.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/2_advanced_features/kernel/3_binary_get_function_count/main.cpp#L198)
-- [`2_advanced_features/kernel/6_memory_loaded_vector_add/main.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/2_advanced_features/kernel/6_memory_loaded_vector_add/main.cpp#L80)
+- [`2_advanced_features/kernel/2_binary_enumerate_functions/main.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/2_advanced_features/kernel/2_binary_enumerate_functions/main.cpp#L65)
+- [`2_advanced_features/kernel/3_binary_get_function_count/main.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/2_advanced_features/kernel/3_binary_get_function_count/main.cpp#L198)
+- [`2_advanced_features/kernel/6_memory_loaded_vector_add/main.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/2_advanced_features/kernel/6_memory_loaded_vector_add/main.cpp#L80)

@@ -8,16 +8,20 @@ tags:
 - topic.implementation.debugging
 - topic.implementation.callback
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/18_dump_configuration.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/18_dump_configuration.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_dump.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_dump.h
   role: header
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/dfx/adump/adump/host/adx_datadump_callback.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/dfx/adump/adump/adx_dump_process.cpp
+  role: implementation
 source_headers:
 - include/external/acl/acl_dump.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-29T08:46:01Z'
+updated_at: "2026-12-25T07:09:16Z"
 platforms:
 - '950'
 - 'a3'
@@ -33,7 +37,8 @@ platforms:
 
 注册 Dump 数据回调函数。注册后 Dump 数据通过回调函数分发给用户，不再落盘。
 
-配合 [aclmdlInitDump](aclmdl_init_dump.md)/[aclmdlFinalizeDump](aclmdl_finalize_dump.md) 使用。
+- 若 `aclInit` 未启用模型或单算子 Dump，先注册回调，再调用 [aclmdlInitDump](aclmdl_init_dump.md)。模型执行结束后调用 [aclmdlFinalizeDump](aclmdl_finalize_dump.md)，再取消注册。
+- 若 `aclInit` 已启用模型或单算子 Dump，仍需配置落盘路径。注册回调后通过回调获取数据，可在模型执行后直接取消注册。
 
 ## 函数原型
 
@@ -45,7 +50,7 @@ aclError acldumpRegCallback(int32_t (* const messageCallback)(const acldumpChunk
 
 | 参数名 | 输入/输出 | 说明 |
 | --- |:---:| --- |
-| messageCallback | 输入 | 回调函数指针，接收 acldumpChunk 格式的 Dump 数据 |
+| messageCallback | 输入 | 非空回调函数指针。通过 `acldumpChunk.dataBuf` 和 `bufLen` 读取分片数据及其字节数 |
 | flag | 输入 | 回调后是否还落盘，当前仅支持 0（不落盘） |
 
 ### acldumpChunk 结构
@@ -67,10 +72,8 @@ typedef struct acldumpChunk {
 
 ## 约束说明
 
-- 注册回调后 Dump 数据不再落盘，两者互斥。
+- 已有回调时，重复注册可能返回成功，但不会替换原回调。需要更换时先调用 [acldumpUnregCallback](acldump_unreg_callback.md)。
 
 ## 最小调用示例
 
-以下示例来自 Runtime 固定 commit `b523035a08ef573b6bc476c8ab2a34733ba069a4` 的 `example/`，可作为最小调用入口：
-
-- [`5_performance/adump/1_adump_callback/main.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/5_performance/adump/1_adump_callback/main.cpp#L105)
+- [`5_performance/adump/1_adump_callback/main.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/5_performance/adump/1_adump_callback/main.cpp#L105)

@@ -1,7 +1,7 @@
 ---
 type: API
 title: aclrtMemManagedPrefetchAsync
-description: "C++ 模板向指定 Stream 下发单段 UVM 预取，长度须 2MB 对齐；成功仅表示下发，完成需同步等待。"
+description: "C++ 模板在指定 Stream 上异步预取单段 UVM 内存。预留接口，暂不支持。"
 tags:
 - task.lookup
 - topic.implementation.memory_management
@@ -9,25 +9,32 @@ tags:
 - topic.implementation.api_layer.cpp_api
 status: draft
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/26_cpp_extension_APIs.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/26_cpp_extension_APIs.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt_api.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt_api.h
   role: header
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/11-05_unified_addressing.md
+  role: supporting
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/memory.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_error_uvm.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl_uvm.cc
+  role: implementation
 source_headers:
 - include/external/acl/acl_rt_api.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
-platforms:
-- a2
+updated_at: "2026-12-22T09:18:48Z"
+platforms: []
 ---
 
 # aclrtMemManagedPrefetchAsync
 
 ## 功能说明
 
-实现统一虚拟内存（Unified Virtual Memory, UVM）的预取。
-本接口操作的内存必须是通过[aclrtMemAllocManaged](aclrt_mem_alloc_managed.md)接口分配的。本接口是异步接口，调用接口成功仅表示任务下发成功，不表示任务执行成功，调用本接口后，需调用同步等待接口（例如，aclrtSynchronizeStream）确保内存预取的任务已执行完成。
-本接口为封装接口，仅适用于C++程序，接口内部调用C接口aclrtMemManagedPrefetchAsync。
+预留接口，暂不支持。
+
+在指定 Stream 上将单段统一虚拟内存（UVM）异步预取到指定位置。本模板调用同名 [C 接口 aclrtMemManagedPrefetchAsync](../memory_management/aclrt_mem_managed_prefetch_async.md)。
 
 ## 函数原型
 
@@ -40,12 +47,17 @@ aclError aclrtMemManagedPrefetchAsync(const T *ptr, size_t size, aclrtMemManaged
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| ptr | 输入 | 待预取的内存地址，地址范围必须在UVM内存范围之内，即[0x90000000000ULL, 0x90000000000ULL+3TB)。 |
-| size | 输入 | 待预取的内存长度，单位Byte，要求2MB对齐。取值范围为(0, 3TB]。 |
-| location | 输入 | 物理内存的位置信息，location参数包含id和type两个成员。类型定义请参见aclrtMemManagedLocation。 |
-| flags | 输入 | 预留参数。当前固定配置为0。 |
-| stream | 输入 | 指定执行内存预取任务的stream。类型定义请参见aclrtStream。 |
+| ptr | 输入 | 待预取的 UVM 内存地址 |
+| size | 输入 | 预取长度，单位为字节，须大于 0 |
+| location | 输入 | 目标物理内存位置，包含 `type` 和 `id` |
+| flags | 输入 | 预留，固定配置为 0 |
+| stream | 输入 | 指定执行预取任务的 Stream |
 
 ## 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见aclError。
+返回 0 表示成功，返回其他值表示失败，参见 aclError。
+
+## 约束说明
+
+- 内存须由 [aclrtMemAllocManaged](aclrt_mem_alloc_managed.md) 分配。
+- 返回成功仅表示预取任务已下发，需通过 [aclrtSynchronizeStream](../stream_management/aclrt_synchronize_stream.md) 等同步接口确认任务完成。

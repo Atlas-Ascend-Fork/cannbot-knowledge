@@ -1,7 +1,7 @@
 ---
 type: API
 title: aclrtMemManagedPrefetchBatchAsync
-description: "C++ 模板批量预取 UVM，支持全部内存共用一个位置或按索引分组指定位置；完成需同步 Stream。"
+description: "C++ 模板批量异步预取 UVM 内存，可共用目标位置或按索引分组。预留接口，暂不支持。"
 tags:
 - task.lookup
 - topic.implementation.memory_management
@@ -9,25 +9,32 @@ tags:
 - topic.implementation.api_layer.cpp_api
 status: draft
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/26_cpp_extension_APIs.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/26_cpp_extension_APIs.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt_api.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt_api.h
   role: header
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/11-05_unified_addressing.md
+  role: supporting
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/memory.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_error_uvm.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl_uvm.cc
+  role: implementation
 source_headers:
 - include/external/acl/acl_rt_api.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
-platforms:
-- a2
+updated_at: "2026-12-22T09:18:48Z"
+platforms: []
 ---
 
 # aclrtMemManagedPrefetchBatchAsync
 
 ## 功能说明
 
-实现统一虚拟内存（Unified Virtual Memory, UVM）的批量预取。
-本接口操作的内存必须是通过[aclrtMemAllocManaged](aclrt_mem_alloc_managed.md)接口分配的。本接口是异步接口，调用接口成功仅表示任务下发成功，不表示任务执行成功，调用本接口后，需调用同步等待接口（例如，aclrtSynchronizeStream）确保内存预取的任务已执行完成。
-本接口为封装接口，仅适用于C++程序，接口内部调用C接口aclrtMemManagedPrefetchBatchAsync。
+预留接口，暂不支持。
+
+在指定 Stream 上批量异步预取统一虚拟内存（UVM）。第一个重载对所有内存段使用同一个目标位置，第二个重载按索引分组指定目标位置。本模板调用同名 [C 接口 aclrtMemManagedPrefetchBatchAsync](../memory_management/aclrt_mem_managed_prefetch_batch_async.md)。
 
 ## 函数原型
 
@@ -43,21 +50,22 @@ aclError aclrtMemManagedPrefetchBatchAsync(const T **ptrs, size_t *sizes, size_t
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| ptrs | 输入 | 待预取的内存地址数组，每个地址的范围都必须在UVM内存范围之内，即[0x90000000000ULL, 0x90000000000ULL+3TB)。 |
-| sizes | 输入 | 内存预取长度数组，用于存放每一段要预取的UVM内存长度，单位Byte。每段长度都要求2MB对齐，取值范围为(0, 3TB]。 |
-| count | 输入 | ptrs和sizes数组的长度。 |
-| prefetchLoc | 输入 | 物理内存的位置信息，每个位置信息都包含id和type两个成员。针对所有待预取的内存，使用同一个物理内存的位置信息<br>类型定义请参见aclrtMemManagedLocation。 |
-| prefetchLocs | 输入 | 物理内存的位置信息数组，每个位置信息都包含id和type两个成员。针对每一段待预取的内存，使用相应的物理内存的位置信息<br>类型定义请参见aclrtMemManagedLocation。 |
-| prefetchLocIdxs | 输入 | 物理内存预取信息索引数组，用于指定prefetchLocs数组中的每个物理地址适用的预取范围。对于prefetchLocs[k]指定的物理地址，将预取ptrs数组中从第prefetchLocIdxs[k]个下标到第prefetchLocIdxs[k+1] – 1个下标指向元素的UVM内存地址，同时对于prefetchLocs[numPrefetchLocs -1]指定的物理地址，将预取ptrs数组中从第prefetchLocIdxs[numPrefetchLocs -1]个下标到第count - 1个下标指向元素的UVM内存地址。 |
-| numPrefetchLocs | 输入 | prefetchLocs和prefetchLocIdxs数组的长度。 |
-| flags | 输入 | 预留参数。当前固定配置为0。 |
-| stream | 输入 | 指定执行内存预取任务的stream。类型定义请参见aclrtStream。 |
+| ptrs | 输入 | 待预取的 UVM 内存地址数组 |
+| sizes | 输入 | 各段预取长度，单位为字节 |
+| count | 输入 | `ptrs` 和 `sizes` 的共同长度，须大于 0 |
+| prefetchLoc | 输入 | 第一个重载中所有内存段的目标位置 |
+| prefetchLocs | 输入 | 第二个重载中各组的目标位置数组 |
+| prefetchLocIdxs | 输入 | 每组在 `ptrs` 中的起始下标数组 |
+| numPrefetchLocs | 输入 | `prefetchLocs` 和 `prefetchLocIdxs` 的共同长度，须大于 0 且不超过 `count` |
+| flags | 输入 | 预留，固定配置为 0 |
+| stream | 输入 | 指定执行预取任务的 Stream |
 
 ## 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见aclError。
-
+返回 0 表示成功，返回其他值表示失败，参见 aclError。
 
 ## 约束说明
 
-约束与C接口aclrtMemManagedPrefetchBatchAsync接口保持一致。
+- 内存须由 [aclrtMemAllocManaged](aclrt_mem_alloc_managed.md) 分配。
+- 第二个重载中，`prefetchLocIdxs` 的首项为 0，后续各项严格递增且小于 `count`。每组到下一组起点之前结束，最后一组到 `count - 1`。
+- 返回成功仅表示预取任务已下发，需通过 [aclrtSynchronizeStream](../stream_management/aclrt_synchronize_stream.md) 等同步接口确认任务完成。

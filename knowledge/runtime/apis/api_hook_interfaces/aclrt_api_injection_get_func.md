@@ -8,18 +8,18 @@ tags:
 - topic.implementation.debugging
 - topic.implementation.resource_query
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/27_api_hook_interfaces.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/27_api_hook_interfaces.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/dfx.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/dfx.cpp
   role: implementation
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-30T07:10:24Z'
+updated_at: '2026-12-25T08:39:40Z'
 platforms:
 - '950'
 - 'a3'
@@ -46,16 +46,15 @@ aclError aclrtApiInjectionGetFunc(const char* name, aclrtApiFunc* originFunc, ac
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
-| name | 输入 | Runtime接口名称，需与Runtime接口名称完全匹配，例如`"aclrtMemcpy"`。 |
+| name | 输入 | 可注入的 Runtime 接口全名，如 `"aclrtMemcpy"`。名称不能为空，须与可注入接口表中的名称完全匹配。 |
 | originFunc | 输出 | 原始函数指针。若不需要可传nullptr。类型定义请参见aclrtApiFunc。 |
 | currentFunc | 输出 | 当前函数指针。若不需要可传nullptr。类型定义请参见aclrtApiFunc。 |
 
 ## 返回值说明
 
-返回0表示成功，返回其他值表示失败，请参见aclError。
-
+返回 0 表示成功。启用 Hook 时，名称未匹配到可注入的接口会返回 `ACL_ERROR_INVALID_PARAM`。其他非 0 值也表示失败。
 
 ## 约束说明
 
-- 对于不支持Hook功能的产品型号，本接口返回`ACL_ERROR_FEATURE_UNSUPPORTED`。
+- 产品不支持 Hook 或构建时未启用 Hook 功能时，返回 `ACL_ERROR_FEATURE_UNSUPPORTED`。
 - 调用[aclrtApiInjectionSetFunc](aclrt_api_injection_set_func.md)接口和aclrtApiInjectionGetFunc接口时，需由用户保证多线程调用时序。

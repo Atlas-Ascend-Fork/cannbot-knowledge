@@ -6,18 +6,22 @@ tags:
 - task.lookup
 - topic.implementation.synchronization
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/09_cntNotify_management.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/09_cntNotify_management.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/notify.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/notify.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/25-04_Structs.md
+  role: supporting
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/common/log_inner.h
   role: implementation
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-29T08:46:01Z'
+updated_at: "2026-12-24T11:39:13Z"
 platforms:
 - '950'
 ---
@@ -26,9 +30,6 @@ platforms:
 ## 功能说明
 
 阻塞指定 Stream 的运行，直到指定的 CntNotify 完成。异步接口。
-
-内部行为（固定 commit `b523035a` 源码结论，不构成跨版本承诺）：
-- `aclrtCntNotifyWaitWithTimeoutImpl`（notify.cpp:178）对 info 做空校验，通过 `rtsCntNotifyWaitWithTimeout(cntNotify, stream, reinterpret_cast<rtCntNotifyWaitInfo_t*>(info))` 下发等待任务。
 
 ## 函数原型
 
@@ -42,15 +43,11 @@ aclError aclrtCntNotifyWaitWithTimeout(aclrtCntNotify cntNotify, aclrtStream str
 | --- | --- | --- |
 | cntNotify | 输入 | 需等待的 CntNotify。 |
 | stream | 输入 | 指定 Stream。使用默认 Stream 时传入 NULL。多 Stream 同步场景下（如 Stream2 等 Stream1），此处配置为 Stream2。 |
-| info | 输入 | 控制 Wait 行为模式，参见 aclrtCntNotifyWaitInfo。 |
+| info | 输入 | 等待配置，不能为空。`aclrtCntNotifyWaitInfo` 的 `isClear` 只能取 0 或 1，分别表示解除等待后保留计数值或自动清零。 |
 
 ## 返回值说明
 
-返回 0 表示成功，其他值表示失败。固定实现中可区分的失败场景：
-
-| 内部错误 | 触发点 | 调用方处理 |
-| --- | --- | --- |
-| `ACL_ERROR_INVALID_PARAM` | info 为空指针 | 提供有效的 info 结构 |
+返回 0 表示成功，其他值表示失败。`info` 为空或 `info->isClear` 取值无效时，返回 `ACL_ERROR_INVALID_PARAM`。
 
 ## 约束说明
 

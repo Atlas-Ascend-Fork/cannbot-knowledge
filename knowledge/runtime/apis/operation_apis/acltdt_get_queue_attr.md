@@ -6,18 +6,18 @@ tags:
 - task.lookup
 - topic.implementation.resource_query
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/25-03_Operation_APIs.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/25-03_Operation_APIs.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_tdt_queue.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_tdt_queue.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/acl_tdt_queue/queue.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/acl_tdt_queue/queue.cpp
   role: implementation
 source_headers:
 - include/external/acl/acl_tdt_queue.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: "2026-12-25T07:09:16Z"
 platforms:
 - '950'
 - 'a3'
@@ -31,7 +31,7 @@ platforms:
 
 ## 功能说明
 
-获取队列属性值。
+获取队列属性值。`attr`、`paramRetSize` 和 `param` 均不能为空。
 
 ## 函数原型
 
@@ -45,9 +45,9 @@ aclError acltdtGetQueueAttr(const acltdtQueueAttr *attr, acltdtQueueAttrType typ
 | --- | :---: | --- |
 | attr | 输入 | 队列属性配置信息的指针。<br>需提前调用[acltdtCreateQueueAttr](acltdt_create_queue_attr.md)接口创建acltdtQueueAttr类型的数据。 |
 | type | 输入 | 属性类型。类型定义请参见acltdtQueueAttrType. |
-| len | 输入 | 属性值的字节数。<br><br>  - type取值的枚举名以_UINT64结尾时，此处配置为8；<br>  - type取值的枚举名以_UINT32结尾时，此处配置为4；<br>  - type取值的枚举名以_PTR结尾时，若操作系统是32位，则此处配置为4；若操作系统是64位，则配置为8。 |
+| len | 输入 | 属性值的字节数。`ACL_TDT_QUEUE_DEPTH_UINT32` 传 4，`ACL_TDT_QUEUE_NAME_PTR` 传指针大小，32 位为 4，64 位为 8。 |
 | paramRetSize | 输出 | 实际返回的属性值字节数的指针。 |
-| param | 输出 | 指向属性值的指针。 |
+| param | 输出 | 接收属性值的缓冲区。查询名称时，返回指向 attr 内部名称的指针。 |
 
 ## 返回值说明
 
@@ -55,6 +55,4 @@ aclError acltdtGetQueueAttr(const acltdtQueueAttr *attr, acltdtQueueAttrType typ
 
 ## 最小调用示例
 
-以下示例来自 Runtime 固定 commit `b523035a08ef573b6bc476c8ab2a34733ba069a4` 的 `example/`，可作为最小调用入口：
-
-- [`2_advanced_features/tdt_queue/0_simple_queue/main.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/2_advanced_features/tdt_queue/0_simple_queue/main.cpp#L48)
+- [`2_advanced_features/tdt_queue/0_simple_queue/main.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/2_advanced_features/tdt_queue/0_simple_queue/main.cpp#L48)

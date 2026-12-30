@@ -1,28 +1,43 @@
 ---
 type: API
 title: aclrtMemcpyBatchAsyncV2
-description: 实现批量异步内存复制，不返回失败下标。
+description: "批量异步复制内存，不返回失败下标。使用锁页 Host 内存或启用机密计算时需同步确认完成。"
 tags:
 - task.lookup
 - topic.data_movement.data_copy
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/11-03_memory_copy_and_set.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/11-03_memory_copy_and_set.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/memory.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/memory.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/api_c_memory.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl_david.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_error.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/cc_manager/cc_manager.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl_memory.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/config/950/dev_info_proc_func.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/runtime_v200/runtime_adapt.cc
   role: implementation
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-30T10:11:53Z'
+updated_at: '2026-12-25T08:23:35Z'
 platforms:
 - '950'
 - a3
 - a2
 ---
+
 # aclrtMemcpyBatchAsyncV2
 
 ## 功能说明
@@ -55,7 +70,8 @@ aclError aclrtMemcpyBatchAsyncV2(void **dsts, size_t *destMaxs, void **srcs, siz
 
 ## 约束说明
 
-- Host 内存为非锁页内存时，复制完成后接口才返回；为锁页内存时，成功返回仅表示任务下发成功。需通过同步等待接口（例如 `aclrtSynchronizeStream`）确认复制完成，再在 Host 端使用复制结果或释放相关内存。
+- 常规路径下，使用非锁页 Host 内存时，复制完成后接口才返回。使用锁页 Host 内存时，成功返回仅表示任务已下发。
+- 使用锁页 Host 内存或在 Ascend 950 上启用机密计算（CC）时，应先调用 [aclrtSynchronizeStream](../stream_management/aclrt_synchronize_stream.md) 等接口同步相应 Stream，再读取复制结果、复用或释放相关内存。
 - 批次内的复制操作无序，不保证按数组元素顺序执行。
 - 整个批次只能执行 Host→Device 或 Device→Host 中的一种方向，不支持混合方向或 Device→Device。
 - `attrs` 和 `attrsIndexes` 的长度均为 `numAttrs`。对 `0 <= k < numAttrs - 1`，`attrs[k]` 作用于复制项 `attrsIndexes[k]` 至 `attrsIndexes[k + 1] - 1`；最后一组作用至 `numBatches - 1`。

@@ -6,18 +6,18 @@ tags:
 - task.lookup
 - topic.implementation.memory_management
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/11-04_virtual_memory_management.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/11-04_virtual_memory_management.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/memory.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/memory.cpp
   role: implementation
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: "2026-12-24T11:39:13Z"
 platforms:
 - '950'
 - 'a3'
@@ -32,10 +32,6 @@ platforms:
 
 将虚拟内存映射到物理内存。
 
-内部行为（固定 commit `b523035a` 源码结论，不构成跨版本承诺）：
-
-- aclrtMapMemImpl 调用 rtMemMap 建立映射。
-
 ## 函数原型
 
 ```c
@@ -46,8 +42,8 @@ aclError aclrtMapMem(void *virPtr, size_t size, size_t offset, aclrtDrvMemHandle
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| virPtr | 输入 | 待映射的虚拟内存地址指针 |
-| size | 输入 | 待映射的内存大小，需与 [aclrtMallocPhysical](aclrt_malloc_physical.md) 的 size 相同 |
+| virPtr | 输入 | 映射起始虚拟地址，可相对预留的虚拟内存首地址偏移 |
+| size | 输入 | 映射大小，单位为字节，须与 [aclrtMallocPhysical](aclrt_malloc_physical.md) 的 `size` 相同，并按 [aclrtMemGetAllocationGranularity](aclrt_mem_get_allocation_granularity.md) 查询的最小粒度对齐 |
 | offset | 输入 | 物理内存偏移值，当前只能设置为 0 |
 | handle | 输入 | 物理内存信息 handle |
 | flags | 输入 | 预留，当前只能设置为 0 |
@@ -58,12 +54,11 @@ aclError aclrtMapMem(void *virPtr, size_t size, size_t offset, aclrtDrvMemHandle
 
 ## 约束说明
 
-- 同一段虚拟地址不能同时绑定两个 Device 上的物理地址
+- Atlas 200I/500 A2 推理产品（310B）的 Ascend RC 形态不支持本接口。
+- 对同一次预留的整段虚拟地址进行划分时，不能同时绑定两个 Device 的物理内存，也不能混用本进程申请和从其他进程导入的物理内存句柄。
 
 ## 最小调用示例
 
-以下示例来自 Runtime 固定 commit `b523035a08ef573b6bc476c8ab2a34733ba069a4` 的 `example/`，可作为最小调用入口：
-
-- [`1_basic_features/memory/12_cross_server_physical_memory_sharing_withoutpid/client.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/1_basic_features/memory/12_cross_server_physical_memory_sharing_withoutpid/client.cpp#L101)
-- [`1_basic_features/memory/12_cross_server_physical_memory_sharing_withoutpid/server.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/1_basic_features/memory/12_cross_server_physical_memory_sharing_withoutpid/server.cpp#L68)
-- [`1_basic_features/memory/7_physical_memory_sharing_withpid/proc_a.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/1_basic_features/memory/7_physical_memory_sharing_withpid/proc_a.cpp#L57)
+- [`1_basic_features/memory/12_cross_server_physical_memory_sharing_withoutpid/client.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/1_basic_features/memory/12_cross_server_physical_memory_sharing_withoutpid/client.cpp#L101)
+- [`1_basic_features/memory/12_cross_server_physical_memory_sharing_withoutpid/server.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/1_basic_features/memory/12_cross_server_physical_memory_sharing_withoutpid/server.cpp#L68)
+- [`1_basic_features/memory/7_physical_memory_sharing_withpid/proc_a.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/1_basic_features/memory/7_physical_memory_sharing_withpid/proc_a.cpp#L57)

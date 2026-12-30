@@ -6,24 +6,30 @@ tags:
 - task.lookup
 - topic.implementation.resource_lifecycle
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/04_device_management.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/04_device_management.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/device.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/device.cpp
   role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/api/impl/api_error.cc
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_error.cc
   role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/api/impl/api_impl.cc
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl.cc
   role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/src/runtime.cc
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/runtime.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/api_c.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/common/errcode_manage.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/common/error_codes_inner.h
   role: implementation
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-14T00:00:00Z'
-updated_at: '2026-10-29T08:46:01Z'
+updated_at: "2026-12-25T07:09:16Z"
 platforms:
 - '950'
 - 'a3'
@@ -49,12 +55,10 @@ aclrtSetDevice(1) -> aclrtResetDeviceForce(1) -> aclrtSetDevice(1) -> aclrtReset
 aclrtSetDevice(1) -> aclrtSetDevice(1) -> aclrtResetDeviceForce(1)
 ```
 
-内部行为（固定 commit `b523035a` 源码结论，不构成跨版本承诺）：
-
 - 调用链为 `aclrtResetDeviceForceImpl` → `rtDeviceResetForce` → `ApiErrorDecorator::DeviceResetForce` → `ApiImpl::DeviceResetForce` → `ResetDeviceForce` → `DeviceReset(devId, isForceReset=true)` → `Runtime::PrimaryContextRelease(devId, true)`。与普通 Reset 相比，Force 路径在 `ApiErrorDecorator` 中**没有** `RT_ERROR_CONTEXT_DEL` 的 EE1018 外部提示分支，错误原样上抛。
-- `DecideForcePrimaryReleaseAction` 先取 Primary Context 对象：`ctx` 为空（该 Device 从未建立默认 Context）时记 `RETURN_ERROR`；否则调用 `MarkPrimaryRefUpdatingForForceReset` **排空全部保留引用**（内部循环 `TryDecRef` 直到计数切换到更新态）。因此无论此前 SetDevice 过几次，一次 Force 都能把计数清零。
+- `DecideForcePrimaryReleaseAction` 先取 Primary Context 对象：`ctx` 为空（该槽位当前无默认 Context）时记 `RETURN_ERROR`；否则调用 `MarkPrimaryRefUpdatingForForceReset` **排空全部保留引用**（内部循环 `TryDecRef` 直到计数切换到更新态）。因此无论此前 SetDevice 过几次，一次 Force 都能把计数清零。
 - `RETURN_ERROR` 在 `ReleasePrimaryContextSlot` 中统一转成 `RT_ERROR_CONTEXT_DEL`；这解释了"该 Device 已无资源可释放时 Force 报错"的行为。
-- 拆除失败不会静默丢计数：`RollbackPrimaryTearDown` 会把本次排空的保留引用按 `retainRestoreCount` 恢复，并还原原 force 标记。
+- 拆除失败时，`RollbackPrimaryTearDown` 还原原 force 标记，并按 `retainRestoreCount` 尝试恢复保留引用，恢复失败会记录错误。
 - `sentinelMode` 下 `tsId == RT_TSC_ID` 的槽位直接跳过，不参与拆除。
 
 ## 函数原型
@@ -71,7 +75,7 @@ aclError aclrtResetDeviceForce(int32_t deviceId);
 
 ## 返回值说明
 
-返回 0 表示成功，其他值表示失败。固定实现中可区分的失败场景：
+返回 0 表示成功，其他值表示失败。常见失败场景如下。
 
 | 内部错误（rtError_t 符号） | 对外 aclError | 触发点 |
 | --- | --- | --- |
@@ -83,7 +87,8 @@ aclError aclrtResetDeviceForce(int32_t deviceId);
 
 ## 约束说明
 
-- **多线程下只能由一个 owner 调用一次**。文档给出的反例是：线程 1 与线程 2 都先 `aclrtSetDevice(1)`，线程 1 先 `aclrtResetDeviceForce(1)` 释放后，线程 2 再调用会报错——因为资源已被释放，其保留引用已不存在。正确做法是在线程执行的最后统一调用一次。
+- IPV350 不支持默认 Context 和默认 Stream。
+- **多线程共享同一 Device 时，应在线程结束使用后统一调用一次**。文档给出的反例是：线程 1 与线程 2 都先 `aclrtSetDevice(1)`，线程 1 先 `aclrtResetDeviceForce(1)` 释放后，线程 2 再调用会报错——因为资源已被释放，其保留引用已不存在。正确做法是在线程执行的最后统一调用一次。
 - 与 [aclrtResetDevice](aclrt_reset_device.md) 可以混用，但必须满足"两个 Reset 各与 Set 配对，且 Force 在普通 Reset 之后"，否则报错。例如 `Set -> Set -> Reset -> Reset` 时计数已在第二个 Reset 归零，后续再调用任一 Reset 都会报错；`Set -> Set -> Force -> Reset` 因 Force 在前同样报错。
 - 不能靠"先 Force 再 Reset"来补计数：Force 排空的是全部保留引用，之后没有可供普通 Reset 递减的计数。
 - 释放会等待默认 Context/Stream 上的任务完成，可能阻塞较长时间。
@@ -91,11 +96,9 @@ aclError aclrtResetDeviceForce(int32_t deviceId);
 
 ## 最小调用示例
 
-以下示例来自 Runtime 固定 commit `b523035a08ef573b6bc476c8ab2a34733ba069a4` 的 `example/`，可作为最小调用入口：
-
-- [`0_quickstart/0_hello_cann/main.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/0_quickstart/0_hello_cann/main.cpp#L224)
-- [`0_quickstart/1_error_handling/main.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/0_quickstart/1_error_handling/main.cpp#L84)
-- [`0_quickstart/3_cross_version/0_runtime_compatibility/main.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/0_quickstart/3_cross_version/0_runtime_compatibility/main.cpp#L95)
+- [`0_quickstart/0_hello_cann/main.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/0_quickstart/0_hello_cann/main.cpp#L224)
+- [`0_quickstart/1_error_handling/main.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/0_quickstart/1_error_handling/main.cpp#L84)
+- [`0_quickstart/3_cross_version/0_runtime_compatibility/main.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/0_quickstart/3_cross_version/0_runtime_compatibility/main.cpp#L95)
 
 ## 配套 API 与常见组合
 

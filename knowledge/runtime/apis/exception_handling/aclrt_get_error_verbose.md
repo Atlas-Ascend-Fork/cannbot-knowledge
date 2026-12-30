@@ -7,16 +7,20 @@ tags:
 - task.debugging
 - topic.implementation.error_handling
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-  - resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/13_exception_handling.md
+  - resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/13_exception_handling.md
     role: primary
-  - resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+  - resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
     role: header
-  - resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/event.cpp
+  - resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/event.cpp
+    role: implementation
+  - resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl.cc
+    role: implementation
+  - resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl_david.cc
     role: implementation
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-31T02:15:45Z'
+updated_at: "2026-12-24T11:39:13Z"
 platforms:
 - '950'
 - 'a3'
@@ -30,10 +34,6 @@ source_headers:
 ## 功能说明
 
 在发生设备故障后获取详细错误信息。必须在获取故障事件之后、提交任务中止之前调用。试验特性。
-
-内部行为（固定 commit b523035a08ef573b6bc476c8ab2a34733ba069a4 源码结论，不构成跨版本承诺）：
-
-- 委托 `rtsGetErrorVerbose(rtsDeviceId, &rtsErrorInfo)` 到 RTS 层；完成 aclrtErrorType 与 rtErrType 的类型转换填充。
 
 ## 函数原型
 
@@ -54,11 +54,11 @@ aclError aclrtGetErrorVerbose(int32_t deviceId, aclrtErrorInfo *errorInfo)
 
 ## 约束说明
 
+- Atlas A3、Atlas A2 系列产品的 `errorInfo->errorType` 仅支持 `ACL_RT_NO_ERROR`、`ACL_RT_ERROR_MEMORY`、`ACL_RT_ERROR_OTHERS`。Ascend 950 还可区分 `ACL_RT_ERROR_L2`、`ACL_RT_ERROR_AICORE`、`ACL_RT_ERROR_LINK` 和 `ACL_RT_ERROR_L3_PORT`。
+- 若 `aclrtGetOpTimeOutInterval` 查询到的最短时间间隔小于 100 ms，返回的故障详情可能不准确。
 - 本接口为试验特性，后续版本可能变更，不支持应用于生产环境中。
 
 ## 最小调用示例
 
-以下示例来自 Runtime 固定 commit `b523035a08ef573b6bc476c8ab2a34733ba069a4` 的 `example/`，可作为最小调用入口：
-
-- [`0_quickstart/1_error_handling/main.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/0_quickstart/1_error_handling/main.cpp#L25)
-- [`2_advanced_features/callback/2_callback_exception/exception_callback_sample.cpp`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/2_advanced_features/callback/2_callback_exception/exception_callback_sample.cpp#L31)
+- [`0_quickstart/1_error_handling/main.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/0_quickstart/1_error_handling/main.cpp#L25)
+- [`2_advanced_features/callback/2_callback_exception/exception_callback_sample.cpp`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/2_advanced_features/callback/2_callback_exception/exception_callback_sample.cpp#L31)

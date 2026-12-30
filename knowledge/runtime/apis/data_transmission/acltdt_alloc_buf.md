@@ -1,26 +1,39 @@
 ---
 type: API
 title: acltdtAllocBuf
-description: "申请共享 Buffer，数据区最大 4GB，使用后需 FreeBuf 释放；仅 Atlas 200I/500 A2 的 RC 形态支持。"
+description: "申请共享 Buffer，数据区最大 4 GB，type 传 ACL_TDT_NORMAL_MEM（0）。仅支持 Atlas 200I/500 A2 推理产品的 Ascend RC 形态。"
 tags:
 - task.lookup
 - topic.implementation.memory_management
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/17-03_shared_buffer_management.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/17-03_shared_buffer_management.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_tdt_queue.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_tdt_queue.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/acl_tdt_queue/queue.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/acl_tdt_queue/queue.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/acl_tdt_queue/acl_tdt_queue_manager.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/acl_tdt_queue/queue_process_host.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/acl_tdt_queue/queue_process_ccpu.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/acl_tdt_queue/queue_process_sp.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/acl_tdt_queue/queue_process.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/driver/npu_driver_mbuf.cc
   role: implementation
 source_headers:
 - include/external/acl/acl_tdt_queue.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: '2026-12-25T08:23:35Z'
 platforms:
 - '310b'
 ---
+
 # acltdtAllocBuf
 
 ## 功能说明
@@ -37,8 +50,8 @@ aclError acltdtAllocBuf(size_t size, uint32_t type, acltdtBuf *buf)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| size | 输入 | 数据区大小（Byte），≤ 4GB。 |
-| type | 输入 | ACL_TDT_NORMAL_MEM（当前仅支持）。 |
+| size | 输入 | 数据区大小，单位 Byte，最大为 4 GB。 |
+| type | 输入 | 内存类型，传入 `ACL_TDT_NORMAL_MEM`（0）。 |
 | buf | 输出 | 共享 Buffer。 |
 
 ## 返回值说明
@@ -47,4 +60,5 @@ aclError acltdtAllocBuf(size_t size, uint32_t type, acltdtBuf *buf)
 
 ## 约束说明
 
-仅 Atlas 200I/500 A2 RC 形态。需 FreeBuf 释放。
+- 仅支持 Atlas 200I/500 A2 推理产品的 Ascend RC 形态。
+- 使用完毕后，调用 [acltdtFreeBuf](acltdt_free_buf.md) 释放共享 Buffer。

@@ -1,43 +1,55 @@
 ---
 type: Concept
 title: Device 生命周期、资源池与回收线程
-description: CANN Runtime Device 的 Init→Start→Stop 生命周期（Device 接口纯虚、RawDevice 实现）、每 Device 持有的 Engine/MemoryPool/EventPool/DeviceSqCqPool/TaskFactory 资源池、与 aclrtSetDevice/aclrtResetDevice 配对的引用计数，以及按 Device 粒度运行的任务回收线程（WakeUpRecycleThread）。
+description: CANN Runtime Device 的初始化与释放、Device 与 Primary Context 的引用计数、资源池复用及任务回收线程的唤醒条件。
 tags:
 - task.design
 - topic.architecture
 - topic.implementation.resource_lifecycle
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/design/modules/device/device.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/design/modules/device/device.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/src/device/device.hpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/device/device.hpp
   role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/src/device/raw_device.hpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/device/raw_device.hpp
   role: implementation
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/inc/runtime.hpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/inc/runtime.hpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/04_device_management.md
+  role: supporting
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/runtime.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/device/raw_device.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/stream/stream.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/api_c_device.cc
   role: implementation
 created_at: '2026-09-30T00:00:00Z'
-updated_at: '2026-11-02T08:02:29Z'
-platforms: []
+updated_at: "2026-12-25T07:09:16Z"
+platforms: ['950', a3, a2, 310b, 310p, '910']
 ---
 
 # Device 生命周期、资源池与回收线程
 
-本卡蒸馏 Runtime 核心层 Device 的生命周期、资源组成与回收机制，供理解 `aclrtSetDevice`/`aclrtResetDevice` 背后发生了什么、以及 Device 为何能跨 Stream 共享资源时参考。结论基于固定 commit `b523035a` 的源码核验，不构成跨版本承诺；平台范围保持未知。
+本卡蒸馏 Runtime 核心层 Device 的生命周期、资源组成与回收机制，供理解 `aclrtSetDevice`/`aclrtResetDevice` 背后发生了什么、以及 Device 为何能跨 Stream 共享资源时参考。
 
 ## 三层继承与接口
 
-Device 对外是抽象接口，经三层继承实现（详见 [Runtime 分层架构](layered_architecture.md)）：[`Device`（接口，`NoCopy`）](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/src/device/device.hpp#L161) → `GroupDevice`（设备组）→ [`RawDevice`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/src/device/raw_device.hpp#L30)（实际设备）。`Device` 把核心操作声明为纯虚函数，由 `RawDevice` 实现。
+Device 对外是抽象接口，经三层继承实现（详见 [Runtime 分层架构](layered_architecture.md)）：[`Device`（接口，`NoCopy`）](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/device/device.hpp#L182) → `GroupDevice`（设备组）→ [`RawDevice`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/device/raw_device.hpp#L31)（实际设备）。`Device` 把核心操作声明为纯虚函数，由 `RawDevice` 实现。
 
 ## 生命周期：Init → Start → Stop
 
 `aclrtSetDevice` → `Runtime::DeviceRetain(devId, tsId)` 在首次获取该 `[Device][TS]` 槽位时创建 `RawDevice` 并走初始化：
 
-- [`Init()`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/src/device/device.hpp#L165)（纯虚）：初始化驱动、获取设备属性、创建资源池。
-- [`Start()`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/src/device/device.hpp#L168)（纯虚）：启动调度引擎（Engine）、创建主流（PrimaryStream）。
-- [`Stop()`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/src/device/device.hpp#L171)（纯虚）：在引用计数归零、`DeviceRelease` 时停止调度、释放资源。
+- [`Init()`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/device/device.hpp#L189)（纯虚）：初始化驱动、获取设备属性、创建资源池。
+- [`Start()`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/device/device.hpp#L192)（纯虚）：启动调度引擎（Engine）、创建主流（PrimaryStream）。
+- [`Stop()`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/device/device.hpp#L195)（纯虚）：在引用计数归零、`DeviceRelease` 时停止调度、释放资源。
 
-引用计数与 [aclrtSetDevice](../apis/device_management/aclrt_set_device.md) 的 Primary Context 引用计数并行维护，均按 `[Device][TS]` 槽位（见 [Context 模型](context_thread_binding_model.md)）；`DeviceRetain`/`DeviceRelease` 按次数配对，计数归零才真正 `Stop()` 并释放。
+普通 [aclrtSetDevice](../apis/device_management/aclrt_set_device.md) 与 `aclrtResetDevice` 按次数配对，管理 [Primary Context](context_thread_binding_model.md) 的引用。底层 `DeviceRetain`/`DeviceRelease` 另行维护 Device 引用，普通释放路径在该槽位引用归零时才停止设备。`aclrtResetDeviceForce` 无需按次数配对。
 
 ## 每 Device 持有的资源池
 
@@ -52,26 +64,26 @@ Device 对外是抽象接口，经三层继承实现（详见 [Runtime 分层架
 | TaskFactory | Device 粒度任务对象分配（见 [Task 管理](task_management_model.md)） |
 | PrimaryStream | Device 主流 |
 
-资源池化是性能设计来源：Event/Memory/SQ-CQ 池复用避免频繁创建销毁，多个 Stream 共享 SQ/CQ。
+资源池可减少反复申请和释放的开销。具体启用哪些池取决于设备能力。
 
 ## 任务回收线程（按 Device 粒度）
 
-任务回收线程挂在 Device 上，而非每个 Stream 一个：
+启用发送与回收分离时，多个 Stream 可共用 Device 的回收线程。
 
-- [`SubmitTask`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/src/device/device.hpp#L194) 提交任务；Stream 同步时经 `device_->WakeUpRecycleThread()` 唤醒回收线程异步回收任务资源，不阻塞提交。
+- [`SubmitTask`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/device/device.hpp#L218) 提交任务；在 Stream 同步的轮询路径中，可经 `device_->WakeUpRecycleThread()` 唤醒回收线程。
 - `GetIsDoingRecycling()` 标记回收线程是否在运行，避免重复唤醒。
-- 回收线程由 Device 统一驱动，因此一个 Device 上多个 Stream 的任务回收由同一线程异步完成（配合 [Stream 同步机制](stream_sqcq_async_mechanism.md) 的 sqHead 轮询）。
+- 需要关注完成报告的任务还要等待回收，参见 [Stream 同步机制](stream_sqcq_async_mechanism.md)。
 
 ## 状态与异常处理
 
-- [`GetDeviceStatus()`](../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/runtime/core/src/device/device.hpp#L214)（纯虚）返回设备状态，对外经 `rtDeviceStatusQuery` 暴露为 `RT_DEVICE_STATUS_NORMAL`/`RT_DEVICE_STATUS_ABNORMAL`。
-- 设计文档的错误处理路径：检测错误 → 设置设备状态 → 停止设备 → 触发回调；设备异常后同步接口返回错误码，上层据此排障。
+- [`GetDeviceStatus()`](../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/core/src/device/device.hpp#L238)是 Device 的内部状态接口。
+- `rtDeviceStatusQuery` 查询各 TS 的 Watchdog 状态。任一 TS 异常即报告 `RT_DEVICE_STATUS_ABNORMAL`，否则报告 `RT_DEVICE_STATUS_NORMAL`。
 
 ## 适用条件与失效边界
 
-- 适用：理解 Device 初始化/释放时序、资源池组成与回收线程归属；适用于固定 commit `b523035a` 核心层实现。
+- 适用：理解 Device 初始化/释放时序、资源池组成与回收线程归属。
 - 失效边界：具体资源池集合、Engine/驱动实现随代际（driver v100/v200/v201）与芯片 `config/` 不同；`IsSupportEventPool` 等能力按平台差异；状态枚举与错误处理路径以实际驱动返回为准。
-- 验证方式：以 `device/device.hpp`、`device/raw_device.hpp` 与 `runtime.hpp` 的 `DeviceRetain`/`DeviceRelease` 为准；设计文档 `docs/zh/design/modules/device/device.md` 作导读，冲突时以源码为准。
+- 验证方式：以 `device/device.hpp`、`device/raw_device.hpp` 与 `runtime.hpp` 的 `DeviceRetain`/`DeviceRelease` 为准；设计文档 `docs/zh/design/modules/device/device.md` 作导读。
 
 ## 相关知识
 

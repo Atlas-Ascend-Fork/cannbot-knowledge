@@ -1,23 +1,27 @@
 ---
 type: API
 title: acltdtAttachQueue
-description: "由被授权进程按队列 ID 确认访问权限，支持等待超时；来源文档列出的产品均不支持。"
+description: "被授权进程按队列 ID 确认访问权限。当前 API 文档所列产品均不支持该接口。"
 tags:
 - task.lookup
 - topic.implementation.cross_process
 - topic.implementation.api_layer.c_api
 status: draft
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/17-02_shared_queue_management.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/17-02_shared_queue_management.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_tdt_queue.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_tdt_queue.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/acl_tdt_queue/queue.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/acl_tdt_queue/queue.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/acl_tdt_queue/queue_process.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/acl_tdt_queue/queue_process_sp.cpp
   role: implementation
 source_headers:
 - include/external/acl/acl_tdt_queue.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-12-10T09:23:09Z"
+updated_at: "2026-12-25T07:09:16Z"
 platforms: []
 ---
 # acltdtAttachQueue
@@ -38,7 +42,7 @@ aclError acltdtAttachQueue(uint32_t qid, int32_t timeout, uint32_t *permission)
 | --- | --- | --- |
 | qid | 输入 | 队列 ID。 |
 | timeout | 输入 | 超时时间。 |
-| permission | 输出 | 权限标识（按 bit 位）。 |
+| permission | 输出 | 低三位从低到高依次表示管理、出队、入队权限，置 1 表示具备对应权限。 |
 
 ## 返回值说明
 

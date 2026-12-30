@@ -7,16 +7,22 @@ tags:
 - topic.implementation.resource_query
 - topic.memory
 - topic.implementation.api_layer.cpp_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/26_cpp_extension_APIs.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/26_cpp_extension_APIs.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt_api.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt_api.h
   role: header
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/11-02_host_memory_management.md
+  role: supporting
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/memory.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl_host_memory.cc
+  role: implementation
 source_headers:
 - include/external/acl/acl_rt_api.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: '2026-12-25T08:39:40Z'
 platforms:
 - '950'
 - a3
@@ -27,8 +33,7 @@ platforms:
 
 ## 功能说明
 
-获取由[aclrtHostRegister](aclrt_host_register.md)接口注册映射的Device内存地址。
-本接口为封装接口，仅适用于C++程序，接口内部调用C接口aclrtHostGetDevicePointer。
+查询已注册 Host 内存映射到的 Device 地址。本接口仅适用于 C++ 程序，内部调用 C 接口 [aclrtHostGetDevicePointer](../memory_management/aclrt_host_get_device_pointer.md)。
 
 ## 函数原型
 
@@ -41,10 +46,14 @@ aclError aclrtHostGetDevicePointer(T *pHost, T **pDevice, uint32_t flag)
 
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
-| pHost | 输入 | 通过[aclrtHostRegister](aclrt_host_register.md)接口注册映射的Host内存地址。 |
+| pHost | 输入 | 调用 [aclrtHostRegister](aclrt_host_register.md) 或 [aclrtHostRegisterV2](../memory_management/aclrt_host_register_v2.md) 注册映射的 Host 内存地址。 |
 | pDevice | 输出 | Host内存映射成的Device内存地址。 |
 | flag | 输入 | 预留参数，当前固定配置为0。 |
 
 ## 返回值说明
 
 返回0表示成功，返回其他值表示失败，请参见aclError。
+
+## 约束说明
+
+- 映射得到的 Device 地址不能用于内存复制等内存操作。

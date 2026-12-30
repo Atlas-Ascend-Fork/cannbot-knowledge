@@ -7,16 +7,22 @@ tags:
 - topic.checkpointing
 - topic.implementation.callback
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/21_snapshot_management.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/21_snapshot_management.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/snapshot.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/snapshot/api_impl_snapshot.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/feature/snapshot/snapshot_callback_manager.cc
+  role: implementation
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: '2026-10-31T02:47:07Z'
+updated_at: "2026-12-24T11:39:13Z"
 platforms:
 - '950'
 - a3
@@ -27,9 +33,7 @@ platforms:
 
 ## 功能说明
 
-取消注册回调函数。取消后对应快照阶段不再调用该回调。
-
-内部行为（固定 commit 源码结论）：封装调用 `rtSnapShotCallbackUnregister(stage, callback)`。
+注销本进程在指定快照阶段注册的回调函数。注销成功后，本进程在该阶段不再调用此回调。不支持注销其他进程的回调。
 
 ## 函数原型
 
@@ -51,3 +55,4 @@ aclError aclrtSnapShotCallbackUnregister(aclrtSnapShotStage stage, aclrtSnapShot
 ## 约束说明
 
 - 本接口为试验特性，后续版本可能变更，不支持应用于生产环境中。
+- Ascend 950 系列中，950PR 支持，950DT 不支持。

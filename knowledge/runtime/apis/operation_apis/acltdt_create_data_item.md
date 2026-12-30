@@ -6,18 +6,18 @@ tags:
 - task.lookup
 - topic.implementation.resource_lifecycle
 - topic.implementation.api_layer.c_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/25-03_Operation_APIs.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/25-03_Operation_APIs.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_tdt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_tdt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/acl_tdt_channel/tensor_data_transfer.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/acl_tdt_channel/tensor_data_transfer.cpp
   role: implementation
 source_headers:
 - include/external/acl/acl_tdt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: '2026-12-25T08:39:40Z'
 platforms:
 - '950'
 - a3
@@ -48,8 +48,8 @@ size_t size)
 | 参数名 | 输入/输出 | 说明 |
 | --- | :---: | --- |
 | tdtType | 输入 | tensor类型。类型定义请参见acltdtTensorType。 |
-| dims | 输入 | tensor的Shape。 |
-| dimNum | 输入 | tensor的Shape中的维度个数。 |
+| dims | 输入 | 描述 Tensor 形状的维度数组。无维度时传 `nullptr`。 |
+| dimNum | 输入 | `dims` 为空时必须为 0，非空时须在 1 至 128 之间。 |
 | dataType | 输入 | 正常数据里的数据类型。类型定义请参见aclDataType。 |
 | data | 输入 | 数据地址指针。 |
 | size | 输入 | 数据长度。 |
@@ -59,8 +59,13 @@ size_t size)
 - 返回acltdtDataItem类型的指针，表示成功。
 - 返回nullptr，表示失败。
 
+## 约束说明
+
+- 对于 `ACL_TENSOR_DATA_TENSOR`，数据项引用传入的数据，不复制其内容。使用期间应保持数据内存有效。
+- 其他类型的数据项不携带维度，`dims` 传 `nullptr`、`dimNum` 传 0。创建的数据项中数据地址为空、长度为 0。
+
 ## 最小调用示例
 
-以下示例来自 Runtime 固定 commit `b523035a08ef573b6bc476c8ab2a34733ba069a4` 的 `example/`，可作为最小调用入口：
+以下示例来自 Runtime 固定 commit `26da5db6598567508909715ff2d07bfc37c27e94` 的 `example/`，可作为最小调用入口：
 
-- [`2_advanced_features/tdt_common_utils.h`](../../../../cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/example/2_advanced_features/tdt_common_utils.h#L33)
+- [`2_advanced_features/tdt_common_utils.h`](../../../../cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/example/2_advanced_features/tdt_common_utils.h#L33)

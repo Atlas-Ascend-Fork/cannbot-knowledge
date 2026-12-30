@@ -1,7 +1,7 @@
 ---
 type: API
 title: aclrtMemManagedGetAttrs
-description: "对同一 UVM 地址范围批量查询多个策略属性，按属性数组分别提供结果缓冲区及其大小。"
+description: "一次查询同一 UVM 内存范围的多个策略属性值。预留接口，暂不支持。"
 tags:
 - task.lookup
 - topic.implementation.resource_query
@@ -9,25 +9,27 @@ tags:
 - topic.implementation.api_layer.c_api
 status: draft
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/11-05_unified_addressing.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/11-05_unified_addressing.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt.h
   role: header
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/src/acl/aclrt_impl/memory.cpp
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/memory.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/driver/npu_driver_mem.cc
   role: implementation
 source_headers:
 - include/external/acl/acl_rt.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
-platforms:
-- a3
-- a2
+updated_at: "2026-12-22T08:46:13Z"
+platforms: []
 ---
 # aclrtMemManagedGetAttrs
 
 ## 功能说明
 
-一次查询多个 UVM 内存策略属性值。
+预留接口，暂不支持。
+
+一次查询同一 UVM 内存范围的多个策略属性值。
 
 ## 函数原型
 
@@ -40,11 +42,11 @@ aclError aclrtMemManagedGetAttrs(aclrtMemManagedRangeAttribute *attributes, size
 | 参数名 | 输入/输出 | 说明 |
 | --- | --- | --- |
 | attributes | 输入 | 待查询的属性数组 |
-| numAttributes | 输入 | 属性数组大小 |
+| numAttributes | 输入 | 待查询的属性个数 |
 | ptr | 输入 | UVM 内存首地址 |
-| size | 输入 | 待查询的内存大小 |
-| data | 输出 | 查询结果数组 |
-| dataSizes | 输入 | 存放结果的内存大小 |
+| size | 输入 | 待查询的内存大小，单位为字节，须大于 0  |
+| data | 输出 | 各属性对应的结果缓冲区指针数组 |
+| dataSizes | 输入 | 各结果缓冲区的大小组成的数组，单位为字节 |
 
 ## 返回值说明
 
@@ -52,4 +54,5 @@ aclError aclrtMemManagedGetAttrs(aclrtMemManagedRangeAttribute *attributes, size
 
 ## 约束说明
 
-- 与 [aclrtMemManagedGetAttr](aclrt_mem_managed_get_attr.md) 的区别在于支持一次查询多个属性
+- 内存须由 [aclrtMemAllocManaged](aclrt_mem_alloc_managed.md) 分配。
+- 单属性查询见 [aclrtMemManagedGetAttr](aclrt_mem_managed_get_attr.md)。

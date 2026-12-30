@@ -1,21 +1,29 @@
 ---
 type: API
 title: aclrtMalloc
-description: "C++ 模板申请 Device 内存，返回类型化指针，可指定 policy 和 cfg；内部调用 aclrtMallocWithCfg，首地址 64 字节对齐。"
+description: "C++ 模板调用 aclrtMallocWithCfg 申请 Device 内存，省略 policy 时使用 ACL_MEM_MALLOC_HUGE_FIRST。"
 tags:
 - task.lookup
 - topic.implementation.memory_management
 - topic.implementation.api_layer.cpp_api
-status: draft
+status: stable
 sources:
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/docs/zh/api_ref/26_cpp_extension_APIs.md
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/docs/zh/api_ref/26_cpp_extension_APIs.md
   role: primary
-- resource: cann-runtime-raw/runtime/b523035a08ef573b6bc476c8ab2a34733ba069a4/include/external/acl/acl_rt_api.h
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/include/external/acl/acl_rt_api.h
   role: header
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/acl/aclrt_impl/memory.cpp
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/api/impl/api_impl_memory.cc
+  role: implementation
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/driver/npu_driver_base.hpp
+  role: supporting
+- resource: cann-runtime-raw/runtime/26da5db6598567508909715ff2d07bfc37c27e94/src/runtime/driver/npu_driver_mem.cc
+  role: implementation
 source_headers:
 - include/external/acl/acl_rt_api.h
 created_at: '2026-09-15T00:00:00Z'
-updated_at: "2026-10-30T08:26:15Z"
+updated_at: '2026-12-25T10:29:11Z'
 platforms:
 - '950'
 - 'a3'
@@ -29,9 +37,9 @@ platforms:
 
 ## 功能说明
 
-在Device上分配size大小的线性内存，并通过\*devPtr返回已分配内存的指针，且内存首地址64字节对齐。
-使用本接口申请的内存，需要通过aclrtFree接口或aclrtFreeWithDevSync接口释放内存。
-本接口为封装接口，仅适用于C++程序，接口内部调用C接口aclrtMallocWithCfg。
+在 Device 上申请指定大小的线性内存，通过 `*devPtr` 返回 64 字节对齐的首地址。使用后调用 `aclrtFree` 或 `aclrtFreeWithDevSync` 释放。
+
+本接口仅适用于 C++ 程序，内部调用 [aclrtMallocWithCfg](../memory_management/aclrt_malloc_with_cfg.md)。
 
 ## 函数原型
 
@@ -49,9 +57,13 @@ aclError aclrtMalloc(T **devPtr, size_t size, aclrtMemMallocPolicy policy, aclrt
 | --- | --- | --- |
 | devPtr | 输出 | “Device上已分配内存的指针”的指针。 |
 | size | 输入 | 申请内存的大小，单位Byte。<br>size不能为0。 |
-| policy | 输入 | 内存分配规则。类型定义请参见aclrtMemMallocPolicy。<br>若配置的内存分配规则超出aclrtMemMallocPolicy取值范围，size≥2MB时，按大页申请内存，否则按普通页申请内存。 |
+| policy | 输入 | 选择当前产品支持的 `aclrtMemMallocPolicy` 分配策略。不要依赖越界值的选页行为。 |
 | cfg | 输入 | 内存配置信息。类型定义请参见aclrtMallocConfig。 |
 
 ## 返回值说明
 
 返回0表示成功，返回其他值表示失败，请参见aclError。
+
+## 约束说明
+
+不带 `policy` 的重载使用 `ACL_MEM_MALLOC_HUGE_FIRST`。显式指定策略时，遵循 `aclrtMallocWithCfg` 的组合规则和产品限制。
