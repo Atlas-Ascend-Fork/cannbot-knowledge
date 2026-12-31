@@ -190,8 +190,269 @@ class ReadonlyReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bind()
 
-    @unittest.skipUnless(sys.platform.startswith("linux") and os.geteuid() != 0 and _fts5_available(),
-                         "deployment needs an unprivileged Linux user and SQLite FTS5")
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux deployment")
+    def test_root_managed_snapshot_rejects_owner_and_mode_drift(self):
+        version = server.KnowledgeVersion(
+            root=Path("/snapshot"), commit=None, content_fingerprint=None,
+            governance_fingerprint=None, card_count=None, managed_snapshot=True,
+        )
+        with mock.patch.object(os, "geteuid", return_value=0), mock.patch.object(Path, "lstat") as lstat:
+            for uid, mode, accepted in ((0, 0o400, True), (1000, 0o400, False), (0, 0o600, False)):
+                with self.subTest(uid=uid, mode=oct(mode)):
+                    lstat.return_value.st_uid = uid
+                    lstat.return_value.st_mode = mode
+                    self.assertEqual(server._is_writable(version.path, managed_snapshot=True), not accepted)
+                    self.assertEqual(server._release_drift(version, metadata={}) is None, accepted)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux deployment")
+    def test_root_deploy_main_replaces_only_idle_foreign_cache(self):
+        import fcntl
+
+        import deploy
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp).resolve()
+            cache = source / "artifacts/mcp-cache"
+            cache.mkdir(parents=True, mode=0o700)
+            for name in deploy.TREES:
+                (source / name).mkdir()
+            stale = cache / "old-index"
+            stale.touch()
+            local = cache.parent / "indexes"
+            local.mkdir()
+            real_stat = Path.stat
+
+            def stat(path, **kwargs):
+                info = real_stat(path, **kwargs)
+                if path == cache:
+                    uid = 1000 if stale.exists() else 0
+                    return mock.Mock(st_uid=uid, st_mode=info.st_mode, st_dev=info.st_dev, st_ino=info.st_ino)
+                return info
+
+            with (
+                mock.patch.dict(os.environ, {server.ENV_KEY: str(source)}, clear=True),
+                mock.patch.object(os, "geteuid", return_value=0),
+                mock.patch.object(Path, "stat", autospec=True, side_effect=stat),
+                mock.patch.object(server, "_SDK_AUTH_SETTINGS", object()),
+                mock.patch.object(deploy, "prepare") as prepare,
+                mock.patch.object(server, "main", return_value=0) as serve,
+            ):
+                with (cache / "lock").open("a") as lock:
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                    with self.assertRaisesRegex(ValueError, "already in use"):
+                        deploy.main()
+                link = cache / "linked"
+                link.symlink_to(local)
+                with self.assertRaisesRegex(ValueError, "linked"):
+                    deploy.main()
+                link.unlink()
+                mount = f"1 2 0:1 / {cache}/mounted rw - tmpfs tmpfs rw\n".encode()
+                with mock.patch("builtins.open", mock.mock_open(read_data=mount)):
+                    with self.assertRaisesRegex(ValueError, "mounted"):
+                        deploy.main()
+                self.assertTrue(stale.exists())
+
+                def build(root, candidate):
+                    self.assertEqual(root, source)
+                    self.assertNotEqual(candidate, cache)
+                    self.assertTrue(stale.exists())
+                    return server.KnowledgeVersion(candidate / "snapshot", None, "v1", None, 1)
+
+                prepare.side_effect = build
+                os.environ[server.AUTH_DB_ENV] = str(source / "auth" / "auth.db")
+                self.assertEqual(deploy.main(), 0)
+                self.assertFalse(stale.exists())
+                self.assertEqual(cache.stat().st_mode & 0o777, 0o700)
+                self.assertEqual(set(cache.parent.iterdir()), {cache, local})
+                cache.chmod(0o750)
+                with self.assertRaisesRegex(ValueError, "private to the service user"):
+                    deploy.main()
+                with mock.patch.object(os, "geteuid", return_value=1000):
+                    cache.chmod(0o700)
+                    with self.assertRaisesRegex(ValueError, "private to the service user"):
+                        deploy.main()
+                prepare.assert_called_once()
+                serve.assert_called_once_with(
+                    ["--transport", "http"],
+                    prepared=server.KnowledgeVersion(cache / "snapshot", None, "v1", None, 1),
+                )
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux deployment")
+    def test_auth_overlap_rejected_before_importing_server(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp).resolve()
+            cache = source / "artifacts/mcp-cache"
+            cache.mkdir(parents=True, mode=0o700)
+            alias = source / "alias"
+            alias.symlink_to(cache)
+            db = cache / "state.db"
+            db.write_bytes(b"existing login state")
+            for directory, home in ((cache, source), (alias / "nested", source), (source, cache)):
+                with self.subTest(directory=directory, home=home):
+                    env = {**os.environ, server.ENV_KEY: str(source), "HOME": str(home),
+                           server.AUTH_DB_ENV: str(directory / "auth.db"),
+                           "CANNBOT_MCP_PUBLIC_URL": "http://127.0.0.1:8090"}
+                    result = subprocess.run(
+                        [sys.executable, "-B", str(REPO_ROOT / "mcp-server/deploy.py")],
+                        env=env, capture_output=True, text=True, timeout=15,
+                    )
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("move authentication data", result.stderr)
+                    self.assertEqual(list(cache.iterdir()), [db])
+                    self.assertEqual(db.read_bytes(), b"existing login state")
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux deployment")
+    def test_failed_migration_keeps_original_cache_and_lock(self):
+        from contextlib import ExitStack
+
+        import deploy
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp).resolve()
+            for name in deploy.TREES:
+                (source / name).mkdir()
+            cache = source / "artifacts/mcp-cache"
+            cache.mkdir(parents=True, mode=0o700)
+            original = cache.stat()
+            old_index = cache / "old-index"
+            old_index.write_bytes(b"original")
+            lock = cache / "lock"
+            for existing in (False, True):
+                if existing:
+                    lock.touch()
+                    lock_id = lock.stat()
+                with self.subTest(existing_lock=existing), ExitStack() as locks:
+                    with mock.patch.object(deploy, "build_index", side_effect=OSError("build failed")):
+                        with self.assertRaisesRegex(OSError, "build failed"):
+                            deploy.migrate_cache(source, cache, locks)
+                    self.assertTrue(os.path.samestat(original, cache.stat()))
+                    self.assertEqual(old_index.read_bytes(), b"original")
+                    self.assertEqual(list(cache.parent.iterdir()), [cache])
+                    self.assertEqual(lock.exists(), existing)
+                    if existing:
+                        self.assertTrue(os.path.samestat(lock_id, lock.stat()))
+                    deploy.lock_cache(cache, locks)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux deployment")
+    def test_publish_cleans_sealed_snapshot(self):
+        from contextlib import ExitStack
+
+        import deploy
+
+        with tempfile.TemporaryDirectory() as tmp, ExitStack() as locks:
+            cache, candidate = Path(tmp) / "cache", Path(tmp) / "new"
+            snapshot = cache / "snapshot"
+            snapshot.mkdir(parents=True)
+            (snapshot / "index").touch(mode=0o400)
+            snapshot.chmod(0o500)
+            candidate.mkdir()
+            old = deploy.CacheIdentity(cache.stat(), deploy.lock_cache(cache, locks))
+            new = deploy.CacheIdentity(candidate.stat(), deploy.lock_cache(candidate, locks))
+            deploy.publish_cache(cache, candidate, old, new)
+            self.assertTrue(new.matches(cache))
+            self.assertFalse((Path(tmp) / "previous").exists())
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux deployment")
+    def test_foreign_cache_requires_delete_access_without_chmod(self):
+        from contextlib import ExitStack
+
+        import deploy
+
+        with tempfile.TemporaryDirectory() as tmp, ExitStack() as locks:
+            source = Path(tmp)
+            cache = source / "cache"
+            snapshot = cache / "snapshot"
+            snapshot.mkdir(parents=True)
+            index = snapshot / "index"
+            index.write_bytes(b"original")
+            original = snapshot.stat()
+            # Simulate a different owner even when the test runner is root.
+            def writable(path, mode, *, dir_fd, effective_ids):
+                return not os.path.samestat(original, os.fstat(dir_fd))
+
+            with (
+                mock.patch.object(os, "geteuid", return_value=cache.stat().st_uid + 1),
+                mock.patch.object(os, "fchmod", side_effect=PermissionError("not the owner")) as chmod,
+                mock.patch.object(deploy, "prepare") as prepare,
+            ):
+                with mock.patch.object(os, "access", side_effect=writable):
+                    with self.assertRaisesRegex(ValueError, "cannot remove"):
+                        deploy.migrate_cache(source, cache, locks)
+                prepare.assert_not_called()
+                self.assertEqual(index.read_bytes(), b"original")
+                self.assertEqual(list(source.iterdir()), [cache])
+
+                # Deletion can be permitted even when chmod is forbidden.
+                prepare.return_value = server.KnowledgeVersion(cache / "snapshot", None, "v1", None, 1)
+                deploy.migrate_cache(source, cache, locks)
+                chmod.assert_not_called()
+                self.assertFalse(snapshot.exists())
+                self.assertEqual(list(source.iterdir()), [cache])
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux deployment")
+    def test_publish_failure_restores_cache_without_overwriting_another_instance(self):
+        from contextlib import ExitStack
+
+        import deploy
+
+        with tempfile.TemporaryDirectory() as tmp, ExitStack() as locks:
+            cache, candidate = Path(tmp) / "cache", Path(tmp) / "new"
+            cache.mkdir()
+            candidate.mkdir()
+            original = cache.stat()
+            locked = deploy.lock_cache(cache, locks)
+            old = deploy.CacheIdentity(original, locked)
+            new = deploy.CacheIdentity(candidate.stat(), deploy.lock_cache(candidate, locks))
+            rename = Path.rename
+
+            def fail_publish(path, dest):
+                if path == candidate:
+                    if occupied:
+                        cache.mkdir()
+                    raise OSError("publish failed")
+                return rename(path, dest)
+
+            for occupied in (False, True):
+                with self.subTest(occupied=occupied), mock.patch.object(Path, "rename", fail_publish):
+                    with self.assertRaisesRegex(ValueError if occupied else OSError,
+                                                "manual recovery" if occupied else "publish failed"):
+                        deploy.publish_cache(cache, candidate, old, new)
+                    preserved = candidate.parent / "previous" if occupied else cache
+                    self.assertTrue(os.path.samestat(original, preserved.stat()))
+                    self.assertTrue(os.path.samestat(locked, (preserved / "lock").stat()))
+                    if occupied:
+                        self.assertFalse(os.path.samestat(original, cache.stat()))
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux deployment")
+    def test_changed_lock_after_publication_preserves_previous_cache(self):
+        from contextlib import ExitStack
+
+        import deploy
+
+        for name in ("cache", "previous"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp, ExitStack() as locks:
+                cache, candidate = Path(tmp) / "cache", Path(tmp) / "new"
+                cache.mkdir()
+                candidate.mkdir()
+                old = deploy.CacheIdentity(cache.stat(), deploy.lock_cache(cache, locks))
+                new = deploy.CacheIdentity(candidate.stat(), deploy.lock_cache(candidate, locks))
+                rename = Path.rename
+
+                def replace_lock(path, dest):
+                    result = rename(path, dest)
+                    if path == candidate:
+                        lock = Path(tmp) / name / "lock"
+                        lock.unlink()
+                        lock.touch()
+                    return result
+
+                with mock.patch.object(Path, "rename", replace_lock), self.assertRaisesRegex(
+                        ValueError, "previous.*manual recovery"):
+                    deploy.publish_cache(cache, candidate, old, new)
+                self.assertTrue(os.path.samestat(old.directory, (Path(tmp) / "previous").stat()))
+
+    @unittest.skipUnless(sys.platform.startswith("linux") and _fts5_available(),
+                         "deployment needs Linux and SQLite FTS5")
     def test_deployment_reuses_isolated_snapshot_and_rebuilds_on_change(self):
         import deploy
 
@@ -204,9 +465,26 @@ class ReadonlyReleaseTests(unittest.TestCase):
             first = deploy.prepare(source, cache)
             try:
                 self.assertEqual((first.commit, first.fts5), (head, 1))
-                self.assertFalse(server._writable_release_paths(first.root))
+                self.assertFalse(server._writable_release_paths(first.root, managed_snapshot=True))
+                self.assertIsNone(server._release_drift(first))
+                if os.geteuid() == 0:
+                    # The managed exception must not apply to manually pinned releases.
+                    self.assertTrue(server._is_writable(first.path))
+                first.root.chmod(0o700)
+                self.assertIsNotNone(server._release_drift(first))
+                first.root.chmod(0o500)
+                marker = first.root / "verified.sha256"
+                marker.chmod(0o600)
+                self.assertIsNone(deploy.cached(first.root, deploy.tree_digest(source), head))
+                marker.chmod(0o400)
                 with mock.patch.object(deploy, "build_index", side_effect=AssertionError("rebuilt")):
                     self.assertEqual(deploy.prepare(source, cache).file_identity, first.file_identity)
+                first.root.chmod(0o700)
+                marker.unlink()
+                first.root.chmod(0o500)
+                rebuilt = deploy.prepare(source, cache)
+                self.assertTrue(marker.is_file())
+                self.assertNotEqual(rebuilt.file_identity, first.file_identity)
                 first.path.chmod(0o600)
                 first.path.write_bytes(b"damaged")
                 first.path.chmod(0o400)

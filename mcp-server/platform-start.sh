@@ -8,7 +8,7 @@
 # INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------------------------------------
-# 默认由非 root 用户准备并绑定独立只读 FTS5 快照。显式 on 使用预构建目录，
+# 默认沿用启动账号准备并绑定独立只读 FTS5 快照。显式 on 使用预构建目录，
 # off 或诊断用 subprocess 沿用普通索引校验、采纳和重建流程。
 
 set -euo pipefail

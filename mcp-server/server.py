@@ -166,7 +166,7 @@ EXPECTED_COMMIT_ENV = "CANNBOT_MCP_EXPECTED_COMMIT"
 EXPECTED_FINGERPRINT_ENV = "CANNBOT_MCP_EXPECTED_FINGERPRINT"
 EXPECTED_FTS5_ENV = "CANNBOT_MCP_EXPECTED_FTS5_SHA256"
 PLATFORM_ENUM_TEXT = "a2 / a3 / 950 / 310p / 910 / kirin_x90 / kirin_9030 / agnostic"
-DEFAULT_LOG_DIR = Path.home() / ".local/state/cannbot-knowledge/mcp"
+DEFAULT_LOG_DIR = state_store.default_state_dir()
 DEFAULT_AUTH_KEY_PATH = DEFAULT_LOG_DIR / "auth.key"
 DEFAULT_AUTH_DB_PATH = DEFAULT_LOG_DIR / "auth.db"
 # No default upload remote: the feature is opt-in. An empty remote means
@@ -4092,18 +4092,10 @@ def build_http_app(
     device_store = DeviceCodeStore(token_store)
     gitcode_login = GitCodeLoginBroker(token_store)
     identity_binding = VerifiedIdentityBinding(token_store)
-    # AuthCodeStore and ApiKeyStore still own sqlite tables (a StateStore
-    # migration is planned); resolve their directory from the auth-db env
-    # or the default state directory like DeviceCodeStore used to.
-    _auth_state_dir = (
-        Path((os.environ.get(AUTH_DB_ENV) or "").strip()).parent
-        if (os.environ.get(AUTH_DB_ENV) or "").strip()
-        else DEFAULT_LOG_DIR
-    )
     auth_code_store = _SDK_AUTH_CODE_STORE or AuthCodeStore(token_store)
     # Self-service machine tokens. Same state directory and same
     # discipline as the other auth stores (never inside the repo).
-    api_key_store = api_keys.ApiKeyStore(_auth_state_dir / "apikeys.db")
+    api_key_store = api_keys.ApiKeyStore(state_store.auth_state_dir() / "apikeys.db")
     # AuthGate: the /mcp admission deep module. The four credential
     # tracks, the IP cooldown and the per-principal rate limit live
     # behind one interface; this app's /mcp branch never routes
@@ -5380,6 +5372,7 @@ class KnowledgeVersion:
     fts5: int | None = None
     file_identity: tuple[int, ...] | None = None
     invalid: threading.Event = field(default_factory=threading.Event, compare=False)
+    managed_snapshot: bool = False
 
     @property
     def path(self) -> Path:
@@ -5438,16 +5431,18 @@ def _directory_head(root: Path) -> str | None:
         return None
     return completed.stdout.strip() if completed.returncode == 0 else None
 
-def _is_writable(path: Path) -> bool:
-    """Whether this process could modify ``path``.
+def _is_writable(path: Path, *, managed_snapshot: bool = False) -> bool:
+    """Check the write policy for a pinned release or a private deployment snapshot.
 
-    A read-only filesystem (``:ro`` bind mount, read-only volume) is the
-    deployment guarantee and holds regardless of mode bits. On a writable
-    filesystem the entry must carry no write bit AND the process must be
-    unprivileged: root bypasses the bits, so a root-run server on a
-    writable filesystem is never a read-only deployment.
+    Pinned releases require effective read-only access even for root. For a
+    root-managed cache, check ownership and mode bits instead: the server
+    opens SQLite read-only, but root can still override filesystem permissions.
     """
+    privileged = getattr(os, "geteuid", lambda: -1)() == 0
     try:
+        if managed_snapshot and privileged:
+            info = path.lstat()
+            return info.st_uid != 0 or bool(info.st_mode & 0o222)
         statvfs = getattr(os, "statvfs", None)
         read_only_flag = getattr(os, "ST_RDONLY", None)
         if statvfs is not None and read_only_flag is not None:
@@ -5456,11 +5451,10 @@ def _is_writable(path: Path) -> bool:
         mode = path.stat().st_mode
     except OSError:
         return True
-    privileged = getattr(os, "geteuid", lambda: -1)() == 0
     return bool(mode & 0o222) or privileged or os.access(path, os.W_OK)
 
-def _writable_release_paths(root: Path) -> list[str]:
-    """Release entries this process could modify; empty means read-only.
+def _writable_release_paths(root: Path, *, managed_snapshot: bool = False) -> list[str]:
+    """Release entries that violate the selected write policy.
 
     Covered: the root (so ``knowledge/`` cannot be swapped), the whole
     knowledge tree, and the index with its parent directories (so it
@@ -5469,6 +5463,8 @@ def _writable_release_paths(root: Path) -> list[str]:
     knowledge = root / "knowledge"
     index = index_path(root)
     candidates = [root, knowledge, root / "artifacts", index.parent, index]
+    if managed_snapshot:
+        candidates.append(root / "verified.sha256")
 
     def fail(exc: OSError) -> None:
         raise exc
@@ -5479,7 +5475,7 @@ def _writable_release_paths(root: Path) -> list[str]:
             candidates.extend(Path(parent) / name for name in (*directories, *files))
     return [
         path.relative_to(root).as_posix()
-        for path in candidates if path.is_symlink() or _is_writable(path)
+        for path in candidates if path.is_symlink() or _is_writable(path, managed_snapshot=managed_snapshot)
     ]
 
 def verify_readonly_release(
@@ -5546,13 +5542,15 @@ def verify_readonly_release(
 
 
 def bind_verified_index(
-    root: Path, metadata: dict[str, Any], identity: tuple[int, ...]
+    root: Path, metadata: dict[str, Any], identity: tuple[int, ...], *, managed_snapshot: bool = False
 ) -> KnowledgeVersion:
     """Finish startup for either a verified deployment cache or a pinned release."""
     path = index_path(root)
     commit = (metadata.get("repository_state") or {}).get("commit")
-    writable = _writable_release_paths(root)
+    writable = _writable_release_paths(root, managed_snapshot=managed_snapshot)
     if writable:
+        if managed_snapshot:
+            raise ValueError("invalid snapshot ownership or write permissions: " + ", ".join(writable[:5]))
         raise ValueError(
             "read-only release is writable by this process (mount it "
             "read-only or remove write permission): "
@@ -5564,6 +5562,7 @@ def bind_verified_index(
     return KnowledgeVersion(
         root=root,
         file_identity=identity,
+        managed_snapshot=managed_snapshot,
         commit=commit if isinstance(commit, str) else None,
         content_fingerprint=metadata["content_fingerprint"],
         governance_fingerprint=metadata.get("governance_fingerprint"),
@@ -5585,7 +5584,8 @@ def _release_drift(
         except OSError:
             return "index_unavailable", "index"
     if path.is_symlink() or any(
-        _is_writable(p) for p in (path, version.root, version.root / "knowledge", path.parent)
+        _is_writable(p, managed_snapshot=version.managed_snapshot)
+        for p in (path, version.root, version.root / "knowledge", path.parent)
     ):
         return "index_unavailable", "index"
     if metadata is None:

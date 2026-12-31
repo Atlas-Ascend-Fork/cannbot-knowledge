@@ -249,6 +249,16 @@ class RedisStateStore:
         self._client.close()
 
 
+def default_state_dir() -> Path:
+    return Path.home() / ".local/state/cannbot-knowledge/mcp"
+
+
+def auth_state_dir() -> Path:
+    """The SQLite and API key stores share the configured DB's parent."""
+    configured = (os.environ.get("CANNBOT_MCP_AUTH_DB") or "").strip()
+    return Path(configured).parent if configured else default_state_dir()
+
+
 def open_state_store() -> StateStore:
     """Backend selector: sqlite (default) or redis via environment.
 
@@ -266,8 +276,4 @@ def open_state_store() -> StateStore:
             )
         return RedisStateStore(url)
     # Default: sqlite beside the other auth state.
-    from server import DEFAULT_LOG_DIR
-
-    db_env = (os.environ.get("CANNBOT_MCP_AUTH_DB") or "").strip()
-    base = Path(db_env).parent if db_env else DEFAULT_LOG_DIR
-    return SqliteStateStore(base / "state.db")
+    return SqliteStateStore(auth_state_dir() / "state.db")

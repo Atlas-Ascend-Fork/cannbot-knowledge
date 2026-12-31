@@ -134,9 +134,18 @@ MCP 客户端接入时不需要手工填任何授权地址：客户端第一次�
 
 ### Docker（一键部署，团队共享）
 
-Docker 部署使用 `docker compose up -d --build`。云平台直接部署源码时，安装依赖并以非 root 账号运行 `bash mcp-server/platform-start.sh`。两种入口都沿用现有 HTTP 地址和鉴权配置，默认启用进程内引擎、单库 FTS5 和只读预热，无需手工构建或填写版本参数。详见 [Docker 部署](docker/DEPLOYMENT.md)。
+Docker 部署使用 `docker compose up -d --build`。云平台直接部署源码时，安装依赖后运行 `bash mcp-server/platform-start.sh`。脚本沿用启动账号，支持 root 和普通用户直接运行。两种入口都沿用现有 HTTP 地址和鉴权配置，默认启用进程内引擎、单库 FTS5 和只读预热，无需手工构建或填写版本参数。详见 [Docker 部署](docker/DEPLOYMENT.md)。
 
 部署入口只在启动时检查本地文件。首次启动将 `knowledge/` 与 `governance/` 复制到独立缓存，构建并完整校验索引，去除写权限后再上线。确认 `GET /ready` 返回 `readonly=true` 和 `version.fts5=1`。代码部署需要 Linux、支持 FTS5 trigram 的 SQLite 以及对 `artifacts/` 的写权限。每个进程独占自己的 `artifacts/mcp-cache/`，不要将缓存挂给多个副本。直接运行 `server.py`（包括 stdio）和本地 Skill 仍使用原有启动逻辑。
+
+以 root 启动时，默认自动构建的快照必须归 root 所有，文件和目录均不得有写权限位。服务用只读连接查询 SQLite，root 仍能在操作系统层面修改文件。显式指定 `CANNBOT_MCP_READONLY=on` 时，root 仍需使用只读挂载。
+
+**升级与切换账号**　先停止旧实例，再运行原启动命令。请将 `artifacts/mcp-cache/` 专用于可重建的检索缓存，认证数据和日志应保存在其他目录。默认认证状态跟随启动账号的主目录，切换账号时请保留原有认证数据和配置。
+
+- 启动前检查 `CANNBOT_MCP_AUTH_DB` 所在目录及默认密钥目录。若任一目录等于缓存目录或在其内部，启动会停止。请先停服并迁移认证数据。即便更换了配置，清理时若发现旧的 `auth.db`、`state.db`、`apikeys.db` 或 `auth.key` 也会拒绝删除。
+- root 遇到其他账号的缓存时，先锁住旧缓存，在同一卷的临时目录构建并校验新快照。构建、校验或绑定失败时旧缓存留在原位，原账号仍可启动。切换成功后删除旧缓存，不长期保留备份。若无法安全回滚，启动会停止并提示人工恢复路径。切换期间需为两份快照预留空间。若受限的 root 账号无权清理旧账号的目录，启动会在切换前停止。请管理员在停服后移走旧缓存再重试。普通用户无法接管其他账号的缓存。
+- 同一账号重启时复用校验通过的快照。知识库版本变化或旧快照缺少 `verified.sha256` 时，先构建并校验新快照，再替换旧快照。
+- 缓存被占用、待清理目录包含软链接或挂载点时会停止启动。请检查部署路径和运行实例，无需删除本地 Skill 的 `artifacts/indexes/`。
 
 ## 环境变量
 
