@@ -8,6 +8,8 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # ----------------------------------------------------------------------------------------------------------
 """Published component targets, read-only search and snapshot evidence contracts."""
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from contextlib import ExitStack, redirect_stdout
 from copy import deepcopy
 import hashlib
@@ -24,6 +26,90 @@ from evals.test_devkit_enhancement import COMPONENT_SEARCH, DEMO_DOC, REGISTRY, 
 
 
 class ReadonlyDevkitTests(DevkitOfflineCase):
+    def test_runtime_isolates_incomplete_sibling_but_governance_rejects_it(self):
+        registry = self.base / "registry.yaml"
+        registry.write_text(REGISTRY.read_text(encoding="utf-8").replace(
+            "components:\n", "components:\n  next-component:\n    status: pending\n", 1), encoding="utf-8")
+        with self.assertRaises(component_search.RegistryError):
+            component_search.load_registry(self.knowledge_root, registry)
+        result = component_search.prepare(self.knowledge_root, registry=registry, archive_url=self.server.url,
+                                          platform="950", version="9.2.0", publish=True)
+        self.assert_status(result, "ready")
+        info = component_search.capabilities(self.knowledge_root, registry=registry)
+        self.assertTrue(info["ready_targets"])
+        self.assertNotIn("next-component", info["components"])
+        self.assertEqual(component_search.capabilities(
+            self.knowledge_root, component="next-component", registry=registry)["status"], "error")
+        answer = component_search.search(self.knowledge_root, registry=registry, platform="950",
+                                         version="9.2.0", filters={"api": "asc_abs"}, no_prepare=True)
+        self.assertTrue(answer["results"])
+
+    def test_other_versions_remain_readable_during_build_and_repair(self):
+        current = self.publish()
+        run = component_search.run
+        for operation in ("build", "repair"):
+            started, resume = Event(), Event()
+
+            def paused_run(*args, **kwargs):
+                if kwargs.get("timeout") == 600:
+                    started.set()
+                    if not resume.wait(15):
+                        raise RuntimeError("build did not resume")
+                return run(*args, **kwargs)
+
+            with self.subTest(operation=operation), patch.object(component_search, "run", paused_run), \
+                    ThreadPoolExecutor(2) as pool:
+                preparing = pool.submit(self.publish, "9.3.0")
+                try:
+                    self.assertTrue(started.wait(10))
+                    self.assertTrue(pool.submit(self.query).result(5)["results"])
+                    self.assertTrue(pool.submit(self.read_identity, current).result(5)["files"])
+                    self.assert_status(pool.submit(self.query, version="9.3.0").result(5), "not_ready")
+                finally:
+                    resume.set()
+                prepared = preparing.result(15)
+                self.assertTrue(self.query(version="9.3.0")["results"])
+                if operation == "build":
+                    (Path(prepared["index_dir"]) / "index.json").unlink()
+
+    def test_readonly_search_rejects_another_archive_but_allows_unbound_candidates(self):
+        self.publish()
+        payload = self.query()
+        payload["source_commit"] = "artifact:" + "0" * 64
+        with patch.object(component_search.subprocess, "run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0, stdout=json.dumps(payload))
+            self.assertEqual(self.query()["error_kind"], "protocol")
+            del payload["source_commit"]
+            run.return_value = subprocess.CompletedProcess([], 0, stdout=json.dumps(payload))
+            self.assertEqual(self.query(), payload)
+
+    def test_deployment_reuses_only_verified_unchanged_targets_without_writing(self):
+        if os.name != "posix":
+            self.skipTest("requires POSIX change timestamps")
+        current = self.publish()
+        path = self.cache / component_search.READY_TARGETS_FILE
+        catalog = json.loads(path.read_text())
+        valid = catalog["targets"][0]
+        valid.pop("_reuse_guard")
+        invalid = valid.copy()
+        del invalid["arch"]
+        catalog["targets"].insert(0, invalid)
+        path.write_text(json.dumps(catalog))
+        before = self.cache_state()
+        with self.forbid_mutation(), patch.object(component_search, "validate_index",
+                                                  wraps=component_search.validate_index) as validate:
+            info = component_search.capabilities(self.knowledge_root, registry=REGISTRY)
+            self.assertEqual(len(info["ready_targets"]), 1)
+            self.assertEqual(len(info["readiness_errors"]), 1)
+            validate.assert_called_once()
+        self.assertEqual(before, self.cache_state())
+        with patch.dict(os.environ, {component_search.GUARDS_ENV: info["validated_guards"][0]}):
+            with self.forbid_mutation(), patch.object(component_search, "validate_index", side_effect=AssertionError):
+                self.assertTrue(self.query()["results"])
+                self.assertTrue(self.read_identity(current)["files"])
+            (Path(current["index_dir"]) / "index.json").unlink()
+            self.assert_status(self.query(), "not_ready")
+
     def test_pending_blocks_existing_search_and_evidence_until_reactivated(self):
         registry = self.base / "registry.yaml"
         active = REGISTRY.read_text(encoding="utf-8")
@@ -144,7 +230,10 @@ class ReadonlyDevkitTests(DevkitOfflineCase):
         prepared = self.publish()
         (Path(prepared["index_dir"]) / "index.json").unlink()
         with self.forbid_mutation():
-            self.assertEqual(component_search.capabilities(self.knowledge_root, registry=REGISTRY)["ready_targets"], [])
+            info = component_search.capabilities(self.knowledge_root, registry=REGISTRY)
+            self.assertEqual(info["ready_targets"], [])
+            self.assertEqual(info["readiness_errors"], [
+                {"platform": "950", "cann_version": "9.2.0", "arch": "3510", "error_kind": "integrity"}])
             self.assert_status(self.query(), "not_ready")
 
     def test_broken_catalog_only_recovered_by_successful_explicit_prepare(self):

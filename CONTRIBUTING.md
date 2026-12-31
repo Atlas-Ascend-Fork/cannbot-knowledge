@@ -318,6 +318,8 @@ Scope A/B 的人工标注可用 [评审输入校验器](evals/scope_review.py) �
 
 独立组件检索 `query-ascendc-capi` 维护 950 C API 的资源准备与查询工作流，机器接入规则统一在组件注册表；A2/A3 API 知识卡继续按原 Query 契约验证。组件检索变更应同时验证独立运行、目标覆盖、失败状态及原知识卡路径。
 
+向 MCP 注册组件工具时，请按[组件接入规范](docs/component_search_integration.md#mcp-服务端接入)确认入口、填写注册表和工具声明，并验证检索与原文读取。
+
 本仓 Skill 的规范源位于 `.agents/skills/`，其中维护完整的 `SKILL.md`、`references/`、`scripts/` 及其他运行所需资源。治理、安装、检索与 CI 回归集中于 `evals/`；Ingest 使用全库确定性命令和仓库级回归，trace producer 保留专用脚本回归。规范源不包含 `agents/openai.yaml` 等单一客户端元数据。
 
 采用 RFC 流程的公共组件实现与交付步骤（缺陷修复见第 2.1 节）：

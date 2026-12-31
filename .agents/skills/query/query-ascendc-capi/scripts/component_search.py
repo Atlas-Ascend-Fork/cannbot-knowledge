@@ -21,7 +21,8 @@ knowledge-card retrieval or depends on a knowledge-card index.
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
+from collections import Counter
+from contextlib import contextmanager, nullcontext
 from datetime import datetime
 import errno
 import hashlib
@@ -73,6 +74,8 @@ SESSION_MAX_AGE = 7 * 24 * 60 * 60
 READY_TARGETS_FILE = "ready-targets.json"
 CHECKSUM_LINE = re.compile(r"([0-9a-fA-F]{64})[ \t]+\*?([^\s/]+\.tar\.gz)[ \t]*$")
 TARBALL_LINK = re.compile(r"^[A-Za-z0-9._+-]+\.tar\.gz$")
+GUARDS_ENV = "_CANNBOT_MCP_VALIDATED_GUARDS"
+TARGET_TOKEN = re.compile(r"[0-9A-Za-z_][0-9A-Za-z_.-]*")
 VERSION_ID = re.compile(r"[0-9]+(?:\.[0-9]+)*(?:-[0-9A-Za-z.-]+)?")
 STRING_FILTERS = (
     "stage",
@@ -385,7 +388,7 @@ def validate_component_entry(name, entry):
                 continue
             value = require(mcp[field], text, f"mcp.{field}", "a safe relative file path")
             path = PurePosixPath(value)
-            if path.is_absolute() or ".." in path.parts or "\\" in value or ":" in value:
+            if not path.parts or path.is_absolute() or ".." in path.parts or "\\" in value or ":" in value:
                 raise RegistryError(f"{prefix}.mcp.{field} must be a safe relative file path")
             if field == "tool" and (path.parts[0] != "component_mcp_tools" or path.suffix not in {".yaml", ".yml"}):
                 raise RegistryError(f"{prefix}.mcp.tool must reference component_mcp_tools YAML")
@@ -462,7 +465,8 @@ def validate_component_entry(name, entry):
         require(coverage["product_markers"], strings, "coverage.product_markers", "a non-empty string path list")
 
 
-def load_registry(root, registry=None):
+def load_registry(root, registry=None, *, component=None):
+    """Validate all entries for governance, or just the selected entry at runtime."""
     path = registry_path(root, registry)
     if not path.is_file():
         raise RegistryError(f"component search registry is missing: {path}")
@@ -491,40 +495,50 @@ def load_registry(root, registry=None):
     components = data.get("components")
     if not isinstance(components, dict) or not components:
         raise RegistryError("component search registry requires at least one component")
-    required_entry = ("status", "cache_dir", "archive_prefix", "extraction", "machine", "index", "search")
     for name, entry in components.items():
-        if not isinstance(entry, dict):
-            raise RegistryError(f"component registry entry must be a mapping: {name}")
-        absent = [field for field in required_entry if field not in entry]
-        if absent:
-            raise RegistryError(
-                f"component registry entry {name} lacks fields: {', '.join(absent)}"
-            )
-        validate_component_entry(name, entry)
+        if component is None or name == component:
+            _validate_entry(name, entry)
     return data
 
 
-def component_entry(root, component=DEFAULT_COMPONENT, registry=None, *, require_active=False):
-    data = load_registry(root, registry)
-    entry = (data.get("components") or {}).get(component)
+def _validate_entry(name, entry):
     if not isinstance(entry, dict):
-        raise ComponentUnavailable(f"component is not registered for machine search: {component}")
+        raise RegistryError(f"component registry entry must be a mapping: {name}")
     required = ("status", "cache_dir", "archive_prefix", "extraction", "machine", "index", "search")
-    absent = [name for name in required if name not in entry]
+    absent = [field for field in required if field not in entry]
     if absent:
-        raise RegistryError(f"component registry entry lacks fields: {', '.join(absent)}")
+        raise RegistryError(f"component registry entry {name} lacks fields: {', '.join(absent)}")
+    validate_component_entry(name, entry)
+
+
+def _selected_entry(data, component, require_active=False):
+    entry = data["components"].get(component)
+    if entry is None:
+        raise ComponentUnavailable(f"component is not registered for machine search: {component}")
     if require_active and entry["status"] != "active":
         raise ComponentUnavailable(f"component machine search is not active: {component}")
     return dict(entry)
 
 
+def component_entry(root, component=DEFAULT_COMPONENT, registry=None, *, require_active=False):
+    data = load_registry(root, registry, component=component)
+    return _selected_entry(data, component, require_active)
+
+
+def _active_names(data):
+    active = []
+    for name, entry in data["components"].items():
+        if isinstance(entry, dict) and entry.get("status") == "active":
+            try:
+                _validate_entry(name, entry)
+            except PREPARE_ERRORS:
+                continue
+            active.append(name)
+    return active
+
+
 def active_components(root, registry=None):
-    data = load_registry(root, registry)
-    return [
-        name
-        for name, entry in (data.get("components") or {}).items()
-        if isinstance(entry, dict) and entry.get("status") == "active"
-    ]
+    return _active_names(load_registry(root, registry))
 
 
 def machine_name(entry):
@@ -646,8 +660,13 @@ def ensure_snapshot(archive, sha256, archive_url, cache, entry, refresh=False):
         snapshot.parent.mkdir(parents=True, exist_ok=True)
         if snapshot.exists():
             stale = snapshot.with_name(f"{snapshot.name}.stale-{os.getpid()}")
-            snapshot.rename(stale)
-            temporary.replace(snapshot)
+            with preparation_lock(cache):
+                snapshot.rename(stale)
+                try:
+                    temporary.replace(snapshot)
+                except BaseException:
+                    stale.rename(snapshot)
+                    raise
             shutil.rmtree(stale, ignore_errors=True)
         else:
             temporary.replace(snapshot)
@@ -792,7 +811,6 @@ def _validate_index(entry, prepared, require_contract=True):
 
 
 def build_index(data_root, index_dir, entry, sha256, cann_version, arch, context=None):
-    contract_marker = index_dir / ".component-contract.json"
     prepared = {
         "data_root": str(data_root),
         "index_dir": str(index_dir),
@@ -806,17 +824,28 @@ def build_index(data_root, index_dir, entry, sha256, cann_version, arch, context
         return []
     except PREPARE_ERRORS:
         pass
-    if index_dir.exists():
-        shutil.rmtree(index_dir)
-    index_dir.mkdir(parents=True, exist_ok=True)
-    try:
-        command = expand_command(entry["index"]["build_command"], _values(entry, prepared))
+    # A failed build must neither remove a published directory nor hold up
+    # readers of other targets. Stage on the same filesystem for rename.
+    index_dir.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".build-", dir=index_dir.parent) as temporary:
+        staged = Path(temporary) / "index"
+        staged.mkdir()
+        candidate = {**prepared, "index_dir": str(staged)}
+        command = expand_command(entry["index"]["build_command"], _values(entry, candidate))
         run(command, cwd=data_root, timeout=600)
-        validate_index(entry, prepared, require_contract=False)
-        write_json(contract_marker, {"cache_contract_sha256": cache_contract_digest(entry)})
-    except PREPARE_ERRORS:
-        shutil.rmtree(index_dir, ignore_errors=True)
-        raise
+        validate_index(entry, candidate, require_contract=False)
+        write_json(staged / ".component-contract.json", {"cache_contract_sha256": cache_contract_digest(entry)})
+        if index_dir.exists():
+            previous = Path(temporary) / "previous"
+            with preparation_lock(Path(context["cache"])) if context else nullcontext():
+                index_dir.rename(previous)
+                try:
+                    staged.replace(index_dir)
+                except BaseException:
+                    previous.rename(index_dir)
+                    raise
+        else:
+            staged.replace(index_dir)
     return ["built"]
 
 
@@ -983,7 +1012,7 @@ def readonly_context(platform, version, arch=None):
     return platform, normalize_version(version), arch
 
 
-def prepared_publication(cache, entry, record):
+def prepared_publication(cache, entry, record, *, validated_guards=None):
     """Reconstruct and validate a target using only local published resources."""
     platform, version, arch = readonly_context(record.get("platform"), record.get("cann_version"), record.get("arch"))
     if entry.get("supported_platforms") and platform not in entry["supported_platforms"]:
@@ -1019,12 +1048,22 @@ def prepared_publication(cache, entry, record):
     }
     coverage = record.get("coverage")
     guard = record.get("_reuse_guard")
-    if not (guard and isinstance(coverage, dict) and record.get("cache_contract_sha256") == contract
-            and guard == publication_guard(prepared, contract, coverage)):
+    # A managed server can carry forward a successful local capabilities
+    # check without ever modifying a mounted publication. Bind it to the same
+    # inputs as the on-disk guard and recompute the filesystem state on use.
+    observed = None
+    if isinstance(coverage, dict) and record.get("cache_contract_sha256") == contract:
+        observed = publication_guard(prepared, contract, coverage)
+    trusted = observed and (observed == guard or (
+        validated_guards is None and observed in os.getenv(GUARDS_ENV, "").split(",")))
+    if not trusted:
         _, coverage = validate_index(entry, prepared)
     if (coverage["doc_count"] <= 0 or coverage["pending_no_okf"] != 0
             or (entry["coverage"].get("require_products", True) and coverage.get("product_markers", 0) <= 0)):
         raise IntegrityError("published target does not have usable component coverage")
+    if not trusted and validated_guards is not None and observed and coverage == record.get("coverage"):
+        if observed == publication_guard(prepared, contract, coverage):
+            validated_guards.append(observed)
     prepared["coverage"] = coverage
     return prepared
 
@@ -1161,7 +1200,8 @@ def _prepare_session(
     refresh,
     publish,
 ):
-    entry = component_entry(root, component, registry, require_active=True)
+    data = load_registry(root, registry, component=component)
+    entry = _selected_entry(data, component, require_active=True)
     platform = platform or config("CANNBOT_KNOWLEDGE_PLATFORM", "", root)
     platform = platform.strip().lower() if platform else None
     supported_platforms = entry.get("supported_platforms", [])
@@ -1186,7 +1226,6 @@ def _prepare_session(
     cache_path = configured_cache.resolve()
     cache_path.relative_to(artifacts)
     archive_env = str(entry.get("archive_env") or "")
-    data = load_registry(root, registry)
     default_archive = str((data.get("archive") or {}).get("url") or DEFAULT_ARCHIVE_URL)
     archive_url = archive_url or (
         config(archive_env, default_archive, root) if archive_env else default_archive
@@ -1207,10 +1246,13 @@ def _prepare_session(
 
     def ready_result(result):
         if publish and result.get("status") == "ready":
-            publish_ready_target(cache_path, entry, result)
+            with preparation_lock(cache_path):
+                publish_ready_target(cache_path, entry, result)
         return result
 
-    with preparation_lock(cache_path):
+    # Serialize writers separately. Downloads and builds of new targets must
+    # not take the reader lock for the entire lifetime of a preparation.
+    with preparation_lock(cache_path, writer=True):
         prune_session_cache(cache_path)
         if persistent_session and not refresh and session_path.is_file():
             try:
@@ -1328,7 +1370,8 @@ def _prepare(cache, entry, archive_url, platform, arch, version, refresh, shared
             context=context,
             **details,
         )
-    prune_stale_cache(cache, sha256)
+    with preparation_lock(cache):
+        prune_stale_cache(cache, sha256)
     surface = str(entry["index"].get("surface") or "default")
     index_dir = cache / "indices" / sha256 / resolved_version / str(resolved_arch) / surface
     actions = build_index(
@@ -1396,11 +1439,11 @@ def _prepare(cache, entry, archive_url, platform, arch, version, refresh, shared
 
 
 @contextmanager
-def preparation_lock(cache, shared=False, read_only=False):
+def preparation_lock(cache, shared=False, read_only=False, *, writer=False):
     """Exclude cache mutation while in use; POSIX readers may run together."""
     if not read_only:
         cache.mkdir(parents=True, exist_ok=True)
-    lock_path = cache / "prepare.lock"
+    lock_path = cache / ("writer.lock" if writer else "prepare.lock")
     if read_only:
         checked_cache_path(cache, lock_path)
     with lock_path.open("rb" if read_only else "a+b", buffering=0) as lock:
@@ -1806,15 +1849,28 @@ def search_prepared(entry, prepared, filters):
         return error_payload(ProtocolError(detail) if process.returncode == 0 else RuntimeError(detail))
     try:
         validate_result(entry, payload)
+        if "source_commit" in payload and payload["source_commit"] != "artifact:" + prepared["archive_sha256"]:
+            raise ProtocolError("component search returned a different archive")
     except ValueError as exc:
         return error_payload(exc)
     return payload
 
 
+def _readiness_error(exc, record=None):
+    cause = exc.__cause__ if isinstance(exc, TargetNotReady) and exc.__cause__ else exc
+    problem = {"error_kind": error_payload(cause)["error_kind"]}
+    if record:
+        for name in ("platform", "cann_version", "arch"):
+            value = record.get(name)
+            if isinstance(value, str) and (VERSION_ID if name == "cann_version" else TARGET_TOKEN).fullmatch(value):
+                problem[name] = value
+    return problem
+
+
 def capabilities(root, component=DEFAULT_COMPONENT, registry=None):
     try:
-        data = load_registry(root, registry)
-        entry = component_entry(root, component, registry)
+        data = load_registry(root, registry, component=component)
+        entry = _selected_entry(data, component)
     except PREPARE_ERRORS as exc:
         path = registry_path(root, registry)
         failure = error_payload(exc)
@@ -1829,30 +1885,36 @@ def capabilities(root, component=DEFAULT_COMPONENT, registry=None):
         }
     status = str(entry.get("status") or "pending")
     ready, problems = [], []
+    validated_guards = []
     if status == "active":
         try:
             cache = consumer_cache(root.resolve(), entry)
             if (cache / READY_TARGETS_FILE).exists():
                 with preparation_lock(cache, shared=True, read_only=True):
                     records = published_records(cache)
-                    for record in records:
+                    fields = ("platform", "cann_version", "arch")
+                    identities = [tuple(record.get(name) for name in fields) for record in records]
+                    counts = Counter(key for key in identities if all(isinstance(v, str) for v in key))
+                    for record, identity in zip(records, identities):
                         try:
-                            prepared = readonly_target(cache, entry, record.get("platform"),
-                                                       record.get("cann_version"), record.get("arch"))
-                            ready.append({name: prepared[name] for name in ("platform", "arch", "cann_version")})
+                            if identity != readonly_context(*identity) or counts[identity] != 1:
+                                raise IntegrityError("invalid or duplicate published target")
+                            prepared = prepared_publication(cache, entry, record, validated_guards=validated_guards)
+                            ready.append({name: prepared[name] for name in fields})
                         except PREPARE_ERRORS as exc:
-                            problems.append(str(exc))
+                            problems.append(_readiness_error(exc, record))
         except PREPARE_ERRORS as exc:
-            problems.append(str(exc))
+            problems.append(_readiness_error(exc))
     return {
         "available": status == "active",
         "missing": [],
         "status": status,
         "machine_skill": machine_name(entry),
         "supported_platforms": entry.get("supported_platforms", []),
-        "components": active_components(root, registry),
+        "components": _active_names(data),
         "archive": str((data.get("archive") or {}).get("url") or ""),
         "ready_targets": sorted(ready, key=lambda item: (item["platform"], item["arch"], item["cann_version"])),
+        **({"validated_guards": validated_guards} if validated_guards else {}),
         **({"readiness_errors": problems} if problems else {}),
     }
 

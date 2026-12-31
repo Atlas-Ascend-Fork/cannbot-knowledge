@@ -58,6 +58,10 @@ K8s/APISIX 等编排系统另有**无认证探活端点** `GET /health`(固定�
 | read_card 报 offset_out_of_range | offset 超出卡片末行 | 续读永远传上次返回的 `next_offset`;不要自行累加行数 |
 | 请求超时(约 30 秒后报 subprocess_timeout) | 仅 `CANNBOT_MCP_ENGINE=subprocess` 模式:search/discover 子进程被硬超时杀掉;默认 in-process 引擎无子进程冷启动,不会出现该错误 | 切回默认 in-process 模式;或缩小检索范围、减小 limit 重试,持续超时交维护者查 CLI |
 | search 返回 0 结果 | 合法零命中,或过滤条件过窄 | 换关键词、放宽 domain/technology/type 过滤、提高 limit;确认平台正确;仍零命中如实报告,不用其他平台卡片替代 |
+| tools/list 里没有 `query_ascendc_capi` / `read_component_document` | 组件检索默认关闭,或注册表声明未通过启动校验(该组件被跳过并在启动输出中写一行 `cannbot-mcp: component '<名称>' is skipped: <原因>`,其余组件和知识卡工具不受影响) | 设置 `CANNBOT_MCP_COMPONENT_SEARCH=on` 后重启;仍缺失时按 [component_search_integration.md](../docs/component_search_integration.md#mcp-服务端接入) 核对注册表项和工具声明 |
+| 组件检索返回 not_ready | 该平台和 CANN 版本的目标尚未准备或已失效;服务在请求期间不准备资源 | 在 `CANNBOT_MCP_COMPONENT_TARGETS` 列出该目标并经部署入口重启,日志出现 `[component-deploy] prepare ...: ready` 后重试 |
+| read_component_document 返回 not_ready / invalid_request | 命中所属的原快照已不可用;或 `document_id` 被改动、来自其他部署、超过 `max_bytes` | 重新检索并使用新返回的 `document_id`;正文过长时调大 `max_bytes`。多副本部署确认各副本使用相同的 `CANNBOT_MCP_COMPONENT_ID_KEY` |
+| 组件调用返回 overloaded / timeout | 组件并发、排队或时限达到上限,进程已被回收,知识卡工具不受影响 | 稍后重试;持续出现时按 README「组件检索(可选)」调整 `CANNBOT_MCP_COMPONENT_*` 配置,或用组件 CLI 核对慢查询 |
 
 ### 多实例与漂移
 

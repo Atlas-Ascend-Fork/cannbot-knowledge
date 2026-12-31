@@ -435,10 +435,11 @@ class DevkitOfflineCase(unittest.TestCase):
         )
         return digest
 
-    def prepare(self, *, session="session", platform="950", version="9.2.0", arch=None, refresh=False):
+    def prepare(self, *, session="session", platform="950", version="9.2.0", arch=None, refresh=False,
+                registry=REGISTRY):
         return component_search.prepare(
             self.knowledge_root,
-            registry=REGISTRY,
+            registry=registry,
             archive_url=self.server.url,
             platform=platform,
             arch=arch,
@@ -585,22 +586,28 @@ class PreparationTests(DevkitOfflineCase):
         self.assertTrue((self.cache / "snapshots").is_dir())
         self.assertTrue((self.cache / "indices").is_dir())
 
+    def registry_with_entry(self, entry):
+        # Exercise the same registry loading and validation as a real prepare.
+        data = component_search.load_registry(self.knowledge_root, REGISTRY)
+        data["components"][component_search.DEFAULT_COMPONENT] = entry
+        path = self.base / "changed-registry.yaml"
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return path
+
     def test_registry_extraction_changes_invalidate_all_cache_layers(self):
-        component = component_search
-        entry = component.component_entry(self.knowledge_root, registry=REGISTRY)
         first = self.prepare(session="contract-change")
         self.assert_status(first, "ready")
-        expanded = json.loads(json.dumps(entry))
+        expanded = component_search.component_entry(self.knowledge_root, registry=REGISTRY)
         expanded["extraction"]["paths"].append({"archive": "secret.txt", "kind": "extra"})
         expanded["extraction"]["required_kinds"].append("extra")
+        registry = self.registry_with_entry(expanded)
         requests = len(self.server.requests)
-        with patch.object(component, "component_entry", return_value=expanded):
-            second = self.prepare(session="contract-change")
-            self.assert_status(second, "ready")
-            self.assertEqual(second["index_actions"], ["built"])
-            self.assertTrue((Path(second["data_root"]) / "secret.txt").is_file())
-            reused = self.prepare(session="contract-change")
-            self.assertEqual(reused, second)
+        second = self.prepare(session="contract-change", registry=registry)
+        self.assert_status(second, "ready")
+        self.assertEqual(second["index_actions"], ["built"])
+        self.assertTrue((Path(second["data_root"]) / "secret.txt").is_file())
+        reused = self.prepare(session="contract-change", registry=registry)
+        self.assertEqual(reused, second)
         self.assertEqual(self.server.requests[requests:], ["/latest/checksums.txt"])
         third = self.prepare(session="contract-change", refresh=False)
         self.assert_status(third, "ready")
@@ -608,18 +615,16 @@ class PreparationTests(DevkitOfflineCase):
         self.assertEqual(third["index_actions"], ["built"])
 
     def test_required_resource_changes_revalidate_same_archive(self):
-        component = component_search
-        entry = component.component_entry(self.knowledge_root, registry=REGISTRY)
         self.assert_status(self.prepare(session="required-change"), "ready")
         for field in ("machine", "kind"):
-            changed = json.loads(json.dumps(entry))
+            changed = component_search.component_entry(self.knowledge_root, registry=REGISTRY)
             if field == "machine":
                 changed["machine"]["required"].append("missing.py")
             else:
                 changed["extraction"]["required_kinds"].append("missing-kind")
             with self.subTest(field=field):
-                with patch.object(component, "component_entry", return_value=changed):
-                    self.assert_status(self.prepare(session="required-change"), "unsupported")
+                registry = self.registry_with_entry(changed)
+                self.assert_status(self.prepare(session="required-change", registry=registry), "unsupported")
 
     def test_legacy_snapshot_and_index_markers_are_rebuilt(self):
         first = self.prepare(session="legacy-markers")

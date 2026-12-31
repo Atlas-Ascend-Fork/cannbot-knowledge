@@ -83,7 +83,7 @@ python3 <skill-dir>/scripts/knowledge_query.py --knowledge-root <repo> search \
 - Search 当前不提供 CANN 版本过滤；版本字段仍可随命中返回，具体适用边界由正文核对。
 - `text` 对 title、description、tags/aliases 和正文加权；`literal` 要求完整查询串出现在这些字段中，并按精确标题、标题片段、摘要、正文的顺序降权。普通正文链接与其他正文一起进入索引，不按专用关系块标记排除内容。
 - `text` 和 `literal` 的 query 匹配均不区分大小写，同一 query 的大小写变体返回相同命中、评分与顺序，输出和 receipt 中的 query 仍保留调用方原文。v3 保持原有小写分词；subword 使用规范化名称读取索引中的原始名称写法，或通过已有词项的完整分解恢复驼峰拆词。所有仅靠词表分解得到的扩展都必须有连续拆开写法的证据；首选拆分缺少证据时继续检查其他可行候选，不因词表新增较长片段而丢弃已有证据的拆分。完整词未收录时也不能仅凭分散片段猜出新名称；真实名称拆词可直接复用。只有 `Data Copy Pad` 写法的卡片仍可被 `DataCopyPad`、`datacopypad`、`DATACOPYPAD` 的 text 查询召回；只有分散 `black` / `bird` 的卡片不会被 `blackbird` 猜拆召回。literal 不扩展拆开写法。该过程只读已有索引，不修改索引结构或版本。
-- 默认 status 为 `stable`，limit 必须大于零。
+- 默认 status 为 `stable`，match 为 `text`，limit 必须大于零。显式传入空串或枚举外的 status、match 时会拒绝查询。
 
 ### 领域选择与归属补查
 

@@ -1,6 +1,6 @@
 # MCP 工具参考
 
-本文是三个只读工具的逐参数参考与典型调用流程；服务器启动、传输、认证与部署见 [README.md](README.md)，各客户端配置样例见 [MCP_CONFIG.md](MCP_CONFIG.md)。参数语义以 `server.py` 为唯一事实源，本文与其逐字段对照维护。
+本文是三个只读知识卡工具的逐参数参考与典型调用流程；设置 `CANNBOT_MCP_COMPONENT_SEARCH=on` 后另有注册表声明的组件检索工具和共享的 `read_component_document`，见文末两节。服务器启动、传输、认证与部署见 [README.md](README.md)，各客户端配置样例见 [MCP_CONFIG.md](MCP_CONFIG.md)。参数语义以 `server.py` 为唯一事实源，本文与其逐字段对照维护。
 
 三个工具共享以下纪律：
 
@@ -129,6 +129,59 @@
 - `links` 已解析为可直接作为 `path` 传入 `read_card` 的路径,可作下一跳;
 - stdio 模式额外返回 `local_only`(本地卡片绝对路径、sources 根与头文件根;HTTP 模式不返回,保持 `response_sha256` 跨实例稳定)。
 
+## 组件检索工具(可选)
+
+`CANNBOT_MCP_COMPONENT_SEARCH=on` 时,`tools/list` 为注册表中每个启用的组件各增加一个工具。工具名、描述和 `inputSchema` 来自组件自己的声明文件(当前只有 `governance/schemas/component_mcp_tools/ascendc-devkit.yaml`,即 `query_ascendc_capi`),服务端不改写、不补默认值,也不知道任何组件专有的筛选或排序规则。
+
+选择工具时先核对目标平台和接口族。专用工具覆盖的接口选型、用法和参数问题优先使用该工具，通用知识、跨组件问题和其他范围仍使用 `search`。
+以 `query_ascendc_capi` 为例，已知接口名时先传 `api`。未知名称时可用 `view="summary"` 和 `limit=5` 先看候选，按操作或关键词选型，如 GM 到 UB 搬运可传 `operation="copy"` 和 `keywords=["GM","UB"]`。
+零命中时保持目标不变，减少筛选条件或更换关键词。回答签名、用法、参数或约束前，使用相关命中行的 `document_id` 读取原文。
+
+| 参数 | 类型 | 必填 | 语义 |
+|---|---|---|---|
+| `platform` | string | 是 | 已确认的目标产品型号,当前仅 `950`;服务端不以本机环境代替用户目标 |
+| `cann_version` | string | 是 | 已确认的完整 CANN 版本,保留 beta/RC 等后缀;同一任务追问沿用 |
+| `arch` | string | 否 | 目标架构号,当前仅 `3510` |
+| `api` | string | 否 | 已知接口名(如 `asc_abs`);未知接口名时改用下面的筛选参数 |
+| `operation` / `kw` / `keywords` / `stage` / `category` / `api_class` / `dtype` / `feature` / `param` | string / array | 否 | 按归档声明的操作、关键词、阶段、分类、接口类别、数据类型、特性或参数筛选;分类取值以归档内机器 Skill 为准 |
+| `convert` | array[string] | 否 | `[源类型, 目标类型]` 数据类型转换条件 |
+| `deps_of` / `kind` / `reverse` | string / boolean | 否 | 接口关系查询;`kind` 为关系类型,`reverse` 反向 |
+| `changed_in` | string | 否 | 查询指定版本中的变更,不替代 `cann_version` |
+| `enum` | string | 否 | 枚举查询 |
+| `gap` | string | 否 | 按关键词查询已登记的资料或关系缺口,只可与 `limit`、`view` 组合 |
+| `limit` | integer | 否 | 返回数量,正整数;省略时沿用组件默认值 |
+| `view` | string | 否 | `full`(默认,完整机器 JSON)或 `summary`(摘要视图);候选顺序、数量、版本与证据身份不变 |
+
+- 调用前服务端按声明校验原始参数:未知字段、类型不符和内部控制参数(如 `--knowledge-root`)一律返回 `invalid_request`,不会启动组件进程;参数组合规则由组件 CLI 自己判定。
+- 返回组件原生结果 JSON(候选顺序、结果数、来源与截断标记原样保留),服务端只移除其中的服务器路径。`results` 中可读取的行附带 `document_id`,缺口行(`gap_id`)没有。
+- 结果是机器 JSON:Agent 直接消费;人类问答仍需按下文读取原文并核验证据。
+- 上游已知限制:枚举头文件反查和公共依赖页(`deps_of`)过滤不完整,零命中不能证明枚举或依赖不存在。
+
+## read_component_document
+
+读取一条组件检索命中在**原快照**中的正文。只要启用了至少一个组件工具,该工具就在列表中出现一次,所有组件共用。
+
+### 参数
+
+| 参数 | 类型 | 必填 | 默认 | 语义 |
+|---|---|---|---|---|
+| `document_id` | string | 是 | — | 组件检索结果行里的 `document_id`,原样传入 |
+| `max_bytes` | integer | 否 | 组件默认(128 KiB) | 本次返回正文的上限(字节),不超过 1048576;超出时返回 `invalid_request`,可调大后重试 |
+
+### 返回(节选)
+
+```json
+{
+  "source_commit": "artifact:<归档 sha256>",
+  "platform": "950", "cann_version": "9.2.0", "arch": "3510",
+  "files": [{"path": "docs/...", "sha256": "<正文内容哈希>", "complete": true, "text": "正文"}]
+}
+```
+
+- `document_id` 由服务端签名,绑定组件、快照、平台、架构、完整版本和公开文档路径;篡改、其他部署签发或非规范拼写的标识都返回 `invalid_request`,并且不会启动组件进程。
+- 原快照已不可用时返回 `not_ready` 并提示重新检索;服务不切换到更新的归档,也不回退到知识卡。
+- 返回内容只含这一份文档;正文哈希由组件按原文计算,可用于核对。
+
 ## 典型流程:查 950 平台 DataCopy 的对齐要求
 
 一次完整的「确认平台 → 检索 → 读卡 → 续读/深读」:
@@ -161,7 +214,19 @@
 | `index_missing` / `index_stale` | 索引缺失/过期,拒绝服务,交由维护者重建 |
 | `path_not_indexed` | read_card 的 path 不在索引中;用 search 获取有效路径 |
 | `path_out_of_bundle` | 路径越界(Bundle 根之外) |
+| `invalid_request` | search 的 `match` 或 `status` 不在支持的枚举中 |
 | `invalid_argument` / `offset_out_of_range` | 分页参数非法 |
 | `subprocess_timeout` | CLI 子进程超时被杀(仅 `CANNBOT_MCP_ENGINE=subprocess` 模式;默认 in-process 引擎无子进程,不产生该错误) |
 | `cli_error` | 其他 CLI 失败 |
 | `internal` | 服务器内部错误 |
+
+组件检索工具与 `read_component_document` 的失败统一为 `{"status": "error", "error_kind": ..., "tool": ..., "error": "固定文案"}`,不含组件 CLI 的原始错误文本和服务器路径:
+
+| error_kind | 含义 | 下一步 |
+|---|---|---|
+| `invalid_request` | 参数未通过声明校验或组件组合规则;或 `document_id` 不可用 | 按声明修正参数;重新检索取新的 `document_id` |
+| `not_ready` | 检索:目标未准备;读取:原快照已不可用 | 由部署者准备该目标;读取则重新检索 |
+| `unavailable` | 组件已停用或不可用 | 确认注册表 `status`,或改用知识卡工具 |
+| `overloaded` | 组件队列已满或等待空位超时 | 稍后重试;持续出现时调大并发或排队配置 |
+| `timeout` / `output_limit` | 组件进程超过时限或输出上限,已被终止 | 缩小查询范围后重试;持续出现交维护者排查组件 |
+| `protocol` / `execution` | 组件结果无法识别,或进程无法运行 | 交维护者用组件 CLI 复现 |

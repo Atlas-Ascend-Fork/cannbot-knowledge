@@ -19,7 +19,7 @@ RUN apt-get update \
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 RUN pip install --no-cache-dir --index-url "${PIP_INDEX_URL}" \
-        "mcp>=2,<3" "uvicorn>=0.23,<1" "pyyaml>=6,<7" "httpx>=0.27,<1" \
+        "mcp>=2,<3" "uvicorn>=0.23,<1" "pyyaml>=6,<7" "httpx>=0.27,<1" "jsonschema>=4,<5" "anyio>=4,<5" \
     && chmod 0755 /usr/local/bin/docker-entrypoint.sh
 
 ENV CANNBOT_MCP_HOST=0.0.0.0 \

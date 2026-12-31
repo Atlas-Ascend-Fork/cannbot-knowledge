@@ -1,5 +1,7 @@
 # 组件搜索接入（Component Search Integration）
 
+组件维护者请直接查看 [MCP 服务端接入](#mcp-服务端接入)，按步骤注册工具并验证原文读取。下文以 DevKit 为例说明组件资源和检索流程。
+
 `query-ascendc-capi` 是独立可安装的组件检索 Skill，当前只支持 Ascend 950（3510）的
 C API。它使用官方归档中的 `asc-search`，不依赖 `knowledge-query`、知识卡或卡片索引。
 A2/A3（2201）的 C API 继续走现有 `ascendc-api-knowledge-query` / `knowledge-query`；
@@ -43,7 +45,7 @@ A2/A3（2201）的 C API 继续走现有 `ascendc-api-knowledge-query` / `knowle
 
 ## 组件注册表
 
-[component_search.yaml](../governance/schemas/component_search.yaml) 是组件接入的唯一机器事实源。
+[component_search.yaml](../governance/schemas/component_search.yaml) 统一登记组件及其资源配置，MCP 工具声明由组件项中的 `mcp.tool` 引用。
 注册表加载阶段先校验结构；格式错误在下载前停止，错误包含组件名及字段位置。
 
 - 可选 `supported_platforms` 是非空字符串列表；当前 DevKit 只登记 `950`。显式或项目缺省 A2/A3 在下载前拒绝，探测结果同样必须满足平台限制。
@@ -133,3 +135,146 @@ A2/A3（2201）的 C API 继续走现有 `ascendc-api-knowledge-query` / `knowle
 
 定向回归应覆盖注册表接受/拒绝案例、归档及解压边界、缓存复用和失效、上下文与覆盖不足、
 机器 JSON 校验及多组件隔离；普通 Query 与安装器应保持原行为。测试实现与统一门禁由仓库维护。
+
+## MCP 服务端接入
+
+每个接入 MCP 的组件注册一个检索工具。所有组件共用 `read_component_document` 读取原文。Agent 根据 `tools/list` 中的工具描述和用户目标选择工具，MCP 不会把通用 `search` 请求自动转发给组件。
+
+| 你的组件目前有什么 | 需要提交什么 |
+|---|---|
+| 已在注册表中启用，且已有符合下文契约的 Python 入口 | 在原组件下增加 `mcp`，新增一份工具声明 YAML |
+| 已有检索能力，但入口或返回格式不兼容 | 在组件侧补齐入口和返回格式，再完成上述两份 YAML 配置 |
+| 首次接入知识库 | 先按[组件注册表](#组件注册表)填写 `status`、`cache_dir`、`archive_prefix`、`extraction`、`machine`、`index`、`search`、`coverage`，提供组件 CLI，再添加 MCP 配置 |
+
+以下用虚构组件 `example-component` 和工具 `query_example` 演示。生产参考为 [DevKit 注册项](../governance/schemas/component_search.yaml)和 [工具声明](../governance/schemas/component_mcp_tools/ascendc-devkit.yaml)。接入时无需在 MCP 公共代码中增加组件分支。
+
+### 1. 确认组件入口
+
+入口脚本随知识库部署，在准备资源前就要存在。MCP 用服务端 Python 调用该脚本，固定传入 `--knowledge-root` 和 `--component`。组件向标准输出写入一个 JSON 对象，诊断信息写到标准错误。成功时退出码为 0。失败时返回非零退出码和[结构化错误](../.agents/skills/query/query-ascendc-capi/references/cli.md#返回与失败)，不要把失败包装成零命中。
+
+| 子命令 | 组件负责的工作 | MCP 使用的结果 |
+|---|---|---|
+| `prepare` | 按 `--platform`、`--cann-version`、可选的 `--arch` 和部署传入的 `--session-id` 下载、校验、构建或复用索引 | 成功返回 `status: ready`，随后由 `capabilities` 确认 |
+| `capabilities` | 离线检查已发布的目标 | `status: active`、`available: true`，`ready_targets` 中每项包含字符串 `platform`、`cann_version`、`arch` |
+| `search --no-prepare` | 按组件自己的参数筛选和排序，查询期间不下载、不建索引 | 返回命中列表。目标未就绪时返回 `not_ready` |
+| `read --read-only --json` | 接收 `--source-commit`、`--platform`、`--cann-version`、`--arch`、`--paths` 及可选的 `--max-bytes`，按指定快照读取一篇公开文档 | 返回同一快照的完整正文和摘要，原快照不可用时返回 `not_ready` |
+
+可参考 DevKit 的 [CLI 只读服务接口](../.agents/skills/query/query-ascendc-capi/references/cli.md#只读服务接口)。`capabilities` 可选返回 `readiness_errors` 和 `validated_guards`。托管服务只在当前进程保留校验记录。
+
+### 2. 在注册表中声明路径
+
+修改 [`governance/schemas/component_search.yaml`](../governance/schemas/component_search.yaml)。找到 `components.example-component`，将 `mcp` 写在与 `status` 同级的位置。以下仅展示相关字段，保留原有配置，不要重复创建 `components` 或覆盖其他组件。
+
+```yaml
+components:
+  example-component:
+    status: active
+    # 此处省略该组件已有的资源、索引、检索和覆盖配置
+    mcp:
+      tool: component_mcp_tools/example-component.yaml
+      entrypoint: .agents/skills/query/query-example/scripts/component_search.py
+```
+
+- `mcp.tool` 相对注册表所在目录 `governance/schemas/`，指向 `component_mcp_tools/` 下的 YAML 文件。
+- `mcp.entrypoint` 相对知识库根目录，指向现有的 `.py` 文件。两条路径都不能使用绝对路径、`..` 或软链接。
+- MCP 启动时按注册表加载 `active` 且同时声明这两个字段的组件。仅放入工具文件不会注册，`pending` 组件不会加载。配置变更后重启服务。
+- 归档来源、解压规则和缓存位置留在组件注册表。缓存和下载目录应位于 `artifacts/` 下，与 `artifacts/mcp-cache/` 分开。
+
+### 3. 声明工具名称和查询参数
+
+新建 `governance/schemas/component_mcp_tools/example-component.yaml`。按仓库要求保留 YAML 许可头，正文示例如下。
+
+```yaml
+name: query_example
+description: |-
+  适用场景：查询 Example 组件在指定平台和 CANN 版本下的接口。
+  检索策略：已知接口名时传 api，未知时传 keywords，例如 ["copy", "buffer"]。零命中时可减少关键词。
+  结果处理：回答参数或约束前，将候选行的 document_id 传给 read_component_document 核验原文。
+  使用限制：缺少平台或完整版本时先询问用户。跨组件问题使用 search。
+inputSchema:
+  type: object
+  additionalProperties: false
+  required: [platform, cann_version]
+  properties:
+    platform:
+      type: string
+      minLength: 1
+      description: 用户确认的目标平台
+    cann_version:
+      type: string
+      minLength: 1
+      description: 完整 CANN 版本，保留预发布后缀
+    api:
+      type: string
+      description: 已知的接口名
+    keywords:
+      type: array
+      minItems: 1
+      items:
+        type: string
+      description: 用于查找候选接口的关键词列表
+```
+
+- `name` 是客户端调用的工具名，使用 1 至 64 个英文字母、数字、下划线或连字符。不得与其他组件或 `discover`、`search`、`read_card`、`read_component_document` 重名。
+- `description` 写清覆盖范围、查询方法、原文核验和使用限制。明确区分相近组件，让 Agent 能根据用户问题选工具。
+- `inputSchema` 是带 `properties` 的 JSON Schema 对象。按组件实际能力定义必填项、类型、枚举和描述。示例中的 `api` 和 `keywords` 可替换为本组件的参数。MCP 拒绝未声明的参数，不会自动填入 Schema 的 `default`。
+- 参数名使用字母或下划线开头，后续可含数字。不要开放 `component`、`knowledge_root`、`archive_url`、`no_prepare`、`output` 等[服务端保留参数](../mcp-server/component_tools.py)。
+
+| 客户端传入的值 | 组件 CLI 收到的参数 |
+|---|---|
+| `"cann_version": "9.2.0"` | `--cann-version=9.2.0`，字段名下划线转为连字符 |
+| `"keywords": ["copy", "buffer"]` | `--keywords copy buffer`，数组展开为多个值 |
+| 布尔参数为 `true` | 仅传对应开关，如 `--reverse` |
+| 布尔参数为 `false`、允许的空值 `null` 或未提供 | 省略该参数，由组件 CLI 处理缺省行为 |
+
+### 4. 返回检索结果和原文
+
+- **检索成功**时返回非空 `schema` 和对象数组 `results`。零命中返回空数组。若提供 `count`，它必须是等于数组长度的非负整数。格式错误或目标与请求冲突时，MCP 返回 `protocol`。若声明的架构只有一个可选值，调用方省略架构时也会核对该值。
+- **支持读取原文**时，检索响应顶层提供 `source_commit`（`artifact:<归档 SHA-256>`）、`platform`、`arch`、`cann_version`，每条可读命中提供公开文档的相对 `path`。组件先核对归档身份，冲突时报告 `protocol`。MCP 移除上游的 `document_id`，为符合条件的命中签发新标识。缺少身份或路径的候选、带 `gap_id` 的缺口记录只作为线索。
+- **读取原文**时，客户端只需把命中的 `document_id` 原样传给共享工具。组件返回与绑定一致的身份，`files` 只含一个文件，其 `path` 与请求一致、`complete` 为 `true`、`sha256` 等于 `text` 的 UTF-8 字节摘要。遵守 `max_bytes` 预算，MCP 允许的上限为 1 MiB。不要返回截断正文或改读其他快照。
+
+### 5. 验收注册和调用
+
+在仓库根目录、已安装 MCP 依赖的环境中，替换下方的组件 ID 和工具名进行离线检查。该命令复用仓库现有的注册表校验器，检查整张表和 MCP 工具绑定，不下载归档。若要先验证仓内示例，请将 `example-component query_example` 换成 `ascendc-devkit query_ascendc_capi`。
+
+```bash
+mcp-server/.venv/bin/python -B - example-component query_example <<'PY'
+import sys
+from pathlib import Path
+
+sys.path[:0] = ["mcp-server", ".agents/skills/query/query-ascendc-capi/scripts"]
+from component_search import load_registry
+from component_tools import load_tools
+
+root = Path.cwd()
+component, name = sys.argv[1:]
+load_registry(root)
+tool = load_tools(root).get(name)
+if tool is None or tool.component != component:
+    raise SystemExit(f"未加载 {component} 的 {name}，请核对注册表、文件路径和工具名")
+print(tool.component, tool.name, tool.entrypoint)
+PY
+```
+
+按 [MCP 部署说明](../mcp-server/README.md#组件检索可选)开启 `CANNBOT_MCP_COMPONENT_SEARCH=on` 并重启。托管部署需要自动准备时，在 `CANNBOT_MCP_COMPONENT_TARGETS` 中使用组件 ID（示例为 `example-component`）和目标平台、完整版本，可选架构。显式只读部署需提前准备资源。
+
+| 验收动作 | 预期结果 |
+|---|---|
+| 在已连接的 MCP 客户端调用 `tools/list` | 出现 `query_example`，描述和参数与 YAML 一致。所有组件共用一个 `read_component_document` |
+| 查看托管启动日志中的 `[component-deploy]` | 目标出现在 `ready targets`。工具已注册或 `/ready` 成功都不能单独证明组件目标已就绪 |
+| 对已准备的目标调用检索工具，再用结果中的 `document_id` 调用原文工具 | 命中和排序与相同条件下的组件 CLI 一致，正文与对应快照一致 |
+| 删除示例的 `cann_version` 或增加未声明字段 | 返回 `invalid_request`，不执行组件检索 |
+| 查询受支持但尚未准备的目标 | 返回 `not_ready`，请求期间不下载或建索引 |
+| 再调用已有组件检索工具和知识卡 `search` | 原工具仍可用，参数互不影响 |
+
+以下两段是 `tools/call` 的 `params` 示例。替换为组件支持的目标和已知命中，再把第二段中的占位值替换为首次调用返回的真实标识。
+
+```json
+{"name":"query_example","arguments":{"platform":"950","cann_version":"9.2.0","api":"example_copy"}}
+```
+
+```json
+{"name":"read_component_document","arguments":{"document_id":"<命中行的 document_id>"}}
+```
+
+若工具缺失，先确认开关、组件状态和两个路径，再查看启动日志中的跳过原因。单个工具声明错误会跳过该组件，注册表 YAML 语法错误或共享归档配置错误可能影响多个组件。排查方式见 [MCP 故障排查](../mcp-server/TROUBLESHOOTING.md)。

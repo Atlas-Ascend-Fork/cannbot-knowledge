@@ -22,6 +22,8 @@
 
 三个工具均标注 `readOnlyHint`。平台纪律 fail-closed：`platform` 是可选参数，缺失且无环境变量缺省时调用报错并指导补参，而不是静默混合各平台结果。**逐参数参考与典型调用流程见 [TOOLS.md](TOOLS.md)。**
 
+设置 `CANNBOT_MCP_COMPONENT_SEARCH=on` 后，工具列表另含注册表声明的组件检索工具（当前为 `query_ascendc_capi`）和一个共享的 `read_component_document`；默认关闭时仍只有上述三个工具，原有客户端无需迁移。详见下文「组件检索（可选）」。
+
 ## 版本与升级
 
 - MCP SDK 约束 `mcp>=2,<3`，依赖隔离在本目录 `pyproject.toml`，不影响仓库根环境；
@@ -176,6 +178,9 @@ Docker 部署使用 `docker compose up -d --build`。云平台直接部署源码
 | `CANNBOT_MCP_LOG_UPLOAD_BRANCH` | `main` | 自动上传目标分支 |
 | `CANNBOT_MCP_READ_CONCURRENCY` | `16` | 独立读卡线程池的并发上限，满载立即拒绝，底层读卡完成后才释放容量 |
 | `CANNBOT_MCP_READ_TIMEOUT` | `30` | 单次读卡的等待上限（秒） |
+| `CANNBOT_MCP_COMPONENT_SEARCH` | 关 | 组件检索开关：仅 `on` 开启，为空或 `off` 保持三个知识卡工具，其他值拒绝启动。开启后启动时读取注册表中 `active` 且声明 `mcp.tool`、`mcp.entrypoint` 的组件，见「组件检索（可选）」 |
+| `CANNBOT_MCP_COMPONENT_TARGETS` | 空 | 部署入口逐个准备的组件目标，JSON 数组，每项含 `component`、`platform`、`cann_version` 和可选 `arch`。为空时只发现已发布的结果，不准备任何资源 |
+| `CANNBOT_MCP_COMPONENT_ID_KEY` | 空（每个进程随机生成） | `document_id` 的签名密钥：服务用它签发并核验命中条目的正文标识，使其绑定组件、快照、平台、架构、完整版本和文档路径。未设置时标识只在当前进程有效；多副本部署必须设置同一值，否则另一副本签发的标识无法读取。与服务鉴权密钥无关 |
 | `CANNBOT_MCP_READONLY` | 未设置 | 部署脚本默认自动准备只读 FTS5。设为 `off` 使用普通索引，设为 `on` 使用[手工准备的固定版本](docker/READONLY_RELEASE.md)。显式使用 `subprocess` 引擎时需使用普通索引 |
 | `CANNBOT_MCP_EXPECTED_FTS5_SHA256` | 空 | 只读发布专用。填写启用 FTS5 后完整校验返回的 knowledge.sqlite3 文件摘要。仅普通格式可留空 |
 | `CANNBOT_MCP_ENGINE` | `in_process` | 检索引擎适配器：`in_process`（默认，进程内常驻引擎，按调用校验索引状态）或 `subprocess`（子进程 CLI 透传，进程级隔离/对照诊断用） |
@@ -186,6 +191,35 @@ Docker 部署使用 `docker compose up -d --build`。云平台直接部署源码
 | `CANNBOT_MCP_HEADERS_ROOT` | 空 | 仅 stdio 模式：read_card `local_only.headers_root` 报告的本地 CANN Ascend C 组件根 |
 
 日志目录若配置在知识仓内，日志功能拒绝启用（绝不写仓内任何路径）。
+
+组件检索与读正文共用一组进程保护：`CANNBOT_MCP_COMPONENT_CONCURRENCY`（同时执行的组件进程数，默认 `4`）、`CANNBOT_MCP_COMPONENT_QUEUE_DEPTH`（并发执行之外可以排队的请求数，默认 `32`，`0` 表示不允许等待）、`CANNBOT_MCP_COMPONENT_QUEUE_TIMEOUT`（等待空位的上限，默认 `5` 秒）与 `CANNBOT_MCP_COMPONENT_TIMEOUT`（一次组件调用的总时限，默认 `60` 秒，排队等待与进程执行共用）。排队或等待超限返回 `overloaded`，超时进程及其子进程被终止后返回 `timeout`。
+
+## 组件检索（可选）
+
+**组件维护者**请按[组件接入规范](../docs/component_search_integration.md#mcp-服务端接入)注册和验收。已注册的组件若已有兼容 CLI，只需补充注册表中的 MCP 配置和工具声明。全新组件还需提供资源配置和检索入口。
+
+组件检索把注册表登记的组件官方资料检索暴露为 MCP 工具，并让远程客户端读取命中条目的原文。它沿用同一套鉴权、限流和调用日志，不新增端点。
+
+- **启用**：设置 `CANNBOT_MCP_COMPONENT_SEARCH=on` 并重启。关闭或删除该变量后重启即回退，已准备的组件索引保留在 `artifacts/` 下，不需要删除。
+- **切换启动账号**　组件 CLI 和归档内的检索脚本沿用服务账号权限。root 启动会检查注册表、工具声明、入口、组件缓存及下载路径。属主不可信、组或其他用户可写、存在软链接时，会跳过受影响的组件。共享下载目录不安全会影响所有共用它的组件。请先在受保护的位置以目标账号准备资源，避免直接沿用其他账号可改写的脚本。
+- **缓存位置**　组件缓存和下载目录须位于知识根的 `artifacts/` 下。默认分别为 `ascendc-devkit/` 和 `component-search/downloads/`。与 `mcp-cache/` 重叠时，托管启动会在替换知识卡快照前停止。请迁移组件资源并修正环境变量或 `.cannbot/knowledge.env` 后重启。
+- **准备目标**　使用 `platform-start.sh` 或 Docker 默认入口、未设置 `CANNBOT_MCP_READONLY` 且使用进程内引擎时，HTTP 服务启动后会在后台按 `CANNBOT_MCP_COMPONENT_TARGETS` 逐个执行一次 `prepare`，最后通过 `capabilities` 核实已发布的目标。查看 `[component-deploy]` 日志确认结果。单个目标失败不影响后续目标。停止服务会取消本次后台任务。
+- **离线复用**　迁移缓存或更新组件脚本后，托管服务在后台校验已发布的索引。DevKit 返回的有效校验标识只保留在当前服务进程内，重启时重新核实。请求时检查文件状态，发生变化时执行完整校验。无需新增部署变量或写入只读挂载。校验失败时查看 `[component-deploy]` 日志中的目标和错误码。
+- **就绪判断**　`/ready` 表示知识卡服务已就绪。组件新目标准备期间返回 `not_ready`，已发布且有效的目标仍可查询。显式设置 `CANNBOT_MCP_READONLY=on` 或 `off`、直接运行 `server.py` 时均跳过后台准备。只有 `prepare` 需要访问归档源，代理和证书变量仅传给该命令。
+
+  在仓库根目录执行：
+
+  ```bash
+  export CANNBOT_MCP_PUBLIC_URL=http://127.0.0.1:8090
+  export CANNBOT_MCP_COMPONENT_SEARCH=on
+  export CANNBOT_MCP_COMPONENT_TARGETS='[{"component":"ascendc-devkit","platform":"950","cann_version":"9.2.0"}]'
+  bash mcp-server/platform-start.sh
+  ```
+
+- **请求期间不准备资源**：服务固定以 `--no-prepare` 调用检索，只使用已发布且校验通过的目标。检索的目标尚未准备时返回 `not_ready`；组件已停用返回 `unavailable`。
+- **读取原文**：检索结果的每一行在可读取时带 `document_id`；把它原样传给 `read_component_document` 即得到同一快照中的正文、内容哈希和完整性标记。标识由服务端签名并绑定组件、快照、平台、架构、完整版本和公开文档路径，不接受服务器路径。原快照不可用时返回 `not_ready` 并提示重新检索，服务不会改用其他版本或知识卡。
+
+Docker 部署把上述两个变量写入 `tokens.env` 即可，默认不写入即保持关闭，见 [docker/DEPLOYMENT.md](docker/DEPLOYMENT.md)。
 
 调用日志保持原有 `latency_ms` 总耗时语义。可选的 `timings` 对象按实际完成的阶段记录 `queue_ms`（排队）、`verify_ms`（版本校验）、`execute_ms`（检索执行）与 `read_ms`（读卡）。日志分析工具的 `latency_by_tool` 按工具统计 P50 和 P95，旧日志缺失的阶段不会按零计入。JSON 报告的 `latency_by_version` 按提交、内容指纹和工具列出延迟、成功率、超时数和观测区间内每秒成功数。缺少版本时归入 `unknown`。日志区间可能包含空闲时间，正式验收用[配对采样](../evals/PAIRED_ACCEPTANCE.md)的独立计时。
 
@@ -246,4 +280,7 @@ python3 -m unittest discover -s evals -p 'test_mcp_server.py' -v
 
 # 单元测试（需在本目录 venv 内运行）
 uv --directory mcp-server run python -m unittest discover -s tests -v
+
+# 组件检索定向回归（真实 MCP SDK 客户端的 tools/list 与 tools/call）
+python -B -m unittest discover -s mcp-server/tests -p 'test_component_*.py'
 ```

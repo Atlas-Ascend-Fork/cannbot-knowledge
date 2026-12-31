@@ -122,6 +122,7 @@ cannbot-mcp: bound read-only release (commit <提交>, content_fingerprint <指�
 
 - 只读发布要求使用进程内引擎。预热后复用治理配置与发现结果，搜索和读卡分别在各自的只读事务内核对版本。读卡同时核对目标卡片的内容摘要。
 - 认证状态与调用日志继续写入各自的可写位置（`/data/auth`、`/data/logs` 或对应环境变量指定的目录），不写入发布目录。
+- 固定只读部署不运行 `deploy.py`，因此不准备组件目标。启用 `CANNBOT_MCP_COMPONENT_SEARCH=on` 时，组件入口、注册表和缓存仍从 `RELEASE_DIR` 这一原始知识根解析，服务只使用该目录 `artifacts/` 下已发布并通过组件只读校验的结果。Docker 固定只读部署挂载的是整个 `RELEASE_DIR`，不是默认 Docker 部署的索引卷，因此组件资源必须已经包含在该目录中；需要新目标时，先在 `RELEASE_DIR` 内经托管部署或组件 CLI 的 `prepare` 发布，再重启。组件缓存独立于知识卡快照，不受 `CANNBOT_MCP_EXPECTED_*` 校验约束。
 
 ## 手动更新与回退
 

@@ -274,7 +274,7 @@ class ReadonlyReleaseTests(unittest.TestCase):
                 prepare.assert_called_once()
                 serve.assert_called_once_with(
                     ["--transport", "http"],
-                    prepared=server.KnowledgeVersion(cache / "snapshot", None, "v1", None, 1),
+                    prepared=server.KnowledgeVersion(cache / "snapshot", None, "v1", None, 1), deployed_tools={},
                 )
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "Linux deployment")

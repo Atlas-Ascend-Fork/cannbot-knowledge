@@ -44,6 +44,8 @@ sys.dont_write_bytecode = True
 SEARCH_SCHEMA = "knowledge-search.v5"
 BILINGUAL_SEARCH_SCHEMA = "knowledge-search.v6"
 RECEIPT_SCHEMA = "cannbot-knowledge-search.v3"
+SEARCH_STATUSES = ("stable", "draft", "deprecated", "all")
+SEARCH_MATCHES = ("text", "literal")
 FILTER_FIELDS = (
     "domain",
     "technology",
@@ -848,10 +850,10 @@ def build_parser() -> argparse.ArgumentParser:
     scope_input.add_argument("--scope-file", help="Read explicit confirmed query Scope from a JSON/YAML file")
     search_cmd.add_argument(
         "--status",
-        choices=["stable", "draft", "deprecated", "all"],
+        choices=SEARCH_STATUSES,
         default="stable",
     )
-    search_cmd.add_argument("--match", choices=["text", "literal"], default="text")
+    search_cmd.add_argument("--match", choices=SEARCH_MATCHES, default="text")
     search_cmd.add_argument(
         "--alt-query",
         help=(

@@ -213,6 +213,9 @@ class EngineContractTests(unittest.TestCase):
     def test_search_error_kinds_match_between_adapters(self) -> None:
         cases = [
             ({"query": "x"}, "platform_missing"),
+            ({"query": "x", "platform": ["950"], "match": "litral"}, "invalid_request"),
+            ({"query": "x", "platform": ["950"], "status": "stabel"}, "invalid_request"),
+            ({"query": "x", "platform": ["950"], "match": ""}, "invalid_request"),
             ({"query": "x", "platform": ["bogus_platform"]}, "cli_error"),
             (
                 {

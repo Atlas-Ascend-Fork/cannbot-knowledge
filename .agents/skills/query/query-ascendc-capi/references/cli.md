@@ -64,7 +64,7 @@ keywords 为 AND；具体分类词和语义由同一归档的机器 Skill 定义
 
 组件注册表通过 `mcp.tool` 引用
 `governance/schemas/component_mcp_tools/ascendc-devkit.yaml`，工具名为 `query_ascendc_capi`。
-该文件是提供给MCP维护者的接入声明，不表示当前服务端已注册此工具。
+服务端开启 `CANNBOT_MCP_COMPONENT_SEARCH=on` 后加载通过启动校验的组件声明，实际工具以 `tools/list` 为准。
 它要求传入已确认的platform和cann_version，可选arch；api和其他查询维度均可选，支持未知名称选型。
 查询维度与本节CLI一致，额外开放view；api_class、changed_in和deps_of对应同名连字符CLI参数。
 数组keywords、convert及布尔reverse、整数limit保留原类型；view默认full，limit未传时沿用机器核心。
@@ -73,7 +73,7 @@ keywords 为 AND；具体分类词和语义由同一归档的机器 Skill 定义
 session_id等资源复用上下文由服务端管理；output是本地交付方式，远程结果由调用方按需保存。
 平台和版本由调用方沿用用户目标，不能探测服务器环境来替代用户工程。
 参数声明、CLI映射和同目标本地结果的对照由 `evals/test_component_mcp_declaration.py` 验证；
-实际tools/list、tools/call与部署后结果一致性仍需MCP服务端联调。
+MCP 的工具注册与调用由 `mcp-server/tests/test_component_tools.py` 验证。
 
 ### 只读服务接口
 
@@ -87,6 +87,9 @@ session_id等资源复用上下文由服务端管理；output是本地交付方�
 普通 search 内部的按需准备不会改写已发布目标的选择。部署时若使用自定义缓存，应为准备和
 运行进程设置相同的 `CANNBOT_ASC_DEVKIT_CACHE`，指向同一 checkout 的 artifacts 子目录。
 单次 prepare 的 `--cache` 不会改变后续 capabilities、search 和 read 的默认位置。
+
+准备任务通过 `writer.lock` 串行运行。下载、新建及修复索引时，其他有效目标可继续读取。
+索引在同一文件系统的临时目录构建并校验，失败时保留原目录。替换已有索引或快照、清理旧资源和发布清单时通过 `prepare.lock` 与读请求互斥。
 
 发布清单损坏时，只读检索返回 not_ready，普通检索仍可准备资源并暂停清理无法确认引用的快照。
 显式 prepare 成功后用本次已验证目标重建损坏的清单。其余版本需逐个重新发布，
@@ -110,13 +113,16 @@ python3 <skill>/scripts/component_search.py search --no-prepare \
 
 capabilities 保留原有注册状态，增加 ready_targets；仅列出当前通过本地快照、索引、契约和覆盖校验的
 平台/架构/完整版本。空缓存时返回空数组；缺失、损坏或失效的目标不列入，并在 readiness_errors 中
-说明校验失败。该命令不联网、不创建缓存，也不更新时间戳。
+按项返回固定的 `error_kind` 及可确认的 `platform`、`cann_version`、`arch`。该命令不联网、不创建缓存，也不更新时间戳。
+发布记录的校验标识失效时，若本地完整校验通过、覆盖统计一致且校验期间文件状态未变，`validated_guards` 会返回可复用的校验标识。
+托管 MCP 在进程内保存这些标识。后续只读请求重新计算并比对文件状态，变化时恢复完整校验。
 
 `search --no-prepare` 必须显式传 platform 和 cann_version；950 的 arch 缺省为3510，显式冲突时拒绝。
 从已发布记录选择唯一目标，持只读打开的共享锁，按现有规则验证后调用同一个官方检索入口。
 不探测服务器SDK/设备、不联网、不下载/解压/重建、不创建会话或更新缓存时间，也不回退其他版本。
 不允许与 refresh、archive-url 或 output 组合；session-id 不参与只读定位，不创建会话文件。
 服务端自动加入 no-prepare，不将它开放为工具 inputSchema 的查询参数。
+若机器返回了 `source_commit`，必须与所选归档的 `artifact:<sha256>` 一致，冲突时返回 `protocol`。
 同一快照和目标下，公开查询维度、full/summary、缺口查询及排序沿用原实现。
 目标未发布或资源不再可用时返回 status=not_ready、退出1；参数错误退出2。
 
@@ -138,7 +144,7 @@ read 的 result 与 source-commit 二选一；显式快照身份仅能用于 rea
 服务端负责把正文读取能力开放给远程调用方，并在对外返回时移除 root、local_path 等服务器绝对路径。
 Human 问答仍需选择页面、阅读核验后组织回答。
 
-prepare/search/read 通过同一缓存锁协调，已发布目标引用的快照不受会话过期回收影响。
+已发布目标引用的快照不受会话过期回收影响。
 更换已发布目标后，旧结果仍可在快照保留期内按原身份读取；资源确已回收则明确拒绝。
 首次使用这些接口须在部署阶段重新执行单版本 prepare；旧会话缓存不自动冒充已发布目标。
 
@@ -258,7 +264,7 @@ mtime 仍由 ctime 检出。私有摘要不进入 prepare 返回或搜索证据�
 新快照不立即删除旧快照：当前归档、有效 ready 会话引用的归档和最近7天使用过的快照继续保留；
 显式prepare发布目标引用的归档也持续保留，不依赖只读查询写入使用时间。
 其余快照及关联的组件下载/索引在后续准备时回收。临时进程生成的结果也享有最近使用的保留期。
-搜索和 read 使用期间持有缓存读锁，准备、刷新与回收持有写锁；POSIX 多个读操作可并行，Windows 保守串行。
+搜索和 read 使用期间持有缓存读锁，替换与回收时持有写锁。POSIX 多个读操作可并行，Windows 保守串行。
 超过保留期且无有效会话引用的历史结果可能失去本地资源，届时重新检索并明确新的来源身份。
 只写 Git 忽略的 artifacts，不修改知识卡、卡片索引、SDK 或全局环境；组件结果不进入卡片审计链。
 

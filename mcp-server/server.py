@@ -87,9 +87,14 @@ from auth_gate import (  # noqa: E402
 )
 from mcp.server.mcpserver import MCPServer  # noqa: E402
 from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
-from mcp.types import ToolAnnotations  # noqa: E402
+from mcp.types import CallToolResult, TextContent, Tool, ToolAnnotations  # noqa: E402
 from starlette.requests import Request  # noqa: E402
 from starlette.responses import HTMLResponse, JSONResponse, Response  # noqa: E402
+
+import component_deploy  # noqa: E402
+import component_documents  # noqa: E402
+import component_runner  # noqa: E402
+from component_tools import ComponentTool, load_tools  # noqa: E402
 
 try:  # noqa: E402
     # The SDK auth context the bearer middleware's AuthContextMiddleware
@@ -165,6 +170,16 @@ READONLY_ENV = "CANNBOT_MCP_READONLY"
 EXPECTED_COMMIT_ENV = "CANNBOT_MCP_EXPECTED_COMMIT"
 EXPECTED_FINGERPRINT_ENV = "CANNBOT_MCP_EXPECTED_FINGERPRINT"
 EXPECTED_FTS5_ENV = "CANNBOT_MCP_EXPECTED_FTS5_SHA256"
+# Component search tools (opt-in): CANNBOT_MCP_COMPONENT_SEARCH=on serves the
+# registry's component tools next to the three built-in tools.
+COMPONENT_SEARCH_ENV = component_deploy.SWITCH_ENV
+BUILTIN_TOOL_NAMES = frozenset({"discover", "search", "read_card"})
+# Error categories the component CLI reports itself, plus the runner's own
+# execution limits; anything else is an execution failure.
+COMPONENT_ERROR_KINDS = frozenset({
+    "invalid_request", "configuration", "integrity", "protocol", "execution", "permission", "transient",
+    "timeout", "overloaded", "output_limit",
+})
 PLATFORM_ENUM_TEXT = "a2 / a3 / 950 / 310p / 910 / kirin_x90 / kirin_9030 / agnostic"
 DEFAULT_LOG_DIR = state_store.default_state_dir()
 DEFAULT_AUTH_KEY_PATH = DEFAULT_LOG_DIR / "auth.key"
@@ -1097,6 +1112,12 @@ class SearchRequest:
     limit: int | None = None
     alt_query: str | None = None
 
+    def validate_choices(self) -> None:
+        for key, choices in (("status", knowledge_query.SEARCH_STATUSES), ("match", knowledge_query.SEARCH_MATCHES)):
+            value = getattr(self, key)
+            if value is not None and value not in choices:
+                raise StructuredToolError(f"{key} must be one of {', '.join(choices)}", kind="invalid_request")
+
 
 class RetrievalEngine:
     """Narrow seam carrying discover/search requests to the CLI JSON contract.
@@ -1338,6 +1359,7 @@ class CliRunner(RetrievalEngine):
         return await self.run(["discover", "--json"])
 
     async def search(self, request: SearchRequest) -> dict[str, Any]:
+        request.validate_choices()
         return await self.run(_search_cli_arguments(request))
 
     @staticmethod
@@ -1452,6 +1474,7 @@ class InProcessEngine(RetrievalEngine):
         return await self._run_bounded(self._discover)
 
     async def search(self, request: SearchRequest) -> dict[str, Any]:
+        request.validate_choices()
         return await self._run_bounded(self._search, request)
 
     async def _run_bounded(self, work: Callable[..., Any], *args: Any) -> dict[str, Any]:
@@ -1941,10 +1964,8 @@ class CardReader:
                 kind="path_not_indexed",
             )
         raw = target.read_bytes()
-        if (
-            expected_sha256 is not None
-            and hashlib.sha256(raw).hexdigest() != expected_sha256
-        ):
+        card_sha256 = hashlib.sha256(raw).hexdigest()
+        if expected_sha256 is not None and card_sha256 != expected_sha256:
             _VERSION.invalid.set()
             raise StructuredToolError(
                 "card content differs from the read-only release manifest: "
@@ -1964,12 +1985,13 @@ class CardReader:
         returned = len(selected)
         truncated = offset + returned < total_lines
         frontmatter, _body = self._split_frontmatter(text)
+        markdown_links = _extract_markdown_links(text)
         payload: dict[str, Any] = {
             "path": concept_id,
             "title": frontmatter.get("title") or markdown_relative,
             "type": frontmatter.get("type"),
             "status": frontmatter.get("status"),
-            "card_sha256": hashlib.sha256(raw).hexdigest(),
+            "card_sha256": card_sha256,
             "total_lines": total_lines,
             "offset": offset,
             "returned_lines": returned,
@@ -1979,8 +2001,8 @@ class CardReader:
             "frontmatter": frontmatter,
             "sources": frontmatter.get("sources", []),
             "source_headers": frontmatter.get("source_headers", []),
-            "links": self._links(text, target),
-            "images": self._images(text),
+            "links": self._links(markdown_links, target),
+            "images": self._images(markdown_links),
             "index": {
                 "schema_version": metadata.get("schema_version"),
                 "index_version": metadata.get("index_version"),
@@ -2026,11 +2048,13 @@ class CardReader:
                 return data, body
         return {}, text
 
-    def _links(self, text: str, card_file: Path) -> list[dict[str, Any]]:
+    def _links(
+        self, markdown_links: list[tuple[bool, str, str]], card_file: Path
+    ) -> list[dict[str, Any]]:
         bundle_root = self.bundle.resolve()
         links: list[dict[str, Any]] = []
         seen: set[tuple[str, str | None]] = set()
-        for is_image, destination, label in _extract_markdown_links(text):
+        for is_image, destination, label in markdown_links:
             if is_image:
                 continue
             if destination.startswith(("http://", "https://", "mailto:")):
@@ -2058,10 +2082,10 @@ class CardReader:
         return links
 
     @staticmethod
-    def _images(text: str) -> list[dict[str, Any]]:
+    def _images(markdown_links: list[tuple[bool, str, str]]) -> list[dict[str, Any]]:
         images: list[dict[str, Any]] = []
         seen: set[str] = set()
-        for is_image, destination, label in _extract_markdown_links(text):
+        for is_image, destination, label in markdown_links:
             if not is_image or destination in seen:
                 continue
             seen.add(destination)
@@ -2147,18 +2171,26 @@ def _digest_view(payload: Any, tool: str) -> Any:
     carries the bundle ``root`` straight from the CLI contract, and read_card
     carries the stdio-only ``local_only`` block. The client-visible payload
     is returned untouched (the search/discover passthrough parity is a
-    documented contract); only the hashed copy drops these fields.
+    documented contract); only the hashed copy drops these fields. Only the
+    levels that are written are copied; everything else stays shared with the
+    untouched response.
     """
-    view = copy.deepcopy(payload)
-    if not isinstance(view, dict):
-        return view
+    if not isinstance(payload, dict):
+        return payload
+    view = payload.copy()
     if tool == "search":
         for key in ("results", "hits"):
             items = view.get(key)
             if isinstance(items, list):
+                stripped: list[Any] = []
                 for item in items:
                     if isinstance(item, dict):
+                        # results and hits sometimes alias one list: copy
+                        # each hit so the response keeps its local_path.
+                        item = item.copy()
                         item.pop("local_path", None)
+                    stripped.append(item)
+                view[key] = stripped
     elif tool == "discover":
         view.pop("root", None)
     else:
@@ -2354,7 +2386,52 @@ class CannbotProviderTokenVerifier(ProviderTokenVerifier):
     async def verify_token(self, token: str) -> AccessToken | None:
         return await self._verifier.verify_token(token)
 
-mcp_server = MCPServer(
+class ComponentMCPServer(MCPServer):
+    """MCPServer whose tool face also serves the enabled component tools.
+
+    The SDK only registers Python functions and derives their schemas, so
+    the two public dispatch points are overridden: list_tools appends the
+    validated component declarations and call_tool routes their calls to
+    the component runner. Built-in calls still go to the SDK unchanged.
+    """
+
+    async def list_tools(self) -> list[Tool]:
+        tools = await super().list_tools()
+        # The shared read tool is served once for every component, and only
+        # while at least one component tool is.
+        declared = [*_COMPONENT_TOOLS.values()]
+        if declared:
+            # Keep the SDK's cached tool and the component-disabled surface unchanged.
+            guidance = (
+                "For API selection, usage or parameters, prefer a listed component search tool "
+                "that covers the requested platform and API family. Use this tool for general "
+                "knowledge, cross-component questions and topics outside those tools' scope. "
+                'For this tool, pass platform as an array even for one target, e.g. ["a2"]. '
+            )
+            tools = [
+                tool.model_copy(update={"description": guidance + (tool.description or "")})
+                if tool.name == "search" else tool for tool in tools
+            ]
+            declared.append(component_documents.READ_TOOL)
+        return tools + [
+            Tool(
+                name=tool.name,
+                description=tool.description,
+                input_schema=tool.schema,
+                annotations=ToolAnnotations(read_only_hint=True),
+            )
+            for tool in declared
+        ]
+
+    async def call_tool(self, name: str, arguments: dict[str, Any], context: Any = None) -> Any:
+        if name == component_documents.READ_TOOL.name and _COMPONENT_TOOLS:
+            return await _call_component_read(arguments if isinstance(arguments, dict) else {})
+        tool = _COMPONENT_TOOLS.get(name)
+        if tool is None:
+            return await super().call_tool(name, arguments, context)
+        return await _call_component_tool(tool, arguments or {})
+
+mcp_server = ComponentMCPServer(
     "cannbot-knowledge",
     instructions=(
         "Read-only access to the cannbot-knowledge base: call discover to see "
@@ -2511,6 +2588,10 @@ if _SDK_AUTH_PROVIDER is not None:
 _LOGGER = CallLogger()
 _ENGINE: RetrievalEngine | None = None
 _READER: CardReader | None = None
+# Component tools loaded once at startup from the original knowledge root.
+_COMPONENT_TOOLS: dict[str, ComponentTool] = {}
+_COMPONENT_ROOT: Path | None = None
+_COMPONENT_SECRETS: tuple[str, ...] = ()
 
 def _require_engine() -> RetrievalEngine:
     if _ENGINE is None:
@@ -2543,6 +2624,9 @@ async def _logged_call(
             principal = access.subject
     timing: dict[str, float] = {}
     timing_token = call_timing.set(timing)
+    # Component calls stamp their queue/execute stages into the same row.
+    component = tool in _COMPONENT_TOOLS or tool == component_documents.READ_TOOL.name
+    run_timing_token = component_runner.run_timing.set(timing) if component else None
     started = time.perf_counter()
     payload: dict[str, Any] | None = None
     error_text: str | None = None
@@ -2566,6 +2650,8 @@ async def _logged_call(
         # The action has settled, so the per-call timing context is released
         # here and the row below is built from the local dict.
         call_timing.reset(timing_token)
+        if run_timing_token is not None:
+            component_runner.run_timing.reset(run_timing_token)
         count = None
         hits = None
         scores = None
@@ -2603,6 +2689,8 @@ async def _logged_call(
             response_sha256, response_bytes = _canonical_response_digest(
                 _digest_view(payload, tool)
             )
+        # A component result is a native payload, not a knowledge-card one: its
+        # own bookkeeping fields are not copied into the call row.
         _LOGGER.log_call(
             transport=meta.transport,
             principal=principal,
@@ -2613,8 +2701,8 @@ async def _logged_call(
             latency_ms=round((time.perf_counter() - started) * 1000, 1),
             timings={key: round(value, 1) for key, value in dict(timing).items()}
             or None,
-            request_sha256=payload.get("request_sha256") if payload else None,
-            index=payload.get("index") if payload else (
+            request_sha256=None if component else payload.get("request_sha256") if payload else None,
+            index=None if component else payload.get("index") if payload else (
                 {"built_repository_state": {"commit": _VERSION.commit},
                  "content_fingerprint": _VERSION.content_fingerprint} if _VERSION else None
             ),
@@ -2852,6 +2940,184 @@ async def read_card(
         return timed_read()
 
     return await _logged_call("read_card", arguments, action)
+
+def enable_component_tools(root: Path, deployed_tools: dict[str, ComponentTool] | None = None) -> None:
+    """Keep the original knowledge root, never the read-only knowledge-card snapshot."""
+    global _COMPONENT_TOOLS, _COMPONENT_ROOT, _COMPONENT_SECRETS
+    _COMPONENT_TOOLS = load_tools(root, reserved_names=BUILTIN_TOOL_NAMES) if deployed_tools is None else deployed_tools
+    _COMPONENT_ROOT = root
+    prefixes = {str(root), str(root.resolve())}
+    prefixes.update(str(tool.cache_path) for tool in _COMPONENT_TOOLS.values() if tool.cache_path)
+    _COMPONENT_SECRETS = tuple(sorted(prefixes, key=len, reverse=True))
+
+
+async def _component_search(tool: ComponentTool, arguments: Any) -> dict[str, Any]:
+    """Run one read-only component search; the payload keeps the component's
+    native result with server paths removed."""
+    try:
+        checked = component_runner.checked_arguments(tool, arguments)
+        command = component_runner.search_command(tool, _COMPONENT_ROOT, checked)
+        run = await component_runner.run_component_cli(tool, _COMPONENT_ROOT, command)
+    except component_runner.ComponentInputError as exc:
+        # The reason names caller-supplied fields, so it stays on the server.
+        raise StructuredToolError(f"{tool.name} rejected the arguments", kind="invalid_request") from exc
+    except Exception as exc:
+        # The CLI's own failure text may carry server paths or stderr.
+        raise StructuredToolError(
+            f"{tool.name} could not run its component search", kind="execution"
+        ) from exc
+    payload = run.payload or {}
+    if run.returncode == 0 and _component_search_succeeded(payload):
+        # A valid envelope from a different target is not evidence for this request.
+        for field in ("platform", "cann_version", "arch"):
+            if field not in payload:
+                continue
+            requested = checked.get(field)
+            declaration = tool.schema["properties"].get(field)
+            if requested is None and isinstance(declaration, dict):
+                choices = declaration.get("enum", [])
+                if len(choices) == 1:
+                    requested = choices[0]
+            if isinstance(requested, str) and payload[field] != requested.strip():
+                raise StructuredToolError(f"{tool.name} returned a different {field}", kind="protocol")
+        # Bind every readable hit to its original entry before any server path is removed.
+        component_documents.bind_hits(tool.component, payload)
+        return component_runner.redact(payload, _COMPONENT_SECRETS)
+    message, kind = _component_failure(tool.name, run)
+    raise StructuredToolError(message, kind=kind)
+
+def _component_search_succeeded(payload: dict[str, Any]) -> bool:
+    # Exit code 0 is not enough: the envelope must be a native result the server
+    # can bind and return, and must not state a failure whatever its exit code.
+    rows = payload.get("results")
+    # A component may omit count; when present it counts the returned rows.
+    count = payload.get("count", len(rows) if isinstance(rows, list) else -1)
+    return (isinstance(payload.get("schema"), str) and bool(payload["schema"]) and isinstance(rows, list)
+            and all(isinstance(row, dict) for row in rows) and type(count) is int and count == len(rows)
+            and not _component_reports_failure(payload))
+
+def _component_reports_failure(payload: dict[str, Any]) -> bool:
+    # A component states a failure in its envelope, so a result that carries
+    # one is never a success, whatever the exit code or result fields say.
+    return payload.get("status") in ("error", "not_ready", "unavailable") or bool(payload.get("error_kind"))
+
+def _component_failure_kind(run: component_runner.ComponentRunResult) -> str:
+    payload = run.payload or {}
+    status = payload.get("status")
+    if status in ("not_ready", "unavailable"):
+        return str(status)
+    kind = payload.get("error_kind") if status == "error" else None
+    if isinstance(kind, str) and kind in COMPONENT_ERROR_KINDS:
+        return kind
+    return "protocol" if run.returncode == 0 else "execution"
+
+def _component_failure(
+    name: str, run: component_runner.ComponentRunResult, *, read: bool = False
+) -> tuple[str, str]:
+    """The fixed message and ``error_kind`` of one failed component run.
+
+    The CLI's reason may carry server paths or caller input, so the text is fixed;
+    the search and the read each keep their own recovery hint.
+    """
+    kind = _component_failure_kind(run)
+    if kind == "not_ready":
+        hint = ("the original snapshot is no longer available; run the component search again for current results"
+                if read else "the target is not ready; prepare the component for this platform and CANN version, "
+                "then retry")
+        return f"{name}: {hint}", kind
+    if kind == "invalid_request":
+        hint = ("rejected the read: the document is not a readable public page or exceeds max_bytes; "
+                "raise max_bytes or search again" if read else "rejected the query")
+        return f"{name} {hint}", kind
+    if kind == "unavailable":
+        return f"{name}: the component is not available", kind
+    return f"{name} failed ({kind})", kind
+
+def _component_result(payload: dict[str, Any], *, is_error: bool = False) -> CallToolResult:
+    return CallToolResult(
+        content=[TextContent(type="text", text=json.dumps(payload, ensure_ascii=False, indent=2))],
+        structured_content=payload,
+        is_error=is_error,
+    )
+
+async def _call_component_tool(tool: ComponentTool, arguments: Any) -> CallToolResult:
+    # The call row keeps the component and the declared argument names only;
+    # the caller's query values and any unknown field name never reach the log.
+    logged: dict[str, Any] = {"component": tool.component}
+    if isinstance(arguments, dict):
+        logged["argument_names"] = sorted(str(name) for name in arguments if name in tool.parameters)
+    return await _component_call(tool.name, logged, lambda: _component_search(tool, arguments))
+
+
+async def _call_component_read(arguments: dict[str, Any]) -> CallToolResult:
+    logged: dict[str, Any] = {
+        "argument_names": sorted(str(name) for name in arguments if name in component_documents.READ_TOOL.parameters),
+    }
+    return await _component_call(
+        component_documents.READ_TOOL.name, logged, lambda: _component_read(arguments, logged)
+    )
+
+async def _component_call(name: str, logged: dict[str, Any], action: Callable[[], Any]) -> CallToolResult:
+    try:
+        return _component_result(await _logged_call(name, logged, action))
+    except ToolError as exc:
+        # Raised errors reach the client as bare text without their category.
+        return _component_error_result(name, exc)
+
+def _component_error_result(name: str, exc: ToolError) -> CallToolResult:
+    kind = tool_error_kind(exc) or "internal"
+    message = f"{exc} (error_kind={kind})"
+    return _component_result({"status": "error", "error_kind": kind, "tool": name, "error": message},
+                             is_error=True)
+
+async def _component_read(arguments: dict[str, Any], logged: dict[str, Any]) -> dict[str, Any]:
+    """Read the document one search hit refers to, through the component's
+    own read-only CLI; server paths are removed from the evidence."""
+    read = component_documents.READ_TOOL
+    try:
+        checked = component_runner.checked_arguments(read, arguments)
+        document = component_documents.parse(checked["document_id"])
+    except component_runner.ComponentInputError as exc:
+        # The reason names caller-supplied fields, so it stays on the server.
+        raise StructuredToolError(f"{read.name} rejected the arguments", kind="invalid_request") from exc
+    except component_documents.InvalidDocumentId as exc:
+        raise StructuredToolError(
+            f"{read.name} rejected the document identifier; run the component search again "
+            "and pass a document_id it returned", kind="invalid_request"
+        ) from exc
+    logged["component"] = document.component
+    tool = next((item for item in _COMPONENT_TOOLS.values() if item.component == document.component), None)
+    if tool is None:
+        raise StructuredToolError(f"{read.name}: the component is not available", kind="unavailable")
+    max_bytes = checked.get("max_bytes")
+    try:
+        command = component_documents.read_command(
+            tool, _COMPONENT_ROOT, document, int(max_bytes) if max_bytes is not None else None
+        )
+        run = await component_runner.run_component_cli(tool, _COMPONENT_ROOT, command)
+    except Exception as exc:
+        raise StructuredToolError(
+            f"{read.name} could not run its component read", kind="execution"
+        ) from exc
+    payload = run.payload or {}
+    text = component_documents.verified_text(document, payload, int(max_bytes) if max_bytes is not None else None)
+    if run.returncode == 0 and not _component_reports_failure(payload):
+        if text is None:
+            # Identity, page, completeness, budget or hash differ from the binding.
+            raise StructuredToolError(
+                f"{read.name}: the component did not return the bound document as verified evidence",
+                kind="protocol",
+            )
+        redacted = component_runner.redact(payload, _COMPONENT_SECRETS)
+        if redacted["files"][0].get("text") != text:
+            # Redaction only ever rewrites a string carrying a server path. A text it
+            # touched would no longer match the hash proven above, so it is not returned.
+            raise StructuredToolError(
+                f"{read.name}: the document text cannot be returned unchanged", kind="protocol"
+            )
+        return redacted
+    message, kind = _component_failure(read.name, run, read=True)
+    raise StructuredToolError(message, kind=kind)
 
 def _http_headers(scope: dict[str, Any]) -> dict[str, str]:
     return {
@@ -5664,7 +5930,8 @@ def _start_uploader(transport: str, logging_enabled: bool, interval_s: int) -> b
     )
 
 def main(
-    argv: list[str] | None = None, *, prepared: KnowledgeVersion | None = None
+    argv: list[str] | None = None, *, prepared: KnowledgeVersion | None = None,
+    deployed_tools: dict[str, ComponentTool] | None = None,
 ) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--transport", choices=["stdio", "http"], default=None)
@@ -5689,17 +5956,27 @@ def main(
             f"cannbot-mcp: knowledge CLI not found: {cli_script}", file=sys.stderr
         )
         return 2
-    global _ENGINE, _READER, _VERSION
+    global _ENGINE, _READER, _VERSION, _COMPONENT_TOOLS, _COMPONENT_ROOT, _COMPONENT_SECRETS
     try:
         engine_mode = _engine_mode()
         readonly = _readonly_enabled() or prepared is not None
         expected_fts5 = os.environ.get(EXPECTED_FTS5_ENV) or None
+        component_search = component_deploy.enabled()
         if expected_fts5 and not readonly:
             raise ValueError(f"{EXPECTED_FTS5_ENV} requires read-only mode")
     except ValueError as exc:
         print(f"cannbot-mcp: {exc}", file=sys.stderr)
         return 2
     _VERSION = None
+    _COMPONENT_TOOLS, _COMPONENT_ROOT, _COMPONENT_SECRETS = {}, None, ()
+    # Component entrypoints, the registry and the component cache belong to
+    # the original knowledge root, never to the card snapshot bound below.
+    if component_search:
+        try:
+            enable_component_tools(root, deployed_tools)
+        except ValueError as exc:
+            print(f"cannbot-mcp: invalid component storage: {exc}", file=sys.stderr)
+            return 2
     if readonly and engine_mode != ENGINE_MODE_IN_PROCESS:
         print("cannbot-mcp: read-only mode requires in_process", file=sys.stderr)
         return 2
@@ -5803,6 +6080,8 @@ def main(
             GitCodeTokenVerifier() if _gitcode_verify_enabled() else None,
             auth_mode=_AUTH_STACK_MODE,
         )
+        if deployed_tools and _COMPONENT_ROOT is not None:
+            app = component_deploy.with_preparation(app, _COMPONENT_ROOT, _COMPONENT_TOOLS)
         uploader: LogUploader | None = None
         interval_s = _upload_interval()
         if _start_uploader("http", _LOGGER.enabled, interval_s):

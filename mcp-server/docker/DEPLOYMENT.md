@@ -63,7 +63,7 @@ curl -s -X POST http://127.0.0.1:8090/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"discover","arguments":{}}}'
 ```
 
-返回各维度真实覆盖计数即部署成功；令牌错误返回 401。随后按 [MCP_CONFIG.md](../MCP_CONFIG.md) 的通用 HTTP 远程接入一节，把团队客户端指向 `http://<host>:8090/mcp`，每人使用自己的令牌。
+返回各维度真实覆盖计数即部署成功；令牌错误返回 401。启用组件检索后，把请求中的 `name` 换成 `query_ascendc_capi`、`arguments` 换成 `{"platform":"950","cann_version":"9.2.0","api":"asc_abs"}` 可验证组件工具，返回组件原生结果即已就绪。随后按 [MCP_CONFIG.md](../MCP_CONFIG.md) 的通用 HTTP 远程接入一节，把团队客户端指向 `http://<host>:8090/mcp`，每人使用自己的令牌。
 
 ## 架构
 
@@ -94,6 +94,8 @@ Docker 卷 cannbot-mcp-auth  ──────────►  /data/auth      
 | 令牌与服务器行为 | — | `CANNBOT_MCP_TOKENS`、限流、子进程闸等全部环境变量见 [README.md](../README.md)，可写进 `tokens.env` 一并注入 |
 | `CANNBOT_MCP_READONLY` | 未设置 | 默认自动准备 FTS5 只读快照。需要兼容普通索引时在 `tokens.env` 设为 `off`。手工预构建使用[固定只读部署](READONLY_RELEASE.md) |
 | `CANNBOT_MCP_SUBPROC_TIMEOUT` | 镜像内固化为 `60` | 仅 `CANNBOT_MCP_ENGINE=subprocess` 模式生效的子进程超时;服务器默认 30 秒在慢查询下可能被打满,镜像默认放宽到 60;默认 in-process 引擎无子进程。可在 `tokens.env` 覆盖 |
+| `CANNBOT_MCP_COMPONENT_SEARCH` | 未设置（关闭） | 组件检索开关。需要时在 `tokens.env` 写 `CANNBOT_MCP_COMPONENT_SEARCH=on` 并重新创建容器；不写入即保持关闭，工具列表仍为三个知识卡工具 |
+| `CANNBOT_MCP_COMPONENT_TARGETS` | 空 | 开关开启时逐个准备的组件目标，例如 `CANNBOT_MCP_COMPONENT_TARGETS=[{"component":"ascendc-devkit","platform":"950","cann_version":"9.2.0"}]`。为空时只使用已发布的结果 |
 
 ## 日常运维
 
@@ -179,6 +181,7 @@ sudo python3 mcp-server/analyze_logs.py --days 30 \
 | `up` 报容器名 `cannbot-mcp` 冲突 | 本机曾用其他目录/项目名部署过：`docker rm cannbot-mcp`（必要时 `docker network rm <旧项目名>_default`）后重试，卷与数据不受影响 |
 | `permission denied ... docker.sock` | `sudo usermod -aG docker <user>` 后重新登录 |
 | 误执行 `down -v` | 索引下次启动自动重建；日志若未提前备份则丢失 |
+| 组件工具返回 not_ready，或日志出现 `[component-deploy] prepare ...` 失败 | 默认托管部署在 HTTP 启动后在后台按 `CANNBOT_MCP_COMPONENT_TARGETS` 逐个准备组件目标，此步需要访问官方归档。`/ready` 仅表示知识卡可用，组件就绪情况见 `[component-deploy]` 日志。容器无法出网时，在网络可达的环境预先准备后再启动，或只在已发布结果上使用。`CANNBOT_MCP_READONLY=on` 的固定只读部署不执行准备，见 [READONLY_RELEASE.md](READONLY_RELEASE.md) |
 
 ## 安全清单
 

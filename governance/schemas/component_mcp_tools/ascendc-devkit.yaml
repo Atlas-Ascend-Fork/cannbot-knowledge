@@ -13,14 +13,22 @@
 # 查询字符串沿用 CLI 的实际校验，不增加独立的长度或枚举限制；分类值由归档机器 Skill 定义。
 # 声明不启用 MCP 服务；注册、参数转发与只读调用适配由 MCP 服务端实现。
 name: query_ascendc_capi
-description: >-
-  查询 Ascend 950（3510）的 Ascend C C API，支持已知接口查询、未知接口名时按操作和关键词选型，
-  以及数据类型、参数、关系、版本变更和已登记缺口查询。api 可选，不知道接口名不阻断检索。
-  沿用同一任务已经确认的平台与完整 CANN 版本；未确认时先由调用方确认，不能使用服务器环境替代用户目标。
-  已知接口首次按 api 查询，不叠加猜测的筛选项；未知接口可用 operation、kw 或 keywords。
-  返回组件机器 JSON，full/summary 只控制结果详略。人类问答还需按 Skill 阅读并核验证据。
-  枚举头文件反查和公共依赖查询有上游已知限制，零命中不能证明枚举或依赖不存在。
-  A2/A3（2201）、C++ 和 SIMT 不在本工具范围内，按任务选择相应知识卡入口。
+description: |-
+  适用场景
+  在 Ascend 950（3510）上查询 Ascend C 的 C API 时优先使用本工具。支持接口选型、用法、参数、数据类型、关系、版本变更和已登记缺口。
+
+  检索策略
+  已知接口名时先用 api 精确查找，避免叠加猜测的筛选条件。未知接口名时可用 operation、kw 或 keywords，不需要先猜 api。
+  选型时先用 view="summary" 和 limit=5 查看候选。例如，从 GM 搬运到 UB 可用 operation="copy" 和 keywords=["GM","UB"]。多个关键词按 AND 匹配。
+  零命中时可减少筛选条件或更换关键词，保持原平台和版本。若返回 not_ready，告知用户该目标尚未就绪。
+
+  结果处理
+  根据候选标题和描述选择相关接口。回答签名、用法、参数或约束前，将对应行的 document_id 原样传给 read_component_document，阅读官方原文后再作答。
+  full 和 summary 只控制结果详略。没有 document_id 的行只能作为线索，不能据此推断接口细节。
+
+  使用限制
+  沿用同一任务已确认的平台及完整 CANN 版本。缺失时先询问用户，不以服务器环境代替。A2/A3（2201）、C++ 和 SIMT 请用知识卡 search。
+  枚举头文件反查和公共依赖查询存在已知限制，零命中不能证明接口、枚举或依赖不存在。
 inputSchema:
   type: object
   additionalProperties: false

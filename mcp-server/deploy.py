@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING
 
 import yaml
 
+import component_deploy
 import state_store
 
 if TYPE_CHECKING:
@@ -112,6 +113,8 @@ def check_removal(root: Path) -> None:
         for name in dirs + files:
             if stat.S_ISLNK(os.stat(name, dir_fd=fd, follow_symlinks=False).st_mode):
                 raise ValueError(f"refusing to remove a linked cache at {root}")
+            if name in {"ready-targets.json", "prepare.lock"}:
+                raise ValueError("move component storage out of the deployment cache before startup")
             # The previous account may have used a different environment.
             if name in {"state.db", "apikeys.db", "auth.key", "auth.db"}:
                 raise ValueError(f"move authentication data out of the deployment cache: {Path(directory) / name}")
@@ -286,6 +289,7 @@ def prepare_locked(source: Path, cache: Path, locks: ExitStack) -> server.Knowle
 def main() -> int:
     source = Path(os.environ.get(ENV_KEY) or REPO_ROOT).resolve()
     cache = source / "artifacts/mcp-cache"
+    enabled = component_deploy.enabled()
     check_state_paths(cache)
     import server
 
@@ -302,9 +306,11 @@ def main() -> int:
     os.environ["GIT_CEILING_DIRECTORIES"] = str(source.parent)
     os.environ["GIT_DISCOVERY_ACROSS_FILESYSTEM"] = "1"
     os.environ["GIT_OPTIONAL_LOCKS"] = "0"
+    # A component directory must not be removed during an account switch.
+    tools = server.load_tools(source) if enabled else {}
     with ExitStack() as locks:
         version = prepare_locked(source, cache, locks)
-        return server.main(["--transport", "http"], prepared=version)
+        return server.main(["--transport", "http"], prepared=version, deployed_tools=tools)
 
 
 if __name__ == "__main__":
