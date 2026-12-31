@@ -888,6 +888,70 @@ class TestWikiBundle(unittest.TestCase):
         self.assertFalse(d_bad["ok"])
         self.assertEqual(d_bad["error"]["code"], "invalid_argument")
 
+    def test_iss51_fault_triage_cards_recalled(self) -> None:
+        """Verify VF 6144, bisheng ICE, and 507035/507015 triage/recovery cards are indexed, recalled, and compact."""
+        import re
+
+        p_build = self._run("build_wiki_index.py", "--format", "json")
+        self.assertEqual(p_build.returncode, 0, p_build.stdout + p_build.stderr)
+
+        cards = (
+            "debugging/compile-errors/vf-stack-limit-triage",
+            "debugging/compile-errors/bisheng-ice-segfault-triage",
+            "debugging/diagnosis-methods/err-507035-isolated-probe-triage",
+            "debugging/diagnosis-methods/err-507035-recovery-reset",
+        )
+        for card_id in cards:
+            txt = (BUNDLE_DIR / "cards" / f"{card_id}.md").read_text(encoding="utf-8")
+            cjk = len(re.findall(r"[\u4e00-\u9fff]", txt))
+            est_tokens = int(round(cjk * 1.15 + (len(txt) - cjk) / 3.5))
+            self.assertLessEqual(est_tokens, 2000, f"{card_id} estimated {est_tokens} tokens > 2000")
+
+        top1_checks = (
+            ("debugging/compile-errors/vf-stack-limit-triage", ["search", "exceeded vf stack size", "--match", "literal", "--platform", "950"]),
+            ("debugging/compile-errors/vf-stack-limit-triage", ["search", "stack size exceeds 6144", "--match", "literal", "--platform", "950"]),
+            ("debugging/compile-errors/vf-stack-limit-triage", ["search", "BISHENG_VF_STACK", "--match", "literal", "--platform", "950"]),
+            ("debugging/compile-errors/bisheng-ice-segfault-triage", ["search", "Segmentation fault", "--match", "literal", "--platform", "950", "--tag", "symptom/compile-error"]),
+            ("debugging/compile-errors/bisheng-ice-segfault-triage", ["search", "Cannot select", "--match", "literal", "--platform", "950"]),
+            ("debugging/compile-errors/bisheng-ice-segfault-triage", ["search", "stack smashing", "--match", "literal", "--platform", "950"]),
+            ("debugging/diagnosis-methods/err-507035-isolated-probe-triage", ["search", "507035", "--match", "literal", "--platform", "950"]),
+            ("debugging/diagnosis-methods/err-507035-isolated-probe-triage", ["search", "507015", "--match", "literal", "--platform", "950"]),
+            ("debugging/diagnosis-methods/err-507035-recovery-reset", ["search", "npu-smi set -t reset", "--match", "literal", "--platform", "950"]),
+        )
+        for expected_id, args in top1_checks:
+            with self.subTest(expected_id=expected_id, args=args):
+                proc = self._run("wiki_query.py", *args, "--read-only")
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                data = json.loads(proc.stdout)
+                self.assertTrue(data["ok"])
+                self.assertGreater(len(data["results"]), 0, data)
+                self.assertEqual(data["results"][0]["id"], expected_id, data["results"][:3])
+
+        for query in ("507035", "507015"):
+            with self.subTest(query=query, index=1):
+                proc = self._run(
+                    "wiki_query.py", "search", query, "--match", "literal", "--platform", "950", "--read-only"
+                )
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                hits = json.loads(proc.stdout)["results"]
+                self.assertGreaterEqual(len(hits), 2, hits)
+                self.assertEqual(hits[1]["id"], "debugging/diagnosis-methods/err-507035-recovery-reset", hits[:3])
+
+        top3_checks = (
+            ("debugging/compile-errors/vf-stack-limit-triage", ["search", "寄存器溢出 VF 栈", "--platform", "950"]),
+            ("debugging/compile-errors/bisheng-ice-segfault-triage", ["search", "bisheng ICE", "--platform", "950", "--tag", "symptom/compile-error"]),
+            ("debugging/diagnosis-methods/err-507035-isolated-probe-triage", ["search", "507015 npu-smi 争用 隔离重跑", "--platform", "950"]),
+            ("debugging/diagnosis-methods/err-507035-recovery-reset", ["search", "507035 设备复位 恢复", "--platform", "950"]),
+            ("debugging/diagnosis-methods/err-507035-recovery-reset", ["search", "507015 547s docker restart 切卡", "--platform", "950"]),
+        )
+        for expected_id, args in top3_checks:
+            with self.subTest(expected_id=expected_id, args=args):
+                proc = self._run("wiki_query.py", *args, "--read-only")
+                self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                hits = json.loads(proc.stdout)["results"]
+                top_ids = [h["id"] for h in hits[:3]]
+                self.assertIn(expected_id, top_ids, f"expected {expected_id} in top-3 for {args}, got {top_ids}")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -136,3 +136,5 @@ grep -i "DEBUG DetectContiguity" ~<运行用户>/ascend/log/debug/plog/plog-<pid
 - 来源：plog_aivec_exception_diagnosis_507035.md（`ops/ascendc/runbooks/runtime/`），支持位图判读、四类证据、跳层二分与 DevMalloc 对账；507035_plog_errcode_triage.md（同目录），支持 errcode 82/263/341 语义与 AIC_INFO 解读；507035_tiling_path_bisection_plog.md（同目录），支持强制单路径隔离与 OP_LOGI 探针；kernel_runtime_fault_plog_first_triage.md（同目录），支持先取日志再改代码的初判顺序与 errorStr 分诊表。
 - errcode 95 的一种常见成因（workspace 声明少了系统保留区）见 [写 workspace 就报 507035](../host-and-tiling/err-507035-workspace-reserved.md)。
 - errcode 271 等预算对账类成因见 [tiling 的 UB 预算与 kernel 实际分配对不上](err-507035-tiling-ub-budget.md)。
+- 区分环境争用、卡状态异常与批跑状态连带见 [507035 与 507015 先判环境与隔离重跑](../diagnosis-methods/err-507035-isolated-probe-triage.md)。
+- 507035 与 507015 的分级恢复与设备复位边界见 [507035 与 507015 分级恢复与设备复位边界](../diagnosis-methods/err-507035-recovery-reset.md)。
