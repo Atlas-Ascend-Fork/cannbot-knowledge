@@ -116,7 +116,7 @@ knowledge/runtime/runbooks/<area>/<runbook>.md
 - `knowledge/common/hardware_bundle/`：跨组件共享的昇腾 NPU 硬件事实与核内指令吞吐统一库（47 张规范化窄表、24 个只读视图、SQLite 构建/查询引擎与原子 Query Skill），准入门禁为 `knowledge/common/hardware_bundle/check_bundle.py`；
 - `knowledge/ops/ascendc/wiki_bundle/`：Ascend C 官方认证精品知识卡、算子族专题、本地缓存检索引擎与原子 Query Skill，准入门禁为 `knowledge/ops/ascendc/wiki_bundle/check_bundle.py`。
 
-两个 Bundle 共用同一份声明式 Skill 准入规范 `knowledge/common/skill-spec.json`。唯一豁免真源为 `governance/contracts/knowledge.py` 的 `BUNDLE_RELATIVE_ROOTS` 与根绑定判定函数 `is_bundle_path(path, root)`。仓库内全部消费者均通过 `is_bundle_path()` 保持豁免一致：
+两个 Bundle 共用同一份声明式 Skill 准入规范 `knowledge/common/skill-spec.json`。唯一豁免真源为 `governance/contracts/bundle_paths.py` 的 `BUNDLE_RELATIVE_ROOTS` 与根绑定判定函数 `is_bundle_path(path, root)`；完整 Contract 从该轻量模块重导出，ContentCheck 选页阶段可直接复用而不依赖 YAML。仓库内全部消费者均通过 `is_bundle_path()` 保持豁免一致：
 
 - `governance/contracts/checks/navigation.py`、`governance/contracts/indexes.py`：导航检查与 `index.md` 同步跳过已登记 Bundle；
 - `knowledge-lint` 校验器与内容选页检查：OKF Frontmatter 全量/单卡校验及变更页内容选页跳过已登记 Bundle；

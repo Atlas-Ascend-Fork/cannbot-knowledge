@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import importlib.util
 import json
 import math
 import os
@@ -231,15 +232,15 @@ def load_config(
 
 
 def _is_exempt_bundle_page(repo_root: Path, candidate: Path) -> bool:
-    contracts_root = repo_root / "governance/contracts"
-    if not (contracts_root / "knowledge.py").is_file():
+    bundle_module = repo_root / "governance/contracts/bundle_paths.py"
+    if not bundle_module.is_file():
         return False
-    repo_str = str(repo_root)
-    if repo_str not in sys.path:
-        sys.path.insert(0, repo_str)
-    from governance.contracts.knowledge import is_bundle_path
-
-    return is_bundle_path(candidate, repo_root)
+    spec = importlib.util.spec_from_file_location("_cannbot_bundle_paths", bundle_module)
+    if spec is None or spec.loader is None:
+        return False
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.is_bundle_path(candidate, repo_root)
 
 
 def _normalize_page(repo_root: Path, raw: str) -> str | None:
@@ -673,7 +674,7 @@ def main(argv: list[str] | None = None) -> int:
             checks=checks,
             output=output,
         )
-    except (KeyError, OSError, ValueError) as exc:
+    except (ImportError, KeyError, OSError, ValueError) as exc:
         print(f"ContentCheck: {exc}", file=sys.stderr)
         return 2
     return exit_code

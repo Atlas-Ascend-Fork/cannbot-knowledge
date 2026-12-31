@@ -14,6 +14,7 @@ import importlib.util
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -496,6 +497,12 @@ class ContentModelConfigurationTests(unittest.TestCase):
             CI.public_runtime_message({"message": "ContentCheck 选页失败: private"}),
         )
         self.assertEqual(
+            "ContentCheck 运行环境缺少依赖",
+            CI.public_runtime_message({
+                "message": "ContentCheck 选页失败：ModuleNotFoundError: No module named 'yaml'"
+            }),
+        )
+        self.assertEqual(
             "检查结果验证失败",
             CI.public_runtime_message({"message": "result has invalid field"}),
         )
@@ -613,6 +620,31 @@ class ContentModelConfigurationTests(unittest.TestCase):
         )
         self.assertIn("\n### 工作流\n", skill)
         self.assertNotIn("\n## 工作流\n", skill)
+
+    def test_content_page_selection_does_not_require_yaml(self) -> None:
+        script = """
+import sys
+from pathlib import Path
+root = Path.cwd()
+sys.modules["yaml"] = None
+sys.path.insert(0, str(root / ".agents/skills/knowledge-lint/scripts"))
+import content_check as cc
+selected = cc.select_pages(root, [
+    "knowledge/runtime/apis/api_hook_interfaces/aclrt_api_injection_get_func.md",
+    "knowledge/common/hardware_bundle/README.md",
+])
+assert selected == [
+    "knowledge/runtime/apis/api_hook_interfaces/aclrt_api_injection_get_func.md"
+], selected
+"""
+        completed = subprocess.run(
+            [sys.executable, "-c", script],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
 
 
 if __name__ == "__main__":

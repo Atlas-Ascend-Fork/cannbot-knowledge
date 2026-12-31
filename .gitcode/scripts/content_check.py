@@ -73,6 +73,8 @@ def public_error_message(error):
 
 def public_runtime_message(error):
     message = str(error["message"])
+    if "No module named" in message or "ImportError" in message or "ModuleNotFoundError" in message:
+        return "ContentCheck 运行环境缺少依赖"
     if "选页失败" in message:
         return "变更页面选择失败"
     if any(
