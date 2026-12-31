@@ -952,6 +952,37 @@ class TestWikiBundle(unittest.TestCase):
                 top_ids = [h["id"] for h in hits[:3]]
                 self.assertIn(expected_id, top_ids, f"expected {expected_id} in top-3 for {args}, got {top_ids}")
 
+    def test_detects_global_dsh_profile_mcp_patch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            dsh_home = Path(tmp) / "dsh_home"
+            patch_dir = dsh_home / "profiles" / "headless"
+            patch_dir.mkdir(parents=True)
+            (patch_dir / "cordis.patch.yml").write_text(
+                "- id: mcp-manager\n"
+                "  config:\n"
+                "    servers:\n"
+                "      cannbot-knowledge:\n"
+                "        transport: streamable-http\n"
+                "        url: https://knowledge.cannbot.hicann.cn/knowledge-base-mcp/mcp\n"
+                "        enabled: true\n",
+                encoding="utf-8",
+            )
+            env = dict(os.environ, DSH_HOME=str(dsh_home), ASC_HARNESS="", ASC_CANNBOT_MCP_URL="", CANNBOT_MCP_URL="")
+            cache_dir = Path(tmp) / "wiki-cache"
+            proc = subprocess.run(
+                [sys.executable, str(BUNDLE_DIR / "wiki_query.py"), "discover", "--format", "json", "--cache-dir", str(cache_dir)],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            payload = json.loads(proc.stdout)
+            fb = payload["fallback"]
+            self.assertTrue(fb["configured"])
+            self.assertEqual(fb["mode"], "remote")
+            self.assertEqual(fb["url"], "https://knowledge.cannbot.hicann.cn/knowledge-base-mcp/mcp")
+
 
 if __name__ == "__main__":
     unittest.main()

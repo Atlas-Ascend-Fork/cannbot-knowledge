@@ -423,7 +423,7 @@ class DocumentationContractTests(unittest.TestCase):
             "knowledge/common/platforms/concepts/ascend_910_95.md",
         ):
             self.assertIn(required, guide)
-        for client in ("codex", "claude", "opencode", "trae", "cursor", "copilot"):
+        for client in ("codex", "claude", "opencode", "trae", "cursor", "copilot", "dsh"):
             self.assertIn(f"`{client}`", guide)
         self.assertNotIn("支持 `agents`", guide)
         self.assertNotIn("Linux 或 macOS", guide)

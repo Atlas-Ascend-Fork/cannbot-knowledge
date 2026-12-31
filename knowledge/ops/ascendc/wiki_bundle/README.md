@@ -10,7 +10,7 @@
 | [../../../common/skill-spec.json](../../../common/skill-spec.json) | 公共共享 Skill 准入规范（与 `knowledge/common/hardware_bundle/` 共用单一文件，并与 `asc-devkit/.asc_harness/contracts/skill-spec.json` 保持 SHA-256 一致） |
 | [check_bundle.py](check_bundle.py) | 独立准入与完整性门禁（卡片校验 + Skill 规范 + 零派生产物 + 临时缓存只读冒烟） |
 | [wiki.json](wiki.json) | 受控分类、平台别名、标签词表与正文质量门槛 |
-| `cards/` | 官方认证精品知识卡真源（315 张原生卡，`<category>/<subcategory>/<slug>.md`，经 `scripts/validate.py` 与 N1–N7 全检） |
+| `cards/` | 官方认证精品知识卡真源（330 张原生卡，`<category>/<subcategory>/<slug>.md`，经 `scripts/validate.py` 与 N1–N7 全检） |
 | [topics/families.json](topics/families.json) | 16 个算子族与诊断统一专题路由清单，聚合原子卡片与 `topics/{optimization,tiling,diagnosis}/` 深度分册 |
 | [build_wiki_index.py](build_wiki_index.py) | 按内容指纹构建本地缓存 `catalog.json`、`index.md`、`topics/topics.json`（只写 `$ASC_HARNESS_CACHE_DIR/wikis/`） |
 | [wiki_query.py](wiki_query.py) | 只读检索引擎（`discover` / `list` / `search` / `topics`，未命中时输出 MCP 兜底指引） |

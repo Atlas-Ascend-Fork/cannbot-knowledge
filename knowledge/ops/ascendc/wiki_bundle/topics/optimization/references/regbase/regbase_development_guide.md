@@ -15,7 +15,7 @@ next_reads:
   - api/index.md
   - pitfalls/index.md
   - dev-experience/index.md
-  - .asc_harness/resources/samples/regbase-operators.md
+  - .asc_harness/modules/samples/regbase-operators.md
 depth: foundation
 topic_type: guide
 ---

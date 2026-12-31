@@ -21,13 +21,13 @@
 - 陷阱和精度风险：`references/regbase/pitfalls/index.md`
 - 工程经验和路线判断：`references/regbase/dev-experience/index.md`
 - 算子范式设计：`references/regbase/paradigms/`，每个范式以自身 `patterns.md` 为入口，按需渐进展开更深层参考、示例和模板。
-- 真实参考实现：`.asc_harness/resources/samples/regbase-operators.md`
+- 真实参考实现：`.asc_harness/modules/samples/regbase-operators.md`
 
 ## 按阶段选择
 
 - 方案决策：`references/regbase/regbase_development_guide.md`、`references/regbase/dev-experience/index.md`
 - 设计：`references/regbase/regbase_development_guide.md`、SDK 声明与限制（`skill:asc-harness-query-find-kernel-apis`）、按范式名路由的 `references/regbase/paradigms/<paradigm>/patterns.md`
-- 实现：SDK 声明与限制（`skill:asc-harness-query-find-kernel-apis`）、`references/regbase/dev-experience/regbase_programming_notes.md`、`.asc_harness/resources/samples/regbase-operators.md`
+- 实现：SDK 声明与限制（`skill:asc-harness-query-find-kernel-apis`）、`references/regbase/dev-experience/regbase_programming_notes.md`、`.asc_harness/modules/samples/regbase-operators.md`
 - 审查：`references/regbase/pitfalls/index.md`、`references/regbase/dev-experience/index.md`
 - 修复和调试：`references/regbase/pitfalls/symptom_to_cause.md`、`references/regbase/dev-experience/index.md`
 

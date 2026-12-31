@@ -6,7 +6,7 @@
 ```bash
 source /path/to/cann/set_env.sh
 export PERF_PROBE_SOURCE_ROOT=/path/to/target/probe_headers
-python3 .asc_harness/resources/wikis/optimization/tests/npu_probes/run_all.py
+python3 .asc_harness/modules/wikis/optimization/tests/npu_probes/run_all.py
 ```
 
 `run_all.py` 每次从 `PERF_PROBE_SOURCE_ROOT` 读取目标工程的实现头文件并编译。该目录按 `reduce/scan/conv/conversion/gather/regbase` 分组，需提供各探针使用的类、函数及 tiling 接口。工程不改写 SDK、驱动或知识源文件。

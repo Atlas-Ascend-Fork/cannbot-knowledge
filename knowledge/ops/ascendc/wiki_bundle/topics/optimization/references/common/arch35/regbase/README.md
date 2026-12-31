@@ -39,7 +39,7 @@
 目录结构、讲解章节和构建契约检查：
 
 ```bash
-python3 .asc_harness/resources/wikis/optimization/scripts/validate_vf_examples.py
+python3 .asc_harness/modules/wikis/optimization/scripts/validate_vf_examples.py
 ```
 
 代码与说明用于完成选型和目标工程适配；条目未覆盖的分支应明确记录为范例缺口。

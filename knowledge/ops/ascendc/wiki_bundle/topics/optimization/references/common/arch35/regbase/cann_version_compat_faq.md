@@ -116,7 +116,7 @@ __aicore__ inline void Compute(...) {
 不要让实施 agent 临时手写这个探针。取得目标 `compile_commands.json` 后运行固定正例：
 
 ```bash
-python3 .asc_harness/resources/wikis/optimization/scripts/run_reg_cast_probe.py \
+python3 .asc_harness/modules/wikis/optimization/scripts/run_reg_cast_probe.py \
   --project <candidate> \
   --translation-unit <目标-kernel.cpp> \
   --output <candidate>/reg-cast-probe.json

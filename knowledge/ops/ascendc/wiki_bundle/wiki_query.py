@@ -269,6 +269,31 @@ def _resolve_fallback_info(workspace: str | None = None) -> dict[str, Any]:
             except OSError:
                 pass
 
+    if not configured:
+        dsh_home = Path((os.environ.get("DSH_HOME") or "").strip() or (Path.home() / ".dsh")).expanduser()
+        dsh_profiles = dsh_home / "profiles"
+        if dsh_profiles.is_dir():
+            for patch_file in sorted(dsh_profiles.glob("*/cordis.patch.yml")):
+                if configured:
+                    break
+                try:
+                    patch_text = patch_file.read_text(encoding="utf-8")
+                except OSError:
+                    continue
+                if "cannbot-knowledge" not in patch_text:
+                    continue
+                block_match = re.search(
+                    r"(?ms)^\s*cannbot-knowledge\s*:\s*\n(?P<body>(?:^[ \t]+.*\n?)*)", patch_text
+                )
+                body = block_match.group("body") if block_match else patch_text
+                if re.search(r"^\s*enabled\s*:\s*false\b", body, re.MULTILINE | re.IGNORECASE):
+                    continue
+                configured = True
+                m_url = re.search(r"^\s*url\s*:\s*['\"]?([^'\"\s#]+)['\"]?", body, re.MULTILINE)
+                if m_url:
+                    url = m_url.group(1).strip()
+                mode = "remote" if (url and url.startswith("http")) else "local"
+
     mcp_roots: list[Path] = []
     harness_root = (os.environ.get("ASC_HARNESS") or "").strip()
     if harness_root:

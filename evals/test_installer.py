@@ -1234,6 +1234,54 @@ class InstallerTests(unittest.TestCase):
                     self.assertEqual({p: os.readlink(p) for p in original_links}, original_links)
                     self.assertEqual({p: p.read_bytes() for p in original_files}, original_files)
 
+    def test_dsh_consumer_and_bundles_install(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            cache_dir = base / "cache"
+            env = dict(os.environ, ASC_HARNESS_CACHE_DIR=str(cache_dir))
+
+            p_bundles = base / "proj-bundles"
+            p_bundles.mkdir()
+            res_b = subprocess.run(
+                ["bash", str(INSTALLER), "dsh", str(p_bundles), "bundles"],
+                env=env,
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(res_b.returncode, 0, res_b.stdout + res_b.stderr)
+            installed_b = {p.name for p in (p_bundles / ".agents/skills").iterdir() if p.is_symlink()}
+            self.assertEqual(
+                installed_b,
+                {"asc-harness-query-find-hardware-facts", "asc-harness-query-find-wikis"},
+            )
+            self.assertIn("asc-harness-query-find-hardware-facts", (p_bundles / "AGENTS.md").read_text(encoding="utf-8"))
+            self.assertTrue((cache_dir / "hardware").is_dir())
+            self.assertTrue((cache_dir / "wikis").is_dir())
+
+            p_cons = base / "proj-consumer"
+            p_cons.mkdir()
+            res_c = subprocess.run(
+                ["bash", str(INSTALLER), "dsh", str(p_cons), "consumer", "--with-bundles", "--skip-resources"],
+                env=env,
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(res_c.returncode, 0, res_c.stdout + res_c.stderr)
+            installed_c = {p.name for p in (p_cons / ".agents/skills").iterdir() if p.is_symlink()}
+            self.assertEqual(
+                installed_c,
+                {
+                    "knowledge-query",
+                    "ascendc-api-knowledge-query",
+                    "runtime-api-knowledge-query",
+                    "asc-harness-query-find-hardware-facts",
+                    "asc-harness-query-find-wikis",
+                },
+            )
+            self.assertIn("Ascend C 原子 Bundle 入口", (p_cons / "AGENTS.md").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

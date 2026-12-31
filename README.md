@@ -150,6 +150,13 @@ bash check.sh
 
 A2/A3（2201）的 C API 继续由 `ascendc-api-knowledge-query` / `knowledge-query` 检索现有知识卡；950 的其他知识仍可使用知识卡 Query。两者是独立 Skill，按任务分别安装和调用，不自动互调。`devkit` 安装模式只安装独立组件入口，`consumer` / `contributor` 保持既有知识卡 Skill 集合，见[安装与使用](docs/installation_and_usage.md)。工作流见 [DevKit Skill](.agents/skills/query/query-ascendc-capi/SKILL.md)，职责和覆盖边界见[组件搜索接入](docs/component_search_integration.md)。
 
+## 独立 Bundle（硬件事实与 Ascend C 精品知识包）
+
+除全库 OKF 知识卡检索外，本仓还包含两个零外部依赖（Python 3.10+ 标准库）的自包含 Bundle，可直接通过 `bash install.sh <agent> <project> bundles`（或在 `consumer` 模式追加 `--with-bundles`）独立接入，无需安装 `asc-harness` CLI：
+
+- **硬件事实与核内指令吞吐包**：[hardware_bundle](knowledge/common/hardware_bundle/README.md)（提供 `asc-harness-query-find-hardware-facts` Skill）
+- **Ascend C 精品知识卡与算子族分册包**：[wiki_bundle](knowledge/ops/ascendc/wiki_bundle/README.md)（提供 `asc-harness-query-find-wikis` Skill）
+
 ## 🤝联系我们
 
 欢迎交流知识库的使用、知识贡献和改进建议。

@@ -74,6 +74,7 @@ bash install.sh claude /path/to/project consumer
 |---|---|---|
 | `claude` | `.claude/skills/`，链接到 `.agents/skills/` 中的对应项 | `CLAUDE.md` |
 | `codex` | 直接使用 `.agents/skills/` | `AGENTS.md` |
+| `dsh` | 直接使用 `.agents/skills/` | `AGENTS.md` |
 | `opencode` | `.opencode/skills/`，链接到 `.agents/skills/` 中的对应项 | `AGENTS.md` |
 | `trae` | `.trae/skills/`，链接到 `.agents/skills/` 中的对应项 | `.trae/rules/cannbot-knowledge.md` |
 | `cursor` | `.cursor/skills/`，链接到 `.agents/skills/` 中的对应项 | `AGENTS.md` |
@@ -166,10 +167,18 @@ ACLNN 查询和完整算子实现分析使用 `knowledge-query`。更多场景�
 |---|---|---|
 | 查询知识、回答技术问题 | `consumer`（默认） | `knowledge-query`、`ascendc-api-knowledge-query`、`runtime-api-knowledge-query` |
 | 只查询950（3510）C API 组件证据 | `devkit` | `query-ascendc-capi`，组件资源按需准备，不构建知识卡索引 |
-| 新增或修改知识 | `contributor` | 上述三项，以及 `knowledge-ingest`、`knowledge-lint`、`ops-knowledge-vv-ingest`、`ops-knowledge-cv-ingest` |
+| 只安装 Ascend C 硬件事实与精品知识包（纯标准库、无需 pip） | `bundles` | `asc-harness-query-find-hardware-facts`、`asc-harness-query-find-wikis`，并预建本地缓存 |
+| 新增或修改知识 | `contributor` | 上述 `consumer` 三项，以及 `knowledge-ingest`、`knowledge-lint`、`ops-knowledge-vv-ingest`、`ops-knowledge-cv-ingest` |
 
 ```bash
 bash install.sh claude /path/to/project contributor
+```
+
+独立安装 `hardware_bundle` 与 `wiki_bundle`（例如在 DSH 中按需挂载硬件事实与 Ascend C 精品知识卡，不依赖 `asc-harness` CLI，也可在 `consumer`/`contributor` 模式下追加 `--with-bundles` 合并安装）：
+
+```bash
+bash install.sh dsh /path/to/project bundles
+bash install.sh dsh /path/to/project consumer --with-bundles
 ```
 
 独立组件检索安装示例（从包含该 Skill 的 checkout 执行）：
@@ -335,6 +344,7 @@ test -f .agents/skills/ascendc-api-knowledge-query/SKILL.md && echo 'ascendc-api
 | 安装成功但客户端未识别 Skill | 确认打开的是目标项目；对照客户端表检查适配链接和使用说明，重新打开项目或会话后验证 |
 | 查询使用了意外的知识仓 | 核对查询中显式指定的知识根、进程中的 `CANNBOT_KNOWLEDGE_ROOT` 和项目 `.cannbot/knowledge.env`；显式参数和环境变量会优先于项目配置 |
 | 索引缺失、损坏或过期 | 对正确的知识仓重跑安装器以准备索引；只刷新提示词不会修复索引。仍失败时保留错误交给维护者 |
+| HTTPS 代理环境报 `CERTIFICATE_VERIFY_FAILED` | 若客户端（如 DSH）或企业代理使用自定义 TLS 根证书，Python 不会自动读取 `NODE_EXTRA_CA_CERTS`；先导出 `SSL_CERT_FILE=<CA 证书路径>` 后再执行联网下载或 `devkit` 组件准备 |
 | 多张卡片结论冲突 | 比较平台、版本、生命周期和来源；证据仍不足时明确冲突和未确认部分 |
 
 ### 没有结果时怎么办

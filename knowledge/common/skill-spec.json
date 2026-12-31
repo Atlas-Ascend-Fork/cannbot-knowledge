@@ -85,6 +85,7 @@
       "operator_dev_opt/",
       ".asc_harness/workflow",
       ".asc_harness/run.py",
+      ".asc_harness/modules/workflow",
       ".asc_harness/resources/workflow",
       "from workspace_layout import",
       "import workspace_layout"

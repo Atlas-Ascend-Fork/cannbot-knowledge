@@ -33,6 +33,8 @@ ALL_INSTALLABLE_SKILLS=(
   ops-knowledge-vv-ingest
   ops-knowledge-cv-ingest
   query-ascendc-capi
+  asc-harness-query-find-hardware-facts
+  asc-harness-query-find-wikis
   # The former name is recognized only for cleanup of managed project links.
   ascendc-devkit-search
 )
@@ -44,8 +46,8 @@ show_help() {
 cannbot-knowledge project installer
 
 Usage:
-  bash install.sh <codex|claude|opencode|trae|cursor|copilot> \
-    <project-path> [consumer|contributor|devkit] [options]
+  bash install.sh <codex|claude|opencode|trae|cursor|copilot|dsh> \
+    <project-path> [consumer|contributor|devkit|bundles] [options]
 
 Installation modes:
   consumer       Install knowledge-query and both API query skills (default).
@@ -54,6 +56,9 @@ Installation modes:
   devkit         Install only query-ascendc-capi for 950 Ascend C API search.
                  Components are prepared on first use; knowledge resources and
                  the knowledge-card index are not prepared by this mode.
+  bundles        Install only the two stdlib-only Ascend C atomic bundle skills
+                 (asc-harness-query-find-hardware-facts and asc-harness-query-find-wikis)
+                 and prebuild their local caches without pip or knowledge-card indexing.
 
 Options:
   --knowledge-root <path>
@@ -77,6 +82,10 @@ Options:
                   Only remove or refresh the managed project instructions. Reinstall
                   reuses the mode recorded by the previous installation unless a
                   mode is explicitly provided.
+  --with-bundles[=true|false]
+                  Also link the two self-contained Ascend C atomic bundle skills
+                  (asc-harness-query-find-hardware-facts and asc-harness-query-find-wikis)
+                  and prebuild their stdlib caches alongside consumer/contributor.
   --with-mcp[=true|false]
                   Also write a project-level .mcp.json that starts the knowledge
                   repository MCP server (stdio via uv) and print equivalent
@@ -154,12 +163,19 @@ skill_source_path() {
   local skill="$2"
   case "$skill" in
     query-ascendc-capi) printf '%s/.agents/skills/query/%s\n' "$root" "$skill" ;;
+    asc-harness-query-find-hardware-facts) printf '%s/knowledge/common/hardware_bundle/skills/%s\n' "$root" "$skill" ;;
+    asc-harness-query-find-wikis) printf '%s/knowledge/ops/ascendc/wiki_bundle/skills/%s\n' "$root" "$skill" ;;
     *) printf '%s/.agents/skills/%s\n' "$root" "$skill" ;;
   esac
 }
 
 is_knowledge_root() {
   local root="$1"
+  if [[ "$profile" == "bundles" && \
+        -f "$root/knowledge/common/hardware_bundle/skills/asc-harness-query-find-hardware-facts/SKILL.md" && \
+        -f "$root/knowledge/ops/ascendc/wiki_bundle/skills/asc-harness-query-find-wikis/SKILL.md" ]]; then
+    return 0
+  fi
   if [[ "$profile" == "devkit" && \
         -f "$root/governance/schemas/registries.yaml" && \
         -f "$root/governance/schemas/component_search.yaml" && \
@@ -339,6 +355,12 @@ install_link() {
     rm -f "$destination"
   fi
   ln -s "$source" "$destination"
+}
+
+prepare_bundle_caches() {
+  echo "Preparing Ascend C hardware and wiki bundle caches..."
+  "$PYTHON_BIN" "$KNOWLEDGE_ROOT/knowledge/common/hardware_bundle/query.py" build >/dev/null
+  "$PYTHON_BIN" "$KNOWLEDGE_ROOT/knowledge/ops/ascendc/wiki_bundle/build_wiki_index.py" >/dev/null
 }
 
 prepare_search_index() {
@@ -759,7 +781,7 @@ installed_profile() {
         value="${value%\"}"
         value="${value#\'}"
         value="${value%\'}"
-        if [[ "$value" == "consumer" || "$value" == "contributor" || "$value" == "devkit" ]]; then
+        if [[ "$value" == "consumer" || "$value" == "contributor" || "$value" == "devkit" || "$value" == "bundles" ]]; then
           printf '%s\n' "$value"
           return 0
         fi
@@ -772,9 +794,28 @@ installed_profile() {
   elif [[ -f "$canonical_root/query-ascendc-capi/SKILL.md" && \
           ! -f "$canonical_root/knowledge-query/SKILL.md" ]]; then
     printf '%s\n' "devkit"
+  elif [[ -f "$canonical_root/asc-harness-query-find-hardware-facts/SKILL.md" && \
+          -f "$canonical_root/asc-harness-query-find-wikis/SKILL.md" && \
+          ! -f "$canonical_root/knowledge-query/SKILL.md" ]]; then
+    printf '%s\n' "bundles"
   else
     printf '%s\n' "consumer"
   fi
+}
+
+generate_bundles_prompt() {
+  cat <<'EOF'
+## cannbot-knowledge Ascend C 原子能力入口
+
+本项目已安装 `cannbot-knowledge` 的两个自包含标准库原子检索 Skill（不依赖 `asc-harness` CLI）：
+
+| 当前问题 | 入口 |
+|---|---|
+| NPU 硬件规格、UB/L1/L0 容量、核内指令吞吐与硬约束 | `.agents/skills/asc-harness-query-find-hardware-facts/SKILL.md` |
+| Ascend C 精品知识卡、16 类算子族优化/Tiling/排障专题分册 | `.agents/skills/asc-harness-query-find-wikis/SKILL.md` |
+
+两个 Skill 均基于 Python 3.10+ 标准库只读查询本地派生缓存（默认位于 `~/.cache/asc_harness/`，可通过 `ASC_HARNESS_CACHE_DIR` 覆盖）。用户明确要求不使用本入口时遵从该要求。
+EOF
 }
 
 generate_devkit_prompt() {
@@ -802,6 +843,10 @@ generate_prompt() {
   local knowledge_root="$2"
   if [[ "$profile" == "devkit" ]]; then
     generate_devkit_prompt
+    return
+  fi
+  if [[ "$profile" == "bundles" ]]; then
+    generate_bundles_prompt
     return
   fi
   cat <<'EOF'
@@ -841,6 +886,16 @@ EOF
 按需参考中维护。本安装提示仅负责触发、路由和使用边界，不另定义检索步骤；用户明确要求不使用
 知识库时遵从该要求。
 EOF
+  if [[ "$with_bundles" == "true" ]]; then
+    cat <<'EOF'
+
+### Ascend C 原子 Bundle 入口
+
+本项目同时挂载了 `hardware_bundle` 与 `wiki_bundle` 原子检索 Skill：
+- 硬件规格与核内指令吞吐：`.agents/skills/asc-harness-query-find-hardware-facts/SKILL.md`
+- Ascend C 精品知识卡与算子族分册：`.agents/skills/asc-harness-query-find-wikis/SKILL.md`
+EOF
+  fi
   if [[ "$profile" == "contributor" ]]; then
     cat <<'EOF'
 
@@ -1018,6 +1073,7 @@ profile="consumer"
 profile_explicit="false"
 prompt_action=""
 with_mcp="false"
+with_bundles="false"
 skip_resources="false"
 knowledge_platform_input="${CANNBOT_KNOWLEDGE_PLATFORM:-}"
 knowledge_platform_explicit="false"
@@ -1027,7 +1083,7 @@ skip_repository_update="false"
 if [[ -n "$knowledge_root_input" ]]; then
   knowledge_root_explicit="true"
 fi
-if [[ "${1:-}" == "consumer" || "${1:-}" == "contributor" || "${1:-}" == "devkit" ]]; then
+if [[ "${1:-}" == "consumer" || "${1:-}" == "contributor" || "${1:-}" == "devkit" || "${1:-}" == "bundles" ]]; then
   profile="$1"
   profile_explicit="true"
   shift
@@ -1091,6 +1147,18 @@ while [[ "$#" -gt 0 ]]; do
       prompt_action="${1#--prompt-action=}"
       shift
       ;;
+    --with-bundles)
+      with_bundles="true"
+      shift
+      ;;
+    --with-bundles=*)
+      with_bundles="${1#--with-bundles=}"
+      case "$with_bundles" in
+        true|false) ;;
+        *) fail "unknown with-bundles value: $with_bundles" ;;
+      esac
+      shift
+      ;;
     --with-mcp)
       with_mcp="true"
       shift
@@ -1126,7 +1194,7 @@ fi
 select_python
 project_path="$(canonical_path "$project_input")"
 case "$agent" in
-  codex)
+  codex|dsh)
     adapter_root=""
     prompt_file="$project_path/AGENTS.md"
     prompt_kind="markdown"
@@ -1206,8 +1274,12 @@ case "$profile" in
   consumer) skills=(knowledge-query ascendc-api-knowledge-query runtime-api-knowledge-query) ;;
   contributor) skills=(knowledge-ingest knowledge-query knowledge-lint ascendc-api-knowledge-query runtime-api-knowledge-query ops-knowledge-vv-ingest ops-knowledge-cv-ingest) ;;
   devkit) skills=(query-ascendc-capi) ;;
+  bundles) skills=(asc-harness-query-find-hardware-facts asc-harness-query-find-wikis) ;;
   *) fail "unknown installation mode: $profile" ;;
 esac
+if [[ "$with_bundles" == "true" && "$profile" != "bundles" ]]; then
+  skills+=(asc-harness-query-find-hardware-facts asc-harness-query-find-wikis)
+fi
 if [[ "$profile" == "devkit" && "$with_mcp" == "true" ]]; then
   fail "devkit mode cannot use --with-mcp: MCP serves knowledge cards only"
 fi
@@ -1220,6 +1292,8 @@ if [[ "$prompt_action" == "reinstall" ]]; then
   prompt_required_skill="knowledge-query"
   if [[ "$profile" == "devkit" ]]; then
     prompt_required_skill="query-ascendc-capi"
+  elif [[ "$profile" == "bundles" ]]; then
+    prompt_required_skill="asc-harness-query-find-hardware-facts"
   fi
   [[ -f "$canonical_root/$prompt_required_skill/SKILL.md" ]] || \
     fail "$prompt_required_skill is not installed at $canonical_root/$prompt_required_skill"
@@ -1242,13 +1316,21 @@ if [[ "$profile" == "devkit" ]]; then
   [[ -f "$KNOWLEDGE_ROOT/.agents/skills/query/query-ascendc-capi/SKILL.md" ]] || \
     fail "missing skill source: $KNOWLEDGE_ROOT/.agents/skills/query/query-ascendc-capi/SKILL.md"
 fi
+if [[ "$profile" == "bundles" || "$with_bundles" == "true" ]]; then
+  [[ -f "$KNOWLEDGE_ROOT/knowledge/common/hardware_bundle/skills/asc-harness-query-find-hardware-facts/SKILL.md" ]] || \
+    fail "missing hardware bundle skill under: $KNOWLEDGE_ROOT/knowledge/common/hardware_bundle"
+  [[ -f "$KNOWLEDGE_ROOT/knowledge/ops/ascendc/wiki_bundle/skills/asc-harness-query-find-wikis/SKILL.md" ]] || \
+    fail "missing wiki bundle skill under: $KNOWLEDGE_ROOT/knowledge/ops/ascendc/wiki_bundle"
+fi
 if [[ "$with_mcp" == "true" ]]; then
   [[ -f "$KNOWLEDGE_ROOT/mcp-server/server.py" ]] || \
     fail "MCP server not found in knowledge root: $KNOWLEDGE_ROOT/mcp-server/server.py"
 fi
-check_runtime
+if [[ "$profile" != "bundles" ]]; then
+  check_runtime
+fi
 preflight_destination "$knowledge_env"
-if [[ "$profile" != "devkit" ]]; then
+if [[ "$profile" != "devkit" && "$profile" != "bundles" ]]; then
   [[ -d "$KNOWLEDGE_ROOT/knowledge" ]] || fail "invalid knowledge root: $KNOWLEDGE_ROOT"
   [[ -f "$KNOWLEDGE_ROOT/governance/schemas/registries.yaml" ]] || \
     fail "invalid knowledge root: $KNOWLEDGE_ROOT"
@@ -1298,11 +1380,14 @@ done
 plan_unselected_managed_skills
 preflight_managed_skill_removals
 
-if [[ "$profile" != "devkit" ]]; then
+if [[ "$profile" != "devkit" && "$profile" != "bundles" ]]; then
   if [[ "$skip_resources" != "true" ]]; then
     CANNBOT_PYTHON="$PYTHON_BIN" bash "$KNOWLEDGE_ROOT/get_resources.sh"
   fi
   prepare_search_index
+fi
+if [[ "$profile" == "bundles" || "$with_bundles" == "true" ]]; then
+  prepare_bundle_caches
 fi
 
 # Format every assignment before adding or removing project Skill links.

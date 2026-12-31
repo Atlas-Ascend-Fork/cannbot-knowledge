@@ -416,7 +416,7 @@ class DatabaseLocation(Environment):
             "UB",
             "--metric",
             "capacity",
-            env={"ASC_DEVKIT_CACHE_DIR": str(cache_dir), "ASC_HARDWARE_DB": "", "ASC_HARNESS_HARDWARE_DB": ""},
+            env={"ASC_DEVKIT_CACHE_DIR": str(cache_dir), "ASC_HARNESS_CACHE_DIR": "", "ASC_HARDWARE_DB": "", "ASC_HARNESS_HARDWARE_DB": ""},
         )
         self.assertEqual(code, 0, process.stdout + process.stderr)
         self.assertEqual(result["data"]["count"], 2)
@@ -433,7 +433,7 @@ class DatabaseLocation(Environment):
             "UB",
             "--metric",
             "capacity",
-            env={"ASC_DEVKIT_CACHE_DIR": str(cache_dir), "ASC_HARDWARE_DB": "", "ASC_HARNESS_HARDWARE_DB": ""},
+            env={"ASC_DEVKIT_CACHE_DIR": str(cache_dir), "ASC_HARNESS_CACHE_DIR": "", "ASC_HARDWARE_DB": "", "ASC_HARNESS_HARDWARE_DB": ""},
         )
         self.assertEqual(code2, 0, process2.stdout + process2.stderr)
         self.assertEqual(built.stat().st_mtime_ns, stamp)
