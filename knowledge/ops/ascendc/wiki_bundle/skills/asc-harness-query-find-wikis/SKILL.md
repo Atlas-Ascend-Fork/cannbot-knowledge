@@ -14,11 +14,11 @@ description: 检索 Ascend C 官方认证精品知识卡与算子族统一专题
 1. **查看概览或算子族/诊断专题**：
    - `python3 .agents/skills/asc-harness-query-find-wikis/scripts/wiki_query.py discover --format json`
    - `python3 .agents/skills/asc-harness-query-find-wikis/scripts/wiki_query.py topics [--family <reduce|matmul|flash_attention|broadcast|conv|conversion|elementwise|gather|mc2|regbase|scan|scatter|simt|sort|common|diagnosis>]`（一次性获取同一算子族的原子卡片与 `topics/{optimization,tiling,diagnosis}/` 深度分册，直接读取返回的 `source_path`）
-2. **检索精品卡片与深度分册**：
-   - 语义/关键词检索（同步返回命中卡片 `results` 与匹配专题分册 `matched_handbooks`）：`python3 .agents/skills/asc-harness-query-find-wikis/scripts/wiki_query.py search "<关键词或卡片slug>" --platform <950|a2|a3> [--category <分类>] [--exec-model <simd|simt|regbase|cube>] [--tag <标签>] [--limit <N>]`
+2. **检索精品卡片与深度分册**（所有子命令默认受 `--max-chars 8000` 预算保护，`0` 表示不限；需要更紧凑输出时加 `--summary`）：
+   - 语义/关键词检索（同步返回命中卡片 `results` 与匹配专题分册 `matched_handbooks`）：`python3 .agents/skills/asc-harness-query-find-wikis/scripts/wiki_query.py search "<关键词或卡片slug>" --platform <950|a2|a3> [--category <分类>] [--exec-model <simd|simt|regbase|cube>] [--tag <标签>] [--limit <N>] [--summary]`
    - 精确错误码/符号检索：`python3 .agents/skills/asc-harness-query-find-wikis/scripts/wiki_query.py search "507035" --match literal`
-   - 按卡片 ID/slug 直取：`python3 .agents/skills/asc-harness-query-find-wikis/scripts/wiki_query.py get <card_id_or_slug>`
-   - 按分类浏览：`python3 .agents/skills/asc-harness-query-find-wikis/scripts/wiki_query.py list --category <design|debugging|precision|optimization|implementation> [--exec-model <simd|simt|regbase|cube>]`
+   - 按卡片 ID/slug/标题直取：`python3 .agents/skills/asc-harness-query-find-wikis/scripts/wiki_query.py get <card_id_or_slug>`（等价别名：`lookup <card_id_or_slug>`）
+   - 按分类浏览：`python3 .agents/skills/asc-harness-query-find-wikis/scripts/wiki_query.py list --category <design|debugging|precision|optimization|implementation> [--exec-model <simd|simt|regbase|cube>] [--limit <N>] [--summary]`
    - 可选叠加用户级个人卡片目录：`--user-wikis-dir <PATH>`（或环境变量 `ASC_HARNESS_USER_WIKI`，冲突时以随包卡为准）
 3. **精读原文核验**：命中候选后，按返回的 `source_path`（直接指向 `wiki_bundle/cards/` 真源）通读卡片全文，核对 `适用条件` 与 `验证与边界` 后再采纳。
 4. **远程 MCP 兜底**：若本地精品缓存未命中或需查阅长尾/全量 CANN 资料，明确记录“本地精品未命中”，并改用 `cannbot-knowledge` 远程 MCP 的 `search` + `read_card` 工具检索全量知识库。

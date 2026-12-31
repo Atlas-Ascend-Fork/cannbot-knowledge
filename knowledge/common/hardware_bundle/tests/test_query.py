@@ -978,8 +978,8 @@ class Sources(Environment):
         self.assertIn("__cbuf__", by_code["3510-addrspace-pointer-deref"]["statement"])
 
     def test_3510_vf_stack_and_vector_register_budget_facts(self):
-        # 默认 --limit 下 specs --arch dav-3510 优先返回组件规格，确保已有 VF 栈、矢量寄存器与安全水位不被截断
-        result, code, process = self.query("specs", "--arch", "dav-3510")
+        # 显式 --max-chars 0 全量查 specs --arch dav-3510 优先返回组件规格，确保 VF 栈、矢量寄存器与安全水位完整返回
+        result, code, process = self.query("specs", "--arch", "dav-3510", "--max-chars", "0")
         self.assertEqual(code, 0, process.stdout + process.stderr)
         rows = result["data"]["tables"][0]["rows"]
         self.assertEqual(rows[0]["subject_kind"], "component")
@@ -992,6 +992,12 @@ class Sources(Environment):
         self.assertEqual(by_key["3510-vectorregister-safe-live-count"]["bound"], "max")
         self.assertEqual(by_key["3510-vectorregister-safe-live-count"]["evidence"], "partial")
 
+        # 默认 --max-chars 下 specs --arch dav-3510 保持紧凑合法 JSON 且首行仍为 component
+        capped, code, process = self.query("specs", "--arch", "dav-3510")
+        self.assertEqual(code, 0, process.stdout + process.stderr)
+        self.assertLessEqual(len(process.stdout.rstrip("\n")), query.DEFAULT_MAX_CHARS)
+        self.assertEqual(capped["data"]["tables"][0]["rows"][0]["subject_kind"], "component")
+
         cons = self.rows("constraints", "--arch", "dav-3510", "--component", "UB")
         vf_cons = [row for row in cons if row["code"] == "3510-vf-stack-limit-and-reg-spill"]
         self.assertEqual(len(vf_cons), 1)
@@ -1002,10 +1008,53 @@ class Sources(Environment):
 
         human, code, process = run_cli("specs", "--arch", "dav-3510", database=self.database, fmt="human")
         self.assertEqual(code, 0, process.stderr)
+        self.assertLessEqual(len(human), query.DEFAULT_MAX_CHARS)
         self.assertIn("reserved_capacity", human)
         self.assertIn("6 KiB", human)
         self.assertIn("register_count", human)
         self.assertIn("vector_reg_safe_live_count", human)
+
+    def test_max_chars_compact_and_multi_op_throughput_budget(self):
+        # 1. constraints --arch 3510 默认在 human 与 json 下均控制在 <= DEFAULT_MAX_CHARS 且保留完整约束码
+        c_json, code, proc = self.query("constraints", "--arch", "3510")
+        self.assertEqual(code, 0, proc.stderr)
+        self.assertLessEqual(len(proc.stdout.rstrip("\n")), query.DEFAULT_MAX_CHARS)
+        self.assertGreaterEqual(len(c_json["data"]["tables"][0]["rows"]), 50)
+
+        c_human, code, proc = run_cli("constraints", "--arch", "3510", database=self.database, fmt="human")
+        self.assertEqual(code, 0, proc.stderr)
+        self.assertLessEqual(len(c_human), query.DEFAULT_MAX_CHARS)
+        self.assertIn("3510-vf-stack-limit-and-reg-spill", c_human)
+
+        # 2. throughput --op 支持逗号多值与 --dtype 别名，一次返回多指令紧凑表
+        tp_rows = self.rows("throughput", "--arch", "3510", "--exec-model", "simd", "--op", "exp,div,mul", "--dtype", "float")
+        ops_found = {r["op_name"] for r in tp_rows}
+        self.assertTrue({"exp", "div", "mul"}.issubset(ops_found), ops_found)
+
+        tp_human, code, proc = run_cli(
+            "throughput", "--arch", "3510", "--exec-model", "simd", "--op", "exp,div,mul", "--dtype", "fp32", "--compact",
+            database=self.database, fmt="human",
+        )
+        self.assertEqual(code, 0, proc.stderr)
+        self.assertLessEqual(len(tp_human), query.DEFAULT_MAX_CHARS)
+        self.assertIn("|", tp_human)
+
+        # 3. 显式 --limit 1000 自动放开默认 max_chars（兼容 P0 hardware_probe.py 全量抓取）
+        probe_res, code, proc = self.query("specs", "--arch", "3510", "--limit", "1000")
+        self.assertEqual(code, 0, proc.stderr)
+        self.assertGreater(len(probe_res["data"]["tables"][0]["rows"]), 200)
+        self.assertFalse(probe_res["data"].get("truncated"))
+
+        # 4. search 支持 | 或逻辑，且非法 --max-chars 返回 exit 2
+        or_res, code, proc = self.query("search", "threads|线程数|warp", "--arch", "3510")
+        self.assertEqual(code, 0, proc.stderr)
+        self.assertGreater(len(or_res["data"]["tables"][0]["rows"]), 0)
+        self.assertLessEqual(len(proc.stdout.rstrip("\n")), query.DEFAULT_MAX_CHARS)
+
+        _, bad_neg, _ = self.query("constraints", "--arch", "3510", "--max-chars", "-1")
+        self.assertEqual(bad_neg, 2)
+        _, bad_tiny, _ = self.query("constraints", "--arch", "3510", "--max-chars", "64")
+        self.assertEqual(bad_tiny, 2)
 
     def test_3510_live_9582_and_verified_mx_buffers(self):
         mx_res, code, _ = self.query("specs", "--arch", "3510", "--component", "L0A_MX", "--metric", "capacity")

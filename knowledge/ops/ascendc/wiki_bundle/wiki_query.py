@@ -20,13 +20,14 @@ on first read when the cache directory is writable) and never writes inside Git.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
 import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 sys.dont_write_bytecode = True
 
@@ -35,6 +36,12 @@ if str(WIKIS_DIR) not in sys.path:
     sys.path.insert(0, str(WIKIS_DIR))
 
 import build_wiki_index as builder  # noqa: E402
+
+DEFAULT_MAX_CHARS = 8000
+MIN_JSON_MAX_CHARS = 128
+DEFAULT_LIST_LIMIT = 20
+_WIKI_TRUNC_HINT = "use --summary, narrower --category/--tag/--limit, or --max-chars 0 for full output"
+_KNOWN_COMMANDS = frozenset({"discover", "get", "lookup", "list", "search", "topics"})
 
 ASCII_WORD = re.compile(r"[a-z0-9][a-z0-9_.+-]*")
 CJK_RUN = re.compile(r"[\u4e00-\u9fff]+")
@@ -690,65 +697,250 @@ def filter_cards(
     return out
 
 
-def emit(payload: dict, fmt: str) -> None:
-    if fmt == "json":
-        print(json.dumps(payload, ensure_ascii=False, indent=2))
-        return
-    cmd = payload.get("command")
-    if cmd == "discover":
-        print(f"Ascend C Curated Wikis ({payload['contract_version']}, fp={payload['fingerprint']})")
-        print(f"Cards: {payload['card_count']} | Topic Families: {', '.join(payload['topic_families']) or 'none'}")
-        print(f"Cache: {payload['cache_dir']}")
-        for cat, count in sorted(payload["categories"].items()):
-            print(f"  - {cat}: {count}")
-        if payload.get("empty_corpus"):
-            print(
-                f"WARNING [empty_corpus]: shipped-wikis corpus has 0 cards; rebuild: {payload.get('rebuild_command', '')}",
-                file=sys.stderr,
+def _shorten_text(text: str, max_len: int = 120) -> str:
+    clean = re.sub(r"\s+", " ", str(text or "")).strip()
+    if len(clean) <= max_len:
+        return clean
+    end_idx = max_len - 3
+    return clean[:end_idx].rstrip() + "..."
+
+
+def _card_record(card: dict[str, Any], *, score: float | None = None, summary_mode: bool = False) -> dict[str, Any]:
+    rec: dict[str, Any] = {
+        "id": card["id"],
+        "origin": card.get("origin", "shipped"),
+    }
+    if score is not None:
+        rec["score"] = score
+    rec["title"] = card["title"]
+    rec["summary"] = _shorten_text(card["summary"], 120) if summary_mode else card["summary"]
+    if not summary_mode and score is not None:
+        rec["use_when"] = card.get("use_when", [])
+    rec["platforms"] = card.get("platforms", [])
+    rec["tags"] = card.get("tags", [])
+    rec["source_path"] = card.get("source_path")
+    if not summary_mode or not rec["source_path"]:
+        rec["compiled_path"] = card["compiled_path"]
+    return rec
+
+
+def _apply_text_budget(text: str, *, max_chars: int = DEFAULT_MAX_CHARS) -> str:
+    if max_chars <= 0 or len(text) <= max_chars:
+        return text
+    total = len(text)
+    footer = f"\n... [truncated to <= {max_chars} chars (original {total} chars); {_WIKI_TRUNC_HINT}]"
+    if len(footer) >= max_chars:
+        return f"[truncated {total}>{max_chars}]"[:max_chars]
+    budget = max_chars - len(footer)
+    cut = text[:budget]
+    last_nl = cut.rfind("\n")
+    if last_nl > budget // 2:
+        cut = cut[:last_nl]
+    return cut.rstrip() + footer
+
+
+def _dump_json(obj: Any, *, compact: bool = False) -> str:
+    if compact:
+        return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+    return json.dumps(obj, ensure_ascii=False, indent=2)
+
+
+def _compact_wiki_item(item: dict[str, Any], *, level: int = 1) -> bool:
+    changed = False
+    if item.get("source_path") and "compiled_path" in item:
+        item.pop("compiled_path", None)
+        changed = True
+    if "use_when" in item:
+        item.pop("use_when", None)
+        changed = True
+    summary = item.get("summary")
+    if isinstance(summary, str) and len(summary) > 120:
+        item["summary"] = _shorten_text(summary, 120)
+        changed = True
+    if level >= 2:
+        if "summary" in item:
+            item.pop("summary", None)
+            changed = True
+        tags = item.get("tags")
+        if isinstance(tags, list) and len(tags) > 3:
+            item["tags"] = tags[:3]
+            changed = True
+    return changed
+
+
+def _apply_json_budget(payload: dict[str, Any], *, max_chars: int = DEFAULT_MAX_CHARS) -> str:
+    if 0 < max_chars < MIN_JSON_MAX_CHARS:
+        raise WikiQueryError(
+            "invalid_argument",
+            f"--max-chars 在 json 模式下必须为 0（不限）或 >= {MIN_JSON_MAX_CHARS}，收到：{max_chars}",
+            details={"max_chars": max_chars, "min_json_max_chars": MIN_JSON_MAX_CHARS},
+            exit_code=2,
+        )
+    pretty = _dump_json(payload, compact=False)
+    if max_chars <= 0 or len(pretty) <= max_chars:
+        return pretty
+    compact_full = _dump_json(payload, compact=True)
+    if len(compact_full) <= max_chars:
+        return compact_full
+
+    doc = copy.deepcopy(payload)
+    orig_chars = len(pretty)
+    total_hits = len(doc["results"]) if isinstance(doc.get("results"), list) else None
+
+    # Phase 1: Semantic compaction before dropping any hit
+    for level in (1, 2):
+        changed = False
+        if isinstance(doc.get("fallback"), dict) and doc.get("hit_count", 0) > 0 and "hint" in doc["fallback"]:
+            doc["fallback"] = {
+                "configured": doc["fallback"].get("configured"),
+                "mode": doc["fallback"].get("mode"),
+                "url": doc["fallback"].get("url"),
+            }
+            changed = True
+        if isinstance(doc.get("results"), list):
+            for it in doc["results"]:
+                if isinstance(it, dict) and _compact_wiki_item(it, level=level):
+                    changed = True
+        if isinstance(doc.get("card"), dict) and _compact_wiki_item(doc["card"], level=level):
+            changed = True
+        if changed:
+            doc["compacted"] = True
+            doc["max_chars"] = max_chars
+            doc["original_chars"] = orig_chars
+            doc["truncation_hint"] = _WIKI_TRUNC_HINT
+            out = _dump_json(doc, compact=True)
+            if len(out) <= max_chars:
+                return out
+
+    # Phase 2: Tail pruning on results / matched_handbooks / topics while keeping >= 1 top entry
+    def _mark_truncated() -> str:
+        if isinstance(doc.get("results"), list):
+            doc["hit_count"] = len(doc["results"])
+            doc["returned_hits"] = len(doc["results"])
+            if total_hits is not None:
+                doc["total_hits"] = total_hits
+        doc["truncated"] = True
+        doc["max_chars"] = max_chars
+        doc["original_chars"] = orig_chars
+        doc["truncation_hint"] = _WIKI_TRUNC_HINT
+        return _dump_json(doc, compact=True)
+
+    while len(_mark_truncated()) > max_chars:
+        if isinstance(doc.get("matched_handbooks"), list) and len(doc["matched_handbooks"]) > 1:
+            doc["matched_handbooks"].pop()
+            continue
+        if isinstance(doc.get("results"), list) and len(doc["results"]) > 1:
+            doc["results"].pop()
+            continue
+        if isinstance(doc.get("handbooks"), dict) and any(len(v) > 1 for v in doc["handbooks"].values() if isinstance(v, list)):
+            largest_fam = max(
+                (k for k, v in doc["handbooks"].items() if isinstance(v, list) and len(v) > 1),
+                key=lambda k: len(doc["handbooks"][k]),
             )
+            doc["handbooks"][largest_fam].pop()
+            continue
+        if isinstance(doc.get("families"), dict) and len(doc["families"]) > 1:
+            last_k = sorted(doc["families"].keys())[-1]
+            doc["families"].pop(last_k, None)
+            if isinstance(doc.get("handbooks"), dict):
+                doc["handbooks"].pop(last_k, None)
+            continue
+        if isinstance(doc.get("handbooks"), dict) and len(doc["handbooks"]) > 1:
+            last_k = sorted(doc["handbooks"].keys())[-1]
+            doc["handbooks"].pop(last_k, None)
+            continue
+        break
+
+    out = _mark_truncated()
+    if len(out) <= max_chars:
+        return out
+
+    # Phase 3: Tiny-budget minimal always-valid JSON fallback
+    minimal: dict[str, Any] = {
+        "ok": bool(doc.get("ok", True)),
+        "command": doc.get("command"),
+        "contract_version": "wikis.v1",
+        "hit_count": 0,
+        "results": [],
+        "truncated": True,
+        "max_chars": max_chars,
+        "original_chars": orig_chars,
+    }
+    if total_hits is not None:
+        minimal["total_hits"] = total_hits
+    out_min = _dump_json(minimal, compact=True)
+    if len(out_min) <= max_chars:
+        return out_min
+    return _dump_json(
+        {"ok": bool(doc.get("ok", True)), "command": doc.get("command"), "truncated": True, "max_chars": max_chars},
+        compact=True,
+    )
+
+
+def _render_text(payload: dict, *, summary_mode: bool = False) -> str:
+    cmd = payload.get("command")
+    lines: list[str] = []
+    if cmd == "discover":
+        lines.append(f"Ascend C Curated Wikis ({payload['contract_version']}, fp={payload['fingerprint']})")
+        lines.append(f"Cards: {payload['card_count']} | Topic Families: {', '.join(payload['topic_families']) or 'none'}")
+        lines.append(f"Cache: {payload['cache_dir']}")
+        for cat, count in sorted(payload["categories"].items()):
+            lines.append(f"  - {cat}: {count}")
     elif cmd in ("list", "search"):
         hits = payload.get("results", [])
         hit_count = payload.get("hit_count", len(hits))
+        total_hits = payload.get("total_hits", hit_count)
         corpus_cards = payload.get("corpus_cards", 0)
-        print(f"Hits: {hit_count} (corpus={corpus_cards} cards, fp={payload['fingerprint']})")
+        count_tag = f"{hit_count}/{total_hits}" if total_hits > hit_count else str(hit_count)
+        lines.append(f"Hits: {count_tag} (corpus={corpus_cards} cards, fp={payload['fingerprint']})")
         for item in hits:
             score = f" [score={item['score']}]" if "score" in item else ""
-            print(f"- {item['id']}{score} | {item['title']}")
-            print(f"  platforms={item['platforms']} tags={item['tags']}")
-            print(f"  read: {item.get('source_path') or item['compiled_path']}")
-        if payload.get("empty_corpus"):
-            print(
-                f"WARNING [empty_corpus]: shipped-wikis corpus has 0 cards; rebuild: {payload.get('rebuild_command', '')}",
-                file=sys.stderr,
-            )
-        elif not hits:
-            print(f"Fallback: {payload['fallback']['hint']}")
+            read_path = item.get("source_path") or item.get("compiled_path") or ""
+            if summary_mode:
+                lines.append(f"- {item['id']}{score} | {item['title']} -> {read_path}")
+            else:
+                lines.append(f"- {item['id']}{score} | {item['title']}")
+                lines.append(f"  platforms={item['platforms']} tags={item['tags']}")
+                lines.append(f"  read: {read_path}")
+        if not payload.get("empty_corpus") and not hits:
+            lines.append(f"Fallback: {payload['fallback']['hint']}")
         matched_hbs = payload.get("matched_handbooks") or []
         if matched_hbs:
-            print(f"Matched Topic Handbooks ({len(matched_hbs)}):")
+            lines.append(f"Matched Topic Handbooks ({len(matched_hbs)}):")
             for h in matched_hbs:
-                print(f"  - [{h['family']}/{h['aspect']}] {h['title']} -> {h['source_path']}")
-    elif cmd == "get":
+                lines.append(f"  - [{h['family']}/{h['aspect']}] {h['title']} -> {h['source_path']}")
+    elif cmd in ("get", "lookup"):
         c = payload.get("card") or {}
-        print(f"{c.get('id')} | {c.get('title')}")
-        print(f"  origin={c.get('origin')} platforms={c.get('platforms')} tags={c.get('tags')}")
-        print(f"  read: {c.get('source_path') or c.get('compiled_path')}")
+        lines.append(f"{c.get('id')} | {c.get('title')}")
+        lines.append(f"  origin={c.get('origin')} platforms={c.get('platforms')} tags={c.get('tags')}")
+        if c.get("summary"):
+            lines.append(f"  summary: {c['summary']}")
+        lines.append(f"  read: {c.get('source_path') or c.get('compiled_path')}")
     elif cmd == "topics":
         fams = payload.get("families", {})
         hbs = payload.get("handbooks", {})
         for fam in sorted(set(fams) | set(hbs)):
             c_list = fams.get(fam) or []
             h_list = hbs.get(fam) or []
-            print(f"[{fam}] ({len(c_list)} cards, {len(h_list)} handbooks)")
+            lines.append(f"[{fam}] ({len(c_list)} cards, {len(h_list)} handbooks)")
             for e in c_list:
-                print(f"  - [card/{e['aspect']}] {e['title']} -> {e['source_card_path']}")
+                lines.append(f"  - [card/{e['aspect']}] {e['title']} -> {e['source_card_path']}")
             for h in h_list:
-                print(f"  - [handbook/{h['aspect']}] {h['title']} -> {h['source_path']}")
-        if payload.get("empty_corpus"):
-            print(
-                f"WARNING [empty_corpus]: shipped-wikis corpus has 0 cards; rebuild: {payload.get('rebuild_command', '')}",
-                file=sys.stderr,
-            )
+                lines.append(f"  - [handbook/{h['aspect']}] {h['title']} -> {h['source_path']}")
+    return "\n".join(lines)
+
+
+def emit(payload: dict, fmt: str, *, max_chars: int = DEFAULT_MAX_CHARS, summary_mode: bool = False) -> None:
+    if fmt == "json":
+        print(_apply_json_budget(payload, max_chars=max_chars))
+        return
+    rendered = _render_text(payload, summary_mode=summary_mode)
+    print(_apply_text_budget(rendered, max_chars=max_chars))
+    if payload.get("empty_corpus"):
+        print(
+            f"WARNING [empty_corpus]: shipped-wikis corpus has 0 cards; rebuild: {payload.get('rebuild_command', '')}",
+            file=sys.stderr,
+        )
 
 
 def resolve_workspace(explicit: str | None = None) -> str | None:
@@ -792,6 +984,67 @@ def emit_error(command: str | None, err: WikiQueryError, fmt: str) -> int:
     return err.exit_code
 
 
+def _explicit_text_requested(argv: list[str]) -> bool:
+    for idx, tok in enumerate(argv):
+        if tok == "--format=text":
+            return True
+        if tok == "--format" and idx + 1 < len(argv) and argv[idx + 1] == "text":
+            return True
+    return False
+
+
+def _detect_command(argv: list[str]) -> str | None:
+    value_opts = {"--cache-dir", "--user-wikis-dir", "--workspace", "--format", "--max-chars"}
+    skip = False
+    for tok in argv:
+        if skip:
+            skip = False
+            continue
+        if tok in value_opts:
+            skip = True
+            continue
+        if tok.startswith("-"):
+            continue
+        if tok in _KNOWN_COMMANDS:
+            return tok
+        return None
+    return None
+
+
+class _WikiArgumentParser(argparse.ArgumentParser):
+    """ArgumentParser that emits structured JSON errors when JSON output is active."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._active_cmd: str | None = None
+        self._want_text: bool = False
+
+    def parse_known_args(self, args: Any = None, namespace: Any = None):
+        raw = list(sys.argv[1:] if args is None else args)
+        if self._active_cmd is None:
+            self._active_cmd = _detect_command(raw)
+        if not self._want_text:
+            self._want_text = _explicit_text_requested(raw)
+        return super().parse_known_args(args, namespace)
+
+    def error(self, message: str) -> NoReturn:
+        cmd = self._active_cmd
+        if cmd is None:
+            parts = self.prog.split()
+            if len(parts) >= 2 and parts[-1] in _KNOWN_COMMANDS:
+                cmd = parts[-1]
+        if not self._want_text:
+            err = WikiQueryError(
+                "invalid_argument",
+                message,
+                details={"hint": "Run `wiki_query.py <subcommand> --help` to inspect valid flags."},
+                exit_code=2,
+            )
+            emit_error(cmd, err, "json")
+            self.exit(2)
+        super().error(message)
+
+
 def main(argv: list[str] | None = None) -> int:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--cache-dir", type=Path, default=argparse.SUPPRESS)
@@ -804,20 +1057,41 @@ def main(argv: list[str] | None = None) -> int:
         help="Fail instead of auto-building missing cache",
     )
     common.add_argument("--format", choices=["json", "text"], default=argparse.SUPPRESS)
+    common.add_argument(
+        "--summary",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="Compact summary fields (omit use_when and redundant compiled_path)",
+    )
+    common.add_argument(
+        "--max-chars",
+        type=int,
+        default=argparse.SUPPRESS,
+        help=f"Hard output character ceiling (default: {DEFAULT_MAX_CHARS}; 0 = unlimited)",
+    )
 
-    parser = argparse.ArgumentParser(description=__doc__, parents=[common])
-    sub = parser.add_subparsers(dest="command", required=True)
+    parser = _WikiArgumentParser(description=__doc__, parents=[common])
+    sub = parser.add_subparsers(dest="command", required=True, parser_class=_WikiArgumentParser)
 
     sub.add_parser("discover", parents=[common])
 
-    p_get = sub.add_parser("get", parents=[common])
-    p_get.add_argument("card_id", help="Exact card ID (category/subcategory/slug) or unique slug")
+    p_get = sub.add_parser("get", parents=[common], help="Look up one card by exact ID, slug, or title")
+    p_get.add_argument("card_id", help="Exact card ID (category/subcategory/slug), unique slug, or title")
+
+    p_lookup = sub.add_parser("lookup", parents=[common], help="Alias of `get`: look up one card by ID, slug, or title")
+    p_lookup.add_argument("card_id", help="Exact card ID (category/subcategory/slug), unique slug, or title")
 
     p_list = sub.add_parser("list", parents=[common])
     p_list.add_argument("--platform")
     p_list.add_argument("--category")
     p_list.add_argument("--exec-model")
     p_list.add_argument("--tag")
+    p_list.add_argument(
+        "--limit",
+        type=int,
+        default=DEFAULT_LIST_LIMIT,
+        help=f"Maximum cards to return (default: {DEFAULT_LIST_LIMIT}; 0 = unlimited)",
+    )
 
     p_search = sub.add_parser("search", parents=[common])
     p_search.add_argument("query")
@@ -836,8 +1110,24 @@ def main(argv: list[str] | None = None) -> int:
     user_wikis_opt = getattr(args, "user_wikis_dir", None)
     read_only = getattr(args, "read_only", False)
     fmt = getattr(args, "format", "json")
+    summary_mode = bool(getattr(args, "summary", False))
+    max_chars = getattr(args, "max_chars", DEFAULT_MAX_CHARS)
 
     try:
+        if max_chars < 0:
+            raise WikiQueryError(
+                "invalid_argument",
+                f"--max-chars 不能为负数，收到：{max_chars}",
+                details={"max_chars": max_chars},
+                exit_code=2,
+            )
+        if fmt == "json" and 0 < max_chars < MIN_JSON_MAX_CHARS:
+            raise WikiQueryError(
+                "invalid_argument",
+                f"--max-chars 在 json 模式下必须为 0（不限）或 >= {MIN_JSON_MAX_CHARS}，收到：{max_chars}",
+                details={"max_chars": max_chars, "min_json_max_chars": MIN_JSON_MAX_CHARS},
+                exit_code=2,
+            )
         workspace = resolve_workspace(getattr(args, "workspace", None))
         wiki_cfg = load_wiki_config()
         resolved_platform: str | None = None
@@ -847,6 +1137,13 @@ def main(argv: list[str] | None = None) -> int:
             raise WikiQueryError(
                 "invalid_argument",
                 f"--limit 必须 >= 1，收到：{args.limit}",
+                details={"limit": args.limit},
+                exit_code=2,
+            )
+        if args.command == "list" and args.limit < 0:
+            raise WikiQueryError(
+                "invalid_argument",
+                f"--limit 不能为负数，收到：{args.limit}",
                 details={"limit": args.limit},
                 exit_code=2,
             )
@@ -902,13 +1199,13 @@ def main(argv: list[str] | None = None) -> int:
             if empty_corpus:
                 payload["error"] = dict(empty_warning)
                 payload["rebuild_command"] = rebuild_cmd
-            emit(payload, fmt)
+            emit(payload, fmt, max_chars=max_chars, summary_mode=summary_mode)
             return 1 if empty_corpus else 0
-        elif args.command == "get":
+        elif args.command in ("get", "lookup"):
             if empty_corpus:
                 payload = {
                     "ok": False,
-                    "command": "get",
+                    "command": args.command,
                     "contract_version": "wikis.v1",
                     "fingerprint": meta["fingerprint"],
                     "card_id": args.card_id,
@@ -918,12 +1215,14 @@ def main(argv: list[str] | None = None) -> int:
                     "error": dict(empty_warning),
                     "rebuild_command": rebuild_cmd,
                 }
-                emit(payload, fmt)
+                emit(payload, fmt, max_chars=max_chars, summary_mode=summary_mode)
                 return 1
             target_id = args.card_id.strip().removesuffix(".md")
             exact = [c for c in cards if c["id"].casefold() == target_id.casefold()]
             if not exact:
                 exact = [c for c in cards if Path(c["id"]).name.casefold() == target_id.casefold()]
+            if not exact:
+                exact = [c for c in cards if c["title"].strip().casefold() == target_id.casefold()]
             if not exact:
                 raise WikiQueryError(
                     "card_not_found",
@@ -939,47 +1238,32 @@ def main(argv: list[str] | None = None) -> int:
                     exit_code=2,
                 )
             c = exact[0]
+            card_obj = _card_record(c, summary_mode=summary_mode)
+            if not summary_mode:
+                card_obj["use_when"] = c.get("use_when", [])
             emit(
                 {
                     "ok": True,
-                    "command": "get",
+                    "command": args.command,
                     "contract_version": "wikis.v1",
                     "fingerprint": meta["fingerprint"],
                     "corpus_cards": corpus_cards,
                     "empty_corpus": False,
-                    "card": {
-                        "id": c["id"],
-                        "origin": c.get("origin", "shipped"),
-                        "title": c["title"],
-                        "summary": c["summary"],
-                        "use_when": c.get("use_when", []),
-                        "platforms": c.get("platforms", []),
-                        "tags": c.get("tags", []),
-                        "source_path": c.get("source_path"),
-                        "compiled_path": c["compiled_path"],
-                    },
+                    "card": card_obj,
                     "warnings": user_warnings,
                 },
                 fmt,
+                max_chars=max_chars,
+                summary_mode=summary_mode,
             )
             return 0
         elif args.command == "list":
             filtered = filter_cards(
                 cards, platform=resolved_platform, category=args.category, exec_model=args.exec_model, tag=args.tag
             )
-            results = [
-                {
-                    "id": c["id"],
-                    "origin": c.get("origin", "shipped"),
-                    "title": c["title"],
-                    "summary": c["summary"],
-                    "platforms": c.get("platforms", []),
-                    "tags": c.get("tags", []),
-                    "source_path": c.get("source_path"),
-                    "compiled_path": c["compiled_path"],
-                }
-                for c in filtered
-            ]
+            total_hits = len(filtered)
+            selected = filtered if args.limit == 0 else filtered[: args.limit]
+            results = [_card_record(c, summary_mode=summary_mode) for c in selected]
             hit_count = len(results)
             warnings = ([empty_warning] if empty_corpus else ([zero_hit_warning] if hit_count == 0 else [])) + user_warnings
             payload = {
@@ -988,16 +1272,21 @@ def main(argv: list[str] | None = None) -> int:
                 "contract_version": "wikis.v1",
                 "fingerprint": meta["fingerprint"],
                 "hit_count": hit_count,
+                "total_hits": total_hits,
+                "limit": args.limit,
                 "corpus_cards": corpus_cards,
                 "empty_corpus": empty_corpus,
                 "results": results,
                 "warnings": warnings,
                 "fallback": fallback_info,
             }
+            if total_hits > hit_count:
+                payload["truncated"] = True
+                payload["truncation_hint"] = f"showing {hit_count}/{total_hits} cards; narrow filters or raise --limit"
             if empty_corpus:
                 payload["error"] = dict(empty_warning)
                 payload["rebuild_command"] = rebuild_cmd
-            emit(payload, fmt)
+            emit(payload, fmt, max_chars=max_chars, summary_mode=summary_mode)
             return 1 if empty_corpus else 0
         elif args.command == "search":
             filtered = filter_cards(
@@ -1009,21 +1298,7 @@ def main(argv: list[str] | None = None) -> int:
                 if s > 0:
                     scored.append((s, c))
             scored.sort(key=lambda pair: (-pair[0], 0 if pair[1].get("origin") == "shipped" else 1, pair[1]["id"]))
-            hits = [
-                {
-                    "id": c["id"],
-                    "origin": c.get("origin", "shipped"),
-                    "score": s,
-                    "title": c["title"],
-                    "summary": c["summary"],
-                    "use_when": c.get("use_when", []),
-                    "platforms": c.get("platforms", []),
-                    "tags": c.get("tags", []),
-                    "source_path": c.get("source_path"),
-                    "compiled_path": c["compiled_path"],
-                }
-                for s, c in scored[: args.limit]
-            ]
+            hits = [_card_record(c, score=s, summary_mode=summary_mode) for s, c in scored[: args.limit]]
             matched_handbooks = search_handbooks(
                 topics, args.query, platform=resolved_platform, match_mode=args.match, limit=5
             )
@@ -1040,6 +1315,7 @@ def main(argv: list[str] | None = None) -> int:
                 "fingerprint": meta["fingerprint"],
                 "query": args.query,
                 "hit_count": hit_count,
+                "total_hits": len(scored),
                 "corpus_cards": corpus_cards,
                 "empty_corpus": empty_corpus,
                 "results": hits,
@@ -1050,7 +1326,7 @@ def main(argv: list[str] | None = None) -> int:
             if empty_corpus:
                 payload["error"] = dict(empty_warning)
                 payload["rebuild_command"] = rebuild_cmd
-            emit(payload, fmt)
+            emit(payload, fmt, max_chars=max_chars, summary_mode=summary_mode)
             return 1 if empty_corpus else 0
         elif args.command == "topics":
             fams = topics.get("families", {})
@@ -1080,7 +1356,7 @@ def main(argv: list[str] | None = None) -> int:
             if empty_corpus:
                 payload["error"] = dict(empty_warning)
                 payload["rebuild_command"] = rebuild_cmd
-            emit(payload, fmt)
+            emit(payload, fmt, max_chars=max_chars, summary_mode=summary_mode)
             return 1 if empty_corpus else 0
     except WikiQueryError as err:
         return emit_error(args.command, err, fmt)

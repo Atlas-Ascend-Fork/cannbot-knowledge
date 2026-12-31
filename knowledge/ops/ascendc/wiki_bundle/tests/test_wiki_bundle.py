@@ -816,6 +816,78 @@ class TestWikiBundle(unittest.TestCase):
                 hits_count += 1
         self.assertGreaterEqual(hits_count / len(replay_queries), 0.90)
 
+    def test_output_budget_summary_lookup_alias_and_list_limit(self) -> None:
+        """Verify --max-chars, --summary, lookup alias, list --limit, and JSON-safe CLI errors."""
+        self._run("build_wiki_index.py", "--format", "json")
+
+        # 1. Large search (--limit 20) is bounded to <= DEFAULT_MAX_CHARS and stays valid JSON
+        p_big = self._run(
+            "wiki_query.py", "search", "SIMT __ubuf__ 越界 UB 地址空间 32KB", "--platform", "950", "--limit", "20", "--read-only"
+        )
+        self.assertEqual(p_big.returncode, 0, p_big.stdout + p_big.stderr)
+        self.assertLessEqual(len(p_big.stdout.rstrip("\n")), wiki_query.DEFAULT_MAX_CHARS)
+        d_big = json.loads(p_big.stdout)
+        self.assertTrue(d_big["ok"])
+        self.assertGreater(d_big["hit_count"], 0)
+        self.assertEqual(d_big["hit_count"], len(d_big["results"]))
+
+        # 2. --max-chars 0 returns full uncompacted output; tiny JSON budget exits 2 cleanly
+        p_unlim = self._run(
+            "wiki_query.py", "search", "SIMT", "--platform", "950", "--limit", "20", "--max-chars", "0", "--read-only"
+        )
+        self.assertEqual(p_unlim.returncode, 0, p_unlim.stdout + p_unlim.stderr)
+        self.assertGreater(len(p_unlim.stdout), wiki_query.DEFAULT_MAX_CHARS)
+        self.assertFalse(json.loads(p_unlim.stdout).get("truncated", False))
+
+        p_tiny = self._run("wiki_query.py", "search", "SIMT", "--max-chars", "64", "--read-only")
+        self.assertEqual(p_tiny.returncode, 2)
+        self.assertFalse(json.loads(p_tiny.stdout)["ok"])
+
+        # 3. list supports --limit and stays under default budget
+        p_list = self._run(
+            "wiki_query.py", "list", "--category", "optimization", "--exec-model", "regbase", "--limit", "30", "--read-only"
+        )
+        self.assertEqual(p_list.returncode, 0, p_list.stdout + p_list.stderr)
+        self.assertLessEqual(len(p_list.stdout.rstrip("\n")), wiki_query.DEFAULT_MAX_CHARS)
+        d_list = json.loads(p_list.stdout)
+        self.assertTrue(d_list["ok"])
+        self.assertGreater(d_list["hit_count"], 0)
+        self.assertEqual(d_list["limit"], 30)
+
+        # 4. lookup alias works identically to get (by slug and full ID)
+        p_lk = self._run("wiki_query.py", "lookup", "mix12-l0c2ub-double-buffer", "--read-only")
+        self.assertEqual(p_lk.returncode, 0, p_lk.stdout + p_lk.stderr)
+        d_lk = json.loads(p_lk.stdout)
+        self.assertTrue(d_lk["ok"])
+        self.assertEqual(d_lk["command"], "lookup")
+        self.assertEqual(d_lk["card"]["id"], "implementation/sync-and-pipeline/mix12-l0c2ub-double-buffer")
+
+        # 5. --summary trims verbose fields in JSON and prints 1-line entries in text mode
+        p_sum_js = self._run("wiki_query.py", "search", "SIMT warp", "--platform", "950", "--summary", "--read-only")
+        self.assertEqual(p_sum_js.returncode, 0, p_sum_js.stdout + p_sum_js.stderr)
+        d_sum = json.loads(p_sum_js.stdout)
+        self.assertTrue(all("use_when" not in r for r in d_sum["results"]))
+
+        p_sum_txt = self._run(
+            "wiki_query.py", "search", "SIMT warp", "--platform", "950", "--summary", "--format", "text", "--read-only"
+        )
+        self.assertEqual(p_sum_txt.returncode, 0, p_sum_txt.stdout + p_sum_txt.stderr)
+        self.assertLessEqual(len(p_sum_txt.stdout), 4000)
+
+        # 6. topics without --family stays bounded under default budget and valid JSON
+        p_top = self._run("wiki_query.py", "topics", "--read-only")
+        self.assertEqual(p_top.returncode, 0, p_top.stdout + p_top.stderr)
+        self.assertLessEqual(len(p_top.stdout.rstrip("\n")), wiki_query.DEFAULT_MAX_CHARS)
+        self.assertTrue(json.loads(p_top.stdout)["ok"])
+
+        # 7. Unrecognized flag in default JSON mode emits clean JSON error (exit 2)
+        p_bad = self._run("wiki_query.py", "list", "--unknown-flag")
+        self.assertEqual(p_bad.returncode, 2)
+        self.assertEqual(p_bad.stderr.strip(), "")
+        d_bad = json.loads(p_bad.stdout)
+        self.assertFalse(d_bad["ok"])
+        self.assertEqual(d_bad["error"]["code"], "invalid_argument")
+
 
 if __name__ == "__main__":
     unittest.main()

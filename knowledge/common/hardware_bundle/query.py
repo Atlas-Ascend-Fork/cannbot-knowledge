@@ -29,8 +29,10 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import csv
 import hashlib
+import io
 import json
 import math
 import os
@@ -55,10 +57,13 @@ import build_db as loader  # noqa: E402
 PROGRAM = "query.py"
 DEFAULT_LIMIT = 200
 MAX_LIMIT = 5000
+DEFAULT_MAX_CHARS = 9600
+MIN_JSON_MAX_CHARS = 256
 HINT_EMPTY = (
     "查不到表示本地硬件事实库没有记载，不代表该能力不存在。"
     "用 discover --arch <架构> 查看覆盖范围；如需查阅长尾 CANN 资料，请调用 cannbot-knowledge MCP 的 search/read_card 兜底补查。"
 )
+HINT_BUDGET = "已按 --max-chars 紧凑/截断输出；请加过滤条件（--component/--category/--op）、用 --compact 或传 --max-chars 0 / --full 查看全量。"
 
 # 公共错误码集合。
 COMMON_CODES = frozenset(
@@ -130,6 +135,80 @@ LIST_COLUMNS = {
     "changes": "from_arch to_arch area seq change impact apis related_feature_code related_path_key"
     " related_constraint_code evidence source",
     "conflicts": "arch_code topic statement_a source_a line_a statement_b source_b line_b resolution related_spec_key",
+}
+
+COMPACT_COLUMNS = {
+    "specs": "subject metric_code display conditions evidence",
+    "constraints": "code severity title evidence",
+    "paths": "path_key src via dst pipeline status bandwidth_display",
+    "dtype": "unit_key data_type role support paired_data_type relative_value",
+    "queue": "core_key unit_key pipeline depth",
+    "throughput": "exec_model api_layer api_name src_dtype dst_dtype throughput_display issue_slots issue_cycles",
+    "features": "feature_code feature_name support product_scope",
+    "changes": "from_arch to_arch area change apis",
+    "conflicts": "code topic resolution",
+    "sources": "source_key title kind local_path status fact_count",
+}
+
+JSON_COMPACT_COLUMNS = {
+    "specs": "spec_key subject subject_kind metric_code display value_numeric conditions bound evidence source",
+    "constraints": "code severity title evidence",
+    "paths": "path_key src via dst pipeline status bandwidth_display evidence",
+    "dtype": "unit_key data_type role support paired_data_type relative_value evidence",
+    "queue": "core_key unit_key pipeline depth evidence",
+    "throughput": "exec_model api_layer op_name api_name src_dtype dst_dtype throughput_display issue_slots issue_cycles value_kind",
+    "features": "feature_code feature_name support product_scope evidence",
+    "changes": "from_arch to_arch area change apis evidence",
+    "conflicts": "code topic resolution",
+    "sources": "source_key title kind local_path status fact_count",
+}
+
+_JSON_BLOAT_COLUMNS = frozenset(
+    {
+        "source_quote",
+        "notes",
+        "source_table",
+        "metric_name",
+        "category_name",
+        "npu_arch_id",
+        "constraint_id",
+        "spec_id",
+        "data_path_id",
+        "component_id",
+        "binning_id",
+        "sku_id",
+        "product_id",
+        "source_id",
+        "unit_id",
+        "metric_id",
+        "source_key",
+        "source_line",
+    }
+)
+
+_THROUGHPUT_DTYPE_ALIASES = {
+    "float": "fp32",
+    "float32": "fp32",
+    "f32": "fp32",
+    "half": "fp16",
+    "float16": "fp16",
+    "f16": "fp16",
+    "bfloat16": "bf16",
+    "bfloat16_t": "bf16",
+    "int8_t": "int8",
+    "s8": "int8",
+    "i8": "int8",
+    "uint8_t": "uint8",
+    "u8": "uint8",
+    "int16_t": "int16",
+    "s16": "int16",
+    "uint16_t": "uint16",
+    "u16": "uint16",
+    "int32_t": "int32",
+    "s32": "int32",
+    "i32": "int32",
+    "uint32_t": "uint32",
+    "u32": "uint32",
 }
 
 EVIDENCE_LEVELS = {
@@ -950,6 +1029,13 @@ def choose_columns(args, available, default):
         if unknown:
             raise QueryError("invalid_argument", f"没有这些列：{'、'.join(unknown)}", details={"available": available})
         return wanted
+    cmd = getattr(args, "command", None)
+    if getattr(args, "compact", False) and not getattr(args, "full", False):
+        compact_spec = (JSON_COMPACT_COLUMNS if args.format == "json" else COMPACT_COLUMNS).get(cmd)
+        if compact_spec:
+            picked = [name for name in compact_spec.split() if name in available]
+            if picked:
+                return picked
     if args.format in ("json", "csv") or getattr(args, "full", False):
         return available
     return [name for name in default if name in available]
@@ -1250,27 +1336,38 @@ def throughput_filter(connection, args, flt):
         flt.add("_v.issue_slots = ?", args.issue_slots)
         resolved["issue_slots"] = args.issue_slots
     if args.op:
-        q = args.op.strip().lower()
-        like = f"%{escape_like(q)}%"
-        flt.add(
-            "(lower(_v.op_name) = ? OR lower(_v.api_name) = ? OR lower(_v.op_name) LIKE ? ESCAPE '\\' OR lower(_v.api_name) LIKE ? ESCAPE '\\')",
-            q,
-            q,
-            like,
-            like,
-        )
-        resolved["op"] = args.op
+        op_terms = [part.strip().lower() for part in str(args.op).split(",") if part.strip()]
+        if op_terms:
+            op_clauses = []
+            op_params = []
+            for q in op_terms:
+                like = f"%{escape_like(q)}%"
+                op_clauses.append(
+                    "(lower(_v.op_name) = ? OR lower(_v.api_name) = ? "
+                    "OR lower(_v.op_name) LIKE ? ESCAPE '\\' OR lower(_v.api_name) LIKE ? ESCAPE '\\')"
+                )
+                op_params.extend([q, q, like, like])
+            flt.add(" OR ".join(op_clauses), *op_params)
+            resolved["op"] = op_terms if len(op_terms) > 1 else args.op
     if args.dtype:
-        d = args.dtype.strip().lower()
-        like = f"%{escape_like(d)}%"
-        flt.add(
-            "(lower(_v.src_dtype) = ? OR lower(_v.dst_dtype) = ? OR lower(_v.src_dtype) LIKE ? ESCAPE '\\' OR lower(_v.dst_dtype) LIKE ? ESCAPE '\\')",
-            d,
-            d,
-            like,
-            like,
-        )
-        resolved["dtype"] = args.dtype
+        dt_terms = [part.strip().lower() for part in str(args.dtype).split(",") if part.strip()]
+        if dt_terms:
+            dt_clauses = []
+            dt_params = []
+            for raw_d in dt_terms:
+                candidates = [raw_d]
+                mapped = _THROUGHPUT_DTYPE_ALIASES.get(raw_d)
+                if mapped and mapped not in candidates:
+                    candidates.append(mapped)
+                for d in candidates:
+                    like = f"%{escape_like(d)}%"
+                    dt_clauses.append(
+                        "(lower(_v.src_dtype) = ? OR lower(_v.dst_dtype) = ? "
+                        "OR lower(_v.src_dtype) LIKE ? ESCAPE '\\' OR lower(_v.dst_dtype) LIKE ? ESCAPE '\\')"
+                    )
+                    dt_params.extend([d, d, like, like])
+            flt.add(" OR ".join(dt_clauses), *dt_params)
+            resolved["dtype"] = dt_terms if len(dt_terms) > 1 else args.dtype
     if args.search:
         add_search(
             flt,
@@ -2022,11 +2119,16 @@ def cmd_search(connection, args):
     results = []
     for kind in kinds:
         sql, columns, arch_column = SEARCHES[kind]
-        clauses = [" OR ".join(f"{column} LIKE ? ESCAPE '\\'" for column in columns) for _ in words]
-        patterns = [f"%{escape_like(word)}%" for word in words]
+        clauses = []
         params = []
-        for pattern in patterns:
-            params.extend([pattern] * len(columns))
+        for word in words:
+            alts = [part.strip() for part in word.split("|") if part.strip()] or [word]
+            sub_clauses = []
+            for alt in alts:
+                pattern = f"%{escape_like(alt)}%"
+                sub_clauses.append(" OR ".join(f"{column} LIKE ? ESCAPE '\\'" for column in columns))
+                params.extend([pattern] * len(columns))
+            clauses.append(" OR ".join(sub_clauses))
         if arch and arch_column:
             clauses.append(f"{arch_column} = ?")
             params.append(arch["code"])
@@ -2881,54 +2983,333 @@ def render_human_cards(columns, rows, width):
                 print(f"  {column}  {line}" if number == 0 else " " * (label + 4) + line)
 
 
+def effective_max_chars(args, output_format=None):
+    """计算本次查询的输出字符上限；0 表示不限制。"""
+    fmt = output_format or (getattr(args, "format", None) if args is not None else None) or "human"
+    explicit = getattr(args, "max_chars", None) if args is not None else None
+    if explicit is not None:
+        if explicit < 0:
+            raise QueryError(
+                "invalid_argument",
+                f"--max-chars 不能为负数：{explicit}",
+                actions=["传入正整数限制输出字符数，或传入 0 表示不限制"],
+            )
+        if fmt == "json" and 0 < explicit < MIN_JSON_MAX_CHARS:
+            raise QueryError(
+                "invalid_argument",
+                f"--max-chars 在 json 模式下必须为 0（不限）或 >= {MIN_JSON_MAX_CHARS}，收到：{explicit}",
+                actions=[f"传入 --max-chars 0 表示不限，或传入 >= {MIN_JSON_MAX_CHARS} 的正整数"],
+            )
+        return explicit
+    if args is None:
+        return 0
+    cmd = getattr(args, "command", None)
+    if cmd in ("check", "build", "evidence"):
+        return 0
+    if fmt == "json" and cmd in ("discover", "identity", "dictionary") and not getattr(args, "compact", False):
+        return 0
+    if getattr(args, "full", False):
+        return 0
+    limit = getattr(args, "limit", DEFAULT_LIMIT)
+    if limit == 0 or (isinstance(limit, int) and limit > DEFAULT_LIMIT):
+        return 0
+    if fmt == "csv":
+        return 0
+    return DEFAULT_MAX_CHARS
+
+
+def render_human_compact(columns, rows):
+    """紧凑单行输出：不填空白补齐、不截断标识符，最大化信息密度。"""
+    print(" | ".join(columns))
+    for row in rows:
+        cells = [re.sub(r"\s+", " ", format_value(row.get(column))).strip() for column in columns]
+        print(" | ".join(cells))
+
+
+def _render_tables_to_text(data, args, *, force_compact=False):
+    output_format = getattr(args, "format", None) or "human"
+    cmd = getattr(args, "command", None)
+    tables = data.get("tables", [])
+    compact_cols = None
+    if (
+        (force_compact or getattr(args, "compact", False))
+        and not getattr(args, "columns", None)
+        and not getattr(args, "full", False)
+    ):
+        spec = COMPACT_COLUMNS.get(cmd)
+        if spec:
+            compact_cols = spec.split()
+
+    buf = io.StringIO()
+    saved_stdout = sys.stdout
+    sys.stdout = buf
+    try:
+        if output_format == "csv":
+            writer = csv.writer(sys.stdout, lineterminator="\n")
+            names = []
+            for table in tables:
+                names += [column for column in table["columns"] if column not in names]
+            writer.writerow(["table"] + names)
+            for table in tables:
+                for row in table["rows"]:
+                    writer.writerow(
+                        [table["title"] or cmd or ""]
+                        + [format_value(row.get(column)) for column in names]
+                    )
+        elif output_format == "markdown":
+            for table in tables:
+                cols = (
+                    [c for c in compact_cols if c in table["columns"]]
+                    if compact_cols
+                    else table["columns"]
+                ) or table["columns"]
+                if table["title"]:
+                    print(f"\n**{table['title']}**\n")
+                if not table["rows"]:
+                    print("（没有记录）")
+                    continue
+                print("| " + " | ".join(cols) + " |")
+                print("|" + "|".join(" --- " for _ in cols) + "|")
+                for row in table["rows"]:
+                    print("| " + " | ".join(markdown_cell(row.get(column)) for column in cols) + " |")
+        else:
+            width = getattr(args, "width", None) or (
+                shutil.get_terminal_size().columns if saved_stdout.isatty() else 200
+            )
+            if (force_compact or getattr(args, "compact", False)) and getattr(args, "width", None) is None:
+                width = min(width, 120)
+            if data.get("conclusion"):
+                print(data["conclusion"])
+                print()
+            for index, table in enumerate(tables):
+                if index:
+                    print()
+                if table["title"]:
+                    print(table["title"])
+                if not table["rows"]:
+                    print("（没有记录）")
+                    continue
+                cols = (
+                    [c for c in compact_cols if c in table["columns"]]
+                    if compact_cols
+                    else table["columns"]
+                ) or table["columns"]
+                if force_compact or getattr(args, "compact", False):
+                    render_human_compact(cols, table["rows"])
+                else:
+                    widths = column_widths(cols, table["rows"], width)
+                    if min(widths.values()) < 24 and len(cols) > 5:
+                        render_human_cards(cols, table["rows"], width)
+                    else:
+                        render_human_table(cols, table["rows"], width)
+        if data.get("truncated"):
+            print(f"\n结果超过 {data['limit']} 行，已截断。收窄条件，或调大 --limit。")
+        if data.get("hint"):
+            print(f"\n{data['hint']}")
+    finally:
+        sys.stdout = saved_stdout
+    return buf.getvalue()
+
+
+def _truncate_text_output(text, max_chars):
+    if max_chars <= 0 or len(text) <= max_chars:
+        return text
+    total = len(text)
+    footer = (
+        f"\n... [已按 --max-chars={max_chars} 截断（原文 {total} 字符）；"
+        "请加过滤条件（--component/--category/--op）、用 --compact 或传 --max-chars 0 / --full 查看全量]\n"
+    )
+    if len(footer) >= max_chars:
+        return f"[truncated {total}>{max_chars}]"[:max_chars] + "\n"
+    budget = max_chars - len(footer)
+    cut = text[:budget]
+    last_nl = cut.rfind("\n")
+    if last_nl > budget // 2:
+        cut = cut[:last_nl]
+    return cut.rstrip() + footer
+
+
 def render(data, args):
     output_format = getattr(args, "format", None) or "human"
-    tables = data.get("tables", [])
-    if output_format == "csv":
-        writer = csv.writer(sys.stdout, lineterminator="\n")
-        names = []
+    budget = effective_max_chars(args, output_format)
+    rendered = _render_tables_to_text(data, args, force_compact=False)
+    if (
+        budget > 0
+        and len(rendered) > budget
+        and output_format in ("human", "markdown")
+        and not getattr(args, "full", False)
+        and not getattr(args, "columns", None)
+    ):
+        compacted = _render_tables_to_text(data, args, force_compact=True)
+        note = f"\n（已自动切换紧凑列以适配 --max-chars={budget}；传 --full 或 --max-chars 0 查看完整明细）\n"
+        rendered = compacted.rstrip("\n") + note
+    if budget > 0 and len(rendered) > budget:
+        rendered = _truncate_text_output(rendered, budget)
+    sys.stdout.write(rendered)
+
+
+def _dump_json(obj, *, compact=False):
+    if compact:
+        return json.dumps(obj, ensure_ascii=False, separators=(",", ":"), default=str)
+    return json.dumps(obj, ensure_ascii=False, indent=2, default=str)
+
+
+def _active_filter_columns(args):
+    """Return columns explicitly filtered by CLI args so JSON compaction never strips them."""
+    if args is None:
+        return []
+    keep = []
+    if getattr(args, "api", None):
+        keep.append("apis")
+    if getattr(args, "category", None):
+        keep.append("category_code")
+    if getattr(args, "component", None):
+        keep.append("components")
+    if getattr(args, "value_kind", None):
+        keep.append("value_kind")
+    return keep
+
+
+def _apply_json_budget(result, command, max_chars, args=None):
+    """在保证 JSON 始终合法且保留核心键的前提下，按 --max-chars 逐级紧凑并按需截断。"""
+    pretty = _dump_json(result, compact=False)
+    if max_chars <= 0 or len(pretty) <= max_chars:
+        return pretty
+    compact_full = _dump_json(result, compact=True)
+    if len(compact_full) <= max_chars:
+        return compact_full
+
+    doc = copy.deepcopy(result)
+    orig_chars = len(pretty)
+    data = doc.get("data")
+    if not isinstance(data, dict):
+        return compact_full
+
+    tables = data.get("tables") if isinstance(data.get("tables"), list) else []
+    keep_null_cols = {"local_path"} if command == "sources" else set()
+    total_rows_orig = sum(len(t.get("rows") or []) for t in tables if isinstance(t, dict))
+
+    # Phase 1: 去掉每行中的空值字段（保留 sources.local_path 等契约空字段）
+    if tables:
         for table in tables:
-            names += [column for column in table["columns"] if column not in names]
-        writer.writerow(["table"] + names)
-        for table in tables:
-            for row in table["rows"]:
-                writer.writerow(
-                    [table["title"] or getattr(args, "command", "")]
-                    + [format_value(row.get(column)) for column in names]
-                )
-    elif output_format == "markdown":
-        for table in tables:
-            if table["title"]:
-                print(f"\n**{table['title']}**\n")
-            if not table["rows"]:
-                print("（没有记录）")
+            if not isinstance(table, dict) or not isinstance(table.get("rows"), list):
                 continue
-            print("| " + " | ".join(table["columns"]) + " |")
-            print("|" + "|".join(" --- " for _ in table["columns"]) + "|")
-            for row in table["rows"]:
-                print("| " + " | ".join(markdown_cell(row.get(column)) for column in table["columns"]) + " |")
-    else:
-        width = getattr(args, "width", None) or (shutil.get_terminal_size().columns if sys.stdout.isatty() else 200)
-        if data.get("conclusion"):
-            print(data["conclusion"])
-            print()
-        for index, table in enumerate(tables):
-            if index:
-                print()
-            if table["title"]:
-                print(table["title"])
-            if not table["rows"]:
-                print("（没有记录）")
+            table["rows"] = [
+                {k: v for k, v in row.items() if k in keep_null_cols or (v is not None and v != "")}
+                if isinstance(row, dict)
+                else row
+                for row in table["rows"]
+            ]
+        out_p1 = _dump_json(doc, compact=True)
+        if len(out_p1) <= max_chars:
+            return out_p1
+
+    # Phase 1.5: 去掉纯内部 ID / 冗长原文摘录等非语义列，完整保留所有业务与过滤列
+    if tables:
+        bloat = set(_JSON_BLOAT_COLUMNS)
+        if command == "sources":
+            bloat.discard("source_key")
+        elif command == "binning":
+            bloat.add("description")
+        stripped = False
+        for table in tables:
+            if not isinstance(table, dict) or not isinstance(table.get("rows"), list):
                 continue
-            widths = column_widths(table["columns"], table["rows"], width)
-            if min(widths.values()) < 24 and len(table["columns"]) > 5:
-                render_human_cards(table["columns"], table["rows"], width)
-            else:
-                render_human_table(table["columns"], table["rows"], width)
-    if data.get("truncated"):
-        print(f"\n结果超过 {data['limit']} 行，已截断。收窄条件，或调大 --limit。")
-    if data.get("hint"):
-        print(f"\n{data['hint']}")
+            avail = table.get("columns") or []
+            kept_cols = [c for c in avail if c not in bloat]
+            if kept_cols and len(kept_cols) < len(avail):
+                table["columns"] = kept_cols
+                table["rows"] = [
+                    {k: v for k, v in row.items() if k not in bloat} if isinstance(row, dict) else row
+                    for row in table["rows"]
+                ]
+                stripped = True
+        if stripped:
+            out_p15 = _dump_json(doc, compact=True)
+            if len(out_p15) <= max_chars:
+                return out_p15
+
+    # Phase 2: 若命令有紧凑核心列定义，先按核心列投影再判断是否超限（不丢行，并保留显式过滤列）
+    compact_spec = JSON_COMPACT_COLUMNS.get(command)
+    if compact_spec and tables:
+        extra_keep = _active_filter_columns(args)
+        wanted = list(dict.fromkeys(compact_spec.split() + extra_keep))
+        changed = False
+        for table in tables:
+            if not isinstance(table, dict) or not isinstance(table.get("rows"), list):
+                continue
+            avail = table.get("columns") or []
+            picked = [c for c in wanted if c in avail]
+            if picked and len(picked) < len(avail):
+                table["columns"] = picked
+                table["rows"] = [
+                    {
+                        k: row.get(k)
+                        for k in picked
+                        if k in keep_null_cols or (row.get(k) is not None and row.get(k) != "")
+                    }
+                    if isinstance(row, dict)
+                    else row
+                    for row in table["rows"]
+                ]
+                changed = True
+        if changed:
+            data["compacted"] = True
+            data["max_chars"] = max_chars
+            data["original_chars"] = orig_chars
+            data.setdefault("hint", HINT_BUDGET)
+            out_p2 = _dump_json(doc, compact=True)
+            if len(out_p2) <= max_chars:
+                return out_p2
+
+    # Phase 3: 逐行裁剪最大表尾部（至少保留 1 行），同步 count/total_count/truncated
+    def _mark_truncated():
+        cur_total = sum(len(t.get("rows") or []) for t in tables if isinstance(t, dict))
+        if "count" in data:
+            data["count"] = cur_total
+        data["total_count"] = total_rows_orig
+        data["returned_count"] = cur_total
+        data["truncated"] = True
+        data["truncated_by"] = "max_chars"
+        data["max_chars"] = max_chars
+        data["original_chars"] = orig_chars
+        data["hint"] = HINT_BUDGET
+        return _dump_json(doc, compact=True)
+
+    while len(_mark_truncated()) > max_chars:
+        prunable = [t for t in tables if isinstance(t, dict) and isinstance(t.get("rows"), list) and len(t["rows"]) > 1]
+        if not prunable:
+            break
+        largest = max(prunable, key=lambda t: len(t["rows"]))
+        excess = len(_mark_truncated()) - max_chars
+        avg_row = max(40, len(_dump_json(largest["rows"][-1], compact=True)))
+        drop_n = max(1, min(len(largest["rows"]) - 1, excess // avg_row))
+        del largest["rows"][-drop_n:]
+
+    out_p3 = _mark_truncated()
+    if len(out_p3) <= max_chars:
+        return out_p3
+
+    # Phase 4: 极小 --max-chars 兜底（仍然保证合法 schema_version=1 信封）
+    minimal = {
+        "schema_version": 1,
+        "command": doc.get("command"),
+        "ok": bool(doc.get("ok", True)),
+        "status": doc.get("status", "success"),
+        "exit_code": doc.get("exit_code", 0),
+        "warnings": doc.get("warnings", []),
+        "error": doc.get("error"),
+        "data": {
+            "count": 0,
+            "total_count": total_rows_orig,
+            "truncated": True,
+            "truncated_by": "max_chars",
+            "max_chars": max_chars,
+            "original_chars": orig_chars,
+            "tables": [],
+        },
+    }
+    return _dump_json(minimal, compact=True)
 
 
 def envelope(command, data, error, started, exit_code=None):
@@ -2956,7 +3337,8 @@ def emit(command, output_format, args, data, error, started, exit_code=None):
         data = {**(data or {}), **error.data}
     if output_format == "json":
         result = envelope(command, data, error, started, exit_code)
-        print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
+        budget = 0 if error is not None else effective_max_chars(args, "json")
+        print(_apply_json_budget(result, command, budget, args=args))
         return result["exit_code"]
     if data is not None:
         render(data, args or argparse.Namespace(format="human", width=None, command=command))
@@ -3026,7 +3408,20 @@ def add_shared(parser, root):
         "--full",
         action="store_true",
         default=False if root else suppress,
-        help="输出全部列（表格格式默认只输出常用列）",
+        help="输出全部列并取消默认字符上限（表格格式默认只输出常用列）",
+    )
+    parser.add_argument(
+        "--compact",
+        action="store_true",
+        default=False if root else suppress,
+        help="紧凑单行表/精简字段输出（省略长文本备注与次要列）",
+    )
+    parser.add_argument(
+        "--max-chars",
+        type=int,
+        default=None if root else suppress,
+        metavar="N",
+        help=f"输出字符硬上限，默认 {DEFAULT_MAX_CHARS}（0 表示不限制；--full 或 --limit 0/>{DEFAULT_LIMIT} 自动放开）",
     )
     parser.add_argument(
         "--width",
@@ -3297,6 +3692,7 @@ def main(argv=None):
                 f"--limit 不能为负数：{args.limit}",
                 actions=["传入正整数限制行数，或传入 0 表示不限制"],
             )
+        effective_max_chars(args)
         if command == "build":
             data = cmd_build(args)
         else:

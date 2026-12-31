@@ -5,14 +5,14 @@ description: 查询昇腾 NPU 硬件事实与核内指令吞吐（分档、核�
 
 # 昇腾 NPU 硬件事实查询
 
-只读本地 SQLite（47 表 + 24 视图，缓存 `$ASC_HARNESS_CACHE_DIR/hardware/hardware-<指纹>.sqlite3`），不凭记忆报数字；已有主控交接硬件简报时直接复用，仅查未覆盖细项。
+只读 SQLite（47 表 + 24 视图，缓存 `$ASC_HARNESS_CACHE_DIR/hardware/hardware-<指纹>.sqlite3`），不凭记忆报数字；已有硬件简报直接复用。
 
 `python3 .agents/skills/asc-harness-query-find-hardware-facts/scripts/hardware_query.py <cmd>`
 
-- 子命令：`discover`、`identity`、`binning`、`specs --arch|--product|--sku|--component`、`compare`、`constraints --arch|--category`、`paths`、`queue`、`features`、`changes`、`conflicts`、`evidence`、`search`、`dictionary`、`sql`
-- 筛选：`dtype [--unit|--role|--data-type]`；`throughput [--exec-model|--api-layer|--op|--dtype|--value-kind]`（仅核内每周期吞吐，不含片外带宽）
-- 参考：[快速上手](references/quickstart.md) · [命令速查](references/command-cookbook.md) · [数据库结构](references/database-reference.md) · [模型概览](references/model-overview.md)
-- 硬约束：附 `conditions`、`evidence`（`verified`/`partial`，`unverified` 不作结论），区分未记载与 `removed`/`unsupported`；保留原文 `display` 与 `evidence KEY`；整芯按分档区分型号与口径（950PR/950DT、A3 `per_die`）；3510 VF 栈/`uint16_t` 归纳变量/地址空间约束见 `constraints --arch 3510`。
+- 命令：`discover`、`identity`、`binning`、`specs --arch|--product|--sku|--component`、`compare`、`constraints --arch|--category`、`paths`、`queue`、`features`、`changes`、`conflicts`、`evidence`、`search`、`dictionary`、`sql`
+- 吞吐/预算：`dtype [--unit|--role|--data-type]`；`throughput [--exec-model|--api-layer|--op a,b|--dtype fp32|--value-kind]`；默认 `--max-chars 9600`、`--compact`（全量 `--full`/`--max-chars 0`）；JSON 行在 `data.tables[0].rows`，吞吐视图 `v_instruction_throughput`。
+- 参考：[快速上手](references/quickstart.md) · [速查](references/command-cookbook.md) · [数据库](references/database-reference.md) · [概览](references/model-overview.md)
+- 约束：附 `conditions`/`evidence`（`unverified` 不作结论），区分未记载与 `removed`/`unsupported`；留 `display`/`evidence KEY`；分档区分 950PR/950DT 与 A3 `per_die`；3510 VF 栈/`uint16_t` 见 `constraints --arch 3510`。
 
 ## 交接契约
 
